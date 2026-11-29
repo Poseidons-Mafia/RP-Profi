@@ -9,15 +9,15 @@ und Änderungen erscheinen bei allen sofort.
 ## Was das System kann
 
 - **Anmeldung mit Discord & mehrere Charaktere:** Wer auf dem Wiwang-Discord-Server ist, registriert sich mit Discord
-  und legt seinen RP-Charakter an; ein Admin gibt die Registrierung frei (Personal → **Accounts**). Danach meldet man sich
+  und legt seinen RP-Charakter an; ein Admin gibt die Registrierung frei (**Zugänge → Kanzlei-Konten**). Danach meldet man sich
   mit Discord an und landet direkt im zuletzt gespielten Charakter. Weitere Charaktere lassen sich beantragen (ebenfalls mit
   Freigabe) und per Klick aufs **Logo** wechseln. Jeder Charakter hat eigenen Rang, eigene Rechte, Aufgaben,
   Benachrichtigungen und Nigel-Chats – man sieht immer nur, was der aktive Charakter sehen darf. Optional ein eigenes
   Passwort für die Anmeldung ohne Discord. Bestehende Mitglieder übernehmen ihren Charakter einmalig mit den alten
-  Zugangsdaten. Admin-Rechte gelten für die Person (alle ihre Charaktere). Der Admin sieht unter **Accounts** alle
+  Zugangsdaten. Admin-Rechte gelten für die Person (alle ihre Charaktere). Der Admin sieht unter **Zugänge → Kanzlei-Konten** alle
   Discord-Konten mit ihren Charakteren, gibt frei, lehnt ab, sperrt und ernennt Admins.
 - **Mandantenportal:** Auch **Mandanten** registrieren sich mit Discord („Ich bin Mandant“ – ohne Pflicht, auf dem
-  Discord-Server zu sein). Wer Mandanten bearbeiten darf, gibt den Zugang unter **Mandanten → Mandantenportal** frei und
+  Discord-Server zu sein). Wer Mandanten bearbeiten darf, gibt den Zugang unter **Zugänge → Mandanten** frei und
   ordnet ihn dabei einem Eintrag der Kartei zu (gleichnamige Einträge werden vorgeschlagen). Der Mandant sieht danach
   ausschließlich sein eigenes Portal:
   - **seine Akten** (als Mandant oder weil er für eine Akte freigeschaltet wurde – Mitmandant, Vertreter, Firma …;
@@ -85,8 +85,15 @@ und Änderungen erscheinen bei allen sofort.
     „Staatsanwaltschaft bearbeiten“. Freigaben, Unterlagen und Vorschläge stehen in der Historie der Akte.
   - **Rechte:** neuer Bereich **Staatsanwaltschaft** (Lesen/Bearbeiten) unter Personal → Ränge & Berechtigungen. Beim ersten
     Ausführen von Update 22 bekommt ihn jeder Rang, der Akten lesen bzw. bearbeiten darf. Den **Zugang der StA** (anlegen,
-    neues Passwort, sperren, löschen) verwaltet, wer „Personal bearbeiten“ darf: Menü StA-Portal → Zugang der Staatsanwaltschaft.
+    neues Passwort, sperren, löschen) verwaltet, wer „Personal bearbeiten“ darf: Menü **Zugänge → Staatsanwaltschaft**.
     Sperren wirkt sofort. Hinweis: Wer das gemeinsame Passwort kennt, kommt hinein – bei Bedarf einfach ein neues setzen.
+- **Zugänge (zentrale Kontoverwaltung):** Menüpunkt **Zugänge** in der Gruppe Kanzlei – alle Anmeldungen an einem Ort.
+  **Übersicht** mit „Wartet auf Freigabe“ (Portal-Anträge der Mandanten, für den Admin auch neue Registrierungen und Charaktere
+  der Kanzlei – direkt freigeben oder ablehnen) und **„Alle Fremdzugänge“** (Mandanten und Staatsanwaltschaft in einer Tabelle mit
+  Suche und Filter Mandanten/Staatsanwaltschaft/Gesperrt, mit „Verwalten“). Reiter **Mandanten** (Portal-Anträge und -Zugänge),
+  **Staatsanwaltschaft** (gemeinsamer StA-Zugang) und **Kanzlei-Konten** (nur Admin; früher Personal → Accounts, alte Links leiten
+  um). Jeder Reiter nur mit dem passenden Recht; der Zähler am Menüpunkt zeigt offene Freigaben. Die Arbeit bleibt, wo sie hingehört:
+  Anliegen und Bewertungen unter Mandanten → Mandantenportal, Nachrichten/Anfragen/Freigaben der StA unter StA-Portal.
 - **Übersicht:** Kennzahlen, Termine der nächsten 7 Tage, überfällige Fristen, eigene Aufgaben,
   Mandanten in Haft, dringende Akten, **liegen gebliebene Akten** (offen, seit X Tagen ohne Eintrag, Aufgabe
   oder Termin – mit „Wiedervorlage“ per Klick), **Pinnwand** und **Team heute** (beides direkt auf der Übersicht,
@@ -499,6 +506,7 @@ Edge Functions im kostenlosen Supabase-Tarif nach 150 Sekunden abbrechen.
 | `js/portal.js` | Mandantenportal (was ein angemeldeter Mandant sieht: Akten, Termine, Dokumente, Nachrichten, Rechnungen, Anliegen/Notruf, Bewertung, Kontaktdaten) |
 | `js/portal-verwaltung.js` | Mandantenportal aus Sicht der Kanzlei: Zugänge freigeben/zuordnen/sperren, Mitmandanten je Akte, „für Mandant sichtbar“, Anliegen/Notrufe bearbeiten, Bewertungen |
 | `js/sta-portal.js` | Portal der Staatsanwaltschaft (was der StA-Zugang sieht: Übersicht mit Handlungsbedarf, Akten, Nachrichten, Verhandlungsstand, Unterlagen, Termine, Anfragen; Name der schreibenden Person) |
+| `js/zugaenge.js` | Zugänge: zentrale Kontoverwaltung (Übersicht der Fremdzugänge, Mandanten-Portal-Zugänge, StA-Zugang, Kanzlei-Konten) |
 | `js/sta-verwaltung.js` | Portal der Staatsanwaltschaft aus Sicht der Kanzlei: Reiter „Staatsanwaltschaft“ in der Akte, Seite StA-Portal, Zugang der StA |
 | `js/akten.js`, `js/mandanten.js`, `js/kalender.js`, `js/rechnungen.js`, `js/gesetzbuch.js`, `js/team.js`, `js/uebersicht.js` | die einzelnen Seiten |
 | `js/gesetze.js` | Gesetze: Kachel-Übersicht, Gesetzbuch mit Paragraphen, Massenimport |

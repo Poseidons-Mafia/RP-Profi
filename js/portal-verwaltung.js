@@ -64,14 +64,25 @@ function discordZeile(z) {
     <span>${z.discord_name || "–"}${z.discord_benutzer ? html`<div class="small muted">@${z.discord_benutzer}</div>` : ""}</span></span>`;
 }
 
-// ---------- Seite: Mandanten → Portal-Zugänge ----------
+// ---------- Seite: Mandanten → Mandantenportal (Arbeit: Anliegen, Bewertungen) ----------
+// Anträge und Zugänge selbst stehen zentral unter „Zugänge“ (js/zugaenge.js)
 function portalZugaengeSeite() {
+  if (ui.portalZugaenge === null) ladePortalZugaenge();
+  const offen = portalAntraege();
+  return html`
+    ${offen.length ? html`<a class="box warning zugaenge-hinweis" href="#/zugaenge/mandanten">
+      <strong>${offen.length === 1 ? "1 Portal-Antrag wartet" : `${offen.length} Portal-Anträge warten`} auf Freigabe</strong>
+      <span>Freigeben unter Zugänge → Mandanten →</span></a>` : ""}
+    ${anliegenKarte()}
+    ${bewertungenKarte()}
+    <p class="small muted">Wer Zugang zum Mandantenportal hat, steht unter <a href="#/zugaenge/mandanten">Zugänge → Mandanten</a>.</p>`;
+}
+
+// Bausteine für „Zugänge → Mandanten“
+function portalAntraegeKarte() {
   if (ui.portalZugaenge === null) { ladePortalZugaenge(); return html`<div class="card"><p class="muted">Portal-Zugänge werden geladen …</p></div>`; }
   const offen = portalAntraege();
-  const rest = portalZugaenge().filter((z) => !offen.includes(z));
-  const mandant = (z) => z.mandant_id ? byId("mandanten", z.mandant_id) : null;
   return html`
-    ${anliegenKarte()}
     <div class="card">
       <div class="card-head"><h2>Portal-Anträge</h2><button class="btn small" data-action="portal-zugaenge-laden">Aktualisieren</button></div>
       <p class="small muted" style="margin-top:0">Mandanten registrieren sich mit Discord („Ich bin Mandant“). Beim Freigeben ordnest du sie einem
@@ -89,7 +100,15 @@ function portalZugaengeSeite() {
             <button class="btn small danger" data-action="zugang-aktion" data-aktion="ablehnen" data-id="${z.id}">Ablehnen</button></td>
         </tr>`)}</tbody></table></div>`
       : html`<p class="empty">Keine offenen Anträge.</p>`}
-    </div>
+    </div>`;
+}
+
+function portalZugaengeKarte() {
+  if (ui.portalZugaenge === null) return "";
+  const offen = portalAntraege();
+  const rest = portalZugaenge().filter((z) => !offen.includes(z));
+  const mandant = (z) => z.mandant_id ? byId("mandanten", z.mandant_id) : null;
+  return html`
     <div class="card">
       <div class="card-head"><h2>Alle Portal-Zugänge</h2><span class="muted small">${anzahl(rest.length, "Zugang", "Zugänge")}</span></div>
       ${rest.length ? html`<div class="table-wrap"><table class="table">
@@ -103,8 +122,7 @@ function portalZugaengeSeite() {
           <td class="nowrap right">${zugangAktionen(z)}</td>
         </tr>`)}</tbody></table></div>`
       : html`<p class="empty">Noch keine freigegebenen Zugänge.</p>`}
-    </div>
-    ${bewertungenKarte()}`;
+    </div>`;
 }
 
 function zugangAktionen(z) {
@@ -134,7 +152,7 @@ function mandantPortalBlock(m) {
           ${zugaenge.length ? html`Mit diesem Discord-Konto meldet sich <strong>${m.name}</strong> im Mandantenportal an
             und sieht dort die eigenen Akten, Termine, Rechnungen und alles, was ihr „für Mandant sichtbar“ macht.`
           : html`So geht's: Der Mandant registriert sich auf der Startseite mit Discord („Ich bin Mandant“).
-            Der Antrag erscheint dann unter <a href="#/mandanten/portal">Mandantenportal → Anträge</a> und hier – einmal auf „Freigeben“ klicken, fertig.`}
+            Der Antrag erscheint dann unter <a href="#/zugaenge/mandanten">Zugänge → Mandanten</a> und hier – einmal auf „Freigeben“ klicken, fertig.`}
         </div>
       </div>
       ${zugaenge.length ? html`<ul class="zugang-liste">${zugaenge.map((z) => html`<li>

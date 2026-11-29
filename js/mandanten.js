@@ -97,19 +97,18 @@ function mandantPortalBadge(m) {
 const MANDANT_FILTER = [["alle", "Alle"], ["rechnung", "Offene Rechnungen"], ["portal", "Portal aktiv"], ["markiert", "VIP / Markiert"]];
 
 function mandantenZaehler() {
-  return portalAntraege().length + offeneAnliegen().filter((x) => x.status === "offen").length
-    + (typeof offeneNotrufe === "function" ? offeneNotrufe().length : 0);
+  return offeneAnliegen().filter((x) => x.status === "offen").length;
 }
 
 // Kopf mit Umschalter „Mandantenkartei | Mandantenportal“
 function mandantenKopf(reiter) {
   const n = mandantenZaehler();
   return html`<div class="page-head mandanten-kopf">
-    <div><h1>Mandanten</h1><p class="muted">${reiter === "portal" ? "Portal-Zugänge, Anträge und Anliegen" : "Kartei aller Personen, die wir vertreten"}</p></div>
+    <div><h1>Mandanten</h1><p class="muted">${reiter === "portal" ? "Anliegen und Bewertungen aus dem Mandantenportal" : "Kartei aller Personen, die wir vertreten"}</p></div>
     <div class="mandanten-kopf-rechts">
       <nav class="seg-tabs gross" aria-label="Mandanten">
         <a class="seg-tab ${reiter === "kartei" ? "active" : ""}" href="#/mandanten" ${reiter === "kartei" ? new SafeHtml('aria-current="page"') : ""}>Mandantenkartei</a>
-        <a class="seg-tab ${reiter === "portal" ? "active" : ""}" href="#/mandanten/portal" ${reiter === "portal" ? new SafeHtml('aria-current="page"') : ""}>Mandantenportal${n ? html`<span class="seg-n rot" title="wartende Anträge, offene Anliegen und Notrufe">${n}</span>` : ""}</a>
+        <a class="seg-tab ${reiter === "portal" ? "active" : ""}" href="#/mandanten/portal" ${reiter === "portal" ? new SafeHtml('aria-current="page"') : ""}>Mandantenportal${n ? html`<span class="seg-n rot" title="offene Anliegen und Notrufe">${n}</span>` : ""}</a>
       </nav>
       ${reiter === "kartei" ? html`<button class="btn" data-action="mandant-neu">+ Neuer Mandant</button>` : ""}
     </div>

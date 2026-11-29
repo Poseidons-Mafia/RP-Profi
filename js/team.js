@@ -161,19 +161,14 @@ function einstellungFields() {
 // ---------- Seite ----------
 VIEWS.team = (route) => {
   if (darf("personal_verwalten") && ui.adminUsers === null) ladeAdminUsers();
-  // #/team/konten öffnet direkt die Accounts (Link aus der Benachrichtigung)
-  if (route.id === "konten") { ui.personal.tab = "konten"; route = { ...route, id: null }; }
   if (route.id) {
     const p = profileOf(route.id);
     return html`<div class="page">${p ? personalDetail(p)
       : html`<div class="card empty-state"><h2>Mitglied nicht gefunden</h2><a class="btn" href="#/team">Zur Übersicht</a></div>`}</div>`;
   }
+  // Die Accounts (Discord-Konten & Charaktere) stehen jetzt unter Zugänge → Kanzlei-Konten (js/zugaenge.js)
   const tabs = [["mitglieder", "Mitglieder"], ["raenge", "Ränge & Berechtigungen"], ["einstellungen", "Kanzlei & Daten"]];
-  if (state.isAdmin) {
-    const n = ui.konten && !ui.konten.fehler ? kontenOffen().length : 0;
-    tabs.push(["konten", n ? `Accounts (${n})` : "Accounts"]);
-  }
-  const tab = ui.personal.tab === "konten" && !state.isAdmin ? "mitglieder" : ui.personal.tab;
+  const tab = tabs.some(([k]) => k === ui.personal.tab) ? ui.personal.tab : "mitglieder";
   return html`
     <div class="page">
       <div class="page-head">
@@ -186,7 +181,7 @@ VIEWS.team = (route) => {
       <nav class="tabs" style="margin:0 0 16px;padding:0">
         ${tabs.map(([k, l]) => html`<a href="#/team" data-action="personal-tab" data-tab="${k}" class="${k === tab ? "active" : ""}">${l}</a>`)}
       </nav>
-      ${tab === "raenge" ? tabRaenge() : tab === "einstellungen" ? tabEinstellungen() : tab === "konten" ? tabKonten() : tabMitglieder()}
+      ${tab === "raenge" ? tabRaenge() : tab === "einstellungen" ? tabEinstellungen() : tabMitglieder()}
     </div>`;
 };
 
