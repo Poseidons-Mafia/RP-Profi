@@ -785,11 +785,11 @@
    Mandantenportal: mehr Luft, größere Schrift (Tokens über [data-portal="mandant"])
    ============================================================= */
 @layer views {
-  [data-portal="mandant"] .page { max-width: 1120px; }
-  [data-portal="mandant"] .card { padding: var(--space-6); }
-  [data-portal="mandant"] .rows > li { padding: 12px 0; }
-  [data-portal="mandant"] .btn { font-size: var(--text-base); }
-  [data-portal="mandant"] .btn.small { font-size: var(--text-sm); }
+  [data-portal] .page { max-width: 1120px; }
+  [data-portal] .card { padding: var(--space-6); }
+  [data-portal] .rows > li { padding: 12px 0; }
+  [data-portal] .btn { font-size: var(--text-base); }
+  [data-portal] .btn.small { font-size: var(--text-sm); }
 
   /* Neu seit dem letzten Besuch */
   .badge.neu { background: var(--brand-gold-accent); color: #1c1917; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.64rem; }
@@ -1222,5 +1222,97 @@
     .auf-feld-label { flex-basis: 100%; }
     .auf-verlauf textarea { margin-left: 0; width: 100%; }
     .auf-zeile .auf-name-feld { flex: 1 1 100%; }
+  }
+}
+
+/* =============================================================
+   Portal der Staatsanwaltschaft (Update 22) – Kanzlei-Seite und Portal der StA
+   ============================================================= */
+@layer views {
+  .badge.sta { background: var(--status-info-soft); color: var(--status-info); font-weight: 700; letter-spacing: 0.04em; text-decoration: none; }
+  a.badge.sta:hover { text-decoration: underline; }
+  .tabs .count.rot { background: var(--status-danger); color: #fff; font-weight: 700; }
+
+  /* Hinweis auf der Übersicht */
+  .sta-slot { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: var(--space-4);
+    background: var(--status-warning-soft); border: 1px solid color-mix(in srgb, var(--status-warning) 40%, transparent);
+    border-left: 4px solid var(--status-warning); border-radius: var(--radius-md); color: var(--text-primary); text-decoration: none; }
+  .sta-slot:hover { border-color: var(--status-warning); }
+  .sta-slot .nav-icon { width: 22px; height: 22px; flex: none; color: var(--status-warning); }
+  .sta-slot > span:nth-child(2) { flex: 1; }
+  .sta-slot-pfeil { font-weight: 700; }
+
+  /* Reiter „Staatsanwaltschaft“ in der Akte */
+  .sta-leer { display: grid; gap: 14px; padding: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--bg-subtle); }
+  .sta-leer-kopf { display: flex; gap: 12px; align-items: flex-start; }
+  .sta-leer-kopf .nav-icon { width: 30px; height: 30px; flex: none; color: var(--text-muted); }
+  .sta-leer-kopf h3 { margin: 0 0 2px; }
+  .sta-sicht { display: grid; gap: 8px; font-size: var(--text-sm); line-height: 1.5; }
+  .info-popover .sta-sicht { max-width: 420px; }
+  .sta-kopf { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .sta-kopf .grow { display: grid; gap: 4px; }
+  .sta-bedarf { margin-bottom: 12px; }
+  /* Zwei Spalten nur, wenn genug Platz ist (in der Akte steht rechts noch der Aktenspiegel) */
+  .sta-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; align-items: start; }
+  .sta-spalte { display: grid; gap: 16px; }
+  .sta-block { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; background: var(--bg-surface); }
+  .sta-block-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .sta-block-kopf h3 { margin: 0; font-size: var(--text-base); }
+  .sta-verlauf { margin-top: 10px; }
+  .sta-verlauf summary { cursor: pointer; }
+
+  /* Nachrichten im Messenger-Stil: eigene rechts, Gegenseite links (beide Seiten) */
+  .sta-chat { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; max-height: 560px; overflow-y: auto; }
+  [data-portal] .sta-chat { max-height: none; }
+  .sta-chat li { max-width: min(82%, 560px); padding: 10px 14px; border-radius: 16px; border: 1px solid var(--border-subtle);
+    background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+  .sta-chat li.fremd { justify-self: start; border-bottom-left-radius: 4px; }
+  .sta-chat li.fremd.ungelesen { border-color: var(--status-danger); box-shadow: 0 0 0 3px var(--status-danger-soft); }
+  .sta-chat li.eigene { justify-self: end; background: var(--brand-primary); border-color: var(--brand-primary); color: var(--text-inverse); border-bottom-right-radius: 4px; }
+  .sta-chat .head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: var(--text-xs); color: var(--text-muted); }
+  .sta-chat li.eigene .head, .sta-chat li.eigene .head strong { color: rgba(255, 255, 255, 0.85); }
+  .sta-chat li.eigene .badge { background: rgba(255, 255, 255, 0.2); color: #fff; }
+  .sta-chat p { margin: 4px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+  .sta-gelesen { margin-left: auto; font-size: 0.7rem; opacity: 0.85; }
+  .sta-chat-form textarea { width: 100%; }
+  .sta-chat-form .actions-row { margin-top: 6px; align-items: center; }
+
+  /* Verhandlungsstand */
+  .sta-vorschlag { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: var(--bg-subtle); margin-bottom: 10px; }
+  .sta-vorschlag.offen { border-color: var(--brand-gold-accent); background: var(--brand-gold-soft); }
+  .sta-vorschlag.offen.von-sta, .sta-vorschlag.offen.von-gegenseite { border-color: var(--status-danger); background: var(--status-danger-soft); }
+  .sta-vorschlag .head { font-size: var(--text-xs); color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sta-vorschlag-zahlen { font-size: var(--text-lg); }
+
+  /* Unterlagen */
+  .sta-unterlage.widerrufen .title, .sta-unterlage.abgelaufen .title { color: var(--text-muted); }
+  /* Anfragen und Unterlagen: Knöpfe unter den Text statt daneben */
+  .rows > li.sta-anfrage, .sta-unterlagen > li { flex-wrap: wrap; }
+  .rows > li.sta-anfrage > .grow, .sta-unterlagen > li > .grow { flex: 1 1 260px; min-width: 0; }
+  .sta-anfrage .anliegen-tools, .sta-unterlagen .tools { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
+  .sta-seite .grid-2 { align-items: start; }
+  .sta-abrufe details summary { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .sta-abrufe svg { width: 13px; height: 13px; }
+  .sta-abrufe ul { margin: 4px 0 0 18px; padding: 0; }
+  .sta-termin-ok { margin-top: 4px; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--status-success-soft); display: inline-block; }
+  .sta-text { max-height: 60vh; overflow: auto; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-subtle); font-size: var(--text-sm); }
+  .sta-vorschau { display: block; max-width: 100%; max-height: 50vh; margin: 12px 0; border-radius: var(--radius-sm); }
+  .sta-erklaerung summary { cursor: pointer; }
+  .sta-erklaerung ul { margin: 10px 0 0 18px; display: grid; gap: 6px; }
+
+  /* Portal der StA */
+  .portal-schnell.sta-schnell { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sta-gruende { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: var(--text-sm); }
+  .sta-gruende li::before { content: "•"; margin-right: 6px; color: var(--text-muted); }
+  .sta-gruende li.rot a { color: var(--status-danger-text); font-weight: 600; }
+  .sta-gruende li.rot::before { color: var(--status-danger); }
+  .portal-akte.sta-bedarf-karte { border-left: 4px solid var(--status-danger); }
+  .sta-fuss { margin-top: var(--space-6); text-align: center; }
+  .sta-name.gold { background: var(--brand-gold-accent); color: #1c1917; border-color: var(--brand-gold-accent); }
+  [data-portal] .seg-tabs { margin-bottom: 14px; }
+  @media (max-width: 767px) {
+    .portal-schnell.sta-schnell { grid-template-columns: minmax(0, 1fr); }
+    .sta-chat li { max-width: 92%; }
+    .sta-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 }

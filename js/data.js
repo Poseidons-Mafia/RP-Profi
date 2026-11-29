@@ -14,7 +14,7 @@ const OPTIONEN = {
   eintragArt: ["Notiz", "Telefonat", "Gespräch", "Gericht", "Polizei / StA", "Schriftverkehr", "Intern"],
   rolle: ["Zeuge", "Beamter", "Staatsanwalt", "Richter", "Gegenpartei", "Gegenanwalt", "Mitbeschuldigter", "Geschädigter", "Sachverständiger", "Sonstige"],
   beweisArt: ["Foto", "Video", "Bodycam", "Dokument", "Zeugenaussage", "Chatverlauf", "Sonstiges"],
-  terminArt: ["Verhandlung", "Haftprüfung", "Mandantengespräch", "Vernehmung", "Frist", "Wiedervorlage", "Termin"],
+  terminArt: ["Verhandlung", "Haftprüfung", "Mandantengespräch", "Vernehmung", "Termin mit StA", "Frist", "Wiedervorlage", "Termin"],
   rechnungStatus: ["Offen", "Bezahlt", "Storniert"],
   markierung: ["Stammkunde", "VIP", "Zahlt schlecht", "Vorsicht", "Kein Mandat mehr"],
 };
@@ -35,13 +35,18 @@ const DEFAULT_SETTINGS = {
 };
 
 // ---------- Zustand ----------
+// Portal der Staatsanwaltschaft (Update 22) – fehlen die Tabellen noch, läuft der Rest trotzdem
+const STA_TABELLEN = ["sta_akten", "sta_nachrichten", "sta_unterlagen", "sta_abrufe", "sta_vorschlaege", "sta_anfragen"];
 const TABLES = ["profiles", "mandanten", "akten", "eintraege", "beteiligte", "beweise", "termine",
                 "aufgaben", "rechnungen", "gebuehren", "gesetze", "einstellungen", "konten", "buchungen",
                 "raenge", "personalakte", "personal_vermerke",
                 "benachrichtigungen", "pinnwand", "pinnwand_gelesen", "ablaeufe",
-                "gesetzbuecher", "paragraphen", "akten_mandanten", "portal_anliegen", "portal_bewertungen"];
+                "gesetzbuecher", "paragraphen", "akten_mandanten", "portal_anliegen", "portal_bewertungen",
+                ...STA_TABELLEN];
 const PK = { profiles: "user_id", personalakte: "user_id" };
 const AKTE_KINDER = ["eintraege", "beteiligte", "beweise", "termine", "aufgaben"];
+// Tabellen, die es in der Datenbank (noch) nicht gibt – für sie keine Live-Updates anmelden
+const FEHLENDE_TABELLEN = new Set();
 const PROTOKOLL_LIMIT = 500;
 const BENACHRICHTIGUNG_LIMIT = 200;
 
@@ -65,6 +70,18 @@ const LADER = {
     if (error) { if (isMissingSchema(error)) return []; throw error; }
     return data;
   },
+  ...Object.fromEntries(STA_TABELLEN.map((t) => [t, async () => {
+    try {
+      const data = t === "sta_anfragen"
+        ? await db.from(t).select("*").order("created_at", { ascending: false }).limit(500).then(({ data, error }) => { if (error) throw error; return data; })
+        : await fetchAll(t);
+      FEHLENDE_TABELLEN.delete(t);
+      return data;
+    } catch (error) {
+      if (isMissingSchema(error)) { FEHLENDE_TABELLEN.add(t); return []; }
+      throw error;
+    }
+  }])),
   benachrichtigungen: async () => {
     const { data, error } = await db.from("benachrichtigungen").select("*")
       .order("zeit", { ascending: false }).limit(BENACHRICHTIGUNG_LIMIT);
@@ -141,7 +158,8 @@ function applySettings() {
 function startLive() {
   stopLive();
   liveChannel = db.channel("wiwang-live");
-  for (const table of [...TABLES, "protokoll"]) {
+  // Fehlt eine Tabelle (SQL-Update noch nicht ausgeführt), würde Supabase den ganzen Kanal ablehnen
+  for (const table of [...TABLES, "protokoll"].filter((t) => !FEHLENDE_TABELLEN.has(t))) {
     liveChannel.on("postgres_changes", { event: "*", schema: "public", table }, (p) => applyChange(table, p));
   }
   liveChannel.subscribe();
@@ -226,7 +244,7 @@ function removeLocal(table, id) {
   const key = PK[table] || "id";
   state[table] = state[table].filter((r) => r[key] !== id);
   if (table === "akten") {
-    for (const t of AKTE_KINDER) state[t] = state[t].filter((r) => r.akte_id !== id);
+    for (const t of [...AKTE_KINDER, ...STA_TABELLEN]) state[t] = state[t].filter((r) => r.akte_id !== id);
   }
 }
 
@@ -362,6 +380,8 @@ const BEREICHE = [
     text: "Lesen = Mandantenkartei ansehen. Bearbeiten = Mandanten pflegen und Zugänge zum Mandantenportal freigeben" },
   { key: "termine", gruppe: "Fallarbeit", label: "Termine & Aufgaben",
     text: "Lesen = Kalender und Aufgaben ansehen. Bearbeiten = anlegen, verschieben, erledigen, Abläufe in Akten starten" },
+  { key: "sta", gruppe: "Fallarbeit", label: "Staatsanwaltschaft",
+    text: "Lesen = Freigaben, Nachrichten, Unterlagen und Verhandlungsstand mit der Staatsanwaltschaft ansehen (Reiter „Staatsanwaltschaft“ der Akte, Seite StA-Portal). Bearbeiten = Akten für die StA freigeben, Unterlagen freigeben und zurückziehen, der StA schreiben, Vorschläge machen und beantworten, Anfragen bearbeiten" },
   { key: "rechnungen", gruppe: "Finanzen", label: "Rechnungen",
     text: "Lesen = Rechnungen und Gebührenkatalog ansehen. Bearbeiten = Rechnungen erstellen, ändern, als bezahlt markieren" },
   { key: "buchhaltung", gruppe: "Finanzen", label: "Buchhaltung",
