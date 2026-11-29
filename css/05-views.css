@@ -1316,3 +1316,18 @@
     .sta-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 }
+
+/* =============================================================
+   Zugänge (zentrale Kontoverwaltung)
+   ============================================================= */
+@layer views {
+  .zugaenge-reiter { margin-bottom: var(--space-4); flex-wrap: wrap; }
+  .kpi-kachel .kpi-wert.kpi-wert-text { font-size: var(--text-xl); }
+  .zugaenge-hinweis { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between;
+    text-decoration: none; color: var(--text-primary); margin-bottom: var(--space-4); }
+  .zugaenge-hinweis span { font-size: var(--text-sm); color: var(--text-secondary); }
+  .zugaenge-hinweis:hover span { text-decoration: underline; }
+  .zugaenge-tabelle td { vertical-align: middle; }
+  .zugaenge-seite .rows > li { flex-wrap: wrap; }
+  .zugaenge-seite .rows > li > .grow { flex: 1 1 280px; min-width: 0; }
+}

@@ -385,7 +385,7 @@ VIEWS.sta = () => {
           })}</tbody></table></div>`
           : html`<p class="empty">Noch keine Akte freigegeben. Öffne eine Akte und wähle den Reiter „Staatsanwaltschaft“.</p>`}
       </section>
-      ${staZugangKarte()}
+      ${staZugangHinweis()}
       <details class="card sta-erklaerung"><summary><strong>So funktioniert das Portal der Staatsanwaltschaft</strong></summary>
         <ul>
           <li>Die StA meldet sich auf derselben Website mit <strong>E-Mail und Passwort</strong> an (gemeinsamer Zugang für alle Staatsanwälte) und landet in ihrem eigenen Portal.
@@ -395,10 +395,20 @@ VIEWS.sta = () => {
           <li><strong>Unterlagen</strong> lassen sich befristen und jederzeit zurückziehen; jedes Öffnen wird mit Zeit und Namen protokolliert.</li>
           <li>Die StA kann <strong>Termine und Kontakt anfragen</strong>, Unterlagen übermitteln (z. B. die Ermittlungsakte) und <strong>Vorschläge</strong> machen oder beantworten.
             Ihr bekommt dafür Benachrichtigungen (Glocke) – an die/den Zuständige/n der Akte, sonst an alle mit dem Recht „Staatsanwaltschaft bearbeiten“.</li>
-          <li>Wer was darf, steht unter Personal → Ränge & Berechtigungen → <strong>Staatsanwaltschaft</strong>. Den Zugang der StA verwaltet, wer „Personal bearbeiten“ darf.</li>
+          <li>Wer was darf, steht unter Personal → Ränge & Berechtigungen → <strong>Staatsanwaltschaft</strong>. Den Zugang der StA verwaltet, wer „Personal bearbeiten“ darf – unter <a href="#/zugaenge/sta">Zugänge → Staatsanwaltschaft</a>.</li>
         </ul></details>
     </div>`;
 };
+
+// Kurzer Stand auf der StA-Seite – verwaltet wird der Zugang zentral unter Zugänge → Staatsanwaltschaft
+function staZugangHinweis() {
+  const liste = ui.staZugaenge;
+  if (liste === null) return "";
+  const z = liste[0];
+  return html`<a class="box ${z ? (z.gesperrt ? "warning" : "info") : "warning"} zugaenge-hinweis" href="#/zugaenge/sta">
+    <strong>Zugang der StA: ${z ? (z.gesperrt ? "gesperrt" : "aktiv") : "noch nicht eingerichtet"}</strong>
+    <span>${z && z.zuletzt_aktiv ? `zuletzt angemeldet ${fmt.relativ(z.zuletzt_aktiv)} · ` : ""}verwalten unter Zugänge → Staatsanwaltschaft →</span></a>`;
+}
 
 function staZugangKarte() {
   const V = darf("personal_verwalten");

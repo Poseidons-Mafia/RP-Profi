@@ -287,7 +287,7 @@ function stapNavRender() {
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="stap-name">${navIcon("profil")}<span>${stapName() ? `Sie schreiben als „${stapName()}“` : "Name angeben"}</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=73">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=74">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
   if (typeof themeKnoepfe === "function") themeKnoepfe();
@@ -362,7 +362,7 @@ function stapUebersicht() {
         </div>
       </div>
       <p class="small muted sta-fuss">Sie sehen nur Akten, die ${state.settings.kanzlei} für Sie freigegeben hat. ·
-        <a href="leitfaden/straftat.html?v=73">Leitfaden „Abhandlung einer Straftat“</a></p>
+        <a href="leitfaden/straftat.html?v=74">Leitfaden „Abhandlung einer Straftat“</a></p>
     </div>`;
 }
 

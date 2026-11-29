@@ -168,6 +168,7 @@ function kopfKontext(route) {
     else if (route.page === "mandanten") { const m = byId("mandanten", route.id); detail = m ? m.name : route.id === "portal" ? "Mandantenportal" : null; }
     else if (route.page === "gesetze") { const b = byId("gesetzbuecher", route.id); detail = b ? b.kuerzel : null; }
     else if (route.page === "team") { const p = profileOf(route.id); detail = p ? personName(route.id) : null; }
+    else if (route.page === "zugaenge") detail = { mandanten: "Mandanten", sta: "Staatsanwaltschaft", kanzlei: "Kanzlei-Konten" }[route.id] || null;
     else if (route.page === "finanzen") detail = { rechnungen: "Rechnungen", bilanz: "Bilanz", guv: "GuV", grundbuch: "Grundbuch", hauptbuch: "Hauptbuch", konten: "Konten", gebuehren: "Gebühren" }[route.id] || null;
   }
   const sep = html`<span class="crumb-sep" aria-hidden="true">/</span>`;
