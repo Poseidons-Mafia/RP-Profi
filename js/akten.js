@@ -10,6 +10,9 @@ const AKTE_TABS = [
   { key: "beteiligte", label: "Beteiligte", count: (id) => kinder("beteiligte", id).length },
   { key: "beweise", label: "Beweise", count: (id) => kinder("beweise", id).length },
   { key: "termine", label: "Termine & Aufgaben", kurz: "Termine", count: (id) => kinder("termine", id).filter((t) => !t.erledigt).length + kinder("aufgaben", id).filter((t) => !t.erledigt).length },
+  // Portal der Staatsanwaltschaft (js/sta-verwaltung.js): Zähler = was auf eine Antwort wartet (rot)
+  { key: "sta", label: "Staatsanwaltschaft", kurz: "StA", recht: "sta_lesen", zeigen: () => typeof staBereit !== "function" || staBereit(),
+    count: (id) => (typeof staBedarfAkte === "function" ? staBedarfAkte(id).filter((b) => b.rot).length : 0), rot: () => true },
   { key: "rechnungen", label: "Rechnungen", count: (id) => state.rechnungen.filter((r) => r.akte_id === id).length },
   { key: "historie", label: "Historie" },
 ];
@@ -432,13 +435,14 @@ document.addEventListener("keydown", (e) => {
 // ---------- Detail: klebender Aktenkopf + Inhalt | Aktendaten ----------
 function renderAkteDetail(a, sub) {
   const gewuenscht = AKTE_TAB_ALIAS[sub || ""] || sub;
-  const tab = AKTE_TABS.some((t) => t.key === gewuenscht) ? gewuenscht : "verlauf";
+  const reiter = AKTE_TABS.filter((t) => (!t.recht || darf(t.recht)) && (!t.zeigen || t.zeigen()));
+  const tab = reiter.some((t) => t.key === gewuenscht) ? gewuenscht : "verlauf";
   const k = konflikte(a);
   const m = byId("mandanten", a.mandant_id);
   const wer = typeof betrachter === "function" ? betrachter(a.id) : [];
   const body = {
     verlauf: tabVerlauf, vorwuerfe: tabVorwuerfe, beteiligte: tabBeteiligte, beweise: tabBeweise,
-    termine: tabTermineAufgaben, rechnungen: tabRechnungen, historie: tabHistorie,
+    termine: tabTermineAufgaben, rechnungen: tabRechnungen, historie: tabHistorie, sta: tabSta,
   }[tab];
 
   const st = aufgabenStand(a.id);
@@ -482,9 +486,9 @@ function renderAkteDetail(a, sub) {
           </details>
           ${sachverhaltKarte(a)}
           <div class="reiter-fade"><nav class="tabs fall-tabs" aria-label="Bereiche der Akte">
-            ${AKTE_TABS.map((t) => {
+            ${reiter.map((t) => {
               const n = t.count ? t.count(a.id) : 0;
-              return html`<a href="#/akten/${a.id}/${t.key}" class="${t.key === tab ? "active" : ""}"${t.key === tab ? html` aria-current="page"` : ""}><span class="tab-lang">${t.label}</span><span class="tab-kurz">${t.kurz || t.label}</span>${n ? html`<span class="count">${n}</span>` : ""}</a>`;
+              return html`<a href="#/akten/${a.id}/${t.key}" class="${t.key === tab ? "active" : ""}"${t.key === tab ? html` aria-current="page"` : ""}><span class="tab-lang">${t.label}</span><span class="tab-kurz">${t.kurz || t.label}</span>${n ? html`<span class="count ${t.rot && t.rot(a.id) ? "rot" : ""}">${n}</span>` : ""}</a>`;
             })}
           </nav></div>
           <div class="tab-body">${body(a)}</div>
@@ -693,6 +697,7 @@ function beteiligterFields() {
 // ---------- Tab: Beweise ----------
 function tabBeweise(a) {
   const list = kinder("beweise", a.id).sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+  const staKann = typeof staFreigabe === "function" && staBereit() && darf("sta_schreiben") && !!staFreigabe(a.id);
   return html`
     <div class="card-head">
       <p class="muted small" style="margin:0">Screenshots, Clips, Bodycam, Aussagen – am besten als Link (Imgur, Medal, Discord, YouTube …).</p>
@@ -700,16 +705,18 @@ function tabBeweise(a) {
     </div>
     ${list.length ? html`<div class="cards">${list.map((b) => {
       const url = safeUrl(b.link);
+      const staFrei = typeof staBeweisFreigabe === "function" ? staBeweisFreigabe(b) : null;
       return html`
         <div class="mini-card">
-          <div class="meta"><span class="badge gold">${b.art}</span>${b.fuer_mandant ? html` <span class="badge sichtbar" title="Im Mandantenportal sichtbar">für Mandant sichtbar</span>` : ""} · ${fmt.datum(b.created_at)} · ${personName(b.created_by)}</div>
+          <div class="meta"><span class="badge gold">${b.art}</span>${b.fuer_mandant ? html` <span class="badge sichtbar" title="Im Mandantenportal sichtbar">für Mandant sichtbar</span>` : ""}${staFrei ? html` <a class="badge sta" href="#/akten/${a.id}/sta" title="Für die Staatsanwaltschaft freigegeben${staFrei.gueltig_bis ? ` bis ${fmt.datumZeit(staFrei.gueltig_bis)}` : ""}">für StA freigegeben</a>` : ""} · ${fmt.datum(b.created_at)} · ${personName(b.created_by)}</div>
           <div class="title" style="margin-top:4px">${b.titel}</div>
           ${url ? html`<a href="${url}" target="_blank" rel="noopener noreferrer" class="small">Öffnen ↗</a>` : ""}
           ${url && isImageUrl(url) ? html`<a href="${url}" target="_blank" rel="noopener noreferrer"><img class="thumb" src="${url}" alt="${b.titel}" loading="lazy"></a>` : ""}
           ${b.beschreibung ? (String(b.beschreibung).length > 400
             ? html`<details class="beweis-lang"><summary class="small">${truncate(b.beschreibung, 160)} <span class="muted">· ganzen Text zeigen (${String(b.beschreibung).length.toLocaleString("de-DE")} Zeichen)</span></summary><div class="pre small">${b.beschreibung}</div></details>`
             : html`<p>${b.beschreibung}</p>`) : ""}
-          <div class="tools"><button class="icon-btn" title="Bearbeiten" data-action="beweis-bearbeiten" data-id="${b.id}">✎</button></div>
+          <div class="tools">${staKann && !staFrei ? html`<button class="icon-btn" title="Für die Staatsanwaltschaft freigeben" aria-label="Für die Staatsanwaltschaft freigeben"
+              data-action="sta-unterlage-neu" data-akte="${a.id}" data-beweis="${b.id}">${navIcon("sta")}</button>` : ""}<button class="icon-btn" title="Bearbeiten" data-action="beweis-bearbeiten" data-id="${b.id}">✎</button></div>
         </div>`;
     })}</div>` : html`<p class="empty">Noch keine Beweismittel.</p>`}`;
 }

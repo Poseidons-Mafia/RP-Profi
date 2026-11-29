@@ -35,6 +35,7 @@ const findeZugang = (id) => portalZugaenge().find((z) => z.id === id);
 // Absender in der Glocke: Mandanten-Nachrichten kommen "vom Portal"
 function benachrichtigungAbsender(b) {
   if (b.von_nigel) return `Nigel (im Auftrag von ${personName(b.von, "–")})`;
+  if (b.art === "sta") return "Staatsanwaltschaft:";
   return b.art === "mandant" ? "Mandantenportal:" : personName(b.von, "System");
 }
 

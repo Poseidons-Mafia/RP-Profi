@@ -5,6 +5,7 @@
 const TABELLEN_NAMEN = {
   akten: "Akte", eintraege: "Verlaufseintrag", beteiligte: "Beteiligte/n", beweise: "Beweismittel",
   termine: "Termin", aufgaben: "Aufgabe", rechnungen: "Rechnung", mandanten: "Mandant", buchungen: "Buchung",
+  sta_akten: "Freigabe für die StA", sta_unterlagen: "Unterlage für die StA", sta_vorschlaege: "Vorschlag (StA)",
 };
 const FELD_NAMEN = {
   status: "Status", prioritaet: "Priorität", title: "Titel", summary: "Sachverhalt", opponent: "Gegenpartei",
@@ -293,6 +294,7 @@ VIEWS.uebersicht = () => {
 
       ${reiter === "arbeitstag" ? html`
         ${notrufSlot()}
+        ${typeof staSlot === "function" ? staSlot() : ""}
         ${dashKennzahlen(d, A, T)}
         <div class="dash-grid">
           <div class="dash-haupt">${fokusKarte(d, A, T)}</div>
