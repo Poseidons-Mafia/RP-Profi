@@ -581,14 +581,14 @@
   .ki-lasche img { width: 32px; height: 32px; border-radius: 50%; background: #fff; }
   .ki-lasche kbd { background: var(--nigel-surface); border-color: #4a443e; color: var(--nigel-accent); }
   .ki-phone[hidden] + .ki-lasche, .ki-phone.offen + .ki-lasche,
-  body:not(.in-app) .ki-lasche, body.nw-seite .ki-lasche, body.nav-sheet-offen .ki-lasche { display: none; }
-  body.in-app.ki-da .page { padding-bottom: 72px; }
+  body:not(.in-app):not([data-portal="sta"]) .ki-lasche, body.nw-seite .ki-lasche, body.nav-sheet-offen .ki-lasche { display: none; }
+  body.in-app.ki-da .page, body[data-portal="sta"].ki-da .page { padding-bottom: 72px; }
   @media (max-width: 767px) {
     .ki-lasche { bottom: calc(var(--unten) + 10px); height: 36px; padding-right: 6px; }
     .ki-lasche img { width: 28px; height: 28px; }
     .ki-lasche-text, .ki-lasche kbd { display: none; }
     .ki-lasche { padding: 0 3px; }
-    body.in-app.ki-da .page { padding-bottom: calc(60px + var(--unten)); }
+    body.in-app.ki-da .page, body[data-portal="sta"].ki-da .page { padding-bottom: calc(60px + var(--unten)); }
   }
   @media (hover: none) { .ki-lasche kbd { display: none; } }
 

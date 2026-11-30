@@ -14,6 +14,8 @@
 //  Adressen: #/ Übersicht · #/akten · #/akte/<id>[/nachrichten|/verhandlung|
 //            /unterlagen|/termine] · #/termine · #/anfragen
 //  Aktionen heißen „stap-…“ (die Kanzlei-Seite nutzt „sta-…“ mit Rechten).
+//  Nigel: abgespecktes iFruit-Handy (js/assistent.js, kiStaModus) – nur Fragen
+//  zu den freigegebenen Akten, über die kostenlose Gemini-API (Update 23).
 // =============================================================
 
 const sta = {
@@ -164,6 +166,7 @@ function staStoppen(nurKanal) {
   sta.aktiv = false;
   sta.daten = null;
   sta.gelesenGemeldet.clear();
+  if (typeof kiAktualisieren === "function") kiAktualisieren(); // Nigel-Handy ausblenden
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -248,6 +251,8 @@ function stapRender() {
   document.title = `Portal der Staatsanwaltschaft – ${state.settings.kanzlei || "Wiwang Law"}`;
   // Nachrichten der Kanzlei gelten als gelesen, sobald der Reiter offen ist
   if (route.page === "akte" && route.sub === "nachrichten") stapGelesenMelden(stapAkte(route.id));
+  // Nigel (abgespecktes iFruit-Handy)
+  if (typeof kiAktualisieren === "function") kiAktualisieren();
 }
 
 async function stapGelesenMelden(a) {

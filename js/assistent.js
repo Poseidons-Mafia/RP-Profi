@@ -17,6 +17,11 @@
 //  (Personal → Ränge & Berechtigungen); die Beträge sieht nur der Admin.
 //  Für größere Aufgaben gibt es Nigels Arbeitsbereich (js/nigel.js, #/nigel);
 //  das Handy bleibt das schnelle Nachschlage-Werkzeug.
+//
+//  Portal der Staatsanwaltschaft (kiStaModus): dasselbe Handy in abgespeckter Form.
+//  Nigel beantwortet dort nur Fragen zu den Akten, die die StA im Portal sieht
+//  (Edge Function mit "sta": true → kostenlose Gemini-API, Tageslimit ohne Anzeige).
+//  Kein Arbeitsbereich, keine Gesetze, kein Budget, keine Übernahme in die Akte.
 // =============================================================
 
 const KI_SPEICHER = "wiwang-ki";
@@ -38,6 +43,21 @@ const KI_VORLAGEN = [
   { label: "Pinnwand", akte: false, text: "Was steht aktuell an der Pinnwand?" },
   { label: "Wo finde ich …?", akte: false, text: "Wo finde ich auf der Website ", ergaenzen: true },
 ];
+
+// Portal der Staatsanwaltschaft: abgespecktes Handy
+const kiStaModus = () => typeof sta !== "undefined" && sta.aktiv && !!sta.daten;
+const KI_STA_VORLAGEN = [
+  { label: "Stand der Akte", akte: true, text: "Wie ist der aktuelle Stand dieser Akte?" },
+  { label: "Vorwürfe & Strafrahmen", akte: true, text: "Welche Tatvorwürfe stehen in dieser Akte, und welcher Strafrahmen ist dafür angegeben?" },
+  { label: "Verhandlungsstand", akte: true, text: "Wie ist der Verhandlungsstand in dieser Akte? Gibt es offene Vorschläge?" },
+  { label: "Letzte Nachrichten", akte: true, text: "Fasse die letzten Nachrichten zwischen Kanzlei und Staatsanwaltschaft in dieser Akte kurz zusammen." },
+  { label: "Nächste Termine", akte: false, text: "Welche Termine stehen in den nächsten Tagen an?" },
+  { label: "Was ist offen?", akte: false, text: "Wo wartet gerade etwas auf die Staatsanwaltschaft (offene Vorschläge, ungelesene Nachrichten, Unterlagen)?" },
+  { label: "Überblick", akte: false, text: "Gib mir einen kurzen Überblick über alle freigegebenen Akten." },
+];
+const kiVorlagen = () => (kiStaModus() ? KI_STA_VORLAGEN : KI_VORLAGEN);
+// „, Sir“ nur in der Kanzlei – im StA-Portal (geteilter Zugang) neutral
+const kiKomma = () => (kiStaModus() ? "" : anredeKomma());
 
 const KI_ICON = {
   senden: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -187,7 +207,7 @@ function kiLaden(userId) {
   } catch {}
   kiGezeigt = s.verlauf.length; // gespeicherte Nachrichten nicht einploppen lassen
   kiZustandSofort();
-  kiInfoLaden(userId);
+  if (!kiStaModus()) kiInfoLaden(userId);
 }
 
 // Verbrauch und Budget im laufenden Monat (eigenes und das der Kanzlei) anzeigen
@@ -303,6 +323,7 @@ function kiSetzen(el, inhalt) {
 
 // ---------- Aktualisieren (wird bei jedem Neuzeichnen aufgerufen) ----------
 function kiAktualisieren() {
+  if (typeof sta !== "undefined" && sta.aktiv) { kiStaAktualisieren(); return; }
   // Im Arbeitsbereich (#/nigel) ist das Handy überflüssig und bleibt eingesteckt verborgen
   const sichtbar = state.loaded && !!state.me && darf("ki_sehen") && parseRoute().page !== "nigel";
   kiPhone.hidden = !sichtbar;
@@ -420,6 +441,115 @@ function kiPanelZeichnen(akte, akten) {
     </div>`);
 }
 
+// ---------- Portal der Staatsanwaltschaft: abgespecktes Handy ----------
+function kiStaAktualisieren() {
+  const sichtbar = !!sta.daten && !$("portal").hidden;
+  kiPhone.hidden = !sichtbar;
+  document.body.classList.toggle("ki-da", sichtbar);
+  if (!sichtbar) return;
+  const s = ui.assistent;
+  if (kiGesperrt()) { kiPhone.classList.remove("gesperrt"); s.userId = null; }
+  kiTextarea.disabled = false;
+  kiTextarea.placeholder = "Ihre Frage zu den Akten …";
+  if (s.userId !== state.me.id) kiLaden(state.me.id);
+
+  // Ohne laufenden Chat folgt der Kontext der geöffneten Akte (#/akte/<id>)
+  const r = stapRoute();
+  const seitenAkte = r.page === "akte" && stapAkte(r.id) ? r.id : "";
+  if (!s.verlauf.length && !s.laedt && seitenAkte && seitenAkte !== s.akteId) s.akteId = seitenAkte;
+  if (s.akteId && !stapAkte(s.akteId)) s.akteId = "";
+  const akte = s.akteId ? stapAkte(s.akteId) : null;
+  const akten = stapAkten();
+
+  kiUhr();
+  const status = kiEl("status");
+  status.textContent = s.laedt ? "schlägt nach …" : "zu Diensten";
+  status.classList.toggle("tippt", s.laedt);
+  kiEl("pill").textContent = akte ? `Kontext: ${akte.number}` : "Kontext: alle Akten";
+  kiEl("pill").closest(".ki-pill").title = akte ? `Kontext: ${akte.number} · ${akte.title || ""} – andere Akte wählen` : "Akte als Kontext wählen";
+  kiEl("lock-text").textContent = s.verlauf.length
+    ? truncate(s.verlauf[s.verlauf.length - 1].text.replace(/[*#`]/g, "").replace(/\s+/g, " ").trim(), 70)
+    : akte ? `Fragen zu ${akte.number}? Tippen Sie, und ich bin zur Stelle.` : "Fragen zu Ihren Akten? Tippen Sie, und ich bin zur Stelle.";
+
+  kiSetzen(kiEl("akten"), html`
+    <option value="">Alle freigegebenen Akten</option>
+    ${akten.map((a) => html`<option value="${a.id}" ${a.id === s.akteId ? "selected" : ""}>${a.number} · ${truncate(a.title, 40)}${a.status === "Geschlossen" ? " (geschl.)" : ""}</option>`)}`);
+  kiEl("akten").value = s.akteId;
+
+  const chips = [];
+  if (seitenAkte && seitenAkte !== s.akteId) {
+    const a = stapAkte(seitenAkte);
+    chips.push(html`<button type="button" class="ki-chip gold" data-action="ki-akte-setzen" data-id="${a.id}">${a.number} verwenden</button>`);
+  }
+  if (akten.length) {
+    KI_STA_VORLAGEN.forEach((v, i) => {
+      if (!v.akte || akte) chips.push(html`<button type="button" class="ki-chip" data-action="ki-vorlage" data-i="${i}" ${s.laedt ? "disabled" : ""}>${v.label}</button>`);
+    });
+  }
+  kiSetzen(kiEl("chips"), html`${chips}`);
+
+  kiStaPanelZeichnen(akte, akten);
+  kiChatZeichnen();
+  kiChatBlock.querySelector(".ki-senden").disabled = s.laedt;
+}
+
+// Linkes Innendisplay im StA-Portal: gewählte Akte oder Liste der freigegebenen Akten
+function kiStaPanelZeichnen(akte, akten) {
+  const vorwuerfe = akte ? (akte.vorwuerfe || []) : [];
+  const offene = akten.filter((a) => a.status !== "Geschlossen").slice(0, 6);
+  kiSetzen(kiEl("panel"), html`
+    <div class="ki-panel-kopf">
+      <span class="ki-panel-titel">Nigels Notizbuch</span>
+      <span class="ki-marke">${new SafeHtml(KI_ICON.ifruit)}iFruit</span>
+    </div>
+    ${akte ? html`
+      <section class="ki-karte ki-akte">
+        <div class="ki-akte-oben">
+          <span class="ki-badge">${akte.number}</span>
+          <span class="ki-status s-${norm(akte.status || "").replace(/\s+/g, "-")}">${akte.status || "–"}</span>
+        </div>
+        <h3>${akte.title || "–"}</h3>
+        <dl>
+          ${akte.mandant ? html`<dt>Beschuldigte/r</dt><dd>${akte.mandant}</dd>` : ""}
+          ${akte.zustaendig ? html`<dt>Verteidigung</dt><dd>${akte.zustaendig}</dd>` : ""}
+          ${akte.in_haft ? html`<dt>Haft</dt><dd class="danger-text">in Haft${akte.haft_bis ? ` bis ${fmt.datum(akte.haft_bis)}` : ""}</dd>` : ""}
+        </dl>
+        ${vorwuerfe.length ? html`
+          <p class="ki-mini-titel">Tatvorwürfe</p>
+          <ul class="ki-vorwuerfe">
+            ${vorwuerfe.slice(0, 4).map((v) => html`<li><span>${v.paragraph || "§"}</span>${v.anzahl > 1 ? `${v.anzahl}× ` : ""}${v.titel || ""}</li>`)}
+            ${vorwuerfe.length > 4 ? html`<li class="mehr">+ ${vorwuerfe.length - 4} weitere</li>` : ""}
+          </ul>` : html`<p class="ki-leise">Keine Tatvorwürfe erfasst.</p>`}
+        <div class="ki-karte-aktionen">
+          <a class="ki-knopf" href="#/akte/${akte.id}">Akte öffnen</a>
+          <button type="button" class="ki-knopf leise" data-action="ki-akte-setzen" data-id="">Alle Akten</button>
+        </div>
+      </section>` : html`
+      <section class="ki-karte ki-allgemein">
+        <h3>Alle freigegebenen Akten</h3>
+        <p class="ki-leise">${offene.length ? "Für Fragen zu einem bestimmten Fall wählen Sie eine Akte:" : akten.length ? "Alle freigegebenen Akten sind geschlossen." : "Die Kanzlei hat noch keine Akten für Sie freigegeben."}</p>
+        ${offene.length ? html`<div class="ki-aktenliste">
+          ${offene.map((a) => html`<button type="button" data-action="ki-akte-setzen" data-id="${a.id}"><span class="ki-badge">${a.number}</span><span class="t">${a.title || ""}</span></button>`)}
+        </div>` : ""}
+      </section>`}
+    <div class="ki-panel-fuss">
+      <p class="ki-leise">Nigel kennt nur, was Sie in diesem Portal sehen. Antworten bitte stets prüfen.</p>
+    </div>`);
+}
+
+function kiStaLeer(akte) {
+  const name = stapName();
+  const anzahlAkten = stapAkten().length;
+  return html`<div class="ki-leer">
+    <img src="assets/nigel.svg" alt="Nigel">
+    <p class="ki-gruss">${kiTagesgruss()}${name ? `, ${name}` : ""}.</p>
+    <p>Nigel, zu Ihren Diensten. Ich beantworte Ihre Fragen zu den Akten, die die Kanzlei für Sie freigegeben hat – Stand, Tatvorwürfe, Termine, Verhandlungsstand und Nachrichten.</p>
+    <ul class="ki-weiss">
+      <li>${new SafeHtml(KI_ICON.akte)}${akte ? `Akte ${akte.number}` : anzahl(anzahlAkten, "freigegebene Akte", "freigegebene Akten")}</li>
+    </ul>
+  </div>`;
+}
+
 // Wie viele Nachrichten schon angezeigt wurden (nur neue ploppen ein)
 let kiGezeigt = 0;
 
@@ -427,10 +557,11 @@ function kiChatZeichnen() {
   const s = ui.assistent;
   const chat = kiEl("chat");
   const amEnde = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
-  const darfVerlauf = s.akteId && darf("akten_schreiben");
-  const akte = s.akteId ? byId("akten", s.akteId) : null;
+  const imSta = kiStaModus();
+  const darfVerlauf = !imSta && s.akteId && darf("akten_schreiben");
+  const akte = s.akteId ? (imSta ? stapAkte(s.akteId) : byId("akten", s.akteId)) : null;
   const neuAb = Math.min(kiGezeigt, s.verlauf.length);
-  const leer = html`<div class="ki-leer">
+  const leer = imSta ? kiStaLeer(akte) : html`<div class="ki-leer">
     <img src="assets/nigel.svg" alt="Nigel">
     <p class="ki-gruss">${kiTagesgruss()}${anredeKomma()}.</p>
     <p>Nigel, zu Ihren Diensten. Ich kläre Ihre Rechtsfragen zu den Gesetzen dieser Stadt – und weiß auf dieser Website über jede Kleinigkeit Bescheid: Akten, Mandanten, Termine, Rechnungen, Pinnwand und mehr. Fragen Sie nur.</p>
@@ -451,7 +582,7 @@ function kiChatZeichnen() {
             <time>${kiZeit(n.zeit)}</time>
             ${darfVerlauf ? html`<button type="button" data-action="ki-in-verlauf" data-i="${i}" title="Als Eintrag in den Verlauf der Akte übernehmen">${new SafeHtml(KI_ICON.akte)}In Verlauf übernehmen</button>` : ""}
             <button type="button" data-action="ki-kopieren" data-i="${i}" title="Kopieren">${new SafeHtml(KI_ICON.kopieren)}Kopieren</button>
-            <button type="button" data-action="ki-arbeitsbereich" title="Im Nigel-Arbeitsbereich weiterarbeiten">Im Arbeitsbereich öffnen ↗</button>
+            ${imSta ? "" : html`<button type="button" data-action="ki-arbeitsbereich" title="Im Nigel-Arbeitsbereich weiterarbeiten">Im Arbeitsbereich öffnen ↗</button>`}
           </div>
         </div>`)}
     ${s.laedt ? html`<div class="ki-msg ki neu"><div class="ki-bubble ki-tippt"><span></span><span></span><span></span></div></div>` : ""}`;
@@ -696,22 +827,27 @@ async function kiFragen(text) {
   kiSpeichern();
   kiAktualisieren();
   try {
+    const imSta = kiStaModus();
+    const nachrichten = s.verlauf.filter((n) => !n.erschoepft).map(({ rolle, text }) => ({ rolle, text }));
     const { data, error } = await db.functions.invoke("ki-assistent", {
-      body: { nachrichten: s.verlauf.map(({ rolle, text }) => ({ rolle, text })), akte_id: s.akteId || null },
+      body: imSta
+        ? { sta: true, nachrichten, akte_id: s.akteId || null, name: stapName() }
+        : { nachrichten, akte_id: s.akteId || null },
     });
     if (error) {
       let msg = error.message;
       try { const j = await error.context.json(); if (j && j.fehler) msg = j.fehler; } catch {}
       throw new Error(msg);
     }
-    s.verlauf.push({ rolle: "ki", text: data.antwort, zeit: new Date().toISOString(), quellen: data.nachgeschlagen || [], gekuerzt: !!data.gekuerzt });
-    s.info = { ...(s.info || {}), budget: kiBudgetStand(data.budget) || (s.info && s.info.budget) || null, modell: data.modell };
+    s.verlauf.push({ rolle: "ki", text: data.antwort, zeit: new Date().toISOString(), quellen: data.nachgeschlagen || [], gekuerzt: !!data.gekuerzt,
+      ...(data.erschoepft ? { erschoepft: true } : {}) });
+    if (!imSta) s.info = { ...(s.info || {}), budget: kiBudgetStand(data.budget) || (s.info && s.info.budget) || null, modell: data.modell };
   } catch (e) {
     console.error(e);
     s.verlauf.pop(); // Frage zurück ins Eingabefeld, damit nichts verloren geht
     if (!kiTextarea.value) kiTextarea.value = text;
     kiTextareaHoehe();
-    toast(/Failed to send|fetch/i.test(e.message) ? `Verzeihung${anredeKomma()} – Nigel ist gerade nicht erreichbar.` : e.message, "error");
+    toast(/Failed to send|fetch/i.test(e.message) ? `Verzeihung${kiKomma()} – Nigel ist gerade nicht erreichbar.` : e.message, "error");
   } finally {
     s.laedt = false;
     kiSpeichern();
@@ -778,7 +914,7 @@ Object.assign(ACTIONS, {
     kiAktualisieren();
   },
   "ki-vorlage": (d) => {
-    const v = KI_VORLAGEN[Number(d.i)];
+    const v = kiVorlagen()[Number(d.i)];
     if (!v) return;
     if (v.ergaenzen) {
       kiTextarea.value = v.text;
