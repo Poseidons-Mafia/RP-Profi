@@ -1337,7 +1337,7 @@ dialog::backdrop { background: rgba(20, 10, 10, 0.55); }
   transition: transform 0.48s cubic-bezier(0.55, 0, 0.3, 1);
 }
 @supports (height: 100dvh) { .ki-phone { --H: min(600px, calc(100dvh - 40px)); } }
-body:not(.in-app) .ki-phone { display: none; }
+body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-Portal: abgespecktes Handy */
 .ki-phone:not(.offen) { cursor: pointer; }
 .ki-phone:not(.offen) .ki-statusbar { pointer-events: none; }
 .ki-phone:not(.offen):hover { transform: translateY(calc(var(--s) * 100% - var(--peek) - 26px)) rotate(-4deg) scale(var(--s)); }
@@ -2410,7 +2410,7 @@ dialog {
 /* =============================================================
    Mandantenportal
    ============================================================= */
-body.im-portal .ki-phone { display: none; }
+body.im-portal:not([data-portal="sta"]) .ki-phone { display: none; }
 .portal-seite { max-width: 1100px; }
 .portal-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 24px; margin-bottom: 16px; }
 .portal-kopf h1 { margin: 0 0 2px; font-size: 1.6rem; color: var(--red-dark); }
