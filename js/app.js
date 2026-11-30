@@ -266,22 +266,11 @@ function navAktiv(n, route) {
 }
 
 function renderNav(route) {
-  const heute = state.termine.filter((t) => !t.erledigt && sameDay(t.beginn, new Date())).length
-    + state.termine.filter(terminUeberfaellig).length;
-  const offen = state.rechnungen.filter(rechnungUeberfaellig).length;
-  const pinnwand = typeof pinnwandOffen === "function" ? pinnwandOffen().length : 0;
-  // Portal-Anträge zählen bei „Zugänge“, bei den Mandanten nur noch offene Anliegen
-  const antraege = typeof offeneAnliegen === "function" ? offeneAnliegen().filter((x) => x.status === "offen").length : 0;
-  const zugaenge = typeof zugaengeNavZahl === "function" ? zugaengeNavZahl() : 0;
-  // StA-Handlungsbedarf zählt bei den Akten (rote Zahl direkt an der betroffenen Akte),
-  // beim StA-Portal nur noch Anfragen, die keiner Akte zugeordnet sind
-  const akten = typeof staAktenMitBedarf === "function" ? staAktenMitBedarf().length : 0;
-  const sta = typeof staNavZahl === "function" ? staNavZahl() - akten : 0;
-  const badges = { kalender: heute, finanzen: offen, uebersicht: pinnwand, mandanten: antraege, akten, sta, zugaenge };
-  // Rot nur, wo etwas überfällig ist (Fristen, Rechnungen); sonst ein ruhiger Zähler
-  const dringend = { kalender: state.termine.some(terminUeberfaellig), finanzen: offen > 0, akten: akten > 0, sta: sta > 0, zugaenge: zugaenge > 0 };
+  // Rote Zahl = nur „neu für dich“ seit dem letzten Besuch des Bereichs (js/stand.js) – verschwindet beim Öffnen.
+  // Was auf eine Handlung wartet (Fristen, Anträge, StA …), steht oben unter „Zu erledigen“.
+  const badges = typeof neuZahlen === "function" ? neuZahlen(route) : {};
   const badge = (n) => (badges[n.page]
-    ? html`<span class="nav-badge ${dringend[n.page] ? "dringend" : ""}" aria-label="${badges[n.page]} offen">${badges[n.page]}</span>` : "");
+    ? html`<span class="nav-badge neu" title="${neuTitel(badges[n.page])}" aria-label="${badges[n.page]} neu">${badges[n.page]}</span>` : "");
   const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]));
   const gruppen = [...new Set(sichtbar.map((n) => n.gruppe))].map((g) => ({ name: g, items: sichtbar.filter((n) => n.gruppe === g) }));
   const link = (n) => html`<a href="${n.href}" title="${n.label}" class="nav-item ${navAktiv(n, route) ? "active" : ""}"${navAktiv(n, route) ? html` aria-current="page"` : ""}>
@@ -314,7 +303,7 @@ function renderNav(route) {
   const restBadges = rest.reduce((t, n) => t + (badges[n.page] || 0), 0);
   $("tabbar").innerHTML = String(html`${direkt.map(link)}
     ${html`<button type="button" class="nav-item ${restAktiv ? "active" : ""}" data-action="nav-sheet" aria-haspopup="dialog" aria-expanded="${document.body.classList.contains("nav-sheet-offen")}">
-      ${navIcon("mehr")}<span class="nav-label">Mehr</span>${restBadges ? html`<span class="nav-badge">${restBadges}</span>` : ""}</button>`}`);
+      ${navIcon("mehr")}<span class="nav-label">Mehr</span>${restBadges ? html`<span class="nav-badge neu" title="${neuTitel(restBadges)}" aria-label="${restBadges} neu">${restBadges}</span>` : ""}</button>`}`);
 
   // Bottom Sheet „Mehr“ (nur Handy): Charakter, übrige Bereiche, Darstellung, Leitfaden, Profil, Abmelden
   const kachel = (n) => html`<a href="${n.href}" class="nav-kachel ${navAktiv(n, route) ? "active" : ""}">

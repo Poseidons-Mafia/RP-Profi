@@ -1231,8 +1231,8 @@
 @layer views {
   .badge.sta { background: var(--status-info-soft); color: var(--status-info); font-weight: 700; letter-spacing: 0.04em; text-decoration: none; }
   a.badge.sta:hover { text-decoration: underline; }
-  .badge.sta-bedarf { background: var(--status-danger); color: #fff; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
-  .badge.sta-bedarf .sta-bedarf-n { background: #fff; color: var(--status-danger); border-radius: 999px; min-width: 16px; padding: 0 4px; line-height: 16px; text-align: center; font-size: 0.85em; }
+  /* „StA wartet“: Handlungsbedarf in Bernstein – Rot ist im Aktensystem für „neu“ reserviert */
+  .badge.sta-bedarf { background: var(--status-warning-soft); color: var(--status-warning); font-weight: 700; }
   .tabs .count.rot { background: var(--status-danger); color: #fff; font-weight: 700; }
 
   /* Hinweis auf der Übersicht */
