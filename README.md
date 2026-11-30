@@ -9,15 +9,15 @@ und Änderungen erscheinen bei allen sofort.
 ## Was das System kann
 
 - **Anmeldung mit Discord & mehrere Charaktere:** Wer auf dem Wiwang-Discord-Server ist, registriert sich mit Discord
-  und legt seinen RP-Charakter an; ein Admin gibt die Registrierung frei (Personal → **Accounts**). Danach meldet man sich
+  und legt seinen RP-Charakter an; ein Admin gibt die Registrierung frei (**Zugänge → Kanzlei-Konten**). Danach meldet man sich
   mit Discord an und landet direkt im zuletzt gespielten Charakter. Weitere Charaktere lassen sich beantragen (ebenfalls mit
   Freigabe) und per Klick aufs **Logo** wechseln. Jeder Charakter hat eigenen Rang, eigene Rechte, Aufgaben,
   Benachrichtigungen und Nigel-Chats – man sieht immer nur, was der aktive Charakter sehen darf. Optional ein eigenes
   Passwort für die Anmeldung ohne Discord. Bestehende Mitglieder übernehmen ihren Charakter einmalig mit den alten
-  Zugangsdaten. Admin-Rechte gelten für die Person (alle ihre Charaktere). Der Admin sieht unter **Accounts** alle
+  Zugangsdaten. Admin-Rechte gelten für die Person (alle ihre Charaktere). Der Admin sieht unter **Zugänge → Kanzlei-Konten** alle
   Discord-Konten mit ihren Charakteren, gibt frei, lehnt ab, sperrt und ernennt Admins.
 - **Mandantenportal:** Auch **Mandanten** registrieren sich mit Discord („Ich bin Mandant“ – ohne Pflicht, auf dem
-  Discord-Server zu sein). Wer Mandanten bearbeiten darf, gibt den Zugang unter **Mandanten → Mandantenportal** frei und
+  Discord-Server zu sein). Wer Mandanten bearbeiten darf, gibt den Zugang unter **Zugänge → Mandanten** frei und
   ordnet ihn dabei einem Eintrag der Kartei zu (gleichnamige Einträge werden vorgeschlagen). Der Mandant sieht danach
   ausschließlich sein eigenes Portal:
   - **seine Akten** (als Mandant oder weil er für eine Akte freigeschaltet wurde – Mitmandant, Vertreter, Firma …;
@@ -58,6 +58,42 @@ und Änderungen erscheinen bei allen sofort.
   Kanzlei zu jeder Akte **schreiben** (steht im Verlauf als „Nachricht vom Mandanten“, die/der Zuständige wird benachrichtigt)
   und wird selbst benachrichtigt, wenn etwas für ihn freigegeben wird, ein Termin dazukommt, eine Rechnung kommt oder sich
   Status bzw. Ergebnis der Akte ändern. Mitarbeiter können zusätzlich einen Mandanten-Charakter haben und über das Logo wechseln.
+- **Portal der Staatsanwaltschaft (Update 22):** Die StA meldet sich auf derselben Website mit **E-Mail und Passwort** an –
+  **ein gemeinsamer Zugang** für alle Staatsanwälte – und landet in ihrem eigenen Portal. Wer schreibt, gibt dort seinen
+  Namen an (bleibt im Browser gespeichert); er steht an jeder Nachricht, jedem Vorschlag und jeder Anfrage.
+  - **Freigabe je Akte:** In der Akte Reiter **„Staatsanwaltschaft“ → „Für die StA freigeben“** (mit eigener Bezeichnung für die
+    StA, z. B. ohne interne Zusätze). Die StA sieht dann nur: Aktenzeichen, Bezeichnung, Status, Mandant (Beschuldigte/r), Haft,
+    Tatvorwürfe mit Strafrahmen, Ergebnis, zuständige/n Anwalt/Anwältin mit Telefon und Termine der Arten Verhandlung, Haftprüfung,
+    Vernehmung und **„Termin mit StA“** (neue Terminart; der Mandant sieht sie im Mandantenportal nicht). Verlauf, Sachverhalt,
+    Beteiligte, Beweise, Aufgaben, Rechnungen und Mandantendaten sieht sie **nie** – das StA-Konto hat kein Profil und keine Rechte,
+    die Datenbank gibt ihm nur über `sta_daten()` genau diese Auswahl heraus.
+  - **Nachrichten** je Akte wie ein Chat (gelesen/zugestellt). Ungelesene Nachrichten der StA sind Handlungsbedarf, bis jemand
+    antwortet oder „Als erledigt markieren“ klickt.
+  - **Verhandlungsstand (Deal):** Vorschläge mit Haft, Geldstrafe und Bedingungen; die Gegenseite nimmt an, lehnt ab oder macht
+    einen Gegenvorschlag (ersetzt den offenen). Die Einigung steht für beide Seiten sichtbar in der Akte.
+  - **Unterlagen:** einzeln freigeben (aus den Beweisen – auch per Behörden-Symbol am Beweismittel – oder als Link/Text), auf Wunsch
+    **befristet**, jederzeit **zurückziehen**. Die StA sieht Bezeichnung und Beschreibung, Link und Text erst beim Öffnen; **jedes
+    Öffnen wird mit Zeit und Namen protokolliert** (beim ersten Öffnen kommt eine Benachrichtigung). Die StA kann selbst Unterlagen
+    übermitteln (z. B. die Ermittlungsakte); „In Beweise übernehmen“ legt daraus ein Beweismittel an.
+  - **Anfragen der StA:** Termin anfragen (mit Wunschtermin und Ort) oder Kontakt/Rückruf, mit oder ohne Akte. Die Kanzlei
+    übernimmt, antwortet, lehnt ab oder **bestätigt den Termin** (legt „Termin mit StA“ im Kalender bzw. in der Akte an).
+  - **Überblick für beide Seiten:** Die StA hat eine Übersicht mit „Handlungsbedarf“ je Akte (neue Nachrichten, Vorschläge, die auf
+    sie warten, neue Unterlagen, Termine heute/morgen), Kennzahlen, Akten (Filter Handlungsbedarf/Laufend/Alle), Termine mit
+    `.ics`-Export und Anfragen. Die Kanzlei hat den Menüpunkt **StA-Portal** (Zähler = Akten, in denen die StA wartet, plus offene
+    Anfragen ohne Akte) mit Handlungsbedarf, Anfragen, allen freigegebenen Akten und dem Zugang; auf der Übersicht erscheint ein
+    Hinweis, solange etwas offen ist. Benachrichtigungen (Glocke) gehen an die/den Zuständige/n der Akte, sonst an alle mit
+    „Staatsanwaltschaft bearbeiten“. Freigaben, Unterlagen und Vorschläge stehen in der Historie der Akte.
+  - **Rechte:** neuer Bereich **Staatsanwaltschaft** (Lesen/Bearbeiten) unter Personal → Ränge & Berechtigungen. Beim ersten
+    Ausführen von Update 22 bekommt ihn jeder Rang, der Akten lesen bzw. bearbeiten darf. Den **Zugang der StA** (anlegen,
+    neues Passwort, sperren, löschen) verwaltet, wer „Personal bearbeiten“ darf: Menü **Zugänge → Staatsanwaltschaft**.
+    Sperren wirkt sofort. Hinweis: Wer das gemeinsame Passwort kennt, kommt hinein – bei Bedarf einfach ein neues setzen.
+- **Zugänge (zentrale Kontoverwaltung):** Menüpunkt **Zugänge** in der Gruppe Kanzlei – alle Anmeldungen an einem Ort.
+  **Übersicht** mit „Wartet auf Freigabe“ (Portal-Anträge der Mandanten, für den Admin auch neue Registrierungen und Charaktere
+  der Kanzlei – direkt freigeben oder ablehnen) und **„Alle Fremdzugänge“** (Mandanten und Staatsanwaltschaft in einer Tabelle mit
+  Suche und Filter Mandanten/Staatsanwaltschaft/Gesperrt, mit „Verwalten“). Reiter **Mandanten** (Portal-Anträge und -Zugänge),
+  **Staatsanwaltschaft** (gemeinsamer StA-Zugang) und **Kanzlei-Konten** (nur Admin; früher Personal → Accounts, alte Links leiten
+  um). Jeder Reiter nur mit dem passenden Recht; der Zähler am Menüpunkt zeigt offene Freigaben. Die Arbeit bleibt, wo sie hingehört:
+  Anliegen und Bewertungen unter Mandanten → Mandantenportal, Nachrichten/Anfragen/Freigaben der StA unter StA-Portal.
 - **Übersicht:** Kennzahlen, Termine der nächsten 7 Tage, überfällige Fristen, eigene Aufgaben,
   Mandanten in Haft, dringende Akten, **liegen gebliebene Akten** (offen, seit X Tagen ohne Eintrag, Aufgabe
   oder Termin – mit „Wiedervorlage“ per Klick), **Pinnwand** und **Team heute** (beides direkt auf der Übersicht,
@@ -258,7 +294,7 @@ und Änderungen erscheinen bei allen sofort.
 
 In Supabase den **SQL Editor** öffnen, den kompletten Inhalt von
 [`supabase-update-2.sql`](supabase-update-2.sql) einfügen und **Run** klicken, danach genauso
-[`supabase-update-3.sql`](supabase-update-3.sql) (Buchhaltung) , [`supabase-update-4.sql`](supabase-update-4.sql) (Personal & Rechte), [`supabase-update-5.sql`](supabase-update-5.sql) (Lese-/Schreibrechte), [`supabase-update-6.sql`](supabase-update-6.sql) (KI-Assistent), [`supabase-update-7.sql`](supabase-update-7.sql) (Benachrichtigungen, Pinnwand, Abläufe, Übergabe) [`supabase-update-8.sql`](supabase-update-8.sql) (Gesetzestexte, KI-Werkzeuge, KI-Limits) [`supabase-update-9.sql`](supabase-update-9.sql) (Nigels Arbeitsbereich: Chats, Entwürfe, Vorlagen, persönliche Einstellungen, gewichtete Nutzung), [`supabase-update-10.sql`](supabase-update-10.sql) (Kosten je Anfrage) und [`supabase-update-11.sql`](supabase-update-11.sql) (Discord-Login & mehrere Charaktere – danach den Abschnitt **Discord-Login einrichten** befolgen) [`supabase-update-12.sql`](supabase-update-12.sql) (Mandantenportal) und [`supabase-update-13.sql`](supabase-update-13.sql) (KI-Budget in US-Dollar pro Monat statt Anfragen pro Tag – danach die Edge Function `ki-assistent` neu bereitstellen), [`supabase-update-14.sql`](supabase-update-14.sql) (Nigel „Sehen“ und „Verwenden“ je Rang – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-15.sql`](supabase-update-15.sql) (Anrede im eigenen Profil, pro Charakter – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-16.sql`](supabase-update-16.sql) (Akten ohne Mandant) und [`supabase-update-17.sql`](supabase-update-17.sql) (Gebührenkatalog gehört zu den Finanzen) und [`supabase-update-18.sql`](supabase-update-18.sql) (was Nigel im Modus „Organisatorisch“ anlegt, steht unter „Nigel · im Auftrag von …“ – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-19.sql`](supabase-update-19.sql) (Sicherheits-Härtung: Datenbank-Funktionen nur noch für Angemeldete) und [`supabase-update-20.sql`](supabase-update-20.sql) (Mandantenportal 2.0: Notruf, Anliegen, Zahlung melden, Bewertungen) und [`supabase-update-21.sql`](supabase-update-21.sql) (Strafkatalog überarbeitet: Mindest- und Höchstmaß, Bußgelder aus StVO und GewO, fehlende Absätze – danach die Edge Function `ki-assistent` neu bereitstellen).
+[`supabase-update-3.sql`](supabase-update-3.sql) (Buchhaltung) , [`supabase-update-4.sql`](supabase-update-4.sql) (Personal & Rechte), [`supabase-update-5.sql`](supabase-update-5.sql) (Lese-/Schreibrechte), [`supabase-update-6.sql`](supabase-update-6.sql) (KI-Assistent), [`supabase-update-7.sql`](supabase-update-7.sql) (Benachrichtigungen, Pinnwand, Abläufe, Übergabe) [`supabase-update-8.sql`](supabase-update-8.sql) (Gesetzestexte, KI-Werkzeuge, KI-Limits) [`supabase-update-9.sql`](supabase-update-9.sql) (Nigels Arbeitsbereich: Chats, Entwürfe, Vorlagen, persönliche Einstellungen, gewichtete Nutzung), [`supabase-update-10.sql`](supabase-update-10.sql) (Kosten je Anfrage) und [`supabase-update-11.sql`](supabase-update-11.sql) (Discord-Login & mehrere Charaktere – danach den Abschnitt **Discord-Login einrichten** befolgen) [`supabase-update-12.sql`](supabase-update-12.sql) (Mandantenportal) und [`supabase-update-13.sql`](supabase-update-13.sql) (KI-Budget in US-Dollar pro Monat statt Anfragen pro Tag – danach die Edge Function `ki-assistent` neu bereitstellen), [`supabase-update-14.sql`](supabase-update-14.sql) (Nigel „Sehen“ und „Verwenden“ je Rang – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-15.sql`](supabase-update-15.sql) (Anrede im eigenen Profil, pro Charakter – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-16.sql`](supabase-update-16.sql) (Akten ohne Mandant) und [`supabase-update-17.sql`](supabase-update-17.sql) (Gebührenkatalog gehört zu den Finanzen) und [`supabase-update-18.sql`](supabase-update-18.sql) (was Nigel im Modus „Organisatorisch“ anlegt, steht unter „Nigel · im Auftrag von …“ – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-19.sql`](supabase-update-19.sql) (Sicherheits-Härtung: Datenbank-Funktionen nur noch für Angemeldete) und [`supabase-update-20.sql`](supabase-update-20.sql) (Mandantenportal 2.0: Notruf, Anliegen, Zahlung melden, Bewertungen) und [`supabase-update-21.sql`](supabase-update-21.sql) (Strafkatalog überarbeitet: Mindest- und Höchstmaß, Bußgelder aus StVO und GewO, fehlende Absätze – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-22.sql`](supabase-update-22.sql) (Portal der Staatsanwaltschaft).
 Nach Update 9 die Edge Function `ki-assistent` mit dem neuen Code **neu bereitstellen**. Bestehende Daten bleiben erhalten:
 Mandanten werden in die Kartei übernommen, bestehende Rechnungen automatisch nachgebucht.
 
@@ -267,7 +303,7 @@ Mandanten werden in die Kartei übernommen, bestehende Rechnungen automatisch na
 1. Auf <https://supabase.com> ein kostenloses Projekt anlegen (Region Frankfurt).
 2. Im **SQL Editor** nacheinander ausführen:
    [`supabase.sql`](supabase.sql), [`supabase-nutzerverwaltung.sql`](supabase-nutzerverwaltung.sql),
-   [`supabase-update-2.sql`](supabase-update-2.sql), [`supabase-update-3.sql`](supabase-update-3.sql), [`supabase-update-4.sql`](supabase-update-4.sql), [`supabase-update-5.sql`](supabase-update-5.sql), [`supabase-update-6.sql`](supabase-update-6.sql), [`supabase-update-7.sql`](supabase-update-7.sql), [`supabase-update-8.sql`](supabase-update-8.sql), [`supabase-update-9.sql`](supabase-update-9.sql), [`supabase-update-10.sql`](supabase-update-10.sql), [`supabase-update-11.sql`](supabase-update-11.sql), [`supabase-update-12.sql`](supabase-update-12.sql), [`supabase-update-13.sql`](supabase-update-13.sql), [`supabase-update-14.sql`](supabase-update-14.sql), [`supabase-update-15.sql`](supabase-update-15.sql), [`supabase-update-16.sql`](supabase-update-16.sql), [`supabase-update-17.sql`](supabase-update-17.sql), [`supabase-update-18.sql`](supabase-update-18.sql), [`supabase-update-19.sql`](supabase-update-19.sql).
+   [`supabase-update-2.sql`](supabase-update-2.sql), [`supabase-update-3.sql`](supabase-update-3.sql), [`supabase-update-4.sql`](supabase-update-4.sql), [`supabase-update-5.sql`](supabase-update-5.sql), [`supabase-update-6.sql`](supabase-update-6.sql), [`supabase-update-7.sql`](supabase-update-7.sql), [`supabase-update-8.sql`](supabase-update-8.sql), [`supabase-update-9.sql`](supabase-update-9.sql), [`supabase-update-10.sql`](supabase-update-10.sql), [`supabase-update-11.sql`](supabase-update-11.sql), [`supabase-update-12.sql`](supabase-update-12.sql), [`supabase-update-13.sql`](supabase-update-13.sql), [`supabase-update-14.sql`](supabase-update-14.sql), [`supabase-update-15.sql`](supabase-update-15.sql), [`supabase-update-16.sql`](supabase-update-16.sql), [`supabase-update-17.sql`](supabase-update-17.sql), [`supabase-update-18.sql`](supabase-update-18.sql), [`supabase-update-19.sql`](supabase-update-19.sql), [`supabase-update-20.sql`](supabase-update-20.sql), [`supabase-update-21.sql`](supabase-update-21.sql), [`supabase-update-22.sql`](supabase-update-22.sql).
 3. Unter **Authentication → Sign In / Providers** den Schalter „Allow new users to sign up“ ausschalten
    (für den Discord-Login wird er später eingeschaltet – erst nachdem der Hook aus „Discord-Login einrichten“ aktiv ist).
 4. Unter **Authentication → Users → Add user** den ersten Account anlegen (Haken bei „Auto Confirm User“).
@@ -299,8 +335,9 @@ zur nächsten Discord-Anmeldung – oder bis ein Admin ihn sperrt. Mitglieder la
 **Personal → Mitglied einstellen** anlegen.
 
 Test (nur lokal, nie gegen die Live-Datenbank): `PGHOST=… ./tools/test-konten/run.sh` spielt alle SQL-Dateien in eine
-lokale Postgres-Datenbank ein und prüft Registrierung, Freigabe, Wechsel, Übernahme, Sperren und Rechte – und fürs
-Mandantenportal, dass ein Mandant wirklich nur seine eigenen, freigegebenen Daten sieht.
+lokale Postgres-Datenbank ein und prüft Registrierung, Freigabe, Wechsel, Übernahme, Sperren und Rechte – fürs
+Mandantenportal, dass ein Mandant wirklich nur seine eigenen, freigegebenen Daten sieht, und fürs Portal der Staatsanwaltschaft,
+dass das StA-Konto keine Tabelle direkt lesen kann und in `sta_daten()` nur Freigegebenes steht.
 
 ## Discord-Bot einrichten
 
@@ -476,6 +513,9 @@ Edge Functions im kostenlosen Supabase-Tarif nach 150 Sekunden abbrechen.
 | `js/konto.js` | Discord-Anmeldung, Registrierung (Mitarbeiter oder Mandant), Charaktere beantragen/übernehmen, Charakter-Wechsel (Logo) |
 | `js/portal.js` | Mandantenportal (was ein angemeldeter Mandant sieht: Akten, Termine, Dokumente, Nachrichten, Rechnungen, Anliegen/Notruf, Bewertung, Kontaktdaten) |
 | `js/portal-verwaltung.js` | Mandantenportal aus Sicht der Kanzlei: Zugänge freigeben/zuordnen/sperren, Mitmandanten je Akte, „für Mandant sichtbar“, Anliegen/Notrufe bearbeiten, Bewertungen |
+| `js/sta-portal.js` | Portal der Staatsanwaltschaft (was der StA-Zugang sieht: Übersicht mit Handlungsbedarf, Akten, Nachrichten, Verhandlungsstand, Unterlagen, Termine, Anfragen; Name der schreibenden Person) |
+| `js/zugaenge.js` | Zugänge: zentrale Kontoverwaltung (Übersicht der Fremdzugänge, Mandanten-Portal-Zugänge, StA-Zugang, Kanzlei-Konten) |
+| `js/sta-verwaltung.js` | Portal der Staatsanwaltschaft aus Sicht der Kanzlei: Reiter „Staatsanwaltschaft“ in der Akte, Seite StA-Portal, Zugang der StA |
 | `js/akten.js`, `js/mandanten.js`, `js/kalender.js`, `js/rechnungen.js`, `js/gesetzbuch.js`, `js/team.js`, `js/uebersicht.js` | die einzelnen Seiten |
 | `js/gesetze.js` | Gesetze: Kachel-Übersicht, Gesetzbuch mit Paragraphen, Massenimport |
 | `js/buchhaltung.js` | Buchhaltung: Grundbuch, Hauptbuch, Bilanz, GuV |
@@ -488,6 +528,6 @@ Edge Functions im kostenlosen Supabase-Tarif nach 150 Sekunden abbrechen.
 | `js/ablaeufe.js` | Abläufe (Checklisten), Wiedervorlage, Arbeit übergeben |
 | `js/aufnahme.js` | Akte aus Material: Discord-Ticket/Polizeiakte einfügen, aufräumen, Nigel baut die Akte, Vorschau mit Häkchen |
 | `supabase/functions/discord-pruefung/` | Edge Function: prüft nach der Discord-Anmeldung die Mitgliedschaft im Discord-Server |
-| `tools/test-konten/` | lokaler Test für Update 11 und 12 (Nachbau der Supabase-Umgebung + Szenarien) |
+| `tools/test-konten/` | lokaler Test für Update 11, 12, 20 und 22 (Nachbau der Supabase-Umgebung + Szenarien) |
 | `supabase/functions/ki-assistent/` | Edge Function: Anmeldung, Rechte, KI-Budget, Arbeitsmodi, Kontext, Werkzeuge (Gesetze/Paragraphen/Akten finden), Anfrage an das eingestellte Modell (OpenRouter), Live-Fortschritt als Stream |
 | `assets/fonts/` | Schreibschrift „Great Vibes“ für Unterschriften (SIL Open Font License) |

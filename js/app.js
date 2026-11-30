@@ -35,11 +35,13 @@ const NAV = [
   { page: "akten", label: "Akten", href: "#/akten", gruppe: "Arbeit" },
   { page: "mandanten", label: "Mandanten", href: "#/mandanten", gruppe: "Arbeit" },
   { page: "kalender", label: "Kalender", href: "#/kalender", gruppe: "Arbeit" },
+  { page: "sta", label: "StA-Portal", href: "#/sta", gruppe: "Arbeit" },
   { page: "gesetze", label: "Gesetze", href: "#/gesetze", gruppe: "Recht" },
   { page: "gesetzbuch", label: "Strafkatalog", href: "#/gesetzbuch", gruppe: "Recht" },
   { page: "nigel", label: "Nigel", href: "#/nigel", gruppe: "Recht" },
   { page: "finanzen", label: "Finanzen", href: "#/finanzen", gruppe: "Kanzlei" },
   { page: "team", label: "Personal", href: "#/team", gruppe: "Kanzlei" },
+  { page: "zugaenge", label: "Zugänge", href: "#/zugaenge", gruppe: "Kanzlei" },
 ];
 // Handy: diese Bereiche (sofern erlaubt) stehen direkt in der unteren Leiste, der Rest unter „Mehr“
 const TABBAR = ["uebersicht", "akten", "kalender", "mandanten"];
@@ -49,6 +51,8 @@ const NAV_ICON_PFADE = {
   akten: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   mandanten: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5",
   kalender: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 2.5v3M16 2.5v3",
+  sta: "M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18",
+  zugaenge: "M14.5 14a5 5 0 1 0-4.6-3L3 17.9V21h3.1v-2h2v-2h2l1.6-1.6A5 5 0 0 0 14.5 14zM16 8h.01",
   gesetze: "M5 4.5A1.5 1.5 0 0 1 6.5 3H19v14H6.5A1.5 1.5 0 0 0 5 18.5zM5 18.5A1.5 1.5 0 0 0 6.5 20H19M9 7h6",
   gesetzbuch: "M12 4v16M8 20h8M4 7h16M6 7l-3 7h6zM18 7l-3 7h6z",
   nigel: "M4 5h16v11H9l-5 4zM9 10.5h.01M12 10.5h.01M15 10.5h.01",
@@ -76,6 +80,9 @@ const SEITEN_RECHTE = {
   akten: "akten_lesen", mandanten: "mandanten_lesen", kalender: "termine_lesen",
   finanzen: ["rechnungen_lesen", "buchhaltung_lesen"], gesetzbuch: "gesetzbuch_lesen", gesetze: "gesetzbuch_lesen",
   nigel: "ki_sehen", // nur „Sehen“: Arbeitsbereich als zensierte Vorschau (js/nigel.js)
+  sta: "sta_lesen",
+  // Zentrale Kontoverwaltung (js/zugaenge.js): jeder Reiter prüft sein eigenes Recht
+  zugaenge: ["mandanten_lesen", "sta_lesen", "personal_lesen"],
 };
 const AKTIONS_RECHTE = {
   "akte-neu": "akten_schreiben", "akte-bearbeiten": "akten_schreiben",
@@ -109,12 +116,18 @@ const AKTIONS_RECHTE = {
   "konten-laden": "admin", "konto-freigeben": "admin", "konto-ablehnen": "admin", "konto-person": "admin", "konto-charakter": "admin",
   "zugang-freigeben": "mandanten_schreiben", "zugang-aktion": "mandanten_schreiben", "zugang-verknuepfen": "mandanten_schreiben",
   "mitmandant-neu": "akten_schreiben", "mitmandant-entfernen": "akten_schreiben", "eintrag-fuer-mandant": "akten_schreiben",
+  // Portal der Staatsanwaltschaft (js/sta-verwaltung.js) – die Aktionen im Portal der StA selbst heißen „stap-…“
+  "sta-freigeben": "sta_schreiben", "sta-titel": "sta_schreiben", "sta-freigabe-ende": "sta_schreiben", "sta-erledigt": "sta_schreiben",
+  "sta-unterlage-neu": "sta_schreiben", "sta-unterlage-frist": "sta_schreiben", "sta-unterlage-aktion": "sta_schreiben",
+  "sta-unterlage-uebernehmen": "sta_schreiben", "sta-vorschlag-neu": "sta_schreiben", "sta-vorschlag-antwort": "sta_schreiben",
+  "sta-anfrage-status": "sta_schreiben", "sta-anfrage-antworten": "sta_schreiben", "sta-anfrage-termin": "termine_schreiben",
+  "sta-zugang-neu": "personal_schreiben", "sta-zugang-aktion": "personal_schreiben",
 };
 const AENDERUNGS_RECHTE = {
   "akte-status": "akten_schreiben", "ki-akte": "ki_assistent", "termin-erledigt": "termine_schreiben", "aufgabe-erledigt": "termine_schreiben", "rang-recht": "admin",
   "rang-ki-budget": "admin", "ki-budget-offset": "admin", "ki-deckel": "admin", "ki-budget-verteilen": "admin",
 };
-const FORMULAR_RECHTE = { eintrag: "akten_schreiben", "aufgabe-schnell": "termine_schreiben", "ki-frage": "ki_assistent" };
+const FORMULAR_RECHTE = { eintrag: "akten_schreiben", "aufgabe-schnell": "termine_schreiben", "ki-frage": "ki_assistent", "sta-nachricht": "sta_schreiben" };
 
 function erlaubt(recht) {
   if (Array.isArray(recht)) return recht.some(erlaubt);
@@ -148,13 +161,16 @@ const ALTE_SEITEN = {
   "team-heute": () => ({ ziel: "", anker: "team-heute" }),
   rechnungen: () => ({ ziel: "finanzen/rechnungen" }),
   buchhaltung: (id) => ({ ziel: `finanzen/${id || "bilanz"}` }),
+  // Personal → Accounts ist jetzt Zugänge → Kanzlei-Konten (Link in Benachrichtigungen: #/team/konten)
+  team: (id) => (id === "konten" ? { ziel: "zugaenge/kanzlei" } : null),
 };
 function parseRoute() {
   let parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   // Nur im Aktensystem – das Mandantenportal hat eigene Adressen (u. a. #/rechnungen)
   const alt = state.loaded && !document.body.classList.contains("im-portal") && ALTE_SEITEN[parts[0]];
-  if (alt) {
-    const { ziel, anker } = alt(parts[1]);
+  const umleitung = alt && alt(parts[1]);
+  if (umleitung) {
+    const { ziel, anker } = umleitung;
     history.replaceState(null, "", "#/" + ziel); // löst kein hashchange aus
     if (anker) ui.anker = anker;
     parts = ziel.split("/").filter(Boolean);
@@ -252,11 +268,13 @@ function renderNav(route) {
     + state.termine.filter(terminUeberfaellig).length;
   const offen = state.rechnungen.filter(rechnungUeberfaellig).length;
   const pinnwand = typeof pinnwandOffen === "function" ? pinnwandOffen().length : 0;
-  const antraege = (typeof portalAntraege === "function" ? portalAntraege().length : 0)
-    + (typeof offeneAnliegen === "function" ? offeneAnliegen().filter((x) => x.status === "offen").length : 0);
-  const badges = { kalender: heute, finanzen: offen, uebersicht: pinnwand, mandanten: antraege };
+  // Portal-Anträge zählen bei „Zugänge“, bei den Mandanten nur noch offene Anliegen
+  const antraege = typeof offeneAnliegen === "function" ? offeneAnliegen().filter((x) => x.status === "offen").length : 0;
+  const zugaenge = typeof zugaengeNavZahl === "function" ? zugaengeNavZahl() : 0;
+  const sta = typeof staNavZahl === "function" ? staNavZahl() : 0;
+  const badges = { kalender: heute, finanzen: offen, uebersicht: pinnwand, mandanten: antraege, sta, zugaenge };
   // Rot nur, wo etwas überfällig ist (Fristen, Rechnungen); sonst ein ruhiger Zähler
-  const dringend = { kalender: state.termine.some(terminUeberfaellig), finanzen: offen > 0 };
+  const dringend = { kalender: state.termine.some(terminUeberfaellig), finanzen: offen > 0, sta: sta > 0, zugaenge: zugaenge > 0 };
   const badge = (n) => (badges[n.page]
     ? html`<span class="nav-badge ${dringend[n.page] ? "dringend" : ""}" aria-label="${badges[n.page]} offen">${badges[n.page]}</span>` : "");
   const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]));
@@ -331,7 +349,8 @@ function navSheet(offen) {
   sheet.hidden = !offen;
   document.body.classList.toggle("nav-sheet-offen", offen);
   // „Mehr“-Knopf markieren (Aktensystem bzw. Mandantenportal)
-  if (document.body.classList.contains("im-portal")) { if (typeof portalNavRender === "function") portalNavRender(); }
+  if (document.body.dataset.portal === "sta") { if (typeof stapNavRender === "function") stapNavRender(); }
+  else if (document.body.classList.contains("im-portal")) { if (typeof portalNavRender === "function") portalNavRender(); }
   else if (state.loaded) renderNav(parseRoute());
   if (offen) { const erstes = sheet.querySelector(".nav-kachel"); if (erstes) erstes.focus({ preventScroll: true }); }
 }
@@ -357,7 +376,8 @@ function aktivInsBild(leiste) {
 }
 
 // ---------- Bildschirme ----------
-function showScreen(name) {
+// Portal: variant "mandant" (Mandantenportal) oder "sta" (Portal der Staatsanwaltschaft)
+function showScreen(name, variant = "mandant") {
   for (const s of ["setup", "login", "loading", "update", "konto"]) $(`${s}-screen`).hidden = s !== name;
   const inApp = name === "app";
   const imPortal = name === "portal";
@@ -373,8 +393,12 @@ function showScreen(name) {
   $("portal-actions").hidden = !imPortal;
   document.body.classList.toggle("in-app", inApp);
   document.body.classList.toggle("im-portal", imPortal);
-  if (imPortal) document.body.setAttribute("data-portal", "mandant"); else document.body.removeAttribute("data-portal");
-  $("brand-sub").textContent = imPortal ? "Mandantenportal" : "Aktensystem";
+  if (imPortal) document.body.setAttribute("data-portal", variant); else document.body.removeAttribute("data-portal");
+  const sta = imPortal && variant === "sta";
+  $("brand-sub").textContent = sta ? "Portal der Staatsanwaltschaft" : imPortal ? "Mandantenportal" : "Aktensystem";
+  // StA: gemeinsamer Zugang ohne Charaktere – statt „Meine Daten“ der eigene Name (wer gerade schreibt)
+  document.querySelectorAll("#portal-actions .portal-wechseln, #portal-name").forEach((el) => { el.hidden = sta; });
+  if ($("sta-name")) $("sta-name").hidden = !sta;
 }
 
 // ---------- Anmeldung ----------
@@ -388,8 +412,9 @@ $("login-form").addEventListener("submit", async (e) => {
   const { error } = await db.auth.signInWithPassword({ email, password });
   button.disabled = false;
   if (error) {
-    errorEl.textContent = /fetch|network/i.test(error.message)
-      ? "Keine Verbindung zur Datenbank." : "Anmeldung fehlgeschlagen. E-Mail oder Passwort falsch?";
+    errorEl.textContent = /fetch|network/i.test(error.message) ? "Keine Verbindung zur Datenbank."
+      : /banned/i.test(error.message) ? "Dieser Zugang ist gesperrt. Bitte wende dich an die Kanzlei."
+      : "Anmeldung fehlgeschlagen. E-Mail oder Passwort falsch?";
     errorEl.hidden = false;
   }
 });
@@ -401,6 +426,7 @@ async function onSession(session) {
     stopLive();
     if (typeof portalStoppen === "function") portalStoppen();
     if (typeof portal !== "undefined") { portal.aktiv = false; portal.daten = null; }
+    if (typeof staStoppen === "function") staStoppen();
     state.session = null;
     state.me = null;
     state.loaded = false;
@@ -429,6 +455,11 @@ async function onSession(session) {
   // Mandanten-Charakter: nur das Mandantenportal
   if (konto && konto.art === "mandant") {
     portalStarten();
+    return;
+  }
+  // Zugang der Staatsanwaltschaft: nur das Portal der StA
+  if (konto && konto.art === "sta") {
+    staPortalStarten(konto);
     return;
   }
   if (konto && ["person", "neu", "unbekannt"].includes(konto.art)) {
@@ -463,6 +494,7 @@ async function onSession(session) {
   showScreen("app");
   render();
   if (typeof ladePortalZugaenge === "function") ladePortalZugaenge();
+  if (typeof zugaengeLaden === "function") zugaengeLaden();
 }
 
 // ---------- Globale Aktionen ----------

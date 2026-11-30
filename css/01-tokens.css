@@ -179,7 +179,7 @@
   }
 
   /* Mandantenportal: mehr Luft und größere Leseschrift */
-  [data-portal="mandant"] {
+  [data-portal] {
     --text-base: 1rem;             /* 16px */
     --space-4: 18px;
     --space-6: 28px;
