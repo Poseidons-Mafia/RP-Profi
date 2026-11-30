@@ -398,9 +398,8 @@ function showScreen(name, variant = "mandant") {
   if (imPortal) document.body.setAttribute("data-portal", variant); else document.body.removeAttribute("data-portal");
   const sta = imPortal && variant === "sta";
   $("brand-sub").textContent = sta ? "Portal der Staatsanwaltschaft" : imPortal ? "Mandantenportal" : "Aktensystem";
-  // StA: gemeinsamer Zugang ohne Charaktere – statt „Meine Daten“ der eigene Name (wer gerade schreibt)
+  // StA: gemeinsamer Zugang ohne Charaktere – kein „Meine Daten“, Absender ist immer „Staatsanwaltschaft“
   document.querySelectorAll("#portal-actions .portal-wechseln, #portal-name").forEach((el) => { el.hidden = sta; });
-  if ($("sta-name")) $("sta-name").hidden = !sta;
 }
 
 // ---------- Anmeldung ----------

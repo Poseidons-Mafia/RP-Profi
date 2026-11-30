@@ -8,8 +8,8 @@
 //  Termine, die Nachrichten, den Verhandlungsstand und einzeln
 //  freigegebene Unterlagen (Inhalt erst beim Öffnen – protokolliert).
 //
-//  Geteilter Zugang: Jede Person gibt ihren Namen an (bleibt im Browser
-//  gespeichert); er steht an Nachrichten, Vorschlägen und Anfragen.
+//  Geteilter Zugang: Absender ist immer „Staatsanwaltschaft“. Wer möchte,
+//  unterschreibt einfach im Text selbst (Zeilenumbrüche bleiben erhalten).
 //
 //  Adressen: #/ Übersicht · #/akten · #/akte/<id>[/nachrichten|/verhandlung|
 //            /unterlagen|/termine] · #/termine · #/anfragen
@@ -46,43 +46,12 @@ const STAP_STATUS = { offen: "eingegangen", angenommen: "in Bearbeitung", erledi
 const STAP_VORSCHLAG = { offen: "offen", angenommen: "angenommen", abgelehnt: "abgelehnt", zurueckgezogen: "zurückgezogen", ersetzt: "ersetzt" };
 
 // ---------- Wer schreibt? (geteilter Zugang) ----------
-const STAP_NAME_KEY = "wiwang-sta-name";
-let stapNameSpeicher = "";
-function stapName() {
-  try { return localStorage.getItem(STAP_NAME_KEY) || stapNameSpeicher; } catch { return stapNameSpeicher; }
-}
-function stapNameSetzen(name) {
-  stapNameSpeicher = name;
-  try { localStorage.setItem(STAP_NAME_KEY, name); } catch {}
-}
-function stapNameKnopf() {
-  const el = $("sta-name");
-  if (!el) return;
-  const n = stapName();
-  el.textContent = n || "Name angeben";
-  el.title = n ? `Sie schreiben als „${n}“ – ändern` : "Bitte geben Sie Ihren Namen an";
-  el.classList.toggle("gold", !n);
-}
-// Name abfragen; danach (falls angegeben) weiter()
-function stapNameFragen(weiter) {
-  openForm({
-    title: "Wer arbeitet gerade im Portal?",
-    intro: html`Alle Staatsanwältinnen und Staatsanwälte nutzen denselben Zugang. Damit die Kanzlei weiß, mit wem sie es zu tun hat,
-      steht Ihr Name an jeder Nachricht, jedem Vorschlag und jeder Anfrage. Er wird nur in diesem Browser gespeichert.`,
-    fields: [{ name: "name", label: "Ihr Name", required: true, placeholder: "z. B. StA Müller" }],
-    values: { name: stapName() },
-    submitLabel: "Speichern",
-    onSubmit: (v) => {
-      const n = (v.name || "").replace(/\s+/g, " ").trim().slice(0, 60);
-      if (n.length < 2) throw new Error("Bitte einen Namen mit mindestens 2 Zeichen angeben");
-      stapNameSetzen(n);
-      stapNameKnopf();
-      stapRender();
-      if (weiter) setTimeout(weiter, 0);
-    },
-  });
-}
-const stapMitName = (weiter) => (stapName() ? weiter() : stapNameFragen(weiter));
+// Alle Staatsanwältinnen und Staatsanwälte nutzen denselben Zugang und treten
+// einheitlich als „Staatsanwaltschaft“ auf. Ein persönlicher Name gehört – wenn
+// gewünscht – einfach als Unterschrift unter den Text.
+const STAP_ABSENDER = "Staatsanwaltschaft";
+const STAP_UNTERSCHRIFT_HINWEIS = `Absender ist „${STAP_ABSENDER}“. Möchten Sie mit Ihrem Namen zeichnen, unterschreiben Sie einfach unter dem Text.`;
+try { localStorage.removeItem("wiwang-sta-name"); } catch {} // früher gespeicherter Name (nicht mehr genutzt)
 
 // ---------- Start / Laden ----------
 async function staPortalStarten(konto) {
@@ -107,9 +76,7 @@ async function staPortalStarten(konto) {
   }
   stapLive();
   showScreen("portal", "sta");
-  stapNameKnopf();
   stapRender();
-  if (!stapName()) setTimeout(() => stapNameFragen(), 400);
 }
 
 async function stapLaden() {
@@ -290,7 +257,6 @@ function stapNavRender() {
     <div class="nav-kacheln">${STAP_NAV.map((n) => html`<a href="#/${n.page}" class="nav-kachel ${seite === n.page ? "active" : ""}">${navIcon(n.icon)}<span class="nav-label">${n.label}</span>${badge(n)}</a>`)}</div>
     <h3 class="nav-sheet-titel">Konto & Darstellung</h3>
     <div class="sheet-liste">
-      <button type="button" class="sheet-zeile" data-action="stap-name">${navIcon("profil")}<span>${stapName() ? `Sie schreiben als „${stapName()}“` : "Name angeben"}</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
       <a class="sheet-zeile" href="leitfaden/straftat.html?v=74">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
@@ -318,16 +284,13 @@ function stapUebersicht() {
   const naechster = kommend[0];
   const hinweise = sta.hinweise.filter((h) => !h.gelesen).slice(0, 8);
   const anfragen = stapAnfragen().filter((x) => x.status === "offen" || x.status === "angenommen" || stapNeu(x.bearbeitet_am));
-  const name = stapName();
   return html`
     <div class="page portal-seite">
       <div class="portal-kopf">
-        <div><h1>Guten Tag${name ? `, ${name}` : ""}</h1>
+        <div><h1>Guten Tag</h1>
           <p class="muted">${d.name} · Portal bei ${state.settings.kanzlei}</p></div>
         ${kanzleiKontakt()}
       </div>
-      ${name ? "" : html`<div class="box info"><strong>Wer arbeitet gerade im Portal?</strong> Bitte geben Sie Ihren Namen an – er steht an Ihren Nachrichten und Vorschlägen.
-        <div class="actions-row"><button type="button" class="btn small gold" data-action="stap-name">Name angeben</button></div></div>`}
       ${stapSchnell()}
       <div class="kpis">
         <a class="kpi ${mitBedarf.length ? "alert" : "ruhig"}" href="#/akten" data-action="stap-filter" data-f="bedarf"><span class="value">${mitBedarf.length}</span>
@@ -517,8 +480,8 @@ function stapAkteNachrichten(a) {
       : html`<p class="empty">Noch keine Nachrichten.</p>`}
     <form class="sta-chat-form sta-chat-ende" data-submit="stap-nachricht" data-id="${a.id}">
       <textarea id="${textId}" name="text" rows="3" maxlength="4000" required data-input="stap-entwurf" data-id="${a.id}"
-        placeholder="Ihre Nachricht an die Kanzlei …">${sta.entwurf[a.id] || ""}</textarea>
-      <div class="actions-row"><span class="small muted">${stapName() ? `Sie schreiben als „${stapName()}“` : "Bitte zuerst Ihren Namen angeben"}</span><span class="spacer"></span>
+        placeholder="Ihre Nachricht an die Kanzlei …&#10;&#10;Mit freundlichen Grüßen&#10;StA …">${sta.entwurf[a.id] || ""}</textarea>
+      <div class="actions-row"><span class="small muted">${STAP_UNTERSCHRIFT_HINWEIS}</span><span class="spacer"></span>
         <button class="btn primary" type="submit">Senden</button></div>
     </form>`;
 }
@@ -550,18 +513,18 @@ function stapAkteVerhandlung(a) {
         <div class="title">${x.von_sta ? "StA" : "Verteidigung"}: ${stapZahlen(x)} ${stapVorschlagBadge(x)}</div>
         <div class="pre small">${x.text}</div>
         <div class="meta">${x.verfasser || ""} · ${fmt.datumZeit(x.created_at)}${x.beantwortet_am ? ` · ${STAP_VORSCHLAG[x.status]} ${fmt.datumZeit(x.beantwortet_am)}${x.beantwortet_name ? ` von ${x.beantwortet_name}` : ""}` : ""}</div>
-        ${x.antwort ? html`<div class="small"><strong>Antwort:</strong> ${x.antwort}</div>` : ""}</div></li>`)}</ul>` : ""}`;
+        ${x.antwort ? html`<div class="pre small"><strong>Antwort:</strong> ${x.antwort}</div>` : ""}</div></li>`)}</ul>` : ""}`;
 }
 
 function stapAkteUnterlagen(a) {
   const kanzlei = stapUnterlagenKanzlei(a);
   const eigene = (a.unterlagen || []).filter((u) => u.von_sta);
   return html`
-    <p class="small muted" style="margin-top:0">Unterlagen, die die Verteidigung für Sie freigegeben hat. Das Öffnen wird mit Zeit und Ihrem Namen festgehalten.</p>
+    <p class="small muted" style="margin-top:0">Unterlagen, die die Verteidigung für Sie freigegeben hat. Das Öffnen wird mit Zeit für die Kanzlei festgehalten.</p>
     ${kanzlei.length ? html`<ul class="rows">${kanzlei.map((u) => html`<li><div class="grow">
         <div class="title">${u.titel} <span class="badge gold">${u.art}</span>
           ${u.abgerufen ? "" : html`<span class="badge neu">Neu</span>`}</div>
-        ${u.beschreibung ? html`<div class="small">${u.beschreibung}</div>` : ""}
+        ${u.beschreibung ? html`<div class="pre small">${u.beschreibung}</div>` : ""}
         <div class="meta">${joinHtml([`freigegeben ${fmt.datumZeit(u.created_at)}${u.verfasser ? ` von ${u.verfasser}` : ""}`,
           u.gueltig_bis ? html`<strong>verfügbar bis ${fmt.datumZeit(u.gueltig_bis)}</strong> (${fmt.bis(u.gueltig_bis)})` : "unbefristet"])}</div></div>
         <button type="button" class="btn small primary" data-action="stap-unterlage-oeffnen" data-id="${u.id}">Öffnen</button></li>`)}</ul>`
@@ -638,11 +601,11 @@ SUBMITS["stap-nachricht"] = (form) => {
   const id = form.dataset.id;
   const text = form.elements.text.value.trim();
   if (!text) return;
-  stapMitName(async () => {
+  (async () => {
     const button = form.querySelector('[type="submit"]');
     if (button) button.disabled = true;
     const ok = await attempt(async () => {
-      const { error } = await db.rpc("sta_nachricht_senden", { p_akte: id, p_text: text, p_name: stapName() });
+      const { error } = await db.rpc("sta_nachricht_senden", { p_akte: id, p_text: text, p_name: STAP_ABSENDER });
       if (error) throw error;
     }, "Nachricht gesendet");
     if (button) button.disabled = false;
@@ -652,7 +615,7 @@ SUBMITS["stap-nachricht"] = (form) => {
       if (document.activeElement) document.activeElement.blur();
       await stapNeuLaden();
     }
-  });
+  })();
 };
 
 async function stapAusfuehren(name, args, ok) {
@@ -665,7 +628,6 @@ async function stapAusfuehren(name, args, ok) {
 
 // ---------- Aktionen ----------
 Object.assign(ACTIONS, {
-  "stap-name": () => stapNameFragen(),
   "stap-filter": (d, el, e) => {
     sta.filter = d.f || "alle";
     if (location.hash !== "#/akten") location.hash = "#/akten"; else stapRender();
@@ -688,7 +650,7 @@ Object.assign(ACTIONS, {
       if (error) throw error;
     });
   },
-  "stap-anfrage": (d) => stapMitName(() => {
+  "stap-anfrage": (d) => {
     const art = d.art === "kontakt" ? "kontakt" : "termin";
     const akten = stapAkten().filter((a) => a.status !== "Geschlossen").map((a) => ({ value: a.id, label: `${a.number} · ${truncate(a.title, 50)}` }));
     openForm({
@@ -698,7 +660,7 @@ Object.assign(ACTIONS, {
         : "Ihre Anfrage geht an die Kanzlei. Den Stand und die Antwort sehen Sie unter „Anfragen“.",
       fields: [
         ...(akten.length ? [{ name: "akte", label: "Zu welcher Akte?", type: "select", options: akten, emptyLabel: art === "termin" ? "— allgemein / neue Sache —" : "— keine bestimmte Akte —" }] : []),
-        { name: "text", label: art === "termin" ? "Worum geht es?" : "Ihr Anliegen", type: "textarea", rows: 4, required: true,
+        { name: "text", label: art === "termin" ? "Worum geht es?" : "Ihr Anliegen", type: "textarea", rows: 4, required: true, help: STAP_UNTERSCHRIFT_HINWEIS,
           placeholder: art === "termin" ? "z. B. Gespräch über eine Einigung, Vernehmung des Beschuldigten, Akteneinsicht …" : "z. B. Neue Sache gegen einen Ihrer Mandanten, bitte um Rückruf …" },
         ...(art === "termin" ? [
           { name: "wunsch", label: "Wunschtermin (optional)", type: "datetime", half: true },
@@ -708,10 +670,10 @@ Object.assign(ACTIONS, {
       values: { akte: d.akte || "" },
       submitLabel: "Senden",
       onSubmit: (v) => stapAusfuehren("sta_anfrage_senden", { p_art: art, p_akte: v.akte || null, p_text: v.text, p_wunsch: v.wunsch || null,
-        p_ort: v.ort || null, p_name: stapName() }, "Gesendet – die Kanzlei meldet sich."),
+        p_ort: v.ort || null, p_name: STAP_ABSENDER }, "Gesendet – die Kanzlei meldet sich."),
     });
-  }),
-  "stap-vorschlag-neu": (d) => stapMitName(() => {
+  },
+  "stap-vorschlag-neu": (d) => {
     const a = stapAkte(d.id);
     if (!a) return;
     const offen = stapOffenerVorschlag(a);
@@ -721,27 +683,27 @@ Object.assign(ACTIONS, {
       fields: [
         { name: "haft", label: `Haft (${state.settings.haft_einheit || "HE"}, optional)`, type: "number", half: true },
         { name: "geldstrafe", label: "Geldstrafe (optional)", type: "money", half: true },
-        { name: "text", label: "Bedingungen und Begründung", type: "textarea", rows: 5, required: true,
+        { name: "text", label: "Bedingungen und Begründung", type: "textarea", rows: 5, required: true, help: STAP_UNTERSCHRIFT_HINWEIS,
           placeholder: "z. B. Einstellung der Vorwürfe nach § … bei Geständnis zu § …; Auflagen …" },
       ],
       submitLabel: "Vorschlag senden",
-      onSubmit: (v) => stapAusfuehren("sta_vorschlag_senden", { p_akte: a.id, p_haft: v.haft, p_geldstrafe: v.geldstrafe, p_text: v.text, p_name: stapName() }, "Vorschlag gesendet"),
+      onSubmit: (v) => stapAusfuehren("sta_vorschlag_senden", { p_akte: a.id, p_haft: v.haft, p_geldstrafe: v.geldstrafe, p_text: v.text, p_name: STAP_ABSENDER }, "Vorschlag gesendet"),
     });
-  }),
-  "stap-vorschlag-antwort": (d) => stapMitName(() => {
+  },
+  "stap-vorschlag-antwort": (d) => {
     const v = stapAkten().flatMap((a) => a.vorschlaege || []).find((x) => x.id === d.id);
     if (!v) return;
     const titel = { angenommen: "Vorschlag annehmen", abgelehnt: "Vorschlag ablehnen", zurueckgezogen: "Vorschlag zurückziehen" }[d.status];
     openForm({
       title: titel,
       intro: html`${stapZahlen(v)} – „${truncate(v.text, 200)}“`,
-      fields: [{ name: "antwort", label: "Nachricht an die Verteidigung (optional)", type: "textarea", rows: 3 }],
+      fields: [{ name: "antwort", label: "Nachricht an die Verteidigung (optional)", type: "textarea", rows: 3, help: STAP_UNTERSCHRIFT_HINWEIS }],
       submitLabel: { angenommen: "Annehmen", abgelehnt: "Ablehnen", zurueckgezogen: "Zurückziehen" }[d.status],
-      onSubmit: (x) => stapAusfuehren("sta_vorschlag_beantworten", { p_id: v.id, p_status: d.status, p_antwort: x.antwort, p_name: stapName() },
+      onSubmit: (x) => stapAusfuehren("sta_vorschlag_beantworten", { p_id: v.id, p_status: d.status, p_antwort: x.antwort, p_name: STAP_ABSENDER },
         { angenommen: "Angenommen – die Verteidigung wird benachrichtigt", abgelehnt: "Abgelehnt", zurueckgezogen: "Zurückgezogen" }[d.status]),
     });
-  }),
-  "stap-unterlage-neu": (d) => stapMitName(() => {
+  },
+  "stap-unterlage-neu": (d) => {
     const a = stapAkte(d.id);
     if (!a) return;
     openForm({
@@ -751,16 +713,16 @@ Object.assign(ACTIONS, {
         { name: "titel", label: "Bezeichnung", required: true, half: true, placeholder: "z. B. Ermittlungsakte LSPD" },
         { name: "art", label: "Art", type: "select", options: ["Dokument", "Anklageschrift", "Ermittlungsakte", "Foto", "Video", "Bodycam", "Zeugenaussage", "Sonstiges"], half: true, required: true },
         { name: "link", label: "Link", type: "url", placeholder: "https://…" },
-        { name: "beschreibung", label: "Beschreibung", type: "textarea", rows: 3 },
+        { name: "beschreibung", label: "Beschreibung", type: "textarea", rows: 3, help: STAP_UNTERSCHRIFT_HINWEIS },
       ],
       values: { art: "Dokument" },
       submitLabel: "Übermitteln",
-      onSubmit: (v) => stapAusfuehren("sta_unterlage_uebermitteln", { p_akte: a.id, p_titel: v.titel, p_art: v.art, p_link: v.link, p_beschreibung: v.beschreibung, p_name: stapName() },
+      onSubmit: (v) => stapAusfuehren("sta_unterlage_uebermitteln", { p_akte: a.id, p_titel: v.titel, p_art: v.art, p_link: v.link, p_beschreibung: v.beschreibung, p_name: STAP_ABSENDER },
         "Übermittelt – die Verteidigung wird benachrichtigt"),
     });
-  }),
-  "stap-unterlage-oeffnen": (d) => stapMitName(async () => {
-    const { data: u, error } = await db.rpc("sta_unterlage_abrufen", { p_id: d.id, p_name: stapName() });
+  },
+  "stap-unterlage-oeffnen": async (d) => {
+    const { data: u, error } = await db.rpc("sta_unterlage_abrufen", { p_id: d.id, p_name: STAP_ABSENDER });
     if (error) { toast(errorText(error), "error"); stapNeuLaden(); return; }
     const url = safeUrl(u.link);
     openDialog({
@@ -772,10 +734,10 @@ Object.assign(ACTIONS, {
         ${url ? html`<div class="actions-row"><a class="btn primary" href="${url}" target="_blank" rel="noopener noreferrer">Link öffnen ↗</a><span class="small muted mono">${truncate(url, 60)}</span></div>
           ${isImageUrl(url) ? html`<a href="${url}" target="_blank" rel="noopener noreferrer"><img class="sta-vorschau" src="${url}" alt="${u.titel}"></a>` : ""}` : ""}
         ${u.inhalt ? html`<div class="pre sta-text">${u.inhalt}</div>` : ""}
-        <p class="small muted">Das Öffnen wurde für die Kanzlei festgehalten (${stapName()}, ${fmt.datumZeit(new Date())}).</p>`,
+        <p class="small muted">Das Öffnen wurde für die Kanzlei festgehalten (${fmt.datumZeit(new Date())}).</p>`,
     });
     stapNeuLaden();
-  }),
+  },
   "stap-ics": (d) => {
     const alle = stapAlleTermine();
     const termine = d.id === "alle" ? alle : alle.filter((t) => t.id === d.id);
