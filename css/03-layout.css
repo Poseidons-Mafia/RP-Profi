@@ -364,8 +364,8 @@
     body.in-app .page, body.im-portal .page { padding-bottom: calc(36px + var(--unten)); }
     body.in-app.ki-da .page { padding-bottom: calc(90px + var(--unten)); }
     body.in-app #toasts, body.im-portal #toasts { bottom: calc(var(--unten) + 10px); }
-    body.in-app .ki-phone:not(.offen) { bottom: var(--unten); }
-    body.in-app .ki-phone.offen { z-index: 45; }
+    body.in-app .ki-phone:not(.offen), body[data-portal="sta"] .ki-phone:not(.offen) { bottom: var(--unten); }
+    body.in-app .ki-phone.offen, body[data-portal="sta"] .ki-phone.offen { z-index: 45; }
     body.in-app .calc-bar { bottom: calc(var(--unten) + 12px); }
     body.in-app .nw { height: calc(100vh - var(--nw-oben) - var(--unten)); }
     @supports (height: 100dvh) { body.in-app .nw { height: calc(100dvh - var(--nw-oben) - var(--unten)); } }

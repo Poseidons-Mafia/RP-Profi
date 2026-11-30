@@ -131,6 +131,8 @@ const FORMULAR_RECHTE = { eintrag: "akten_schreiben", "aufgabe-schnell": "termin
 
 function erlaubt(recht) {
   if (Array.isArray(recht)) return recht.some(erlaubt);
+  // Portal der StA: das abgespeckte Nigel-Handy (die Edge Function prüft den Zugang selbst)
+  if ((recht === "ki_assistent" || recht === "ki_sehen") && typeof kiStaModus === "function" && kiStaModus()) return true;
   return !recht || (recht === "admin" ? state.isAdmin : darf(recht));
 }
 
