@@ -860,6 +860,10 @@ dialog::backdrop { background: rgba(20, 10, 10, 0.55); }
 .template-list button:hover { border-color: var(--gold); background: var(--bg-subtle); }
 .template-list strong { display: block; }
 .template-list span { font-size: 0.8rem; color: var(--muted); }
+.template-list button.empfohlen { border-color: var(--gold); background: var(--gold-soft); }
+.template-list .vorlage-grund { display: block; margin-top: 6px; font-size: 0.75rem; font-style: normal; font-weight: 600; color: var(--gold-text); }
+.vorlagen-wahl { display: grid; gap: 18px; }
+.vorlagen-gruppe h3 { margin: 0 0 8px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
 /* ---------- Anmeldung & Hinweise ---------- */
 .center-screen { display: grid; place-items: center; padding: 48px 16px; }
@@ -925,7 +929,16 @@ dialog::backdrop { background: rgba(20, 10, 10, 0.55); }
    Vorbild: die bisherigen Kanzlei-Dokumente (Mandatsvertrag, Klage).
    Logo oben links, Datum + Verfasser oben rechts, Titel zentriert,
    Arial, §-Überschriften fett, Unterschrift mit Linie. */
-.doc-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+/* Dokument-Fenster: Leiste bleibt oben stehen, nur das Blatt scrollt */
+#doc-dialog[open] { display: flex; flex-direction: column; overflow: hidden; height: calc(100dvh - 24px); }
+#doc-dialog .dialog-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#doc-dialog .doc-preview { flex: 1; min-height: 0; overflow: auto; }
+.doc-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.doc-luecke-btn { border-color: var(--gold); background: #fff3b0; color: #5a4700; }
+.doc-luecke-btn:hover { background: #ffe97a; }
+.doc-fertig { font-size: 0.85rem; font-weight: 600; color: var(--status-success); }
+.doc-tipp { margin: 0 0 10px; font-size: 0.8rem; color: var(--muted); }
+.doc-hinweis { max-height: 30vh; overflow: auto; flex: none; }
 .doc-hinweis { margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--gold); border-left-width: 4px; border-radius: 8px; background: var(--gold-soft); color: var(--text, inherit); font-size: 0.85rem; }
 .doc-hinweis summary { cursor: pointer; font-weight: 600; color: var(--gold-text); }
 .doc-hinweis .ki-md { margin-top: 6px; }
@@ -974,7 +987,8 @@ dialog::backdrop { background: rgba(20, 10, 10, 0.55); }
 .doc-subject { font-weight: bold; margin: 0 0 6mm !important; }
 .doc-subject .doc-small { font-weight: normal; }
 .doc-small { font-size: 9pt; color: #444; }
-.doc-platzhalter { background: #fff3b0; }
+.doc-platzhalter { background: #fff3b0; border-radius: 2px; box-shadow: 0 0 0 1px #f0d75a; cursor: text; }
+.doc-antrag { text-align: center; font-weight: bold; margin: 2mm 0 4mm !important; }
 
 /* Verträge: kompakte Absätze innerhalb der Paragraphen */
 .doc-vertrag p { margin-bottom: 1.5mm; }
@@ -1273,6 +1287,11 @@ dialog::backdrop { background: rgba(20, 10, 10, 0.55); }
   .cal-item { font-size: 0.62rem; padding: 0 2px; }
   .month-head h2 { min-width: 0; font-size: 1rem; }
   .doc-preview { padding: 0; background: none; }
+  .doc-tipp { display: none; }
+  .doc-toolbar { gap: 6px; margin-bottom: 8px; }
+  .doc-toolbar .spacer { display: none; }
+  .doc-toolbar .btn { padding: 6px 10px; font-size: 0.85rem; }
+  .doc-luecken { flex-basis: 100%; }
   .doc-page { --doc-rand: 6mm; width: 100%; min-height: 0; font-size: 10pt; }
   .doc-inhalt { min-height: 0; }
   .doc-kopf { padding-top: 6mm; }
@@ -1703,7 +1722,7 @@ body:not(.in-app) .ki-phone { display: none; }
   /* Hintergrund + Wasserzeichen auf jeder gedruckten Seite */
   #print-area .doc-bg { position: fixed; inset: 0; width: 210mm; height: 297mm; }
   #print-area .doc-inhalt { min-height: 0; }
-  #print-area .doc-platzhalter { background: #fff3b0; }
+  #print-area .doc-platzhalter { background: #fff3b0; box-shadow: none; }
   #print-area .doc-kopf-meta { background: none; }
 }
 

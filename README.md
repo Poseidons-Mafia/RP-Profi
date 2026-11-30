@@ -174,9 +174,17 @@ und Änderungen erscheinen bei allen sofort.
   - *Haft oder Geldstrafe*: Alternativen – die Geldstrafe ersetzt die Haft, beide Spannen stehen nebeneinander.
   Massenimport aus Google Sheets/Excel (Spalten: Paragraph; Delikt; Kategorie; Geldstrafe bis; Haft bis; Bemerkung; Haft ab;
   Geldstrafe ab; Art; Erhöhte Gesamtstrafe – die letzten vier optional).
-- **Dokumente:** Vollmacht, Mandatsvertrag, Antrag auf Haftprüfung, Akteneinsicht,
-  Dienstaufsichtsbeschwerde, freier Schriftsatz, Aktenblatt. Die Vorschau lässt sich direkt bearbeiten,
-  dann drucken oder als PDF speichern.
+- **Dokumente** (Akte → „Dokument erzeugen“), nach Gruppen sortiert; oben stehen bis zu drei Vorschläge, die gerade zur
+  Akte passen (z. B. Haftprüfung, wenn der Mandant in Haft ist):
+  - Mandat & Mandant: Mandatsvertrag, Vollmacht, Sachstandsbericht an Mandanten, Mandatsniederlegung
+  - Strafverfahren: Verteidigeranzeige & Akteneinsicht, Antrag auf Haftprüfung (§ 44 StPO), Antrag auf Einstellung
+    (§§ 53–56 StPO), Beweisantrag, Berufung (§ 65 StPO, mit Fristhinweis), Antrag auf Entschädigung (§ 84 StPO)
+  - Polizei & Beschwerden: Dienstaufsichtsbeschwerde (Verstöße zum Ankreuzen, mit Paragraphen aus StPO und LPolG)
+  - Zivilrecht: Zahlungsaufforderung, Schadenersatzklage · Sonstiges: freier Schriftsatz; dazu das Aktenblatt
+  Viele Vorlagen fragen vorher kurz ein paar Angaben ab (Ankreuzen statt Schreiben) und formulieren daraus den Text.
+  Empfänger nach den Gesetzen des Servers (Office of the San Andreas Attorney General, District Court, Court of Appeals).
+  Im Dokumentfenster: offene gelbe Lücken zählen und der Reihe nach anspringen (anklicken und lostippen ersetzt sie),
+  **Text kopieren** (für Discord oder ingame), **Drucken / PDF** mit Warnung bei offenen Lücken.
 - **Personal:** Ränge mit Rechte-Matrix, gruppiert nach Fallarbeit, Finanzen, Recht & KI und Verwaltung – je Bereich
   gestuft **Lesen** → **Bearbeiten** (bei Akten zusätzlich → **Löschen**, bei Nigel **Sehen** → **Verwenden**); jede Stufe
   schließt die vorherigen ein (z. B. alles sehen, nichts ändern). Rang „Sonstiges“ mit
