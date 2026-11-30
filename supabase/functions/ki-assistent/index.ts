@@ -2730,11 +2730,33 @@ const staKurz = (v: unknown, max: number) => {
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
 };
 
-// Ein Aufruf der Gemini-API (kostenlose Stufe); keine Werkzeuge
+// Gemini-API (kostenlose Stufe); keine Werkzeuge. Ist das Modell überlastet oder nicht verfügbar,
+// gibt es einen zweiten Versuch und danach das kleinere Gratis-Modell (GEMINI_ERSATZ).
+const GEMINI_ERSATZ = (Deno.env.get("GEMINI_ERSATZ") || "gemini-flash-lite-latest").trim();
+const geminiKurz = (status: number, meldung: string) => ` (Gemini ${status}${meldung ? `: ${staKurz(meldung, 140)}` : ""})`;
+
 async function frageGemini(key: string, system: string, nachrichten: Nachricht[]): Promise<{ text: string; modell: string }> {
+  const versuche = [GEMINI_MODELL, GEMINI_MODELL, ...(GEMINI_ERSATZ && GEMINI_ERSATZ !== GEMINI_MODELL ? [GEMINI_ERSATZ] : [])];
+  let letzter: KiFehler | null = null;
+  for (let i = 0; i < versuche.length; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 1200));
+    try {
+      return await geminiAufruf(key, versuche[i], system, nachrichten);
+    } catch (e) {
+      if (!(e instanceof KiFehler)) throw e;
+      letzter = e;
+      // Nur bei vorübergehenden Fehlern bzw. unbekanntem Modell weiter versuchen
+      if (!(e as KiFehler & { nochmal?: boolean }).nochmal) throw e;
+    }
+  }
+  throw letzter || new KiFehler("Most irregular – Nigel konnte gerade nicht antworten. Bitte versuchen Sie es erneut.", 502);
+}
+
+async function geminiAufruf(key: string, modell: string, system: string, nachrichten: Nachricht[]): Promise<{ text: string; modell: string }> {
+  const nochmal = (f: KiFehler) => Object.assign(f, { nochmal: true });
   let res: Response;
   try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODELL)}:generateContent`, {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modell)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
@@ -2742,33 +2764,37 @@ async function frageGemini(key: string, system: string, nachrichten: Nachricht[]
         contents: nachrichten.map((n) => ({ role: n.rolle === "ki" ? "model" : "user", parts: [{ text: n.text }] })),
         generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
       }),
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(45000),
     });
   } catch (e) {
-    console.error(e);
-    throw new KiFehler("Nigel ist gerade nicht erreichbar. Bitte versuchen Sie es gleich noch einmal.", 504);
+    console.error("Gemini fetch", modell, e);
+    throw nochmal(new KiFehler("Nigel ist gerade nicht erreichbar. Bitte versuchen Sie es gleich noch einmal.", 504));
   }
   // deno-lint-ignore no-explicit-any
   let j: any = null;
   try { j = await res.json(); } catch { /* keine JSON-Antwort */ }
   if (!res.ok) {
     const meldung = String(j?.error?.message || res.statusText || "");
-    console.error("Gemini", res.status, meldung);
-    if (res.status === 429) throw new KiFehler("Nigel ist gerade sehr gefragt. Bitte versuchen Sie es in einer Minute erneut.", 429);
-    if (res.status === 400 && /api key/i.test(meldung) || res.status === 401 || res.status === 403 || res.status === 404) {
-      throw new KiFehler("Nigel ist im Portal gerade nicht richtig eingerichtet. Bitte wenden Sie sich an die Kanzlei.", 500);
+    console.error("Gemini", modell, res.status, meldung);
+    const info = geminiKurz(res.status, meldung);
+    if (res.status === 429) throw nochmal(new KiFehler("Nigel ist gerade sehr gefragt. Bitte versuchen Sie es in einer Minute erneut." + info, 429));
+    if (res.status === 404) throw nochmal(new KiFehler("Nigel ist im Portal gerade nicht richtig eingerichtet. Bitte wenden Sie sich an die Kanzlei." + info, 500));
+    if (res.status >= 500) throw nochmal(new KiFehler("Most irregular – Nigel konnte gerade nicht antworten. Bitte versuchen Sie es erneut." + info, 502));
+    if ((res.status === 400 && /api key/i.test(meldung)) || res.status === 401 || res.status === 403) {
+      throw new KiFehler("Nigel ist im Portal gerade nicht richtig eingerichtet. Bitte wenden Sie sich an die Kanzlei." + info, 500);
     }
-    throw new KiFehler("Most irregular – Nigel konnte gerade nicht antworten. Bitte versuchen Sie es erneut.", 502);
+    throw new KiFehler("Most irregular – Nigel konnte gerade nicht antworten. Bitte versuchen Sie es erneut." + info, 502);
   }
   const kandidat = j?.candidates?.[0];
   const textTeile = (kandidat?.content?.parts || []).filter((p: Zeile) => !p.thought && typeof p.text === "string").map((p: Zeile) => p.text);
   const antwortText = textTeile.join("").trim();
   if (!antwortText) {
+    console.error("Gemini leer", modell, JSON.stringify(j).slice(0, 500));
     if (j?.promptFeedback?.blockReason || kandidat?.finishReason === "SAFETY") {
       throw new KiFehler("Darauf kann ich leider nicht antworten. Bitte formulieren Sie die Frage anders.", 422);
     }
-    throw new KiFehler("Nigel hat keine Antwort gefunden. Bitte versuchen Sie es erneut.", 502);
+    throw nochmal(new KiFehler(`Nigel hat keine Antwort gefunden. Bitte versuchen Sie es erneut. (Gemini: ${kandidat?.finishReason || "leer"})`, 502));
   }
   const gekuerzt = kandidat?.finishReason === "MAX_TOKENS";
-  return { text: antwortText + (gekuerzt ? "\n\n*(Antwort gekürzt)*" : ""), modell: String(j?.modelVersion || GEMINI_MODELL) };
+  return { text: antwortText + (gekuerzt ? "\n\n*(Antwort gekürzt)*" : ""), modell: String(j?.modelVersion || modell) };
 }
