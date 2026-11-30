@@ -213,7 +213,7 @@ function staVerhandlungBlock(a, S) {
         <div class="title">${v.von_sta ? "StA" : "Kanzlei"}: ${staVorschlagZahlen(v)} ${staVorschlagBadge(v)}</div>
         <div class="pre small">${v.text}</div>
         <div class="meta">${v.verfasser || ""} · ${fmt.datumZeit(v.created_at)}${v.beantwortet_am ? ` · ${STA_VORSCHLAG_STATUS[v.status]} ${fmt.datumZeit(v.beantwortet_am)}${v.beantwortet_name ? ` von ${v.beantwortet_name}` : ""}` : ""}</div>
-        ${v.antwort ? html`<div class="small"><strong>Antwort:</strong> ${v.antwort}</div>` : ""}</div></li>`)}</ul></details>` : ""}`;
+        ${v.antwort ? html`<div class="pre small"><strong>Antwort:</strong> ${v.antwort}</div>` : ""}</div></li>`)}</ul></details>` : ""}`;
 }
 
 // ---------- Unterlagen ----------
@@ -249,7 +249,7 @@ function staUnterlageZeile(u, S) {
   const url = safeUrl(u.link);
   return html`<li class="sta-unterlage ${stand}" data-live="sta_unterlagen:${u.id}"><div class="grow">
     <div class="title">${u.titel} <span class="badge gold">${u.art}</span> ${badge}</div>
-    ${u.beschreibung ? html`<div class="small">${u.beschreibung}</div>` : ""}
+    ${u.beschreibung ? html`<div class="pre small">${u.beschreibung}</div>` : ""}
     <div class="meta">${joinHtml([
       `freigegeben ${fmt.datumZeit(u.created_at)}${u.verfasser ? ` von ${u.verfasser}` : ""}`,
       url ? html`<a href="${url}" target="_blank" rel="noopener noreferrer">Link ↗</a>` : null,
@@ -302,7 +302,7 @@ function staAnfrageZeile(x, { akte = true } = {}) {
         x.bearbeiter ? html`${x.status === "angenommen" ? "übernommen" : x.status} von ${x.bearbeiter === state.me.id ? html`<strong>dir</strong>` : personName(x.bearbeiter)}` : null,
       ].filter(Boolean))}</div>
       ${x.termin_beginn ? html`<div class="small sta-termin-ok">📅 Termin bestätigt: <strong>${fmt.datumZeit(x.termin_beginn)}</strong>${x.termin_ort ? ` · ${x.termin_ort}` : ""}</div>` : ""}
-      ${x.antwort ? html`<div class="small anliegen-antwort"><strong>Antwort:</strong> ${x.antwort}</div>` : ""}
+      ${x.antwort ? html`<div class="pre small anliegen-antwort"><strong>Antwort:</strong> ${x.antwort}</div>` : ""}
     </div>
     ${S ? html`<div class="nowrap anliegen-tools">
       ${x.status === "offen" ? html`<button class="btn small" data-action="sta-anfrage-status" data-id="${x.id}" data-status="angenommen">Übernehmen</button>` : ""}

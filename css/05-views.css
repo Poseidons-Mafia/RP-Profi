@@ -1308,12 +1308,10 @@
   .sta-gruende li.rot::before { color: var(--status-danger); }
   .portal-akte.sta-bedarf-karte { border-left: 4px solid var(--status-danger); }
   .sta-fuss { margin-top: var(--space-6); text-align: center; }
-  .sta-name.gold { background: var(--brand-gold-accent); color: #1c1917; border-color: var(--brand-gold-accent); }
   [data-portal] .seg-tabs { margin-bottom: 14px; }
   @media (max-width: 767px) {
     .portal-schnell.sta-schnell { grid-template-columns: minmax(0, 1fr); }
     .sta-chat li { max-width: 92%; }
-    .sta-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 }
 

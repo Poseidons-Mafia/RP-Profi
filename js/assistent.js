@@ -538,11 +538,10 @@ function kiStaPanelZeichnen(akte, akten) {
 }
 
 function kiStaLeer(akte) {
-  const name = stapName();
   const anzahlAkten = stapAkten().length;
   return html`<div class="ki-leer">
     <img src="assets/nigel.svg" alt="Nigel">
-    <p class="ki-gruss">${kiTagesgruss()}${name ? `, ${name}` : ""}.</p>
+    <p class="ki-gruss">${kiTagesgruss()}.</p>
     <p>Nigel, zu Ihren Diensten. Ich beantworte Ihre Fragen zu den Akten, die die Kanzlei für Sie freigegeben hat – Stand, Tatvorwürfe, Termine, Verhandlungsstand und Nachrichten.</p>
     <ul class="ki-weiss">
       <li>${new SafeHtml(KI_ICON.akte)}${akte ? `Akte ${akte.number}` : anzahl(anzahlAkten, "freigegebene Akte", "freigegebene Akten")}</li>
@@ -831,7 +830,7 @@ async function kiFragen(text) {
     const nachrichten = s.verlauf.filter((n) => !n.erschoepft).map(({ rolle, text }) => ({ rolle, text }));
     const { data, error } = await db.functions.invoke("ki-assistent", {
       body: imSta
-        ? { sta: true, nachrichten, akte_id: s.akteId || null, name: stapName() }
+        ? { sta: true, nachrichten, akte_id: s.akteId || null }
         : { nachrichten, akte_id: s.akteId || null },
     });
     if (error) {
