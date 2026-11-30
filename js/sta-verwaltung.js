@@ -375,7 +375,7 @@ VIEWS.sta = () => {
             const u = staUnterlagen(a.id).filter((x) => !x.von_sta && staUnterlageStand(x) === "aktiv").length;
             const b = staBedarfAkte(a.id).filter((x) => x.rot);
             return html`<tr class="clickable" data-action="sta-akte-oeffnen" data-id="${a.id}">
-              <td class="nowrap"><a href="#/akten/${a.id}/sta" class="mono">${a.number}</a>${b.length ? html` <span class="badge alert" title="${b.map((x) => x.text).join(" · ")}">${b.length}</span>` : ""}</td>
+              <td class="nowrap"><a href="#/akten/${a.id}/sta" class="mono">${a.number}</a>${b.length ? html` <span class="badge sta-bedarf" title="${b.map((x) => x.text).join(" · ")}">wartet</span>` : ""}</td>
               <td>${f.titel || a.title}</td>
               <td>${statusBadge(a.status)}</td>
               <td class="small">${letzte ? html`${letzte.von_sta ? html`<strong>StA</strong>` : "Kanzlei"} · ${fmt.relativ(letzte.created_at)}` : html`<span class="muted">–</span>`}</td>

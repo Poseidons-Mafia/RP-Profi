@@ -10,9 +10,9 @@ const AKTE_TABS = [
   { key: "beteiligte", label: "Beteiligte", count: (id) => kinder("beteiligte", id).length },
   { key: "beweise", label: "Beweise", count: (id) => kinder("beweise", id).length },
   { key: "termine", label: "Termine & Aufgaben", kurz: "Termine", count: (id) => kinder("termine", id).filter((t) => !t.erledigt).length + kinder("aufgaben", id).filter((t) => !t.erledigt).length },
-  // Portal der Staatsanwaltschaft (js/sta-verwaltung.js): Zähler = was auf eine Antwort wartet (rot)
+  // Portal der Staatsanwaltschaft (js/sta-verwaltung.js): Zähler = was auf eine Antwort wartet (steht auch unter „Zu erledigen“)
   { key: "sta", label: "Staatsanwaltschaft", kurz: "StA", recht: "sta_lesen", zeigen: () => typeof staBereit !== "function" || staBereit(),
-    count: (id) => (typeof staBedarfAkte === "function" ? staBedarfAkte(id).filter((b) => b.rot).length : 0), rot: () => true },
+    count: (id) => (typeof staBedarfAkte === "function" ? staBedarfAkte(id).filter((b) => b.rot).length : 0), titel: "wartet auf eure Antwort" },
   { key: "rechnungen", label: "Rechnungen", count: (id) => state.rechnungen.filter((r) => r.akte_id === id).length },
   { key: "historie", label: "Historie" },
 ];
@@ -22,12 +22,12 @@ const statusClass = (s) => norm(s).replace(/\s+/g, "-");
 const statusBadge = (s) => html`<span class="badge ${statusClass(s)}">${s}</span>`;
 const prioBadge = (p) => (p === "Hoch" || p === "Dringend" ? html`<span class="badge ${statusClass(p)}">${p}</span>` : "");
 const haftBadge = (a) => (a.in_haft ? html`<span class="badge haft">In Haft</span>` : "");
-// Rote Zahl direkt an der Akte: die Staatsanwaltschaft wartet auf eine Antwort
+// Hinweis direkt an der Akte: die Staatsanwaltschaft wartet auf eine Antwort (ohne Zahl – Details im Tooltip und unter „Zu erledigen“)
 function staBedarfBadge(a) {
   if (typeof staBedarfAkte !== "function" || !darf("sta_lesen")) return "";
   const rot = staBedarfAkte(a.id).filter((b) => b.rot);
   if (!rot.length) return "";
-  return html`<span class="badge sta-bedarf" title="StA: ${rot.map((b) => b.text).join(" · ")}">StA <span class="sta-bedarf-n">${rot.length}</span></span>`;
+  return html`<span class="badge sta-bedarf" title="StA: ${rot.map((b) => b.text).join(" · ")}">StA wartet</span>`;
 }
 const AKTE_STATUS_TON = { Offen: "info", "In Bearbeitung": "gold", Geschlossen: "neutral" };
 
@@ -495,7 +495,7 @@ function renderAkteDetail(a, sub) {
           <div class="reiter-fade"><nav class="tabs fall-tabs" aria-label="Bereiche der Akte">
             ${reiter.map((t) => {
               const n = t.count ? t.count(a.id) : 0;
-              return html`<a href="#/akten/${a.id}/${t.key}" class="${t.key === tab ? "active" : ""}"${t.key === tab ? html` aria-current="page"` : ""}><span class="tab-lang">${t.label}</span><span class="tab-kurz">${t.kurz || t.label}</span>${n ? html`<span class="count ${t.rot && t.rot(a.id) ? "rot" : ""}">${n}</span>` : ""}</a>`;
+              return html`<a href="#/akten/${a.id}/${t.key}" class="${t.key === tab ? "active" : ""}"${t.key === tab ? html` aria-current="page"` : ""}><span class="tab-lang">${t.label}</span><span class="tab-kurz">${t.kurz || t.label}</span>${n ? html`<span class="count"${t.titel ? html` title="${n} ${t.titel}"` : ""}>${n}</span>` : ""}</a>`;
             })}
           </nav></div>
           <div class="tab-body">${body(a)}</div>

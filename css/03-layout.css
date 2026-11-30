@@ -106,6 +106,19 @@
     box-shadow: 0 0 0 2px var(--bg-canvas);
   }
   .btn.glocke, .btn.glocke.hat-neue { border-color: transparent; }
+
+  /* „Zu erledigen“: beschrifteter Knopf mit bernsteinfarbener Anzahl (kein Rot – das heißt „neu“) */
+  .btn.erledigen-knopf { position: relative; gap: 6px; border-color: transparent; }
+  .erledigen-knopf svg { width: 20px; height: 20px; display: block; flex: none; }
+  .erledigen-zahl {
+    min-width: 20px; height: 20px; padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: var(--status-warning-soft); color: var(--status-warning);
+    font-size: 0.72rem; font-weight: 700; line-height: 20px; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .erledigen-knopf.dringend .erledigen-zahl { background: var(--status-warning); color: #fff; }
+  @media (max-width: 1279px) { .erledigen-knopf .lang { display: none; } }
   .glocke.hat-neue { color: var(--text-primary); }
 
   /* Mittelgroße Bildschirme: Kontext bekommt den Rest, Aktionen ihre natürliche Breite */
@@ -156,7 +169,7 @@
   .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nav-label small { display: block; font-size: 0.7rem; font-weight: 400; color: var(--text-muted); }
 
-  /* Zähler rechtsbündig: neutral – rot nur bei Überfälligem */
+  /* Zähler rechtsbündig: neutral; im Aktensystem rot = „neu seit deinem letzten Besuch“ (.neu) */
   .nav-badge {
     display: inline-block; flex: none;
     min-width: 20px; margin-left: auto; padding: 0 6px;
@@ -165,7 +178,7 @@
     font-size: 0.7rem; font-weight: 600; line-height: 20px; text-align: center;
     font-variant-numeric: tabular-nums;
   }
-  .nav-badge.dringend { background: var(--status-danger); color: #fff; }
+  .nav-badge.dringend, .nav-badge.neu { background: var(--status-danger); color: #fff; }
 
   /* Charakter-Switcher */
   .char-switch {
@@ -335,6 +348,7 @@
     .topbar-actions .online, .topbar-actions .theme-btn { display: none; }
     .neu-akte { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: var(--radius-pill); }
     .neu-akte .lang { display: none; }
+    .erledigen-knopf { height: 40px; padding: 0 8px; }
     .brand-sub { display: none; }
 
     body.in-app .tabbar:not([hidden]), body.im-portal .tabbar:not([hidden]) {

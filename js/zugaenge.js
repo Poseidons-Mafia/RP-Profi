@@ -35,7 +35,6 @@ function zugaengeLaden() {
 const kanzleiAntraege = () => (state.isAdmin && typeof kontenOffen === "function" ? kontenOffen().filter(({ c }) => c.art !== "mandant") : []);
 const mandantenAntraege = () => (darf("mandanten_lesen") && typeof portalAntraege === "function" ? portalAntraege() : []);
 
-// Zähler im Menü: alles, was auf eine Freigabe wartet
 function zugaengeNavZahl() {
   return mandantenAntraege().length + kanzleiAntraege().length;
 }
@@ -81,7 +80,7 @@ VIEWS.zugaenge = (route) => {
         <p class="muted">Wer sich auf der Website anmelden kann – Mandanten, Staatsanwaltschaft und die Konten der Kanzlei.</p></div></div>
       <nav class="seg-tabs gross zugaenge-reiter" aria-label="Zugänge">
         ${reiter.map((r) => html`<a class="seg-tab ${r === aktiv ? "active" : ""}" href="#/zugaenge${r.key ? "/" + r.key : ""}"${r === aktiv ? html` aria-current="page"` : ""}>
-          ${r.label}${zahl[r.key] ? html`<span class="seg-n rot" title="wartet auf Freigabe">${zahl[r.key]}</span>` : ""}</a>`)}
+          ${r.label}${zahl[r.key] ? html`<span class="seg-n" title="wartet auf Freigabe – steht auch oben unter „Zu erledigen“">${zahl[r.key]}</span>` : ""}</a>`)}
       </nav>
       ${inhalt()}
     </div>`;

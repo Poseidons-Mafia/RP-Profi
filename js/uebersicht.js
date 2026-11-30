@@ -257,7 +257,7 @@ function fokusKarte(d, A, T) {
       <h2>Mein Fokus</h2>
       <div class="seg-tabs" role="tablist" aria-label="Fokus">
         ${reiter.map((r) => html`<button type="button" role="tab" class="seg-tab ${r.key === aktiv ? "active" : ""}" aria-selected="${r.key === aktiv}"
-          data-action="fokus-tab" data-tab="${r.key}">${r.label}${r.n ? html`<span class="seg-n ${r.rot ? "rot" : ""}">${r.n}</span>` : ""}</button>`)}
+          data-action="fokus-tab" data-tab="${r.key}">${r.label}${r.n ? html`<span class="seg-n">${r.n}</span>` : ""}</button>`)}
       </div>
     </div>
     <div class="fokus-inhalt" role="tabpanel">${inhalt()}</div>
