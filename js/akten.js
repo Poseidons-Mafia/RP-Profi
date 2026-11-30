@@ -22,6 +22,13 @@ const statusClass = (s) => norm(s).replace(/\s+/g, "-");
 const statusBadge = (s) => html`<span class="badge ${statusClass(s)}">${s}</span>`;
 const prioBadge = (p) => (p === "Hoch" || p === "Dringend" ? html`<span class="badge ${statusClass(p)}">${p}</span>` : "");
 const haftBadge = (a) => (a.in_haft ? html`<span class="badge haft">In Haft</span>` : "");
+// Rote Zahl direkt an der Akte: die Staatsanwaltschaft wartet auf eine Antwort
+function staBedarfBadge(a) {
+  if (typeof staBedarfAkte !== "function" || !darf("sta_lesen")) return "";
+  const rot = staBedarfAkte(a.id).filter((b) => b.rot);
+  if (!rot.length) return "";
+  return html`<span class="badge sta-bedarf" title="StA: ${rot.map((b) => b.text).join(" · ")}">StA <span class="sta-bedarf-n">${rot.length}</span></span>`;
+}
 const AKTE_STATUS_TON = { Offen: "info", "In Bearbeitung": "gold", Geschlossen: "neutral" };
 
 // ---------- Liste ----------
@@ -71,7 +78,7 @@ function akteListItem(a, activeId) {
       <span class="num"><span class="dot ${statusClass(a.prioritaet)}"></span>${a.number}
         ${wer.length ? html`<span class="avatars mini" title="Gerade geöffnet von ${wer.map((id) => personName(id)).join(", ")}">${wer.map((id) => avatar(id, { punkt: false }))}</span>` : ""}</span>
       <span class="title">${a.title}</span>
-      <span class="meta"><span>${mandantName(a)}</span><span class="badges">${haftBadge(a)}${statusBadge(a.status)}</span></span>
+      <span class="meta"><span>${mandantName(a)}</span><span class="badges">${staBedarfBadge(a)}${haftBadge(a)}${statusBadge(a.status)}</span></span>
       ${nt ? html`<span class="sub">Nächster Termin: ${fmt.tag(nt.beginn)}, ${fmt.zeit(nt.beginn)} · ${nt.titel}</span>` : ""}
       ${a.status !== "Geschlossen" ? fortschrittBalken(a.id) : ""}
     </a>`;
@@ -116,7 +123,7 @@ function akteVerzeichnisZeile(a) {
       <span class="title">${a.title}</span>
       <span class="sub">${[mandantName(a), a.area].filter(Boolean).join(" · ")}</span>
     </span>
-    <span class="status-spalte">${haftBadge(a)}${statusBadge(a.status)}${prioBadge(a.prioritaet)}</span>
+    <span class="status-spalte">${staBedarfBadge(a)}${haftBadge(a)}${statusBadge(a.status)}${prioBadge(a.prioritaet)}</span>
     <span class="termin-spalte">${nt ? html`<span class="small"><strong>${fmt.tag(nt.beginn)}, ${fmt.zeit(nt.beginn)}</strong> · ${truncate(nt.titel, 34)}</span>` : ""}</span>
     <span class="fortschritt-spalte">${a.status !== "Geschlossen" ? fortschrittBalken(a.id) : ""}</span>
     <span class="wer-spalte">${zust ? html`<span class="small muted">${zust}</span>` : ""}${wer.length ? html`<span class="avatars mini" title="Gerade geöffnet von ${wer.map((id) => personName(id)).join(", ")}">${wer.map((id) => avatar(id, { punkt: false }))}</span>` : ""}</span>

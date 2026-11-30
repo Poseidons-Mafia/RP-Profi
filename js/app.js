@@ -273,10 +273,13 @@ function renderNav(route) {
   // Portal-Anträge zählen bei „Zugänge“, bei den Mandanten nur noch offene Anliegen
   const antraege = typeof offeneAnliegen === "function" ? offeneAnliegen().filter((x) => x.status === "offen").length : 0;
   const zugaenge = typeof zugaengeNavZahl === "function" ? zugaengeNavZahl() : 0;
-  const sta = typeof staNavZahl === "function" ? staNavZahl() : 0;
-  const badges = { kalender: heute, finanzen: offen, uebersicht: pinnwand, mandanten: antraege, sta, zugaenge };
+  // StA-Handlungsbedarf zählt bei den Akten (rote Zahl direkt an der betroffenen Akte),
+  // beim StA-Portal nur noch Anfragen, die keiner Akte zugeordnet sind
+  const akten = typeof staAktenMitBedarf === "function" ? staAktenMitBedarf().length : 0;
+  const sta = typeof staNavZahl === "function" ? staNavZahl() - akten : 0;
+  const badges = { kalender: heute, finanzen: offen, uebersicht: pinnwand, mandanten: antraege, akten, sta, zugaenge };
   // Rot nur, wo etwas überfällig ist (Fristen, Rechnungen); sonst ein ruhiger Zähler
-  const dringend = { kalender: state.termine.some(terminUeberfaellig), finanzen: offen > 0, sta: sta > 0, zugaenge: zugaenge > 0 };
+  const dringend = { kalender: state.termine.some(terminUeberfaellig), finanzen: offen > 0, akten: akten > 0, sta: sta > 0, zugaenge: zugaenge > 0 };
   const badge = (n) => (badges[n.page]
     ? html`<span class="nav-badge ${dringend[n.page] ? "dringend" : ""}" aria-label="${badges[n.page]} offen">${badges[n.page]}</span>` : "");
   const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]));
