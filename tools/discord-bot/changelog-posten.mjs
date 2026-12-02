@@ -63,7 +63,7 @@ if (fett) { titel = fett[1]; text = text.slice(fett[0].length).trim(); }
 const ARTEN = {
   feature: { symbol: "🚀", label: "Neues Feature", farbe: 0x2ecc71 },
   gross: { symbol: "🔧", label: "Größere Änderung", farbe: 0xc9a227 },
-  bugfix: { symbol: "🐞", label: "Bugfix", farbe: 0xe74c3c },
+  bugfix: { symbol: "🐞", label: "Bugfix", farbe: 0x010101 },
   klein: { symbol: "✨", label: "Kleine Änderung", farbe: 0x95a5a6 },
 };
 let art = ARTEN.klein;
