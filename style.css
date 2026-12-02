@@ -1376,9 +1376,9 @@ body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-P
   background: linear-gradient(90deg, #0a0a0a, #5d5955 40%, #8a8580 50%, #2a2826 62%, #0a0a0a);
   overflow: hidden;
   cursor: col-resize;
-  transition: opacity 0.3s 0.5s;
+  opacity: 0; /* der dunkle „Rücken“ sah neben dem Rahmen wie eine hässliche schwarze Leiste aus – nur noch als unsichtbare Doppelklick-Fläche */
+  pointer-events: auto;
 }
-.ki-phone.auf .ki-scharnier { opacity: 0; transition: opacity 0.15s; }
 .ki-glanz { position: absolute; left: 0; right: 0; top: -40%; height: 40%; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.85), transparent); opacity: 0; }
 
 /* Klappe (linke Hälfte) */
