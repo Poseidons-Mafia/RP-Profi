@@ -1360,8 +1360,9 @@ body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-P
   position: absolute; top: 7px; bottom: 7px; left: 0; width: 7px; z-index: 2;
   background: linear-gradient(90deg, #f2ecda, var(--bg-surface) 40%, #e9e1cb 62%, var(--ki-bg)); /* deckend, sonst scheint der Rahmen durch */
   opacity: 0;
-  /* Beim Zuklappen bleibt die Naht, bis die Klappe zu ist – sonst blitzt der schwarze Rahmen zwischen den Hälften auf */
-  transition: opacity 0.12s var(--falten);
+  /* Beim Zuklappen weich ausblenden, während die Klappe schwingt – so wächst der Rahmen
+     sanft herein, statt am Ende aufzuploppen */
+  transition: opacity var(--falten) ease-in;
 }
 .ki-phone.auf .ki-naht { opacity: 1; transition: opacity 0.2s 0.25s; }
 .ki-btn-side { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #3a3836, #6b6763); }
