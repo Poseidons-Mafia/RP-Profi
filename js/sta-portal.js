@@ -247,7 +247,8 @@ function stapNavRender() {
   const badge = (n) => (badges[n.page] ? html`<span class="nav-badge ${rot[n.page] ? "dringend" : ""}">${badges[n.page]}</span>` : "");
   const link = (n) => html`<a href="#/${n.page}" title="${n.label}" class="nav-item ${seite === n.page ? "active" : ""}"${seite === n.page ? html` aria-current="page"` : ""}>
     ${navIcon(n.icon)}<span class="nav-label">${n.label}</span>${badge(n)}</a>`;
-  $("portal-nav").innerHTML = String(html`<div class="nav-group">${STAP_NAV.map(link)}</div>`);
+  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Portal der Staatsanwaltschaft – Übersicht" aria-label="Portal der Staatsanwaltschaft – Übersicht"><img src="assets/icon.png?v=81" alt="" width="46" height="46"></a>
+    <div class="nav-group">${STAP_NAV.map(link)}</div>`);
   const sheetOffen = document.body.classList.contains("nav-sheet-offen");
   $("tabbar").innerHTML = String(html`${STAP_NAV.map(link)}
     <button type="button" class="nav-item ${sheetOffen ? "active" : ""}" data-action="nav-sheet" aria-haspopup="dialog" aria-expanded="${sheetOffen}">
@@ -258,7 +259,7 @@ function stapNavRender() {
     <h3 class="nav-sheet-titel">Konto & Darstellung</h3>
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=74">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=81">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
   if (typeof themeKnoepfe === "function") themeKnoepfe();
@@ -299,7 +300,7 @@ function stapUebersicht() {
           <span class="label">${neueNachrichten === 1 ? "Neue Nachricht" : "Neue Nachrichten"}</span></a>
         <a class="kpi ${vorschlaege.length ? "" : "ruhig"}" href="${vorschlaege.length === 1 ? `#/akte/${vorschlaege[0].id}/verhandlung` : "#/akten"}"><span class="value">${vorschlaege.length}</span>
           <span class="label">${vorschlaege.length === 1 ? "Vorschlag wartet auf Sie" : "Vorschläge warten auf Sie"}</span></a>
-        <a class="kpi ${naechster ? (sameDay(naechster.beginn, new Date()) ? "alert" : "") : "ruhig"}" href="#/termine">
+        <a class="kpi ${naechster ? (sameDay(naechster.beginn, new Date()) ? "heute" : "") : "ruhig"}" href="#/termine">
           <span class="value">${naechster ? html`${fmt.tag(naechster.beginn)} <small>${fmt.zeit(naechster.beginn)}</small>` : "–"}</span>
           <span class="label">${naechster ? `Nächster Termin: ${naechster.titel}` : "Keine Termine"}</span></a>
       </div>
@@ -330,7 +331,7 @@ function stapUebersicht() {
         </div>
       </div>
       <p class="small muted sta-fuss">Sie sehen nur Akten, die ${state.settings.kanzlei} für Sie freigegeben hat. ·
-        <a href="leitfaden/straftat.html?v=74">Leitfaden „Abhandlung einer Straftat“</a></p>
+        <a href="leitfaden/straftat.html?v=81">Leitfaden „Abhandlung einer Straftat“</a></p>
     </div>`;
 }
 
@@ -338,7 +339,7 @@ function stapAkteKarte(a) {
   const bedarf = stapBedarf(a).filter((b) => b.rot);
   const nt = stapTermine(a)[0];
   const v = stapOffenerVorschlag(a);
-  return html`<li><a class="portal-akte ${bedarf.length ? "sta-bedarf-karte" : ""}" href="#/akte/${a.id}">
+  return html`<li><a class="portal-akte ${rgKlasse(a.area)} ${bedarf.length ? "sta-bedarf-karte" : ""}" href="#/akte/${a.id}">
     <span class="portal-akte-kopf"><span class="case-number">${a.number}</span>
       <span class="badges">${a.in_haft ? html`<span class="badge haft">In Haft</span>` : ""}${portalStatusBadge(a.status)}
         ${bedarf.length ? html`<span class="badge alert" title="${bedarf.map((b) => b.text).join(" · ")}">Handlungsbedarf</span>` : ""}</span></span>

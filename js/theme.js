@@ -1,12 +1,20 @@
 // =============================================================
-//  Wiwang Law – Hell/Dunkel („Kanzlei Tag“ / „Kanzlei Nacht“)
+//  Wiwang Law – Hell/Dunkel („Registratur Tag“ / „Registratur Nacht“)
 //  Das Attribut data-theme auf <html> setzt schon ein kleines Skript
 //  im <head> (kein Aufblitzen). Hier: Umschalter, Merken im Browser,
 //  Folgen der Systemeinstellung, solange nichts gewählt wurde.
 // =============================================================
 
 const THEME_KEY = "wiwang-theme";
-const THEME_FARBE = { light: "#f7f5f0", dark: "#121110" };
+// Farbe der Browserleiste (Handy): Archivkarton bzw. Tintenschwarz
+const THEME_FARBE = { light: "#e6e8e3", dark: "#13161b" };
+// Anmeldung und Zugang stehen auf der Lack-Bühne: dort die Lackfarbe
+const THEME_FARBE_BUEHNE = { light: "#a30000", dark: "#6b0a0f" };
+function themeFarbeSetzen() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const t = themeAktuell();
+  if (meta) meta.setAttribute("content", (document.body && document.body.classList.contains("auf-buehne") ? THEME_FARBE_BUEHNE : THEME_FARBE)[t]);
+}
 const THEME_ICON = {
   // Sonne (zum Hellmodus wechseln) bzw. Mond (zum Dunkelmodus wechseln)
   light: "M12 4V2.5M12 21.5V20M4 12H2.5M21.5 12H20M6.3 6.3 5.2 5.2M18.8 18.8l-1.1-1.1M6.3 17.7l-1.1 1.1M18.8 5.2l-1.1 1.1M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
@@ -26,8 +34,7 @@ function themeAktuell() {
 function themeSetzen(t, { merken = false } = {}) {
   document.documentElement.setAttribute("data-theme", t);
   if (merken) { try { localStorage.setItem(THEME_KEY, t); } catch {} }
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", THEME_FARBE[t]);
+  themeFarbeSetzen();
   themeKnoepfe();
 }
 

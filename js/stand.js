@@ -154,7 +154,7 @@ function erledigenPunkte() {
       const wer = t.verantwortlich ? personName(t.verantwortlich) : a && a.zustaendig_id ? personName(a.zustaendig_id) : "";
       add({
         gruppe: "Überfällige Fristen & Aufgaben", ton: "danger",
-        titel: html`<strong>${t.art}:</strong> ${t.titel}`,
+        titel: String(t.titel || "").toLowerCase().startsWith(String(t.art).toLowerCase()) ? html`<strong>${t.titel}</strong>` : html`<strong>${t.art}:</strong> ${t.titel}`,
         tun: joinHtml([`Fällig: ${fmt.tag(t.beginn)}, ${fmt.zeit(t.beginn)} Uhr`, a ? a.number : null,
           wer ? (istMeinTermin(t) ? "deine" : `zuständig: ${wer}`) : null].filter(Boolean)),
         nachsatz: "Erledigt? Abhaken – sonst neuen Termin setzen.",

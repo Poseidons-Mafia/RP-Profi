@@ -28,7 +28,7 @@ function terminRow(t, { akte = true, datum = true, mandant = true, checkNurFrist
   const overdue = terminUeberfaellig(t);
   const abhakbar = !checkNurFrist || ["Frist", "Wiedervorlage"].includes(t.art);
   return html`
-    <li class="${overdue ? "overdue" : ""}" data-live="termine:${t.id}">
+    <li class="${overdue ? "overdue" : ""} ${a ? rgKlasse(a.area) : ""}" data-live="termine:${t.id}">
       ${abhakbar ? html`<label class="check-hit"><input type="checkbox" title="Erledigt" data-change="termin-erledigt" data-id="${t.id}" ${t.erledigt ? "checked" : ""}></label>`
         : html`<span class="termin-icon" title="Termin" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>`}
       <div class="when">${datum ? html`<strong>${fmt.tag(t.beginn)}</strong>` : ""}${fmt.zeit(t.beginn)} Uhr</div>
@@ -240,39 +240,179 @@ function icsFile(termine) {
 }
 
 // ---------- Seite ----------
+// Drei Ansichten: Woche (Standard am Rechner), Liste (Standard am Handy) und Monat.
+// Links: Monatsübersicht zum Springen, Terminarten zum Ein-/Ausblenden und die Aufgaben.
+const KAL_MODUS_KEY = "wiwang-kalender-modus";
+const kalSchmal = () => window.matchMedia("(max-width: 767px)").matches;
+(() => {
+  let gemerkt = null;
+  try { gemerkt = localStorage.getItem(KAL_MODUS_KEY); } catch {}
+  ui.kalender.modus = ["agenda", "woche", "monat"].includes(gemerkt) ? gemerkt : kalSchmal() ? "agenda" : "woche";
+  ui.kalender.woche = ymd(wochenStart(new Date()));
+  ui.kalender.aus = new Set();
+})();
+
+function wochenStart(d) {
+  const x = startOfDay(parseDate(d));
+  return addDays(x, -((x.getDay() + 6) % 7)); // Montag
+}
+
+const TERMIN_ARTEN_LANE = ["Frist", "Wiedervorlage"];
+
 VIEWS.kalender = () => {
   const k = ui.kalender;
-  let termine = state.termine;
+  let termine = state.termine.filter((t) => !k.aus.has(t.art));
   if (k.meine) termine = termine.filter(istMeinTermin);
 
   let aufgaben = state.aufgaben.filter((t) => !t.erledigt);
   if (k.meine) aufgaben = aufgaben.filter((t) => t.zustaendig === state.me.id || (!t.zustaendig && isMe(t.created_by)));
   aufgaben.sort(sortAufgaben);
+  const modi = [["agenda", "Liste"], ["woche", "Woche"], ["monat", "Monat"]];
+  const start = parseDate(k.woche);
+  const untertitel = k.modus === "woche"
+    ? `${start.toLocaleDateString("de-DE", { day: "numeric", month: "long" })} bis ${addDays(start, 6).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`
+    : k.modus === "monat" ? (() => { const n = termine.filter((t) => ymd(t.beginn).startsWith(k.monat)).length; return n === 1 ? "1 Termin in diesem Monat" : `${n || "Keine"} Termine in diesem Monat`; })()
+    : "Alles, was ansteht – nach Tagen";
 
   return html`
-    <div class="page">
+    <div class="page kalender-seite">
       <div class="page-head">
-        <div><h1>Kalender & Aufgaben</h1><p class="muted">Verhandlungen, Haftprüfungen, Fristen – und was zu tun ist.</p></div>
-        <div class="actions-row">
-          <div class="chips">
-            <button class="chip ${k.modus === "agenda" ? "active" : ""}" data-action="kalender-modus" data-modus="agenda">Liste</button>
-            <button class="chip ${k.modus === "monat" ? "active" : ""}" data-action="kalender-modus" data-modus="monat">Monat</button>
-          </div>
-          <label class="check"><input type="checkbox" id="kal-meine" data-change="kalender-meine" ${k.meine ? "checked" : ""}> Nur meine</label>
-          <button class="btn" data-action="termine-export" title="Alle kommenden Termine als Datei für den Handy-Kalender">Alle exportieren</button>
-          <button class="btn primary" data-action="termin-neu">+ Termin</button>
+        <div><h1>Kalender</h1><p>${untertitel}</p></div>
+        <div class="page-actions">
+          ${k.modus === "woche" ? html`<div class="kal-blaettern">
+            <button class="btn small" data-action="woche" data-delta="0">Heute</button>
+            <button class="btn small icon-only" data-action="woche" data-delta="-1" title="Vorige Woche" aria-label="Vorige Woche">‹</button>
+            <button class="btn small icon-only" data-action="woche" data-delta="1" title="Nächste Woche" aria-label="Nächste Woche">›</button>
+          </div>` : ""}
+          <div class="seg-tabs" role="tablist" aria-label="Ansicht">${modi.map(([m, l]) => html`<button type="button" role="tab" class="seg-tab ${k.modus === m ? "active" : ""}" aria-selected="${k.modus === m}" data-action="kalender-modus" data-modus="${m}">${l}</button>`)}</div>
+          <button class="btn" data-action="termine-export" title="Alle kommenden Termine als Datei für den Handy-Kalender">${navIcon("kalender")}<span>In Handy-Kalender</span></button>
+          <button class="btn primary" data-action="termin-neu">${navIcon("plus")}<span>Termin</span></button>
         </div>
       </div>
-      <div class="cal-layout">
-        <div class="card">${k.modus === "monat" ? monatsAnsicht(termine) : agendaAnsicht(termine)}</div>
-        <div class="card">
-          <div class="card-head"><h2>Aufgaben</h2><span class="muted small">${aufgaben.length} offen</span></div>
-          ${aufgabeSchnellForm(null)}
-          ${aufgaben.length ? html`<ul class="rows">${aufgaben.map((t) => aufgabeRow(t))}</ul>` : html`<p class="empty">Nichts zu tun. 🎉</p>`}
-        </div>
+      <div class="kal-raster">
+        <aside class="kal-seite">
+          ${miniMonat()}
+          <section class="kal-filter" aria-label="Anzeigen">
+            <label class="check"><input type="checkbox" id="kal-meine" data-change="kalender-meine" ${k.meine ? "checked" : ""}> Nur meine Termine</label>
+            <details class="kal-arten" ${k.aus.size ? "open" : ""}>
+              <summary>Terminarten${k.aus.size ? html` <span class="muted">(${k.aus.size} ausgeblendet)</span>` : ""}</summary>
+              ${OPTIONEN.terminArt.map((art) => html`<label class="check"><input type="checkbox" data-change="kalender-art" data-art="${art}" ${k.aus.has(art) ? "" : "checked"}> ${art}
+                <small>${state.termine.filter((t) => t.art === art && !t.erledigt && new Date(t.beginn) >= startOfDay()).length || ""}</small></label>`)}
+            </details>
+            <p class="kal-legende">Die Farbe am Rand ist das Rechtsgebiet der Akte, wie überall im System.</p>
+          </section>
+          <section class="card kal-aufgaben">
+            <div class="card-head"><h2>Aufgaben</h2><span class="muted small">${aufgaben.length} offen</span></div>
+            ${aufgabeSchnellForm(null, { klappbar: true })}
+            ${aufgaben.length ? html`<ul class="rows kompakt">${aufgaben.map((t) => aufgabeRow(t))}</ul>` : html`<p class="empty">Nichts zu tun.</p>`}
+          </section>
+        </aside>
+        <section class="card kal-haupt ansicht-${k.modus}">${k.modus === "monat" ? monatsAnsicht(termine) : k.modus === "woche" ? (kalSchmal() ? wocheAlsListe(termine) : wochenAnsicht(termine)) : agendaAnsicht(termine)}</section>
       </div>
     </div>`;
 };
+
+// Monatsübersicht: Woche bzw. Monat wählen, Punkte zeigen Fristen
+function miniMonat() {
+  const k = ui.kalender;
+  const wStart = parseDate(k.woche);
+  const heuteInWoche = new Date() >= wStart && new Date() < addDays(wStart, 7);
+  const basis = k.modus === "monat" ? parseDate(`${k.monat}-01`) : k.mini ? parseDate(k.mini) : heuteInWoche ? new Date() : addDays(wStart, 3);
+  const first = new Date(basis.getFullYear(), basis.getMonth(), 1);
+  const start = wochenStart(first);
+  const wochenAnfang = ymd(parseDate(k.woche));
+  const fristTage = new Set(state.termine.filter((t) => !t.erledigt && TERMIN_ARTEN_LANE.includes(t.art)).map((t) => ymd(t.beginn)));
+  const zellen = [];
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(start, i);
+    if (i >= 35 && d.getMonth() !== first.getMonth()) break;
+    const inWoche = k.modus === "woche" && ymd(wochenStart(d)) === wochenAnfang;
+    zellen.push(html`<button type="button" class="mm-tag ${d.getMonth() !== first.getMonth() ? "fremd" : ""} ${sameDay(d, new Date()) ? "heute" : ""} ${inWoche ? "woche" : ""} ${fristTage.has(ymd(d)) ? "frist" : ""}"
+      data-action="kal-springen" data-datum="${ymd(d)}" aria-label="${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}">${d.getDate()}</button>`);
+  }
+  return html`<section class="card mini-monat" aria-label="Monatsübersicht">
+    <div class="mm-kopf"><strong>${MONATE[first.getMonth()]} ${first.getFullYear()}</strong>
+      <button type="button" class="icon-btn" data-action="mini-monat" data-delta="-1" aria-label="Voriger Monat">‹</button>
+      <button type="button" class="icon-btn" data-action="mini-monat" data-delta="1" aria-label="Nächster Monat">›</button></div>
+    <div class="mm-raster">${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((t) => html`<span class="mm-wt">${t}</span>`)}${zellen}</div>
+  </section>`;
+}
+
+// Woche als Raster: oben die Spur für Fristen und Wiedervorlagen, darunter die Stunden (abends, wann gespielt wird)
+function wochenAnsicht(termine) {
+  const start = parseDate(ui.kalender.woche);
+  const tage = [...Array(7)].map((_, i) => addDays(start, i));
+  const ende = addDays(start, 7);
+  const inWoche = termine.filter((t) => new Date(t.beginn) >= start && new Date(t.beginn) < ende);
+  const spur = inWoche.filter((t) => TERMIN_ARTEN_LANE.includes(t.art));
+  const raster = inWoche.filter((t) => !TERMIN_ARTEN_LANE.includes(t.art));
+  const stunden = raster.map((t) => new Date(t.beginn).getHours());
+  const von = Math.min(16, ...stunden);
+  const bis = 24;
+  const H = 56;
+  const jetzt = new Date();
+  const zeile = (t) => {
+    const a = byId("akten", t.akte_id);
+    return { t, a, start: new Date(t.beginn).getHours() * 60 + new Date(t.beginn).getMinutes() };
+  };
+  const spalte = (d) => {
+    const liste = raster.filter((t) => sameDay(t.beginn, d)).map(zeile).sort((x, y) => x.start - y.start);
+    // Überschneidungen: nebeneinander in Bahnen (Dauer je Termin: 1 Stunde)
+    const bahnen = [];
+    for (const e of liste) {
+      let b = bahnen.findIndex((ende) => ende <= e.start);
+      if (b < 0) { b = bahnen.length; bahnen.push(0); }
+      bahnen[b] = e.start + 60;
+      e.bahn = b;
+    }
+    for (const e of liste) {
+      e.breite = liste.filter((x) => Math.abs(x.start - e.start) < 60).reduce((m, x) => Math.max(m, x.bahn + 1), e.bahn + 1);
+    }
+    const heute = sameDay(d, jetzt);
+    const slots = [];
+    for (let h = von; h < bis; h++) {
+      slots.push(html`<button type="button" class="kal-slot" style="top:${(h - von) * H}px;height:${H}px" data-action="termin-neu" data-datum="${ymd(d)}" data-zeit="${pad2(h)}:00" tabindex="-1" aria-label="Neuer Termin am ${fmt.datum(d)} um ${h}:00"></button>`);
+    }
+    return html`<div class="kal-tag ${heute ? "heute" : ""}" style="height:${(bis - von) * H}px">
+      ${slots}
+      ${liste.map((e) => {
+        const top = Math.max(0, (e.start - von * 60) / 60 * H);
+        const vorbei = new Date(e.t.beginn).getTime() + 3600000 < jetzt.getTime() || e.t.erledigt;
+        return html`<button type="button" class="kal-ev ${e.a ? rgKlasse(e.a.area) : "rg-keine"} ${vorbei ? "vorbei" : ""} ${e.t.art === "Termin mit StA" ? "sta" : ""} ${!e.t.verantwortlich ? "alle" : ""}"
+          style="top:${top + 2}px;height:${H - 4}px;left:calc(${(e.bahn / e.breite) * 100}% + 3px);width:calc(${100 / e.breite}% - 6px)"
+          data-action="termin-bearbeiten" data-id="${e.t.id}" data-live="termine:${e.t.id}" title="${fmt.zeit(e.t.beginn)} ${e.t.titel}${e.t.ort ? ` – ${e.t.ort}` : ""}">
+          <strong>${e.t.titel}</strong><small>${fmt.zeit(e.t.beginn)}${e.t.ort ? ` · ${e.t.ort}` : ""}</small></button>`;
+      })}
+      ${heute && jetzt.getHours() >= von ? html`<span class="kal-jetzt" style="top:${((jetzt.getHours() * 60 + jetzt.getMinutes()) - von * 60) / 60 * H}px" aria-hidden="true"></span>` : ""}
+    </div>`;
+  };
+  return html`<div class="kal-woche" style="--h:${H}px">
+    <div class="kw-ecke"></div>
+    ${tage.map((d) => html`<div class="kw-kopf ${sameDay(d, jetzt) ? "heute" : ""}"><span>${d.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "")}</span><b>${d.getDate()}</b></div>`)}
+    <div class="kw-spur-titel">Fristen</div>
+    ${tage.map((d) => html`<div class="kw-spur ${sameDay(d, jetzt) ? "heute" : ""}">${spur.filter((t) => sameDay(t.beginn, d)).map((t) => {
+      const a = byId("akten", t.akte_id);
+      const ueberfaellig = !t.erledigt && new Date(t.beginn) < new Date();
+      const knapp = !t.erledigt && !ueberfaellig && new Date(t.beginn) < addDays(startOfDay(), 2);
+      return html`<button type="button" class="kw-frist ${ueberfaellig ? "ueberfaellig" : knapp ? "knapp" : ""} ${t.erledigt ? "erledigt" : ""} ${t.art === "Wiedervorlage" ? "wv" : ""}" data-action="termin-bearbeiten" data-id="${t.id}"
+        title="${t.art}: ${t.titel}${a ? ` (${a.number})` : ""}, ${fmt.zeit(t.beginn)}">${t.titel}</button>`;
+    })}</div>`)}
+    <div class="kw-stunden" style="height:${(bis - von) * H}px">${[...Array(bis - von)].map((_, i) => html`<span style="top:${i * H}px">${von + i}:00</span>`)}</div>
+    ${tage.map(spalte)}
+  </div>
+  ${raster.some((t) => new Date(t.beginn).getHours() < 16) ? "" : html`<p class="muted small kal-hinweis">Die Woche zeigt die Abendstunden ab 16 Uhr, frühere Termine erweitern sie automatisch. Ein Klick in eine freie Stunde legt dort einen Termin an.</p>`}`;
+}
+
+// Handy: dieselbe Woche als Tagesliste
+function wocheAlsListe(termine) {
+  const start = parseDate(ui.kalender.woche);
+  const tage = [...Array(7)].map((_, i) => addDays(start, i));
+  return html`${tage.map((d) => {
+    const liste = termine.filter((t) => sameDay(t.beginn, d)).sort((a, b) => new Date(a.beginn) - new Date(b.beginn));
+    return html`<div class="day-group ${sameDay(d, new Date()) ? "today" : ""}"><h3>${fmt.tagLang(d)}</h3>
+      ${liste.length ? html`<ul class="rows">${liste.map((t) => terminRow(t, { datum: false }))}</ul>` : html`<p class="empty">Keine Termine.</p>`}</div>`;
+  })}`;
+}
 
 function agendaAnsicht(termine) {
   const today = startOfDay();
@@ -290,7 +430,7 @@ function agendaAnsicht(termine) {
     tage.get(key).push(t);
   }
   return html`
-    ${ueberfaellig.length ? html`<div class="day-group today"><h3>Überfällig</h3><ul class="rows">${ueberfaellig.map((t) => terminRow(t))}</ul></div>` : ""}
+    ${ueberfaellig.length ? html`<div class="day-group ueberfaellig"><h3>Überfällig</h3><ul class="rows">${ueberfaellig.map((t) => terminRow(t))}</ul></div>` : ""}
     ${[...tage.entries()].map(([day, list]) => html`
       <div class="day-group ${day === ymd(today) ? "today" : ""}">
         <h3>${fmt.tagLang(day)}</h3>
@@ -343,7 +483,32 @@ function monatsAnsicht(termine) {
 
 // ---------- Aktionen ----------
 Object.assign(ACTIONS, {
-  "kalender-modus": (d) => { ui.kalender.modus = d.modus; render(); },
+  "kalender-modus": (d) => {
+    ui.kalender.modus = d.modus;
+    try { localStorage.setItem(KAL_MODUS_KEY, d.modus); } catch {}
+    render();
+  },
+  woche: (d) => {
+    ui.kalender.woche = d.delta === "0" ? ymd(wochenStart(new Date())) : ymd(addDays(parseDate(ui.kalender.woche), 7 * Number(d.delta)));
+    ui.kalender.mini = null;
+    render();
+  },
+  "mini-monat": (d) => {
+    const k = ui.kalender;
+    if (k.modus === "monat") return ACTIONS.monat(d);
+    const w = parseDate(k.woche);
+    const b = k.mini ? parseDate(k.mini) : new Date() >= w && new Date() < addDays(w, 7) ? new Date() : addDays(w, 3);
+    k.mini = ymd(new Date(b.getFullYear(), b.getMonth() + Number(d.delta), 1));
+    render();
+  },
+  "kal-springen": (d) => {
+    const k = ui.kalender;
+    if (k.modus === "monat") { k.monat = d.datum.slice(0, 7); render(); return; }
+    k.woche = ymd(wochenStart(d.datum));
+    k.mini = null;
+    if (k.modus === "agenda") { k.modus = "woche"; try { localStorage.setItem(KAL_MODUS_KEY, "woche"); } catch {} }
+    render();
+  },
   "kalender-vergangene": () => { ui.kalender.vergangene = !ui.kalender.vergangene; render(); },
   monat: (d) => {
     if (d.delta === "0") ui.kalender.monat = ymd(new Date()).slice(0, 7);
@@ -359,7 +524,8 @@ Object.assign(ACTIONS, {
     if (d.akte) preset.akte_id = d.akte;
     if (d.datum) {
       const t = parseDate(d.datum);
-      t.setHours(10);
+      const [hh, mm] = (d.zeit || "10:00").split(":").map(Number);
+      t.setHours(hh, mm || 0, 0, 0);
       preset.beginn = t.toISOString();
     }
     openTerminForm(null, preset);
@@ -396,6 +562,12 @@ Object.assign(ACTIONS, {
 });
 
 CHANGES["kalender-meine"] = (el) => { ui.kalender.meine = el.checked; render(); };
+CHANGES["kalender-art"] = (el) => {
+  if (el.checked) ui.kalender.aus.delete(el.dataset.art); else ui.kalender.aus.add(el.dataset.art);
+  render();
+};
+// Handy ↔ Rechner: Wochenraster bzw. Tagesliste
+window.matchMedia("(max-width: 767px)").addEventListener("change", () => { if (state.loaded && parseRoute().page === "kalender") render(); });
 CHANGES["termin-erledigt"] = (el) => {
   attempt(() => updateRow("termine", el.dataset.id, { erledigt: el.checked }), el.checked ? "Termin erledigt" : null);
 };

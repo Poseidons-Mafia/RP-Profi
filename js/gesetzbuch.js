@@ -66,7 +66,7 @@ VIEWS.gesetzbuch = () => {
         <div class="actions-row">
           ${darf("gesetzbuch") ? html`<button class="btn" data-action="gesetze-import">Massenimport</button>` : ""}
           ${state.gesetze.length ? html`<button class="btn" data-action="gesetze-export">Export (CSV)</button>` : ""}
-          ${darf("gesetzbuch") ? html`<button class="btn primary" data-action="gesetz-neu">+ Paragraph</button>` : ""}
+          ${darf("gesetzbuch") ? html`<button class="btn primary" data-action="gesetz-neu">${navIcon("plus")}<span>Paragraph</span></button>` : ""}
         </div>
       </div>
       <div class="card">
@@ -119,7 +119,7 @@ VIEWS.gesetzbuch = () => {
             ${rahmen.haft ? spanneBlock("Haft (Mindest- bis Höchstmaß)", rahmen.haft, "haft") : ""}
             ${rahmen.geld ? spanneBlock("Geldstrafe (Mindest- bis Höchstmaß)", rahmen.geld, "geld") : ""}
             <span class="spacer"></span>
-            <button class="btn small" style="color:#fff;border-color:#555" data-action="auswahl-leeren">Leeren</button>
+            <button class="btn small leise" data-action="auswahl-leeren">Leeren</button>
             <button class="btn small gold" data-action="auswahl-in-akte">In Akte übernehmen</button>
           </div>
           <ul class="calc-hinweise">${strafrahmenHinweise(rahmen).map((t) => html`<li>${t}</li>`)}</ul>

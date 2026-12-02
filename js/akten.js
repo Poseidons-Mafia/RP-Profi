@@ -3,20 +3,21 @@
 //  Liste mit Filtern + Detailansicht mit Tabs
 // =============================================================
 
-// Reiterleiste der Akte. Ältere Adressen (#/akten/:id, …/aufgaben) führen auf den passenden Reiter.
+// Reiterleiste der Akte. „Überblick“ bündelt Aktendaten, Sachverhalt, Tatvorwürfe mit Strafrechner und den Stand mit der StA.
+// Ältere Adressen (#/akten/:id, …/vorwuerfe, …/aufgaben) führen auf den passenden Reiter.
 const AKTE_TABS = [
+  { key: "ueberblick", label: "Überblick" },
   { key: "verlauf", label: "Verlauf", count: (id) => kinder("eintraege", id).length },
-  { key: "vorwuerfe", label: "Tatvorwürfe & Strafrechner", kurz: "Tatvorwürfe", count: (id) => ((byId("akten", id) || {}).vorwuerfe || []).length },
   { key: "beteiligte", label: "Beteiligte", count: (id) => kinder("beteiligte", id).length },
   { key: "beweise", label: "Beweise", count: (id) => kinder("beweise", id).length },
   { key: "termine", label: "Termine & Aufgaben", kurz: "Termine", count: (id) => kinder("termine", id).filter((t) => !t.erledigt).length + kinder("aufgaben", id).filter((t) => !t.erledigt).length },
   // Portal der Staatsanwaltschaft (js/sta-verwaltung.js): Zähler = was auf eine Antwort wartet (steht auch unter „Zu erledigen“)
   { key: "sta", label: "Staatsanwaltschaft", kurz: "StA", recht: "sta_lesen", zeigen: () => typeof staBereit !== "function" || staBereit(),
-    count: (id) => (typeof staBedarfAkte === "function" ? staBedarfAkte(id).filter((b) => b.rot).length : 0), titel: "wartet auf eure Antwort" },
+    count: (id) => (typeof staBedarfAkte === "function" ? staBedarfAkte(id).filter((b) => b.rot).length : 0), titel: "wartet auf eure Antwort", rot: true },
   { key: "rechnungen", label: "Rechnungen", count: (id) => state.rechnungen.filter((r) => r.akte_id === id).length },
   { key: "historie", label: "Historie" },
 ];
-const AKTE_TAB_ALIAS = { "": "verlauf", ueberblick: "verlauf", aufgaben: "termine" };
+const AKTE_TAB_ALIAS = { "": "ueberblick", vorwuerfe: "ueberblick", aufgaben: "termine" };
 
 const statusClass = (s) => norm(s).replace(/\s+/g, "-");
 const statusBadge = (s) => html`<span class="badge ${statusClass(s)}">${s}</span>`;
@@ -32,14 +33,23 @@ function staBedarfBadge(a) {
 const AKTE_STATUS_TON = { Offen: "info", "In Bearbeitung": "gold", Geschlossen: "neutral" };
 
 // ---------- Liste ----------
+const AKTEN_STATUS_FILTER = [
+  ["aktiv", "Laufend"], ["haft", "In Haft"], ["dringend", "Dringend"], ["liegen", "Liegen geblieben"], ["Geschlossen", "Geschlossen"], ["alle", "Alle"],
+];
+function aktePasstStatus(a, status) {
+  if (status === "aktiv") return a.status !== "Geschlossen";
+  if (status === "haft") return a.in_haft && a.status !== "Geschlossen";
+  if (status === "liegen") return liegenGeblieben(a);
+  if (status === "dringend") return a.status !== "Geschlossen" && (a.prioritaet === "Dringend" || a.prioritaet === "Hoch");
+  if (status === "alle") return true;
+  return a.status === status;
+}
+
 function gefilterteAkten() {
   const f = ui.akten;
   const prio = { Dringend: 0, Hoch: 1, Normal: 2 };
   const list = state.akten.filter((a) => {
-    if (f.status === "aktiv" && a.status === "Geschlossen") return false;
-    if (f.status === "haft" && !a.in_haft) return false;
-    if (f.status === "liegen" && !liegenGeblieben(a)) return false;
-    if (!["aktiv", "alle", "haft", "liegen"].includes(f.status) && a.status !== f.status) return false;
+    if (!aktePasstStatus(a, f.status)) return false;
     if (f.typ && a.area !== f.typ) return false;
     if (f.meine && a.zustaendig_id !== state.me.id) return false;
     if (!f.q) return true;
@@ -67,40 +77,55 @@ function fortschrittBalken(akteId, { text = true } = {}) {
   if (!st.gesamt) return "";
   const pct = Math.round((st.erledigt / st.gesamt) * 100);
   return html`<span class="fortschritt-zeile" title="${st.erledigt} von ${st.gesamt} Aufgaben erledigt">
-    <span class="fortschritt ${pct === 100 ? "fertig" : ""}"><span style="width:${pct}%"></span></span>${text ? html`<span>${st.erledigt}/${st.gesamt} Aufgaben</span>` : ""}</span>`;
+    <span class="fortschritt ${pct === 100 ? "fertig" : ""}"><span style="width:${pct}%"></span></span>${text ? html`<span>${st.erledigt}/${st.gesamt}</span>` : ""}</span>`;
 }
 
+// Akte als Karteikarte: farbiger Rücken (Rechtsgebiet), Aktenzeichen, Mandant und Sache, Lage
 function akteListItem(a, activeId) {
-  const nt = naechsterTermin(a.id);
   const wer = typeof betrachter === "function" ? betrachter(a.id) : [];
+  const zust = a.zustaendig_id && profileOf(a.zustaendig_id);
   return html`
-    <a class="item ${a.id === activeId ? "active" : ""}" href="#/akten/${a.id}" data-live="akten:${a.id}">
-      <span class="num"><span class="dot ${statusClass(a.prioritaet)}"></span>${a.number}
-        ${wer.length ? html`<span class="avatars mini" title="Gerade geöffnet von ${wer.map((id) => personName(id)).join(", ")}">${wer.map((id) => avatar(id, { punkt: false }))}</span>` : ""}</span>
-      <span class="title">${a.title}</span>
-      <span class="meta"><span>${mandantName(a)}</span><span class="badges">${staBedarfBadge(a)}${haftBadge(a)}${statusBadge(a.status)}</span></span>
-      ${nt ? html`<span class="sub">Nächster Termin: ${fmt.tag(nt.beginn)}, ${fmt.zeit(nt.beginn)} · ${nt.titel}</span>` : ""}
-      ${a.status !== "Geschlossen" ? fortschrittBalken(a.id) : ""}
+    <a class="item akten-karte ${a.id === activeId ? "active" : ""} ${a.status === "Geschlossen" ? "zu" : ""}" href="#/akten/${a.id}" data-live="akten:${a.id}"${a.id === activeId ? html` aria-current="page"` : ""}>
+      <span class="bd-ruecken ${rgKlasse(a.area)}"></span>
+      <span class="ak-inhalt">
+        <span class="ak-kopf"><span class="az">${a.number}</span>${rgMarke(a.area, { kurz: true })}<span class="ak-zeit">${fmt.relativ(zuletztAktiv(a))}</span></span>
+        <span class="ak-titel">${a.mandant_id || a.client ? html`<strong>${mandantName(a)}</strong> ` : ""}${a.title}</span>
+        <span class="ak-fuss">
+          ${haftBadge(a)}${staBedarfBadge(a)}${prioBadge(a.prioritaet)}${a.status === "In Bearbeitung" && !a.in_haft && !prioBadge(a.prioritaet) ? "" : a.status !== "In Bearbeitung" ? statusBadge(a.status) : ""}
+          ${a.status !== "Geschlossen" ? fortschrittBalken(a.id) : ""}
+          <span class="ak-wer">${wer.length ? html`<span class="avatars mini" title="Gerade geöffnet von ${wer.map((id) => personName(id)).join(", ")}">${wer.map((id) => avatar(id, { punkt: false }))}</span>` : ""}${zust ? avatar(a.zustaendig_id, { punkt: false }) : ""}</span>
+        </span>
+      </span>
     </a>`;
 }
 
-// Status-Ton für Akzentstreifen (Haft schlägt alles)
+// Status-Ton (Haft schlägt alles)
 function akteTon(a) {
   if (a.in_haft && a.status !== "Geschlossen") return "haft";
   return { Offen: "offen", "In Bearbeitung": "bearbeitung", Geschlossen: "abgeschlossen" }[a.status] || "offen";
 }
 
-// Filterleiste (Liste und Akten-Switcher teilen sich die Filter)
+// Filter als Reiter-Chips mit Anzahl, dazu Suche, Rechtsgebiet und Sortierung (Verzeichnis, geteilte Ansicht, Switcher)
+function aktenFilterChips(praefix = "akten") {
+  const f = ui.akten;
+  const basis = state.akten.filter((a) => !f.meine || a.zustaendig_id === state.me.id);
+  return html`<div class="chips akten-chips" role="group" aria-label="Akten filtern">
+    <button type="button" class="chip ${f.meine ? "active" : ""}" aria-pressed="${f.meine}" data-action="akten-meine" title="Nur Akten, für die du zuständig bist">Meine
+      <span class="chip-n">${state.akten.filter((a) => a.zustaendig_id === state.me.id && a.status !== "Geschlossen").length}</span></button>
+    <span class="chip-trenner" aria-hidden="true"></span>
+    ${AKTEN_STATUS_FILTER.map(([v, l]) => {
+      const n = v === "alle" ? basis.length : basis.filter((a) => aktePasstStatus(a, v)).length;
+      return html`<button type="button" class="chip ${f.status === v ? "active" : ""} ${v === "haft" && n ? "chip-haft" : ""}" aria-pressed="${f.status === v}"
+        data-action="akten-status" data-status="${v}">${l}${v !== "Geschlossen" && v !== "alle" ? html` <span class="chip-n">${n}</span>` : ""}</button>`;
+    })}
+  </div>`;
+}
+
 function aktenFilterleiste(praefix = "akten") {
   const f = ui.akten;
   return html`
     <div class="search"><input type="search" id="${praefix}-q" data-search data-input="akten-filter" data-key="q"
       value="${f.q}" placeholder="Suchen: Name, Az., Vorwurf …" aria-label="Akten durchsuchen" autocomplete="off"></div>
-    <select id="${praefix}-status" data-change="akten-filter" data-key="status" aria-label="Status">
-      ${[["aktiv", "Offen + In Bearbeitung"], ["Offen", "Offen"], ["In Bearbeitung", "In Bearbeitung"],
-         ["Geschlossen", "Geschlossen"], ["haft", "Mandant in Haft"], ["liegen", "Liegen geblieben"], ["alle", "Alle Akten"]]
-        .map(([v, l]) => html`<option value="${v}" ${f.status === v ? "selected" : ""}>${l}</option>`)}
-    </select>
     <select id="${praefix}-typ" data-change="akten-filter" data-key="typ" aria-label="Rechtsgebiet">
       <option value="">Alle Rechtsgebiete</option>
       ${OPTIONEN.rechtsgebiet.map((r) => html`<option ${f.typ === r ? "selected" : ""}>${r}</option>`)}
@@ -108,8 +133,7 @@ function aktenFilterleiste(praefix = "akten") {
     <select id="${praefix}-sort" data-change="akten-filter" data-key="sort" title="Sortierung" aria-label="Sortierung">
       ${[["aktiv", "Zuletzt aktiv"], ["prio", "Priorität"], ["termin", "Nächster Termin"], ["neu", "Neueste zuerst"], ["az", "Aktenzeichen"]]
         .map(([v, l]) => html`<option value="${v}" ${f.sort === v ? "selected" : ""}>${l}</option>`)}
-    </select>
-    <label class="check"><input type="checkbox" id="${praefix}-meine" data-change="akten-filter" data-key="meine" ${f.meine ? "checked" : ""}> Nur meine</label>`;
+    </select>`;
 }
 
 // Zeile im vollbreiten Aktenverzeichnis – leere Angaben werden gar nicht gerendert
@@ -117,37 +141,82 @@ function akteVerzeichnisZeile(a) {
   const nt = naechsterTermin(a.id);
   const wer = typeof betrachter === "function" ? betrachter(a.id) : [];
   const zust = personName(a.zustaendig_id, a.lawyer || "");
-  return html`<li><a class="akten-zeile ton-${akteTon(a)}" href="#/akten/${a.id}" data-live="akten:${a.id}">
-    <span class="az-spalte"><span class="mono">${a.number}</span><span class="dot ${statusClass(a.prioritaet)}" title="Priorität ${a.prioritaet || "Normal"}"></span></span>
+  return html`<li><a class="akten-zeile ton-${akteTon(a)} ${a.status === "Geschlossen" ? "zu" : ""}" href="#/akten/${a.id}" data-live="akten:${a.id}">
+    <span class="bd-ruecken ${rgKlasse(a.area)}"></span>
+    <span class="az-spalte"><span class="az">${a.number}</span>${rgMarke(a.area, { kurz: true })}</span>
     <span class="titel-spalte">
-      <span class="title">${a.title}</span>
-      <span class="sub">${[mandantName(a), a.area].filter(Boolean).join(" · ")}</span>
+      <span class="title">${a.mandant_id || a.client ? html`<strong>${mandantName(a)}</strong> ` : ""}${a.title}</span>
+      <span class="sub">${[a.typ, a.opponent ? `gegen ${a.opponent}` : null].filter(Boolean).join(", ")}</span>
     </span>
-    <span class="status-spalte">${staBedarfBadge(a)}${haftBadge(a)}${statusBadge(a.status)}${prioBadge(a.prioritaet)}</span>
-    <span class="termin-spalte">${nt ? html`<span class="small"><strong>${fmt.tag(nt.beginn)}, ${fmt.zeit(nt.beginn)}</strong> · ${truncate(nt.titel, 34)}</span>` : ""}</span>
-    <span class="fortschritt-spalte">${a.status !== "Geschlossen" ? fortschrittBalken(a.id) : ""}</span>
+    <span class="status-spalte">${haftBadge(a)}${staBedarfBadge(a)}${statusBadge(a.status)}${prioBadge(a.prioritaet)}</span>
+    <span class="termin-spalte">${nt ? html`<span class="small"><strong>${fmt.tag(nt.beginn)}, ${fmt.zeit(nt.beginn)}</strong> ${truncate(nt.titel, 30)}</span>` : liegenGeblieben(a) ? html`<span class="small muted">liegt seit ${liegtSeitTagen(a)} Tagen</span>` : ""}</span>
+    <span class="fortschritt-spalte">${a.status !== "Geschlossen" ? fortschrittBalken(a.id) : a.ergebnis ? html`<span class="small ${ERFOLGE.includes(a.ergebnis) ? "ok-text" : "muted"}">${a.ergebnis}</span>` : ""}</span>
     <span class="wer-spalte">${zust ? html`<span class="small muted">${zust}</span>` : ""}${wer.length ? html`<span class="avatars mini" title="Gerade geöffnet von ${wer.map((id) => personName(id)).join(", ")}">${wer.map((id) => avatar(id, { punkt: false }))}</span>` : ""}</span>
   </a></li>`;
+}
+
+// Geteilte Ansicht: Aktenliste links neben der geöffneten Akte (ab 1280px; ein-/ausblendbar mit [)
+const AKTEN_LISTE_KEY = "wiwang-akten-liste";
+ui.akten.listeZu = (() => { try { return localStorage.getItem(AKTEN_LISTE_KEY) === "zu"; } catch { return false; } })();
+const geteiltMoeglich = () => window.matchMedia("(min-width: 1280px)").matches;
+
+function aktenListeSpalte(aktiveId) {
+  const list = gefilterteAkten();
+  return html`<aside class="akten-liste-spalte" aria-label="Aktenliste">
+    <div class="als-kopf">
+      <div class="search"><input type="search" id="split-q" data-search data-input="akten-filter" data-key="q"
+        value="${ui.akten.q}" placeholder="Akten durchsuchen …" aria-label="Akten durchsuchen" autocomplete="off"></div>
+      ${aktenFilterChips("split")}
+      <div class="als-zahl">${anzahl(list.length, "Akte", "Akten")}${ui.akten.typ ? ` im ${ui.akten.typ}` : ""}</div>
+    </div>
+    <div class="als-liste" data-scroll="akten-split">
+      ${list.length ? html`<ul class="item-list">${list.map((a) => html`<li>${akteListItem(a, aktiveId)}</li>`)}</ul>`
+        : html`<p class="empty center">Keine Akten für diesen Filter.</p>`}
+    </div>
+  </aside>`;
 }
 
 VIEWS.akten = (route) => {
   const akte = route.id ? byId("akten", route.id) : null;
   if (route.id) {
-    return html`<div class="page page-breit akten-arbeitsraum">
-      ${akte ? renderAkteDetail(akte, route.sub)
-        : html`<a class="zurueck-link" href="#/akten">← Alle Akten</a><div class="card empty-state"><h2>Akte nicht gefunden</h2><p>Vielleicht wurde sie gelöscht.</p><a class="btn" href="#/akten">Zur Aktenliste</a></div>`}
+    const geteilt = geteiltMoeglich() && !ui.akten.listeZu;
+    return html`<div class="page page-breit akten-arbeitsraum ${geteilt ? "geteilt" : ""}">
+      ${geteilt ? aktenListeSpalte(route.id) : ""}
+      <div class="akte-spalte">
+        ${akte ? renderAkteDetail(akte, route.sub)
+          : html`<a class="zurueck-link" href="#/akten">← Alle Akten</a><div class="card empty-state"><h2>Akte nicht gefunden</h2><p>Vielleicht wurde sie gelöscht.</p><a class="btn" href="#/akten">Zur Aktenliste</a></div>`}
+      </div>
     </div>`;
   }
   const list = gefilterteAkten();
+  const laufend = state.akten.filter((a) => a.status !== "Geschlossen").length;
   return html`
     <div class="page page-breit akten-verzeichnis">
-      <div class="page-head"><div><h1>Akten</h1><p class="muted">${list.length} ${list.length === 1 ? "Akte" : "Akten"} · <strong>/</strong> sucht, <strong>N</strong> legt eine neue Akte an</p></div>
-        ${darf("akten_schreiben") && darf("ki_assistent") ? html`<div class="page-actions"><button type="button" class="btn" data-action="akte-aus-material" title="Discord-Ticket, Polizeiakte oder Notizen einfügen – Nigel baut daraus die Akte">${icon("nigel")}<span>Akte aus Material</span></button></div>` : ""}</div>
-      <div class="akten-filterleiste">${aktenFilterleiste("akten")}</div>
+      <div class="page-head"><div><h1>Akten</h1><p>${laufend} laufend, ${state.akten.length} insgesamt. Mit <kbd>/</kbd> suchen, mit <kbd>N</kbd> neu anlegen.</p></div>
+        <div class="page-actions">
+          ${darf("akten_schreiben") && darf("ki_assistent") ? html`<button type="button" class="btn" data-action="akte-aus-material" title="Discord-Ticket, Polizeiakte oder Notizen einfügen – Nigel baut daraus die Akte">${icon("nigel")}<span>Akte aus Material</span></button>` : ""}
+          ${darf("akten_schreiben") ? html`<button type="button" class="btn primary" data-action="akte-neu">${navIcon("plus")}<span>Neue Akte</span></button>` : ""}
+        </div></div>
+      <div class="akten-filterleiste">
+        ${aktenFilterChips("akten")}
+        <div class="akten-filter-rechts">${aktenFilterleiste("akten")}</div>
+      </div>
       ${list.length ? html`<ul class="akten-verzeichnis-liste card" data-scroll="akten-list">${list.map(akteVerzeichnisZeile)}</ul>`
         : html`<div class="card empty-state"><h2>Keine Akten gefunden</h2><p>Suche oder Filter ändern.</p></div>`}
     </div>`;
 };
+
+Object.assign(ACTIONS, {
+  "akten-status": (d) => { ui.akten.status = d.status; render(); },
+  "akten-meine": () => { ui.akten.meine = !ui.akten.meine; render(); },
+  "akten-liste-umschalten": () => {
+    ui.akten.listeZu = !ui.akten.listeZu;
+    try { localStorage.setItem(AKTEN_LISTE_KEY, ui.akten.listeZu ? "zu" : "auf"); } catch {}
+    render();
+  },
+});
+// Fenster wird breiter/schmaler: geteilte Ansicht ein- bzw. ausblenden
+window.matchMedia("(min-width: 1280px)").addEventListener("change", () => { if (state.loaded && parseRoute().page === "akten") render(); });
 
 // ---------- Akten-Switcher: Slide-over von links (eigener Top-Layer, außerhalb von #main) ----------
 function aktenDrawer() {
@@ -158,7 +227,7 @@ function aktenDrawer() {
   d.className = "akten-drawer";
   d.setAttribute("aria-label", "Akte wechseln");
   d.innerHTML = `<div class="drawer-kopf"><h2>Akte wechseln</h2><button type="button" class="btn ghost icon-only" data-drawer-zu aria-label="Schließen">✕</button></div>
-    <div class="drawer-filter toolbar"></div><div class="list-count drawer-zahl"></div><div class="drawer-liste list-scroll"></div>`;
+    <div class="drawer-filter toolbar"></div><div class="drawer-chips"></div><div class="list-count drawer-zahl"></div><div class="drawer-liste list-scroll"></div>`;
   document.body.append(d);
   // Klick auf den Backdrop (= auf das Dialog-Element selbst) oder auf eine Akte schließt
   d.addEventListener("click", (e) => {
@@ -180,6 +249,7 @@ function aktenDrawerListe() {
   if (!d || !d.open) return;
   const r = parseRoute();
   const list = gefilterteAkten();
+  d.querySelector(".drawer-chips").innerHTML = String(aktenFilterChips("drawer"));
   d.querySelector(".drawer-zahl").textContent = `${list.length} ${list.length === 1 ? "Akte" : "Akten"}`;
   d.querySelector(".drawer-liste").innerHTML = String(list.length
     ? html`<ul class="item-list">${list.map((a) => html`<li>${akteListItem(a, r.id)}</li>`)}</ul>`
@@ -209,14 +279,15 @@ RENDER_HOOKS.push((route) => {
 
 ACTIONS["akten-switcher"] = () => aktenDrawerOeffnen();
 
-// Tastenkürzel in einer geöffneten Akte: [ öffnet den Akten-Switcher
+// Tastenkürzel in einer geöffneten Akte: [ blendet die Aktenliste ein/aus (breit) bzw. öffnet den Akten-Switcher (schmal)
 document.addEventListener("keydown", (e) => {
   if (!state.loaded || e.metaKey || e.ctrlKey || e.altKey || e.key !== "[") return;
   if (e.target.closest("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
   const r = parseRoute();
   if (r.page !== "akten" || !r.id) return;
   e.preventDefault();
-  aktenDrawerOeffnen();
+  if (geteiltMoeglich()) ACTIONS["akten-liste-umschalten"]();
+  else aktenDrawerOeffnen();
 }, true);
 
 // Reiterleiste: weicher Verlauf rechts, solange es dort noch weitergeht
@@ -304,7 +375,7 @@ document.addEventListener("keydown", (e) => {
   document.querySelectorAll("details.mehr[open]").forEach((d) => { d.open = false; d.querySelector("summary").focus(); });
 });
 
-// ---------- Aktendaten (rechte Spalte; auf Tablet/Handy aufklappbar über den Reitern) ----------
+// ---------- Aktendaten (Aktenspiegel im Überblick) ----------
 function eckdaten(a) {
   const m = byId("mandanten", a.mandant_id);
   const st = aufgabenStand(a.id);
@@ -314,7 +385,7 @@ function eckdaten(a) {
     ["Mandatsart", [a.typ, a.area].filter(Boolean).join(" · ") || "–"],
     ["Priorität", a.prioritaet === "Dringend" || a.prioritaet === "Hoch" ? prioBadge(a.prioritaet) : a.prioritaet || "Normal"],
     ["Zuständig", personName(a.zustaendig_id, a.lawyer || "–")],
-    ["Az. Polizei / StA / Gericht", a.az_extern ? html`<span class="mono">${a.az_extern}</span>` : "–"],
+    ["Az. extern", a.az_extern ? html`<span class="mono" title="Aktenzeichen Polizei / StA / Gericht">${a.az_extern}</span>` : "–"],
     ...(a.in_haft ? [["Haft", html`<span class="danger-text"><strong>In Haft</strong>${a.haft_bis ? html` bis ${fmt.datumZeit(a.haft_bis)} (${fmt.bis(a.haft_bis)})` : ""}</span>
       <div><button class="btn small" data-action="haft-ende" data-id="${a.id}">Ist entlassen</button></div>`]] : []),
     ["Checkliste", st.gesamt ? html`<a class="spiegel-fortschritt" href="#/akten/${a.id}/termine">${fortschrittBalken(a.id)}</a>`
@@ -331,17 +402,7 @@ function metadatenListe(a) {
   return html`<dl class="spiegel-daten">${eckdaten(a).map(([dt, dd]) => html`<div><dt>${dt}</dt><dd>${dd}</dd></div>`)}</dl>`;
 }
 
-// Rechte Spalte: dauerhaft sichtbar, klebt beim Scrollen
-function aktenspiegel(a) {
-  return html`
-    <aside class="aktenspiegel" aria-label="Aktendaten">
-      <div class="spiegel-kopf"><h3 class="spiegel-titel">Aktendaten</h3>
-        <button class="link-btn small" data-action="akte-bearbeiten" data-id="${a.id}">Bearbeiten</button></div>
-      ${metadatenListe(a)}
-    </aside>`;
-}
-
-// ---------- Sachverhalt als „Fall-Briefing“ über den Reitern ----------
+// ---------- Sachverhalt als „Fall-Briefing“ im Überblick ----------
 // Lesemodus mit 3 Zeilen + „Mehr lesen“, Leerzustand als Ghost-Zeile, Inline-Bearbeitung.
 ui.akten.svEdit = null;          // Akte, deren Sachverhalt gerade bearbeitet wird
 ui.akten.svOffen = new Set();    // aufgeklappte Sachverhalte
@@ -439,70 +500,116 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); svBeenden(id); }
 });
 
-// ---------- Detail: klebender Aktenkopf + Inhalt | Aktendaten ----------
+// ---------- Detail: Aktendeckel (Reiter in der Farbe des Rechtsgebiets), Kopf, Status-Schritte, Reiter ----------
+function statusSchritte(a) {
+  const schreiben = darf("akten_schreiben");
+  const idx = OPTIONEN.status.indexOf(a.status);
+  return html`<ol class="status-schritte" aria-label="Status der Akte: ${a.status}">${OPTIONEN.status.map((st, i) => {
+    const art = i < idx ? "fertig" : i === idx ? "jetzt" : "offen";
+    const inhalt = html`<span class="schritt-punkt" aria-hidden="true">${art === "fertig" ? "✓" : ""}</span><span class="schritt-name">${st}</span>`;
+    return html`${i ? html`<li class="schritt-linie ${i <= idx ? "fertig" : ""}" aria-hidden="true"></li>` : ""}
+      <li class="schritt ${art}">${schreiben && art !== "jetzt"
+        ? html`<button type="button" data-action="akte-status-setzen" data-id="${a.id}" data-status="${st}" title="Status auf „${st}“ setzen">${inhalt}</button>`
+        : html`<span ${art === "jetzt" ? html`aria-current="step"` : ""}>${inhalt}</span>`}</li>`;
+  })}</ol>`;
+}
+
 function renderAkteDetail(a, sub) {
   const gewuenscht = AKTE_TAB_ALIAS[sub || ""] || sub;
   const reiter = AKTE_TABS.filter((t) => (!t.recht || darf(t.recht)) && (!t.zeigen || t.zeigen()));
-  const tab = reiter.some((t) => t.key === gewuenscht) ? gewuenscht : "verlauf";
+  const tab = reiter.some((t) => t.key === gewuenscht) ? gewuenscht : "ueberblick";
   const k = konflikte(a);
   const m = byId("mandanten", a.mandant_id);
   const wer = typeof betrachter === "function" ? betrachter(a.id) : [];
   const body = {
-    verlauf: tabVerlauf, vorwuerfe: tabVorwuerfe, beteiligte: tabBeteiligte, beweise: tabBeweise,
-    termine: tabTermineAufgaben, rechnungen: tabRechnungen, historie: tabHistorie, sta: tabSta,
+    ueberblick: tabUeberblick, verlauf: tabVerlauf, beteiligte: tabBeteiligte, beweise: tabBeweise,
+    termine: tabTermineAufgaben, rechnungen: akteTabRechnungen, historie: tabHistorie, sta: tabSta,
   }[tab];
+  const geteilt = geteiltMoeglich();
+  const listeAuf = geteilt && !ui.akten.listeZu;
 
-  const st = aufgabenStand(a.id);
   return html`
     <nav class="akte-navi" aria-label="Aktennavigation">
-      <a class="zurueck-link" href="#/akten">← Alle Akten</a>
-      <button type="button" class="akten-switcher" data-action="akten-switcher" aria-haspopup="dialog" aria-expanded="false"
-        title="Akte wechseln ([)">${icon("checkliste")}<span class="mono">${a.number}</span><span aria-hidden="true">▾</span></button>
+      ${geteilt ? html`<button type="button" class="btn small liste-umschalten" data-action="akten-liste-umschalten" aria-pressed="${listeAuf}"
+          title="${listeAuf ? "Aktenliste ausblenden" : "Aktenliste einblenden"} ([)">${navIcon(listeAuf ? "einklappen" : "ausklappen")}<span>Liste</span></button>`
+        : html`<a class="zurueck-link" href="#/akten">← Alle Akten</a>
+          <button type="button" class="akten-switcher" data-action="akten-switcher" aria-haspopup="dialog" aria-expanded="false"
+            title="Akte wechseln ([)">${icon("checkliste")}<span class="az">${a.number}</span><span aria-hidden="true">▾</span></button>`}
     </nav>
-    <div class="detail-card akte-detail ton-${akteTon(a)}">
-      <header class="fall-kopf">
-        <div class="fall-titel">
-          <div class="fall-zeile">
+    <div class="akte-deckel ${rgKlasse(a.area)}">
+      <div class="deckel-reiter">${navIcon("akten")}<span>${a.area || "Akte"}</span></div>
+      <div class="detail-card akte-detail ton-${akteTon(a)}">
+        <header class="fall-kopf">
+          <div class="fall-meta">
             <button type="button" class="aktenzeichen" data-action="az-kopieren" data-az="${a.number}" title="Aktenzeichen kopieren" aria-label="Aktenzeichen ${a.number} kopieren">${a.number}${icon("kopieren")}</button>
-            <span class="status-pill ${AKTE_STATUS_TON[a.status] || "neutral"}">${a.status}</span>
-            ${a.in_haft ? html`<span class="badge haft">In Haft</span>` : ""}
-            ${prioBadge(a.prioritaet)}
-            ${st.gesamt ? html`<a class="kopf-fortschritt" href="#/akten/${a.id}/termine">${fortschrittBalken(a.id)}</a>` : ""}
+            ${a.az_extern ? html`<span class="fall-extern" title="Aktenzeichen Polizei / StA / Gericht">${a.az_extern}</span>` : ""}
+            ${a.typ ? html`<span class="fall-typ">${a.typ}</span>` : ""}
+            ${wer.length ? html`<span class="praesenz-hinweis" title="Kurz absprechen, damit nichts überschrieben wird"><span class="avatars praesenz">${wer.slice(0, 3).map((id) => avatar(id))}</span>
+              ${wer.length === 1 ? html`${firstName(personName(wer[0]))} hat die Akte auch offen` : html`${wer.length} haben die Akte auch offen`}</span>` : ""}
           </div>
-          <h2>${a.title}</h2>
-          <div class="fall-mandant">${m ? html`<a href="#/mandanten/${m.id}">${m.name}</a>` : a.client || "Ohne Mandant"}${a.opponent ? html`<span class="muted"> gegen ${a.opponent}</span>` : ""}</div>
-        </div>
-        <div class="fall-aktionen">
-          ${wer.length ? html`<span class="avatars praesenz" title="Gerade auch geöffnet von ${wer.map((id) => personName(id)).join(", ")} – kurz absprechen, damit nichts überschrieben wird">${wer.slice(0, 3).map((id) => avatar(id))}${wer.length > 3 ? html`<span class="avatar mehr">+${wer.length - 3}</span>` : ""}</span>` : ""}
-          <button class="btn primary" data-action="dokument-waehlen" data-id="${a.id}">${icon("dokument")}<span>Dokument erzeugen</span></button>
-          <button class="btn nigel" data-action="ki-oeffnen" data-id="${a.id}" title="Nigel kennt diese Akte (K)"><img class="btn-nigel-bild" src="assets/nigel.svg" alt=""><span>Mit Nigel bearbeiten</span></button>
-          ${mehrMenue(a)}
-        </div>
-      </header>
-      ${k.length ? html`
-        <div class="konflikt-banner" role="alert">
-          <strong>⚠ Möglicher Interessenkonflikt</strong>
-          <ul>${k.map((c) => html`<li><a href="#/akten/${c.akte.id}"><span class="mono">${c.akte.number}</span> · ${c.akte.title}</a> – ${c.grund} (${c.akte.status})</li>`)}</ul>
-        </div>` : ""}
-      <div class="akte-rumpf">
-        <div class="akte-haupt">
-          <details class="meta-zusammenfassung">
-            <summary><span class="meta-titel">Aktendaten</span><span class="muted small">${[mandantName(a), personName(a.zustaendig_id, ""), a.az_extern].filter(Boolean).join(" · ")}</span>${st.gesamt ? fortschrittBalken(a.id) : ""}</summary>
-            ${metadatenListe(a)}
-            <button class="btn small" data-action="akte-bearbeiten" data-id="${a.id}" style="margin-top:10px">Akte bearbeiten</button>
-          </details>
-          ${sachverhaltKarte(a)}
-          <div class="reiter-fade"><nav class="tabs fall-tabs" aria-label="Bereiche der Akte">
-            ${reiter.map((t) => {
-              const n = t.count ? t.count(a.id) : 0;
-              return html`<a href="#/akten/${a.id}/${t.key}" class="${t.key === tab ? "active" : ""}"${t.key === tab ? html` aria-current="page"` : ""}><span class="tab-lang">${t.label}</span><span class="tab-kurz">${t.kurz || t.label}</span>${n ? html`<span class="count"${t.titel ? html` title="${n} ${t.titel}"` : ""}>${n}</span>` : ""}</a>`;
-            })}
-          </nav></div>
-          <div class="tab-body">${body(a)}</div>
-        </div>
-        ${aktenspiegel(a)}
+          <div class="fall-aktionen">
+            <button class="btn" data-action="dokument-waehlen" data-id="${a.id}">${icon("dokument")}<span>Dokument erzeugen</span></button>
+            <button class="btn nigel" data-action="ki-oeffnen" data-id="${a.id}" title="Nigel kennt diese Akte (K)"><img class="btn-nigel-bild" src="assets/nigel.svg" alt=""><span>Mit Nigel bearbeiten</span></button>
+            ${mehrMenue(a)}
+          </div>
+          <h1 class="fall-titel">${a.title}</h1>
+          <div class="fall-mandant">${m ? html`<a href="#/mandanten/${m.id}">${m.name}</a>` : a.client || "Ohne Mandant"}${a.opponent ? html`<span> gegen ${a.opponent}</span>` : ""}</div>
+          <div class="fall-status">
+            ${statusSchritte(a)}
+            <div class="fall-marken">
+              ${a.in_haft ? html`<span class="badge haft" title="${a.haft_bis ? `Haft bis ${fmt.datumZeit(a.haft_bis)}` : "Haftende offen"}">In Haft${a.haft_bis ? html`, Ende ${fmt.bis(a.haft_bis)}` : ""}</span>` : ""}
+              ${staBedarfBadge(a)}
+              ${prioBadge(a.prioritaet)}
+              ${aufgabenStand(a.id).gesamt ? html`<a class="kopf-fortschritt" href="#/akten/${a.id}/termine">${fortschrittBalken(a.id)}</a>` : ""}
+            </div>
+          </div>
+        </header>
+        ${k.length ? html`
+          <div class="konflikt-banner" role="alert">
+            <strong>Möglicher Interessenkonflikt</strong>
+            <ul>${k.map((c) => html`<li><a href="#/akten/${c.akte.id}"><span class="az">${c.akte.number}</span> ${c.akte.title}</a> – ${c.grund} (${c.akte.status})</li>`)}</ul>
+          </div>` : ""}
+        <div class="reiter-fade"><nav class="tabs fall-tabs" aria-label="Bereiche der Akte">
+          ${reiter.map((t) => {
+            const n = t.count ? t.count(a.id) : 0;
+            return html`<a href="#/akten/${a.id}/${t.key}" class="${t.key === tab ? "active" : ""}"${t.key === tab ? html` aria-current="page"` : ""}><span class="tab-lang">${t.label}</span><span class="tab-kurz">${t.kurz || t.label}</span>${n ? html`<span class="count ${t.rot ? "rot" : ""}"${t.titel ? html` title="${n} ${t.titel}"` : ""}>${n}</span>` : ""}</a>`;
+          })}
+        </nav></div>
+        <div class="tab-body tab-${tab}">${body(a)}</div>
       </div>
     </div>`;
+}
+
+// ---------- Reiter: Überblick ----------
+function tabUeberblick(a) {
+  const strafsache = ["Strafrecht", "Verkehrsrecht"].includes(a.area) || (a.vorwuerfe || []).length;
+  const aufgaben = kinder("aufgaben", a.id).filter((t) => !t.erledigt).sort(sortAufgaben);
+  const termine = kinder("termine", a.id).filter((t) => !t.erledigt && new Date(t.beginn) >= startOfDay()).sort((x, y) => new Date(x.beginn) - new Date(y.beginn));
+  return html`<div class="ueberblick">
+    <div class="ueb-seite">
+      <section class="ueb-block">
+        <div class="ueb-kopf"><h2>Aktenspiegel</h2>${darf("akten_schreiben") ? html`<button class="link-btn klein" data-action="akte-bearbeiten" data-id="${a.id}">Bearbeiten</button>` : ""}</div>
+        ${metadatenListe(a)}
+      </section>
+      <section class="ueb-block">
+        <div class="ueb-kopf"><h2>Offene Aufgaben</h2><a class="link-btn klein" href="#/akten/${a.id}/termine">Alle</a></div>
+        ${aufgaben.length ? html`<ul class="rows kompakt">${aufgaben.slice(0, 5).map((t) => aufgabeRow(t, { akte: false }))}</ul>` : html`<p class="empty">Keine offenen Aufgaben.</p>`}
+        ${aufgaben.length > 5 ? html`<a class="link-btn klein" href="#/akten/${a.id}/termine">${aufgaben.length - 5} weitere</a>` : ""}
+      </section>
+      ${termine.length ? html`<section class="ueb-block">
+        <div class="ueb-kopf"><h2>Nächste Termine</h2></div>
+        <ul class="rows kompakt">${termine.slice(0, 3).map((t) => terminRow(t, { akte: false, checkNurFrist: true }))}</ul>
+      </section>` : ""}
+    </div>
+    <div class="ueb-haupt">
+      ${typeof staDealKarte === "function" ? staDealKarte(a) : ""}
+      ${sachverhaltKarte(a)}
+      ${strafsache ? html`<section class="ueb-block vorwuerfe-block">
+        <div class="ueb-kopf"><h2>Tatvorwürfe</h2>${darf("akten_schreiben") ? html`<button class="btn small" data-action="vorwurf-hinzufuegen" data-id="${a.id}">+ Vorwurf</button>` : ""}</div>
+        ${vorwurfTabelle(a)}
+      </section>` : darf("akten_schreiben") ? html`<p class="small muted">Keine Strafsache. <button class="link-btn" data-action="vorwurf-hinzufuegen" data-id="${a.id}">Trotzdem Tatvorwürfe erfassen</button></p>` : ""}
+    </div>
+  </div>`;
 }
 
 // ---------- Reiter: Tatvorwürfe & Strafrechner ----------
@@ -520,29 +627,54 @@ function vorwurfTabelle(a) {
   if (!list.length) return html`<p class="empty">${darf("akten_schreiben") ? "Noch keine Tatvorwürfe. Über „+ Vorwurf“ aus dem Strafkatalog hinzufügen – die Spanne der möglichen Strafe wird automatisch ausgerechnet." : "Keine Tatvorwürfe erfasst."}</p>`;
   const rahmen = vorwurfStrafrahmen(list);
   return html`
-    <div class="table-wrap"><table class="table">
-      <thead><tr><th>Paragraph</th><th>Vorwurf</th><th>Anzahl</th><th class="num">Haft</th><th class="num">Geldstrafe</th><th></th></tr></thead>
-      <tbody>${list.map((v, i) => { const r = vorwurfRahmen(v); return html`
+    <div class="table-wrap"><table class="table vorwurf-tabelle">
+      <thead><tr><th>Paragraph</th><th>Vorwurf und Anzahl</th><th class="num">Strafrahmen</th><th></th></tr></thead>
+      <tbody>${list.map((v, i) => { const r = vorwurfRahmen(v); const haft = vorwurfZeileText(r, v.anzahl, "haft"), geld = vorwurfZeileText(r, v.anzahl, "geld"); return html`
         <tr>
-          <td class="nowrap">${v.paragraph || "–"}</td>
-          <td>${v.titel}${r.wahlweise ? html` <span class="badge art" title="Das Gericht kann statt der Haft eine Geldstrafe verhängen">oder Geldstrafe</span>` : ""}${r.ordnungswidrigkeit ? html` <span class="badge art">Ordnungswidrigkeit</span>` : ""}</td>
-          <td><span class="stepper">
-            <button data-action="vorwurf-anzahl" data-id="${a.id}" data-i="${i}" data-delta="-1" title="weniger">−</button>
-            <span>${v.anzahl || 1}</span>
-            <button data-action="vorwurf-anzahl" data-id="${a.id}" data-i="${i}" data-delta="1" title="mehr">+</button>
-          </span></td>
-          <td class="num">${vorwurfZeileText(r, v.anzahl, "haft")}</td>
-          <td class="num">${vorwurfZeileText(r, v.anzahl, "geld")}</td>
-          <td class="row-actions"><button class="icon-btn" data-action="vorwurf-entfernen" data-id="${a.id}" data-i="${i}" title="Entfernen">✕</button></td>
+          <td class="nowrap"><strong>${v.paragraph || "–"}</strong></td>
+          <td><div class="vw-titel"><span>${v.titel}${r.wahlweise ? html` <span class="badge art" title="Das Gericht kann statt der Haft eine Geldstrafe verhängen">oder Geldstrafe</span>` : ""}${r.ordnungswidrigkeit ? html` <span class="badge art">Ordnungswidrigkeit</span>` : ""}</span>
+            <span class="stepper" aria-label="Anzahl">
+              <button data-action="vorwurf-anzahl" data-id="${a.id}" data-i="${i}" data-delta="-1" title="weniger" aria-label="Anzahl verringern">−</button>
+              <span>${v.anzahl || 1}×</span>
+              <button data-action="vorwurf-anzahl" data-id="${a.id}" data-i="${i}" data-delta="1" title="mehr" aria-label="Anzahl erhöhen">+</button>
+            </span></div></td>
+          <td class="num"><span class="vw-strafe">${haft !== "–" ? html`<span>${haft}</span>` : ""}${geld !== "–" ? html`<small>${geld}</small>` : ""}${haft === "–" && geld === "–" ? "–" : ""}</span></td>
+          <td class="row-actions"><button class="icon-btn" data-action="vorwurf-entfernen" data-id="${a.id}" data-i="${i}" title="Entfernen" aria-label="Vorwurf entfernen">✕</button></td>
         </tr>`; })}
       </tbody>
     </table></div>
-    <div class="sum-bar strafrahmen">
-      <span class="sum-label">Mögliche Bestrafung (Spanne)</span>
-      ${rahmen.haft ? spanneBlock("Haft", rahmen.haft, "haft") : ""}
-      ${rahmen.geld ? spanneBlock("Geldstrafe", rahmen.geld, "geld") : ""}
+    ${strafrahmenSkala(a, rahmen)}
+    <details class="strafrahmen-hinweise-block"><summary class="small">So wird gerechnet</summary>
+      <ul class="strafrahmen-hinweise">${strafrahmenHinweise(rahmen).map((t) => html`<li>${t}</li>`)}</ul></details>`;
+}
+
+// Spanne der möglichen Haft als Skala – mit dem offenen Vorschlag der StA (falls es einen gibt) als goldene Marke
+function strafrahmenSkala(a, rahmen) {
+  const h = rahmen.haft;
+  const zeilen = html`<div class="sr-zahlen">
+    ${h ? html`<span class="sr-gross">${spanneText(h, "haft")}</span>` : ""}
+    <span class="sr-text">${joinHtml([h ? (rahmen.gesamtstrafe ? `Haft (Gesamtstrafe nach § 3 StGB)` : "Haft") : null,
+      rahmen.geld ? html`Geldstrafe <strong>${spanneText(rahmen.geld, "geld")}</strong>` : null].filter(Boolean), ", ")}</span>
+  </div>`;
+  if (!h) return html`<div class="strafrahmen">${zeilen}</div>`;
+  const vorschlag = typeof staOffenerVorschlag === "function" && darf("sta_lesen") ? staOffenerVorschlag(a.id) : null;
+  const angebot = vorschlag && Number(vorschlag.haft) ? Number(vorschlag.haft) : null;
+  const ende = Math.max(isFinite(h.max) ? h.max : (rahmen.deckel || Math.max(60, h.min * 2)), angebot || 0, 10);
+  const pct = (x) => `${Math.max(0, Math.min(100, (x / ende) * 100)).toFixed(2)}%`;
+  const bis = isFinite(h.max) ? h.max : ende;
+  const ap = angebot ? Math.max(0, Math.min(100, (angebot / ende) * 100)) : 0;
+  return html`<div class="strafrahmen">
+    ${zeilen}
+    ${angebot ? html`<div class="sr-oben" aria-hidden="true"><span class="sr-angebot ${ap < 18 ? "links" : ap > 82 ? "rechts" : ""}" style="left:${pct(angebot)}">${vorschlag.von_sta ? "Vorschlag StA" : "Unser Vorschlag"}: ${fmt.haft(angebot)}</span></div>` : ""}
+    <div class="sr-skala" role="img" aria-label="Mögliche Haft ${spanneText(h, "haft")}${angebot ? `, Vorschlag der StA ${fmt.haft(angebot)}` : ""}">
+      <span class="sr-bereich ${isFinite(h.max) ? "" : "offen"}" style="left:${pct(h.min)};width:calc(${pct(bis)} - ${pct(h.min)})"></span>
+      ${angebot ? html`<span class="sr-marke" style="left:${pct(angebot)}"></span>` : ""}
     </div>
-    <ul class="strafrahmen-hinweise">${strafrahmenHinweise(rahmen).map((t) => html`<li>${t}</li>`)}</ul>`;
+    <div class="sr-achse">
+      <span style="left:0">0</span>
+      <span class="sr-ende">${fmt.haft(ende)}${isFinite(h.max) ? "" : " +"}</span>
+    </div>
+  </div>`;
 }
 
 // ---------- Tab: Verlauf ----------
@@ -778,7 +910,8 @@ function tabTermineAufgaben(a) {
     </details>` : ""}`;
 }
 
-function tabRechnungen(a) {
+// Eigener Name: js/rechnungen.js hat eine gleichnamige Funktion für die Finanzen-Seite, die diese sonst überschreibt
+function akteTabRechnungen(a) {
   const list = state.rechnungen.filter((r) => r.akte_id === a.id).sort((x, y) => (y.nummer || "").localeCompare(x.nummer || ""));
   const offen = offeneRechnungSumme(list);
   return html`

@@ -95,14 +95,12 @@ function gesetzeUebersicht() {
         <div><h1>Gesetze</h1>
           <p class="muted">Die Gesetzbücher eures Servers im Wortlaut. ${darf("ki_assistent") ? "Nigel, unser KI-Butler, schlägt hier nach, wenn Sie ihm Rechtsfragen stellen." : ""}</p></div>
         <div class="actions-row">
-          ${schreiben ? html`<button class="btn primary" data-action="gesetzbuch-neu">+ Gesetzbuch</button>` : ""}
+          ${schreiben ? html`<button class="btn primary" data-action="gesetzbuch-neu">${navIcon("plus")}<span>Gesetzbuch</span></button>` : ""}
         </div>
       </div>
-      <div class="card gb-suche">
-        <div class="toolbar" style="margin:0">
-          <div class="search"><input type="search" id="gb-q" data-search data-input="gb-q" value="${f.q}" placeholder="In allen Gesetzen suchen …"></div>
-          <span class="muted small">${buecher.length} ${buecher.length === 1 ? "Gesetzbuch" : "Gesetzbücher"} · ${state.paragraphen.length} Paragraphen</span>
-        </div>
+      <div class="gb-suche">
+        <div class="search"><input type="search" id="gb-q" data-search data-input="gb-q" value="${f.q}" placeholder="In allen Gesetzen suchen …" aria-label="In allen Gesetzen suchen"></div>
+        <span class="muted small">${buecher.length} ${buecher.length === 1 ? "Gesetzbuch" : "Gesetzbücher"} mit ${state.paragraphen.length} Paragraphen</span>
       </div>
 
       ${treffer ? html`
@@ -126,8 +124,7 @@ function gesetzeUebersicht() {
             <span class="gb-kuerzel">${b.kuerzel}</span>
             <span class="gb-titel">${b.titel}</span>
             ${b.beschreibung ? html`<span class="gb-beschreibung">${truncate(b.beschreibung, 160)}</span>` : ""}
-            <span class="gb-fuss">${anzahl.get(b.id) || 0} ${(anzahl.get(b.id) || 0) === 1 ? "Paragraph" : "Paragraphen"}
-              ${b.updated_at ? html`<span>· ${fmt.relativ(b.updated_at)}</span>` : ""}</span>
+            <span class="gb-fuss">${anzahl.get(b.id) || 0} ${(anzahl.get(b.id) || 0) === 1 ? "Paragraph" : "Paragraphen"}${b.updated_at ? `, geändert ${fmt.relativ(b.updated_at)}` : ""}</span>
           </a>`)}
         <a class="gb-kachel gb-kachel-katalog" href="#/gesetzbuch">
           <span class="gb-kuerzel">§ €</span>
@@ -167,7 +164,7 @@ function gesetzbuchAnsicht(buch, springeZu) {
           ${schreiben ? html`
             <button class="btn" data-action="gesetzbuch-bearbeiten" data-id="${buch.id}">Bearbeiten</button>
             <button class="btn" data-action="paragraphen-import" data-id="${buch.id}">Massenimport</button>
-            <button class="btn primary" data-action="paragraph-neu" data-id="${buch.id}">+ Paragraph</button>` : ""}
+            <button class="btn primary" data-action="paragraph-neu" data-id="${buch.id}">${navIcon("plus")}<span>Paragraph</span></button>` : ""}
         </div>
       </div>
 
