@@ -180,7 +180,8 @@ function portalNavRender() {
   const badge = (n) => (badges[n.page] ? html`<span class="nav-badge">${badges[n.page]}</span>` : "");
   const link = (n, kurz) => html`<a href="#/${n.page}" title="${n.label}" class="nav-item ${seite === n.page ? "active" : ""}"${seite === n.page ? html` aria-current="page"` : ""}>
     ${navIcon(n.icon)}<span class="nav-label">${kurz && n.kurz ? n.kurz : n.label}</span>${badge(n)}</a>`;
-  $("portal-nav").innerHTML = String(html`<div class="nav-group">${PORTAL_NAV.map((n) => link(n))}</div>`);
+  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Wiwang Law – Übersicht" aria-label="Wiwang Law – Übersicht"><img src="assets/icon.png?v=81" alt="" width="46" height="46"></a>
+    <div class="nav-group">${PORTAL_NAV.map((n) => link(n, true))}</div>`);
 
   const direkt = PORTAL_TABBAR.map((p) => PORTAL_NAV.find((n) => n.page === p));
   const rest = PORTAL_NAV.filter((n) => !direkt.includes(n));
@@ -246,13 +247,13 @@ function portalUebersicht() {
         ${kanzleiKontakt()}
       </div>
       ${d.mandant ? "" : keinMandant()}
-      ${haft.map((a) => html`<a class="box dark portal-haft" href="#/akte/${a.id}"><strong>In Haft</strong> · ${a.number}${a.haft_bis ? html` – voraussichtlich bis ${fmt.datumZeit(a.haft_bis)} (${fmt.bis(a.haft_bis)})` : ""}</a>`)}
+      ${haft.map((a) => html`<a class="portal-haft" href="#/akte/${a.id}"><span><strong>In Haft</strong> in Akte ${a.number}${a.haft_bis ? html`, voraussichtlich bis ${fmt.datumZeit(a.haft_bis)} (${fmt.bis(a.haft_bis)})` : ""}</span></a>`)}
 
       ${portalSchnellhilfe()}
 
       <div class="kpis">
         <a class="kpi ${aktiv.length ? "" : "ruhig"}" href="#/akten"><span class="value">${aktiv.length}</span><span class="label">${aktiv.length === 1 ? "Laufende Akte" : "Laufende Akten"}</span></a>
-        <a class="kpi ${naechster ? (sameDay(naechster.beginn, new Date()) ? "alert" : "") : "ruhig"}" href="#/termine">
+        <a class="kpi ${naechster ? (sameDay(naechster.beginn, new Date()) ? "heute" : "") : "ruhig"}" href="#/termine">
           <span class="value">${naechster ? html`${fmt.tag(naechster.beginn)} <small>${fmt.zeit(naechster.beginn)}</small>` : "–"}</span>
           <span class="label">${naechster ? `Nächster Termin: ${naechster.titel}` : "Keine Termine"}</span></a>
         <a class="kpi ${ueberfaellig ? "alert" : offen.length ? "" : "ruhig"}" href="#/rechnungen"><span class="value">${fmt.geld(summe)}</span>
@@ -318,7 +319,7 @@ function portalSchnellhilfe({ gross = false } = {}) {
 function portalAkteKarte(a) {
   const nt = portalTermine(a)[0];
   const neu = akteNeuigkeiten(a);
-  return html`<li><a class="portal-akte" href="#/akte/${a.id}">
+  return html`<li><a class="portal-akte ${rgKlasse(a.area)}" href="#/akte/${a.id}">
     <span class="portal-akte-kopf"><span class="case-number">${a.number}</span>
       <span class="badges">${a.in_haft ? html`<span class="badge haft">In Haft</span>` : ""}${portalStatusBadge(a.status)}
       ${neu ? html`<span class="badge alert" title="Neu seit Ihrem letzten Besuch">${neu} neu</span>` : ""}</span></span>
@@ -375,6 +376,8 @@ function portalAkteDetail(route) {
   return html`
     <div class="page portal-seite">
       <a class="back-link" href="#/akten">← Meine Akten</a>
+      <div class="akte-deckel ${rgKlasse(a.area)}">
+      <span class="deckel-reiter">${navIcon("akten")}<span>${a.area || "Akte"}</span></span>
       <div class="detail-card">
         <div class="detail-head">
           <span class="case-number">${a.number}</span>
@@ -389,6 +392,7 @@ function portalAkteDetail(route) {
         </div>
         <div class="tab-body">${tab.body(a, neu)}</div>
       </div>
+      </div>
     </div>`;
 }
 
@@ -399,7 +403,7 @@ function portalAkteUeberblick(a, neu) {
   const letzte = [...(a.verlauf || [])].reverse().find((e) => !e.eigene);
   return html`
     ${portalFortschritt(a)}
-    ${a.in_haft ? html`<div class="box dark"><strong>In Haft</strong>${a.haft_bis ? html` – voraussichtlich bis ${fmt.datumZeit(a.haft_bis)} (${fmt.bis(a.haft_bis)})` : ""}</div>` : ""}
+    ${a.in_haft ? html`<div class="portal-haft"><span><strong>In Haft</strong>${a.haft_bis ? html`, voraussichtlich bis ${fmt.datumZeit(a.haft_bis)} (${fmt.bis(a.haft_bis)})` : ""}</span></div>` : ""}
     ${a.ergebnis ? html`<div class="box ${ERFOLGE.includes(a.ergebnis) ? "ok" : "info"}">
       <strong>Ergebnis: ${a.ergebnis}</strong>${a.ergebnis_datum ? html` (${fmt.datum(a.ergebnis_datum)})` : ""}
       ${a.ergebnis_details ? html`<div class="pre">${a.ergebnis_details}</div>` : ""}</div>` : ""}

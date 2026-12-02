@@ -68,10 +68,10 @@ function beitragKarte(b, { featured = false } = {}) {
   const offen = ui.pinnwand.offen && ui.pinnwand.offen.has(b.id);
   return html`
     <article data-live="pinnwand:${b.id}" data-beitrag="${b.id}" class="beitrag pinnwand-post ${featured ? "pinnwand-post--featured" : ""} ${b.wichtig ? "wichtig" : ""} ${b.angeheftet ? "angeheftet" : ""} ${b.von_nigel ? "nigel-post" : ""} ${ichSoll && !ichHab ? "offen" : ""} ${offen ? "is-expanded" : ""}">
-      ${badges || darfBeitragAendern(b) ? html`<div class="beitrag-dach">
+      ${badges || darfBeitragAendern(b) ? html`<div class="beitrag-dach ${badges ? "" : "nur-stift"}">
         <div class="badges">
           ${b.angeheftet ? html`<span class="badge angeheftet" title="Oben angeheftet">📌 Angeheftet</span>` : ""}
-          ${b.wichtig ? html`<span class="badge alert">Wichtig</span>` : ""}
+          ${b.wichtig ? html`<span class="badge hoch">Wichtig</span>` : ""}
           ${ichSoll && !ichHab ? html`<span class="badge gold">Bitte bestätigen</span>` : ""}
         </div>
         ${darfBeitragAendern(b) ? html`<button class="icon-btn beitrag-edit" title="Bearbeiten" aria-label="Beitrag bearbeiten" data-action="pinnwand-bearbeiten" data-id="${b.id}">✎</button>` : ""}
@@ -195,7 +195,7 @@ function openBeitragForm(b) {
     fields: [
       { name: "titel", label: "Überschrift", required: true, placeholder: "z. B. Neue Dienstzeiten ab Montag" },
       { name: "text", label: "Text", type: "textarea", rows: 7, placeholder: "Was soll das Team wissen? Links werden anklickbar." },
-      { name: "wichtig", label: "Wichtig (rot)", type: "checkbox", third: true },
+      { name: "wichtig", label: "Wichtig (hervorheben)", type: "checkbox", third: true },
       { name: "angeheftet", label: "Oben anheften", type: "checkbox", third: true },
       { name: "bestaetigen", label: "Lesebestätigung erbitten", type: "checkbox", third: true },
       { name: "bis", label: "Sichtbar bis (optional)", type: "date", half: true, help: "Danach wandert der Beitrag ins Archiv." },

@@ -28,14 +28,15 @@ const RENDER_HOOKS = [];
 
 // Seiten (von den Seiten-Dateien befüllt)
 const VIEWS = {};
-// Hauptmenü in drei Gruppen – auf großen Bildschirmen als Seitenleiste, auf Tablets als Leiste
-// oben, auf dem Handy als Leiste unten (die ersten Punkte aus TABBAR) plus „Mehr“-Kachelmenü.
+// Hauptmenü in drei Gruppen – auf großen Bildschirmen und Tablets als Lackschiene links,
+// auf dem Handy als Lackleiste unten (die Punkte aus TABBAR, in der Mitte „Neu“) plus „Mehr“-Kachelmenü.
+// kurz = Beschriftung in der schmalen Schiene (voller Name als Tooltip)
 const NAV = [
-  { page: "uebersicht", label: "Übersicht", href: "#/", gruppe: "Arbeit" },
+  { page: "uebersicht", label: "Heute", href: "#/", gruppe: "Arbeit" },
   { page: "akten", label: "Akten", href: "#/akten", gruppe: "Arbeit" },
   { page: "mandanten", label: "Mandanten", href: "#/mandanten", gruppe: "Arbeit" },
   { page: "kalender", label: "Kalender", href: "#/kalender", gruppe: "Arbeit" },
-  { page: "sta", label: "StA-Portal", href: "#/sta", gruppe: "Arbeit" },
+  { page: "sta", label: "StA-Portal", kurz: "StA", href: "#/sta", gruppe: "Arbeit" },
   { page: "gesetze", label: "Gesetze", href: "#/gesetze", gruppe: "Recht" },
   { page: "gesetzbuch", label: "Strafkatalog", href: "#/gesetzbuch", gruppe: "Recht" },
   { page: "nigel", label: "Nigel", href: "#/nigel", gruppe: "Recht" },
@@ -43,9 +44,9 @@ const NAV = [
   { page: "team", label: "Personal", href: "#/team", gruppe: "Kanzlei" },
   { page: "zugaenge", label: "Zugänge", href: "#/zugaenge", gruppe: "Kanzlei" },
 ];
-// Handy: diese Bereiche (sofern erlaubt) stehen direkt in der unteren Leiste, der Rest unter „Mehr“
+// Handy: diese Bereiche (sofern erlaubt) stehen direkt in der unteren Leiste – zwei links, zwei rechts vom „Neu“-Knopf
 const TABBAR = ["uebersicht", "akten", "kalender", "mandanten"];
-const TABBAR_PLAETZE = 4;
+const TABBAR_PLAETZE = 3;
 const NAV_ICON_PFADE = {
   uebersicht: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
   akten: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
@@ -68,6 +69,7 @@ const NAV_ICON_PFADE = {
   einklappen: "M14 6l-6 6 6 6M19 5v14",
   ausklappen: "M10 6l6 6-6 6M5 5v14",
   abmelden: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10",
+  plus: "M12 5v14M5 12h14",
 };
 function navIcon(name) {
   return new SafeHtml(`<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON_PFADE[name] || ""}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
@@ -85,7 +87,7 @@ const SEITEN_RECHTE = {
   zugaenge: ["mandanten_lesen", "sta_lesen", "personal_lesen"],
 };
 const AKTIONS_RECHTE = {
-  "akte-neu": "akten_schreiben", "akte-bearbeiten": "akten_schreiben",
+  "akte-neu": "akten_schreiben", "aufgabe-neu": "termine_schreiben", "akte-bearbeiten": "akten_schreiben",
   "akte-aus-material": "akten_schreiben", "material-nachtragen": "akten_schreiben", // dazu Nigel verwenden (prüft die Edge Function)
   "sv-bearbeiten": "akten_schreiben", "sv-speichern": "akten_schreiben", "sv-abbrechen": "akten_schreiben", "akte-abschluss": "akten_schreiben",
   "haft-ende": "akten_schreiben", "vorwurf-hinzufuegen": "akten_schreiben", "vorwurf-anzahl": "akten_schreiben",
@@ -217,7 +219,7 @@ function render() {
   main.querySelectorAll("[data-scroll]").forEach((el) => (scrolls[el.dataset.scroll] = el.scrollTop));
 
   const view = !erlaubt(SEITEN_RECHTE[route.page])
-    ? () => html`<div class="page"><div class="card empty-state"><h2>Kein Zugriff</h2><p>Dein Rang erlaubt es nicht, diesen Bereich zu sehen.</p><a class="btn" href="#/">Zur Übersicht</a></div></div>`
+    ? () => html`<div class="page"><div class="card empty-state"><h2>Kein Zugriff</h2><p>Dein Rang erlaubt es nicht, diesen Bereich zu sehen.</p><a class="btn" href="#/">Zu „Heute“</a></div></div>`
     : VIEWS[route.page] || VIEWS.uebersicht;
   // Dauerhafte Seiten (view.dauerhaft, z. B. Nigels Arbeitsbereich) werden nur beim Betreten
   // aufgebaut und danach von view.aktualisieren() in Teilen erneuert – Eingaben bleiben erhalten.
@@ -230,7 +232,7 @@ function render() {
     console.error(e);
     main.dataset.view = "";
     main.innerHTML = String(html`<div class="page"><div class="empty-state">
-      <h2>Hier ist etwas schiefgelaufen</h2><p>${e.message}</p><a class="btn" href="#/">Zur Übersicht</a></div></div>`);
+      <h2>Hier ist etwas schiefgelaufen</h2><p>${e.message}</p><a class="btn" href="#/">Zu „Heute“</a></div></div>`);
   }
 
   main.querySelectorAll("[data-scroll]").forEach((el) => {
@@ -266,42 +268,44 @@ function navAktiv(n, route) {
 }
 
 function renderNav(route) {
-  // Rote Zahl = nur „neu für dich“ seit dem letzten Besuch des Bereichs (js/stand.js) – verschwindet beim Öffnen.
-  // Was auf eine Handlung wartet (Fristen, Anträge, StA …), steht oben unter „Zu erledigen“.
+  // Zahl am Bereich = nur „neu für dich“ seit dem letzten Besuch des Bereichs (js/stand.js) – verschwindet beim Öffnen.
+  // Was auf eine Handlung wartet (Fristen, Anträge, StA …), steht unter „Zu erledigen“ und auf „Heute“.
   const badges = typeof neuZahlen === "function" ? neuZahlen(route) : {};
   const badge = (n) => (badges[n.page]
     ? html`<span class="nav-badge neu" title="${neuTitel(badges[n.page])}" aria-label="${badges[n.page]} neu">${badges[n.page]}</span>` : "");
   const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]));
   const gruppen = [...new Set(sichtbar.map((n) => n.gruppe))].map((g) => ({ name: g, items: sichtbar.filter((n) => n.gruppe === g) }));
-  const link = (n) => html`<a href="${n.href}" title="${n.label}" class="nav-item ${navAktiv(n, route) ? "active" : ""}"${navAktiv(n, route) ? html` aria-current="page"` : ""}>
-      ${navIcon(n.page)}<span class="nav-label">${n.label}</span>${badge(n)}</a>`;
+  const link = (n, kurz = false) => html`<a href="${n.href}" title="${n.label}" class="nav-item ${navAktiv(n, route) ? "active" : ""}"${navAktiv(n, route) ? html` aria-current="page"` : ""}>
+      ${navIcon(n.page)}<span class="nav-label">${kurz && n.kurz ? n.kurz : n.label}</span>${badge(n)}</a>`;
 
-  // Seitenleiste (Desktop; Tablet als schmale Symbolleiste): Charakter, Bereiche nach Gruppen, Leitfaden, Einklappen
-  const zu = navEingeklappt();
+  // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
   $("nav").innerHTML = String(html`
-    <div class="sb-kopf">${charakterSwitcher()}</div>
+    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=81" alt="" width="46" height="46"></a>
     <div class="sb-gruppen">
       ${gruppen.map((g) => html`
       <div class="nav-group" role="group" aria-label="${g.name}">
-        <span class="nav-titel" aria-hidden="true">${g.name}</span>
-        ${g.items.map(link)}
+        <span class="nav-titel">${g.name}</span>
+        ${g.items.map((n) => link(n, true))}
       </div>`)}
     </div>
     <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=68" title="Leitfaden „Abhandlung einer Straftat“">
-        ${navIcon("leitfaden")}<span class="nav-label">Leitfaden <small>Abhandlung einer Straftat</small></span></a>
-      <button type="button" class="nav-item nav-klappen" data-action="nav-klappen" aria-expanded="${!zu}"
-        title="${zu ? "Menü ausklappen" : "Menü einklappen (nur Symbole)"}" aria-label="${zu ? "Menü ausklappen" : "Menü einklappen"}">
-        ${navIcon(zu ? "ausklappen" : "einklappen")}<span class="nav-label">Einklappen</span></button>
+      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=81" title="Leitfaden „Abhandlung einer Straftat“">
+        ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
+      <div class="sb-kopf">${charakterSwitcher()}</div>
     </div>`);
 
-  // Handy: die wichtigsten Bereiche unten, alles andere im „Mehr“-Menü (immer da: dort stehen auch Charakter, Profil und Abmelden)
+  // Handy: die wichtigsten Bereiche unten, in der Mitte „Neu“, alles andere im „Mehr“-Menü
+  // (immer da: dort stehen auch Charakter, Profil und Abmelden)
   const direkt = [...TABBAR.map((p) => sichtbar.find((n) => n.page === p)).filter(Boolean),
     ...sichtbar.filter((n) => !TABBAR.includes(n.page))].slice(0, TABBAR_PLAETZE);
   const rest = sichtbar.filter((n) => !direkt.includes(n));
   const restAktiv = rest.some((n) => navAktiv(n, route)) || document.body.classList.contains("nav-sheet-offen");
   const restBadges = rest.reduce((t, n) => t + (badges[n.page] || 0), 0);
-  $("tabbar").innerHTML = String(html`${direkt.map(link)}
+  const neu = schnellNeuPunkte().length
+    ? html`<button type="button" class="nav-item neu-knopf" data-action="schnell-neu" aria-haspopup="dialog" title="Neu anlegen">
+        <span class="neu-kreis">${navIcon("plus")}</span><span class="nav-label">Neu</span></button>` : "";
+  const links = direkt.map((n) => link(n, true));
+  $("tabbar").innerHTML = String(html`${links.slice(0, 2)}${neu}${links.slice(2)}
     ${html`<button type="button" class="nav-item ${restAktiv ? "active" : ""}" data-action="nav-sheet" aria-haspopup="dialog" aria-expanded="${document.body.classList.contains("nav-sheet-offen")}">
       ${navIcon("mehr")}<span class="nav-label">Mehr</span>${restBadges ? html`<span class="nav-badge neu" title="${neuTitel(restBadges)}" aria-label="${restBadges} neu">${restBadges}</span>` : ""}</button>`}`);
 
@@ -318,24 +322,44 @@ function renderNav(route) {
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=68">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=81">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
 
   kopfKontext(route);
 }
 
-// ---------- Seitenleiste einklappen (nur Symbole) – merkt sich der Browser ----------
-const NAV_KLAPP_KEY = "wiwang-nav-eingeklappt";
-function navEingeklappt() { return document.body.classList.contains("nav-eingeklappt"); }
-try { if (localStorage.getItem(NAV_KLAPP_KEY) === "1") document.body.classList.add("nav-eingeklappt"); } catch {}
-ACTIONS["nav-klappen"] = () => {
-  const zu = !navEingeklappt();
-  document.body.classList.toggle("nav-eingeklappt", zu);
-  try { localStorage.setItem(NAV_KLAPP_KEY, zu ? "1" : "0"); } catch {}
-  renderNav(parseRoute());
+// ---------- Handy: „Neu“-Knopf in der Mitte der unteren Leiste ----------
+function schnellNeuPunkte() {
+  return [
+    { action: "akte-neu", titel: "Neue Akte", sub: "Leere Akte mit Aktenzeichen", icon: "akten" },
+    { action: "akte-aus-material", titel: "Akte aus Material", sub: "Ticket oder Polizeiakte einfügen – Nigel baut die Akte", icon: "nigel", zusatz: "ki_assistent" },
+    { action: "termin-neu", titel: "Termin", sub: "Verhandlung, Frist, Gespräch …", icon: "kalender" },
+    { action: "aufgabe-neu", titel: "Aufgabe", sub: "Für dich oder jemanden im Team", icon: "dokument", recht: "termine_schreiben" },
+    { action: "mandant-neu", titel: "Mandant", sub: "In die Mandantenkartei", icon: "mandanten" },
+    { action: "rechnung-neu", titel: "Rechnung", sub: "Im Briefkopf der Kanzlei", icon: "rechnung" },
+  ].filter((p) => ACTIONS[p.action] && erlaubt(p.recht || AKTIONS_RECHTE[p.action]) && (!p.zusatz || erlaubt(p.zusatz)));
+}
+ACTIONS["schnell-neu"] = () => {
+  const punkte = schnellNeuPunkte();
+  const dlg = openDialog({
+    title: "Neu anlegen",
+    body: html`<div class="schnell-neu">${punkte.map((p) => html`
+      <button type="button" class="schnell-neu-punkt" data-neu="${p.action}">${navIcon(p.icon)}
+        <span><strong>${p.titel}</strong><small>${p.sub}</small></span></button>`)}</div>`,
+  });
+  dlg.querySelectorAll("[data-neu]").forEach((b) => b.addEventListener("click", () => {
+    dlg.close();
+    ACTIONS[b.dataset.neu]({});
+  }));
 };
-
+ACTIONS["aufgabe-neu"] = () => openForm({
+  title: "Neue Aufgabe",
+  fields: aufgabeFields().filter((f) => f.name !== "erledigt"),
+  values: { zustaendig: state.me.id },
+  submitLabel: "Aufgabe anlegen",
+  onSubmit: async (v) => { await insertRow("aufgaben", v); toast("Aufgabe angelegt"); },
+});
 // ---------- Handy: Kachelmenü „Mehr“ ----------
 function navSheet(offen) {
   const sheet = $("nav-sheet");
@@ -385,6 +409,8 @@ function showScreen(name, variant = "mandant") {
   $("portal").hidden = !imPortal;
   $("portal-nav").hidden = !imPortal;
   $("portal-actions").hidden = !imPortal;
+  document.body.classList.toggle("auf-buehne", name === "login" || name === "konto");
+  if (typeof themeFarbeSetzen === "function") themeFarbeSetzen();
   document.body.classList.toggle("in-app", inApp);
   document.body.classList.toggle("im-portal", imPortal);
   if (imPortal) document.body.setAttribute("data-portal", variant); else document.body.removeAttribute("data-portal");
@@ -395,11 +421,39 @@ function showScreen(name, variant = "mandant") {
 }
 
 // ---------- Anmeldung ----------
+// Reiter der Anmelde-Mappe: Kanzlei (Discord oder E-Mail) · Mandant (Discord) · Staatsanwaltschaft (E-Mail)
+const LOGIN_REITER_KEY = "wiwang-login-reiter";
+function loginReiter(reiter, { fokus = false } = {}) {
+  if (!["kanzlei", "mandant", "sta"].includes(reiter)) reiter = "kanzlei";
+  const form = $("login-form");
+  form.dataset.reiter = reiter;
+  form.querySelectorAll(".mappe-reiter [role=tab]").forEach((b) => {
+    const an = b.dataset.reiter === reiter;
+    b.setAttribute("aria-selected", an ? "true" : "false");
+    b.tabIndex = an ? 0 : -1;
+    if (an && fokus) b.focus();
+  });
+  form.querySelector('input[name="email"]').placeholder = reiter === "sta" ? "staatsanwaltschaft@…" : "";
+  $("login-error").hidden = true;
+  try { localStorage.setItem(LOGIN_REITER_KEY, reiter); } catch {}
+}
+ACTIONS["login-reiter"] = (d) => loginReiter(d.reiter);
+// Pfeiltasten wechseln zwischen den Reitern (Tab-Muster)
+$("login-form").querySelector(".mappe-reiter").addEventListener("keydown", (e) => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  const liste = ["kanzlei", "mandant", "sta"];
+  const i = liste.indexOf($("login-form").dataset.reiter);
+  const n = e.key === "Home" ? 0 : e.key === "End" ? 2 : (i + (e.key === "ArrowRight" ? 1 : 2)) % 3;
+  e.preventDefault();
+  loginReiter(liste[n], { fokus: true });
+});
+try { loginReiter(localStorage.getItem(LOGIN_REITER_KEY) || "kanzlei"); } catch { loginReiter("kanzlei"); }
+
 $("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const { email, password } = Object.fromEntries(new FormData(e.target));
   const errorEl = $("login-error");
-  const button = e.target.querySelector("button");
+  const button = e.target.querySelector('button[type="submit"]');
   errorEl.hidden = true;
   button.disabled = true;
   const { error } = await db.auth.signInWithPassword({ email, password });

@@ -33,7 +33,13 @@ function popAusrichten(pop, anker) {
   const breite = pop.offsetWidth || 280;
   const hoehe = pop.offsetHeight || 200;
   const vw = window.innerWidth, vh = window.innerHeight;
-  // rechtsbündig, wenn der Auslöser in der rechten Hälfte sitzt (Kopfzeile), sonst linksbündig (Seitenleiste)
+  // Lackschiene: Menü öffnet rechts daneben, unten bündig mit dem Auslöser
+  if (anker.closest(".sidebar")) {
+    pop.style.left = `${Math.round(r.right + 10)}px`;
+    pop.style.top = `${Math.round(Math.max(8, Math.min(r.bottom - hoehe, vh - hoehe - 8)))}px`;
+    return;
+  }
+  // rechtsbündig, wenn der Auslöser in der rechten Hälfte sitzt (Kopfzeile), sonst linksbündig
   let left = r.left + r.width / 2 > vw / 2 ? r.right - breite : r.left;
   left = Math.max(8, Math.min(left, vw - breite - 8));
   let top = r.bottom + 6;
@@ -79,15 +85,17 @@ function popSchliessen(pop) {
 }
 
 // ---------- Charakter-Switcher ----------
-// Kanzlei-Marke + aktiver RP-Charakter + Rang + ⇅. Öffnet das Konto-Menü.
+// Monogramm des aktiven RP-Charakters (Goldring) + Name + Rang + ⇅. Öffnet das Konto-Menü.
+// In der Lackschiene steht nur das Monogramm, im „Mehr“-Menü (Handy) auch Name und Rang.
 function charakterSwitcher({ imSheet = false } = {}) {
   const p = myProfile();
   const rang = (p && rangName(p)) || (state.isAdmin ? "Admin" : "Mitglied");
+  const name = myName() || "Mein Konto";
   return html`<button type="button" class="char-switch ${imSheet ? "im-sheet" : ""}" popovertarget="char-pop" aria-haspopup="menu" aria-expanded="false"
-      title="Charakter wechseln, Profil, Abmelden">
-    <span class="char-marke-wrap" title="Charakter wechseln"><img class="char-marke" src="assets/icon.png?v=68" alt="" width="36" height="36"><span class="char-wechsel-badge" aria-hidden="true">⇅</span></span>
+      title="${name} – Charakter wechseln, Profil, Abmelden">
+    <span class="char-marke-wrap"><span class="char-monogramm" aria-hidden="true">${initialen(name)}</span><span class="char-wechsel-badge" aria-hidden="true">⇅</span></span>
     <span class="char-text">
-      <strong class="char-name">${myName() || "Mein Konto"}</strong>
+      <strong class="char-name">${name}</strong>
       <span class="char-rang">${rang}</span>
     </span>
     ${shellIcon("wechseln", "char-pfeil")}
@@ -282,7 +290,7 @@ function tastenkuerzelZeigen() {
   const zeilen = [
     ["/", "Suchen: Suchfeld der Seite – sonst Such- & Befehlsleiste"], ["Strg K", "Such- & Befehlsleiste öffnen"],
     ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
-    ["[", "Aktenliste aus-/einblenden (in einer Akte)"], ["Esc", "Dialog, Menü oder Handy schließen"],
+    ["[", "Aktenliste ein-/ausblenden (in einer Akte)"], ["Esc", "Dialog, Menü oder Handy schließen"],
   ];
   openDialog({
     title: "Tastenkürzel",

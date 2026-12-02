@@ -78,8 +78,8 @@ VIEWS.finanzen = (route) => {
   const unterTabs = tabs.filter((t) => t.gruppe === tab.gruppe);
   // Je Bereich nur der passende Knopf
   const neu = imBuch
-    ? (darf("buchhaltung_schreiben") && state.konten.length ? html`<button class="btn primary" data-action="buchung-neu">+ Buchung</button>` : "")
-    : (darf("rechnungen_schreiben") ? html`<button class="btn primary" data-action="rechnung-neu">+ Rechnung</button>` : "");
+    ? (darf("buchhaltung_schreiben") && state.konten.length ? html`<button class="btn primary" data-action="buchung-neu">${navIcon("plus")}<span>Buchung</span></button>` : "")
+    : (darf("rechnungen_schreiben") ? html`<button class="btn primary" data-action="rechnung-neu">${navIcon("plus")}<span>Rechnung</span></button>` : "");
   const offen = state.rechnungen.filter((r) => r.status === "Offen").length;
   return html`
     <div class="page">

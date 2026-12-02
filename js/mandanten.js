@@ -110,7 +110,7 @@ function mandantenKopf(reiter) {
         <a class="seg-tab ${reiter === "kartei" ? "active" : ""}" href="#/mandanten" ${reiter === "kartei" ? new SafeHtml('aria-current="page"') : ""}>Mandantenkartei</a>
         <a class="seg-tab ${reiter === "portal" ? "active" : ""}" href="#/mandanten/portal" ${reiter === "portal" ? new SafeHtml('aria-current="page"') : ""}>Mandantenportal${n ? html`<span class="seg-n" title="offene Anliegen und Notrufe – stehen auch oben unter „Zu erledigen“">${n}</span>` : ""}</a>
       </nav>
-      ${reiter === "kartei" ? html`<button class="btn" data-action="mandant-neu">+ Neuer Mandant</button>` : ""}
+      ${reiter === "kartei" ? html`<button class="btn primary" data-action="mandant-neu">${navIcon("plus")}<span>Neuer Mandant</span></button>` : ""}
     </div>
   </div>`;
 }

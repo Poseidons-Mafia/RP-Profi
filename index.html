@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Wiwang Law – Aktensystem</title>
-  <meta name="theme-color" content="#f7f5f0">
+  <meta name="theme-color" content="#e6e8e3">
   <!-- Hell/Dunkel vor dem ersten Zeichnen setzen (kein Aufblitzen). Gemerkt im Browser, sonst Systemeinstellung. -->
   <script>
     (function () {
@@ -23,28 +23,27 @@
   <meta name="apple-mobile-web-app-title" content="Wiwang Law">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
-  <meta name="app-version" content="78">
+  <meta name="app-version" content="81">
   <!-- Verbindungen zu Datenbank und CDN schon aufbauen, während die Seite noch lädt -->
   <link rel="preconnect" href="https://btpgnraeumxortphkpgz.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <!-- Designsystem „Editorial Legal“: Cascade Layers (Reihenfolge in 00-layers.css).
+  <!-- Designsystem „Registratur“: Cascade Layers (Reihenfolge in 00-layers.css).
        style.css ist die bisherige Gestaltung (Layer legacy) und wird schrittweise abgelöst. -->
-  <link rel="preload" href="assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/00-layers.css?v=80">
-  <link rel="stylesheet" href="css/01-tokens.css?v=80">
-  <link rel="stylesheet" href="css/02-base.css?v=80">
-  <link rel="stylesheet" href="style.css?v=80">
-  <link rel="stylesheet" href="css/03-layout.css?v=80">
-  <link rel="stylesheet" href="css/04-components.css?v=80">
-  <link rel="stylesheet" href="css/05-views.css?v=80">
+  <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/00-layers.css?v=81">
+  <link rel="stylesheet" href="css/01-tokens.css?v=81">
+  <link rel="stylesheet" href="css/02-base.css?v=81">
+  <link rel="stylesheet" href="style.css?v=81">
+  <link rel="stylesheet" href="css/03-layout.css?v=81">
+  <link rel="stylesheet" href="css/04-components.css?v=81">
+  <link rel="stylesheet" href="css/05-views.css?v=81">
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
   <!-- Kopfzeile: links Kontext (Handy: Logo), Mitte Such-/Befehlsleiste, rechts Online, Neue Akte, Glocke, Hell/Dunkel -->
   <header id="topbar" class="topbar">
     <a class="brand" href="#/" aria-label="Wiwang Law – zur Übersicht">
-      <img class="brand-mark" src="assets/icon.png?v=80" alt="" width="32" height="32">
+      <img class="brand-mark" src="assets/icon.png?v=81" alt="" width="32" height="32">
       <span class="brand-text"><span class="brand-name">Wiwang Law</span><span id="brand-sub" class="brand-sub">Aktensystem</span></span>
     </a>
     <nav id="kopf-kontext" class="kopf-kontext" aria-label="Brotkrumen" hidden></nav>
@@ -131,34 +130,64 @@
     <div class="loading"><span class="spinner"></span><p id="loading-text">Akten werden geladen …</p></div>
   </section>
 
-  <!-- Login -->
-  <section id="login-screen" class="center-screen" hidden>
-    <form id="login-form" class="card login-card">
-      <div class="login-brand"><img src="assets/logo.png?v=80" alt="Wiwang Law"></div>
-      <h2>Anmelden</h2>
-      <p class="muted">Für Mitglieder und Mandanten der Kanzlei Wiwang Law.</p>
-      <button type="button" class="btn discord full" data-action="discord-login">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.4C.6 9-.3 13.6.1 18.1A19.7 19.7 0 0 0 6.1 21l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4-2 1 1.3 2a19.6 19.6 0 0 0 6-3c.5-5.2-.9-9.8-3.6-13.6zM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>
-        Mit Discord anmelden
-      </button>
-      <div class="konto-trenner"><span>oder mit Zugangsdaten</span></div>
-      <label>E-Mail
-        <input name="email" type="email" required autocomplete="username">
-      </label>
-      <label>Passwort
-        <input name="password" type="password" required autocomplete="current-password">
-      </label>
-      <p id="login-error" class="error" hidden></p>
-      <button class="btn primary full" type="submit">Anmelden</button>
-      <a class="login-leitfaden" href="leitfaden/straftat.html?v=80">Leitfaden „Abhandlung einer Straftat“ (öffentlich) →</a>
-    </form>
+  <!-- Login: Lack-Bühne mit Mappe und drei Reitern (Kanzlei · Mandant · Staatsanwaltschaft) -->
+  <section id="login-screen" class="center-screen anmelde-buehne" hidden>
+    <div class="anmelde-spalte">
+      <div class="anmelde-marke">
+        <img src="assets/icon.png?v=81" alt="" width="60" height="60">
+        <div><strong>Wiwang Law</strong><span>Aktensystem der Kanzlei</span></div>
+      </div>
+      <form id="login-form" class="anmelde-mappe" data-reiter="kanzlei">
+        <div class="mappe-reiter" role="tablist" aria-label="Anmelden als">
+          <button type="button" role="tab" aria-selected="true" aria-controls="login-blatt" data-action="login-reiter" data-reiter="kanzlei">Kanzlei</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="login-blatt" data-action="login-reiter" data-reiter="mandant">Mandant</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="login-blatt" data-action="login-reiter" data-reiter="sta"><span class="tab-lang">Staatsanwaltschaft</span><span class="tab-kurz">StA</span></button>
+        </div>
+        <div class="mappe-blatt" id="login-blatt" role="tabpanel">
+          <div class="nur-kanzlei">
+            <h1>Für Mitarbeiter</h1>
+            <p>Melde dich mit deinem Discord-Konto an und wähle danach deinen Charakter.</p>
+          </div>
+          <div class="nur-mandant">
+            <h1>Für Mandanten</h1>
+            <p>Sieh den Stand deiner Akten, deine Termine und Rechnungen und schreib deinem Anwalt.
+              Beim ersten Mal legst du deinen Charakter an, die Kanzlei schaltet dich danach frei.</p>
+          </div>
+          <div class="nur-sta">
+            <h1>Für die Staatsanwaltschaft</h1>
+            <p>Der gemeinsame Zugang der Staatsanwaltschaft. Die Zugangsdaten vergibt die Kanzlei.</p>
+          </div>
+          <button type="button" class="btn discord full ohne-sta" data-action="discord-login">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.4C.6 9-.3 13.6.1 18.1A19.7 19.7 0 0 0 6.1 21l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4-2 1 1.3 2a19.6 19.6 0 0 0 6-3c.5-5.2-.9-9.8-3.6-13.6zM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>
+            Mit Discord anmelden
+          </button>
+          <div class="konto-trenner nur-kanzlei"><span>oder mit E-Mail und Passwort</span></div>
+          <div class="ohne-mandant anmelde-felder">
+            <label>E-Mail
+              <input name="email" type="email" required autocomplete="username">
+            </label>
+            <label>Passwort
+              <input name="password" type="password" required autocomplete="current-password">
+            </label>
+          </div>
+          <p id="login-error" class="error" role="alert" hidden></p>
+          <button class="btn primary full ohne-mandant" type="submit">Anmelden</button>
+        </div>
+      </form>
+      <a class="anmelde-leitfaden" href="leitfaden/straftat.html?v=81">Öffentlicher Leitfaden: Abhandlung einer Straftat</a>
+    </div>
   </section>
 
   <!-- Discord-Konto ohne aktiven Charakter: Registrierung, Freigabe, Charakter wählen -->
-  <section id="konto-screen" class="center-screen" hidden>
-    <div class="card login-card konto-card">
-      <div class="login-brand"><img src="assets/logo.png?v=80" alt="Wiwang Law"></div>
-      <div id="konto-inhalt"></div>
+  <section id="konto-screen" class="center-screen anmelde-buehne" hidden>
+    <div class="anmelde-spalte breit">
+      <div class="anmelde-marke">
+        <img src="assets/icon.png?v=81" alt="" width="60" height="60">
+        <div><strong>Wiwang Law</strong><span>Dein Zugang</span></div>
+      </div>
+      <div class="anmelde-mappe konto-card">
+        <div class="mappe-blatt" id="konto-inhalt"></div>
+      </div>
     </div>
   </section>
 
@@ -180,37 +209,37 @@
   <!-- KI-Antworten: Markdown → HTML (Showdown) und Bereinigung (DOMPurify) -->
   <script src="https://cdn.jsdelivr.net/npm/showdown@2.1.0/dist/showdown.min.js" integrity="sha384-GP2+CwBlakZSDJUr+E4JvbxpM75i1i8+RKkieQxzuyDZLG+5105E1OfHIjzcXyWH" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
-  <script src="config.js?v=80"></script>
-  <script src="update-check.js?v=80"></script>
-  <script src="js/util.js?v=80"></script>
-  <script src="js/data.js?v=80"></script>
-  <script src="js/forms.js?v=80"></script>
-  <script src="js/app.js?v=80"></script>
-  <script src="js/theme.js?v=80"></script>
-  <script src="js/shell.js?v=80"></script>
-  <script src="js/konto.js?v=80"></script>
-  <script src="js/dokumente.js?v=80"></script>
-  <script src="js/akten.js?v=80"></script>
-  <script src="js/aufnahme.js?v=80"></script>
-  <script src="js/uebersicht.js?v=80"></script>
-  <script src="js/mandanten.js?v=80"></script>
-  <script src="js/kalender.js?v=80"></script>
-  <script src="js/rechnungen.js?v=80"></script>
-  <script src="js/gesetzbuch.js?v=80"></script>
-  <script src="js/gesetze.js?v=80"></script>
-  <script src="js/team.js?v=80"></script>
-  <script src="js/buchhaltung.js?v=80"></script>
-  <script src="js/finanzen.js?v=80"></script>
-  <script src="js/zusammenarbeit.js?v=80"></script>
-  <script src="js/pinnwand.js?v=80"></script>
-  <script src="js/ablaeufe.js?v=80"></script>
-  <script src="js/assistent.js?v=80"></script>
-  <script src="js/nigel.js?v=80"></script>
-  <script src="js/portal-verwaltung.js?v=80"></script>
-  <script src="js/portal.js?v=80"></script>
-  <script src="js/sta-verwaltung.js?v=80"></script>
-  <script src="js/sta-portal.js?v=80"></script>
-  <script src="js/zugaenge.js?v=80"></script>
-  <script src="js/stand.js?v=80"></script>
+  <script src="config.js?v=81"></script>
+  <script src="update-check.js?v=81"></script>
+  <script src="js/util.js?v=81"></script>
+  <script src="js/data.js?v=81"></script>
+  <script src="js/forms.js?v=81"></script>
+  <script src="js/app.js?v=81"></script>
+  <script src="js/theme.js?v=81"></script>
+  <script src="js/shell.js?v=81"></script>
+  <script src="js/konto.js?v=81"></script>
+  <script src="js/dokumente.js?v=81"></script>
+  <script src="js/akten.js?v=81"></script>
+  <script src="js/aufnahme.js?v=81"></script>
+  <script src="js/uebersicht.js?v=81"></script>
+  <script src="js/mandanten.js?v=81"></script>
+  <script src="js/kalender.js?v=81"></script>
+  <script src="js/rechnungen.js?v=81"></script>
+  <script src="js/gesetzbuch.js?v=81"></script>
+  <script src="js/gesetze.js?v=81"></script>
+  <script src="js/team.js?v=81"></script>
+  <script src="js/buchhaltung.js?v=81"></script>
+  <script src="js/finanzen.js?v=81"></script>
+  <script src="js/zusammenarbeit.js?v=81"></script>
+  <script src="js/pinnwand.js?v=81"></script>
+  <script src="js/ablaeufe.js?v=81"></script>
+  <script src="js/assistent.js?v=81"></script>
+  <script src="js/nigel.js?v=81"></script>
+  <script src="js/portal-verwaltung.js?v=81"></script>
+  <script src="js/portal.js?v=81"></script>
+  <script src="js/sta-verwaltung.js?v=81"></script>
+  <script src="js/sta-portal.js?v=81"></script>
+  <script src="js/zugaenge.js?v=81"></script>
+  <script src="js/stand.js?v=81"></script>
 </body>
 </html>

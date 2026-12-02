@@ -1,5 +1,9 @@
 // =============================================================
-//  Wiwang Law – Übersicht (Startseite)
+//  Wiwang Law – Heute (Startseite)
+//  Erst handeln, dann lesen: oben der Notruf (falls offen), links
+//  „Braucht dich“ – alles, was auf eine Handlung wartet, nach
+//  Dringlichkeit –, rechts die Lage, der Tag im Kalender, Akten im
+//  Blick und das Team. Der zweite Reiter zeigt Aktivität & Statistik.
 // =============================================================
 
 const TABELLEN_NAMEN = {
@@ -92,7 +96,7 @@ function statistik() {
   const mitErgebnis = akten.filter((a) => a.ergebnis);
   const erfolge = mitErgebnis.filter((a) => ERFOLGE.includes(a.ergebnis)).length;
   const ergebnisRows = OPTIONEN.ergebnis.map((e) => ({ label: e, n: mitErgebnis.filter((a) => a.ergebnis === e).length, color: ERFOLGE.includes(e) ? "green" : "red" })).filter((r) => r.n);
-  const gebiete = OPTIONEN.rechtsgebiet.map((g) => ({ label: g, n: akten.filter((a) => a.area === g).length })).filter((r) => r.n);
+  const gebiete = OPTIONEN.rechtsgebiet.map((g) => ({ label: g, n: akten.filter((a) => a.area === g).length, color: `rg ${rgKlasse(g)}` })).filter((r) => r.n);
   const anwalt = team().map((p) => {
     const umsatz = state.rechnungen.filter((r) => r.status === "Bezahlt" && r.unterzeichner === p.user_id).reduce((t, r) => t + (Number(r.summe) || 0), 0);
     return { label: personName(p.user_id), n: akten.filter((a) => a.zustaendig_id === p.user_id && a.status !== "Geschlossen").length, umsatz };
@@ -120,19 +124,18 @@ function statistik() {
       </div>
       <div class="card">
         <h3 class="section-title">Team – aktive Akten${R ? " & Umsatz" : ""}</h3>
-        ${anwalt.length ? balken(anwalt.map((x) => ({ label: x.label, n: x.n, text: R ? `${x.n} · ${fmt.geld(x.umsatz)}` : String(x.n) })), "red") : ""}
+        ${anwalt.length ? balken(anwalt.map((x) => ({ label: x.label, n: x.n, text: R ? `${x.n} · ${fmt.geld(x.umsatz)}` : String(x.n) })), "tinte") : ""}
       </div>` : ""}
     </div>`;
 }
 
 // ---------- Seite ----------
-// Zwei Reiter: „Mein Arbeitstag“ (Standard) und „Kanzlei-Aktivität & Statistik“.
-// Mein Arbeitstag in drei Zonen: Notruf (nur wenn aktiv) · Handlungs-Kennzahlen · Fokus + Kanzlei-Puls.
+// Zwei Reiter: „Mein Tag“ (Standard) und „Kanzlei & Statistik“.
 const DASH_KEY = "wiwang-dash-reiter";
+const HEUTE_WER_KEY = "wiwang-heute-wer";
 ui.dash = {
   reiter: (() => { try { return localStorage.getItem(DASH_KEY) === "kanzlei" ? "kanzlei" : "arbeitstag"; } catch { return "arbeitstag"; } })(),
-  fokus: "aufgaben",
-  filter: "alle", // Aufgaben-Filter im Fokus: "alle" | "ueberfaellig"
+  wer: (() => { try { return localStorage.getItem(HEUTE_WER_KEY) === "team" ? "team" : "ich"; } catch { return "ich"; } })(),
 };
 
 function dashDaten() {
@@ -141,6 +144,7 @@ function dashDaten() {
   const offeneAkten = state.akten.filter((a) => a.status !== "Geschlossen");
   return {
     now,
+    today,
     offeneAkten,
     ueberfaellig: state.termine.filter(terminUeberfaellig).sort((a, b) => new Date(a.beginn) - new Date(b.beginn)),
     naechste: state.termine.filter((t) => !t.erledigt && new Date(t.beginn) >= today && new Date(t.beginn) < addDays(today, 8))
@@ -148,143 +152,251 @@ function dashDaten() {
     inHaft: state.akten.filter((a) => a.in_haft && a.status !== "Geschlossen")
       .sort((a, b) => new Date(a.haft_bis || "9999") - new Date(b.haft_bis || "9999")),
     meineAufgaben: state.aufgaben.filter((t) => !t.erledigt && (t.zustaendig === state.me.id || (!t.zustaendig && isMe(t.created_by)))).sort(sortAufgaben),
-    dringend: offeneAkten.filter((a) => a.prioritaet === "Dringend" || a.prioritaet === "Hoch")
+    dringend: offeneAkten.filter((a) => (a.prioritaet === "Dringend" || a.prioritaet === "Hoch") && !a.in_haft)
       .sort((a, b) => (a.prioritaet === "Dringend" ? -1 : 1) - (b.prioritaet === "Dringend" ? -1 : 1)),
     liegen: offeneAkten.filter(liegenGeblieben)
       .sort((a, b) => (b.zustaendig_id === state.me.id) - (a.zustaendig_id === state.me.id) || zuletztAktiv(a) - zuletztAktiv(b)),
   };
 }
 
-// Zone 0: aktiver Mandanten-Notruf („festgenommen“) – volle Breite, signalrot
+// ---------- Notruf: volle Breite, signalrot – nur solange einer offen ist ----------
 function notrufSlot() {
   const liste = typeof offeneNotrufe === "function" ? offeneNotrufe() : [];
   if (!liste.length) return "";
   const darfUebernehmen = darf("akten_schreiben") || darf("mandanten_schreiben");
   return html`<section class="notruf-slot" role="alert" aria-label="Offener Notruf">
-    <div class="notruf-symbol" aria-hidden="true">🚨</div>
-    <div class="notruf-inhalt">
-      <div class="notruf-titel">${liste.length === 1 ? "Mandanten-Notruf: festgenommen" : `${liste.length} Mandanten-Notrufe: festgenommen`}</div>
-      <ul class="notruf-liste">${liste.map((x) => html`<li>
-        <div class="grow">
-          <strong>${anliegenVonText(x) || "Mandant"}</strong>${x.erreichbar ? html` · ${x.erreichbar}` : ""}
-          <span class="notruf-zeit">${fmt.bis(x.created_at).replace(/^seit /, "seit ")}</span>
-          ${x.text ? html`<div class="notruf-text">${truncate(x.text, 160)}</div>` : ""}
-        </div>
-        <div class="notruf-aktionen">
-          ${darfUebernehmen ? html`<button type="button" class="btn notruf-btn" data-action="anliegen-status" data-id="${x.id}" data-status="angenommen">Notruf übernehmen</button>` : ""}
-          <a class="btn ghost notruf-link" href="#/mandanten/portal">Details</a>
-        </div>
-      </li>`)}</ul>
-    </div>
+    <div class="notruf-symbol" aria-hidden="true">${heuteIcon("sirene")}</div>
+    <ul class="notruf-liste">${liste.map((x) => html`<li>
+      <div class="notruf-inhalt">
+        <strong class="notruf-titel">Notruf von ${anliegenVonText(x) || "einem Mandanten"}: „Ich wurde festgenommen“</strong>
+        <p>${x.erreichbar ? `${x.erreichbar}, gemeldet` : "Gemeldet"} ${fmt.relativ(x.created_at).replace(/\.$/, "")}. Noch hat niemand übernommen.${x.text ? html` <span class="notruf-text">„${truncate(x.text, 160)}“</span>` : ""}</p>
+      </div>
+      <div class="notruf-aktionen">
+        <a class="btn notruf-link" href="#/mandanten/portal">Details</a>
+        ${darfUebernehmen ? html`<button type="button" class="btn notruf-btn" data-action="anliegen-status" data-id="${x.id}" data-status="angenommen">Notruf übernehmen</button>` : ""}
+      </div>
+    </li>`)}</ul>
   </section>`;
 }
 
-// Zone 1: Handlungs-Kennzahlen – 0 = ruhig mit Häkchen, > 0 = farbiger Akzentstreifen + Direktfilter
-function kpiKachel({ label, n, ton, href, aktion, hinweis, ruhigText = "Alles im Griff" }) {
-  const aktiv = n > 0;
-  return html`<a class="kpi-kachel ${aktiv ? `aktiv ${ton}` : "ruhig"}" href="${href}" ${aktion ? new SafeHtml(aktion) : ""}>
-    <span class="kpi-label">${label}</span>
-    <span class="kpi-wert">${n}</span>
-    <span class="kpi-hinweis">${aktiv ? hinweis : html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${ruhigText}`}</span>
-  </a>`;
+// Kleine Symbole für „Braucht dich“ und die Zeitleiste
+const HEUTE_ICON = {
+  sirene: "M6 18v-6a6 6 0 0 1 12 0v6M4 18h16v3H4zM12 2.5v2M4.5 5.5l1.4 1.4M19.5 5.5l-1.4 1.4",
+  sanduhr: "M7 3h10M7 21h10M8 3c0 4 4 6 4 9s-4 5-4 9M16 3c0 4-4 6-4 9s4 5 4 9",
+  sta: "M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18",
+  mandanten: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5",
+  schluessel: "M14.5 14a5 5 0 1 0-4.6-3L3 17.9V21h3.1v-2h2v-2h2l1.6-1.6A5 5 0 0 0 14.5 14zM16 8h.01",
+  pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v8",
+  rechnung: "M6 3h9l4 4v14H6zM15 3v4h4M9 11h7M9 15h7M9 19h4",
+  aufgabe: "M5 12.5l4.5 4.5L19 7.5",
+  akte: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+  schloss: "M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  kalender: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 2.5v3M16 2.5v3",
+};
+function heuteIcon(name) {
+  return new SafeHtml(`<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEUTE_ICON[name] || ""}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
 }
 
-function dashKennzahlen(d, A, T) {
-  const kacheln = [
-    A && kpiKachel({ label: "Mandanten in Haft", n: d.inHaft.length, ton: "danger", href: "#/akten",
-      aktion: 'data-action="akten-zeigen" data-status="haft"', hinweis: d.inHaft[0] && d.inHaft[0].haft_bis ? `nächstes Haftende ${fmt.bis(d.inHaft[0].haft_bis)}` : "Haftende im Blick behalten" }),
-    T && kpiKachel({ label: "Überfällige Terminfristen", n: d.ueberfaellig.length, ton: "danger", href: "#/",
-      aktion: 'data-action="fokus-tab" data-tab="aufgaben" data-filter="alle"', hinweis: "Termin- & Gerichtsfristen, Wiedervorlagen", ruhigText: "Keine Terminfrist überfällig" }),
-    A && kpiKachel({ label: "Liegen gebliebene Akten", n: d.liegen.length, ton: "warning", href: "#/akten",
-      aktion: 'data-action="akten-zeigen" data-status="liegen"', hinweis: `ohne Bewegung > ${state.settings.liegezeit_tage} Tage`, ruhigText: `keine ohne Bewegung > ${state.settings.liegezeit_tage} Tage` }),
-    T && kpiKachel({ label: "Meine offenen Aufgaben", n: d.meineAufgaben.length, ton: d.meineAufgaben.some(aufgabeUeberfaellig) ? "danger" : "warning", href: "#/",
-      aktion: `data-action="fokus-tab" data-tab="aufgaben" data-filter="${d.meineAufgaben.some(aufgabeUeberfaellig) ? "ueberfaellig" : "alle"}"`, hinweis: d.meineAufgaben.some(aufgabeUeberfaellig) ? `${d.meineAufgaben.filter(aufgabeUeberfaellig).length} davon überfällig` : "zum Abarbeiten", ruhigText: "Nichts offen" }),
-  ].filter(Boolean);
-  return kacheln.length ? html`<div class="kpi-reihe" role="list">${kacheln.map((k) => html`<div role="listitem">${k}</div>`)}</div>` : "";
+// Akte zu einem Link wie #/akten/<id>/… (für den farbigen Aktenrücken)
+function akteAusLink(href) {
+  const m = /^#\/akten\/([^/]+)/.exec(href || "");
+  return m ? byId("akten", decodeURIComponent(m[1])) : null;
 }
 
-// Zone 2 links: „Mein Fokus“ – eine Karte mit Reitern
-function fokusKarte(d, A, T) {
-  const reiter = [
-    T && { key: "aufgaben", label: "Aufgaben & Fristen", n: d.meineAufgaben.length + d.ueberfaellig.length, rot: d.ueberfaellig.length > 0 },
-    A && { key: "dringend", label: "Dringend & Liegen geblieben", n: d.dringend.length + d.liegen.length + d.inHaft.length, rot: d.inHaft.length > 0 },
-    T && { key: "termine", label: "Termine (7 Tage)", n: d.naechste.length },
-  ].filter(Boolean);
-  if (!reiter.length) return "";
-  const aktiv = reiter.some((r) => r.key === ui.dash.fokus) ? ui.dash.fokus : reiter[0].key;
-  const inhalt = {
-    aufgaben: () => {
-      const ueber = d.meineAufgaben.filter(aufgabeUeberfaellig);
-      const nurUeber = ui.dash.filter === "ueberfaellig" && ueber.length > 0;
-      const liste = nurUeber ? ueber : d.meineAufgaben;
-      return html`
-      ${aufgabeSchnellForm(null, { klappbar: true })}
-      ${d.ueberfaellig.length ? html`<div class="group-title danger-text">Überfällige Terminfristen</div><ul class="rows">${d.ueberfaellig.map((t) => terminRow(t))}</ul>` : ""}
-      <div class="group-title aufgaben-kopf">Meine Aufgaben
-        ${ueber.length ? html`<span class="filter-chips" role="group" aria-label="Aufgaben filtern">
-          <button type="button" class="filter-chip ${nurUeber ? "" : "active"}" aria-pressed="${!nurUeber}" data-action="aufgaben-filter" data-filter="alle">Alle (${d.meineAufgaben.length})</button>
-          <button type="button" class="filter-chip rot ${nurUeber ? "active" : ""}" aria-pressed="${nurUeber}" data-action="aufgaben-filter" data-filter="ueberfaellig">Überfällig (${ueber.length})</button>
-        </span>` : ""}
-      </div>
-      ${liste.length ? html`<ul class="rows">${liste.slice(0, 15).map((t) => aufgabeRow(t))}</ul>` : html`<p class="empty">Keine offenen Aufgaben.</p>`}`;
-    },
-    dringend: () => html`
-      ${d.inHaft.length ? html`<div class="group-title danger-text">Mandanten in Haft</div>
-        <ul class="rows">${d.inHaft.map((a) => html`<li>
-          <div class="grow"><div class="title"><a href="#/akten/${a.id}">${mandantName(a)}</a> <span class="badge haft">In Haft</span></div>
-          <div class="meta"><span class="mono">${a.number}</span> · ${truncate(a.title, 50)}</div></div>
-          <div class="when right">${a.haft_bis ? html`<strong>${fmt.bis(a.haft_bis)}</strong>${fmt.datumZeit(a.haft_bis)}` : "Ende offen"}</div>
-        </li>`)}</ul>` : ""}
-      ${d.dringend.length ? html`<div class="group-title">Dringend & hohe Priorität</div>
-        <ul class="item-list">${d.dringend.slice(0, 8).map((a) => html`<li>${akteListItem(a)}</li>`)}</ul>` : ""}
-      ${d.liegen.length ? html`<div class="group-title">Liegen geblieben <span class="muted small">(seit ${state.settings.liegezeit_tage}+ Tagen nichts passiert, kein Termin)</span></div>
-        <ul class="rows">${d.liegen.slice(0, 8).map((a) => html`<li>
-          <div class="when"><strong class="danger-text">${liegtSeitTagen(a)} Tage</strong>still</div>
-          <div class="grow">
-            <div class="title"><a href="#/akten/${a.id}"><span class="mono">${a.number}</span> · ${truncate(a.title, 50)}</a></div>
-            <div class="meta">${joinHtml([mandantName(a), html`Zuständig: ${a.zustaendig_id === state.me.id ? html`<strong>du</strong>` : personName(a.zustaendig_id, "niemand")}`])}</div>
-          </div>
-          <div class="tools"><button class="btn small" data-action="wiedervorlage" data-id="${a.id}" title="Wiedervorlage-Termin anlegen">Wiedervorlage</button></div>
-        </li>`)}</ul>
-        ${d.liegen.length > 8 ? html`<a class="btn small ghost" href="#/akten" data-action="akten-zeigen" data-status="liegen">Alle ${d.liegen.length} anzeigen</a>` : ""}` : ""}
-      ${!d.inHaft.length && !d.dringend.length && !d.liegen.length ? html`<p class="empty">Nichts Dringendes – alle Akten sind in Bewegung.</p>` : ""}`,
-    termine: () => html`
-      ${d.naechste.length ? html`<ul class="rows">${d.naechste.map((t) => terminRow(t))}</ul>` : html`<p class="empty">Keine Termine in den nächsten 7 Tagen.</p>`}
-      <div class="actions-row" style="margin-top:10px"><a class="btn small ghost" href="#/kalender">Zum Kalender →</a></div>`,
-  }[aktiv];
-  return html`<section class="card fokus-karte" id="fokus" aria-label="Mein Fokus">
+// ---------- „Braucht dich“ ----------
+// Quelle 1: „Zu erledigen“ (js/stand.js) – was auf eine Handlung wartet (ohne Notruf: der steht oben).
+// Quelle 2: eigene Aufgaben und Fristen, die heute oder in den nächsten 7 Tagen fällig werden.
+// Quelle 3: liegen gebliebene Akten.
+// „Für mich“ zeigt bei Quelle 2 und 3 nur das Eigene, „Ganzes Team“ alles.
+const GRUPPE_ICON = {
+  "Mandanten warten auf Antwort": "mandanten", "Staatsanwaltschaft wartet": "sta", "Überfällige Fristen & Aufgaben": "sanduhr",
+  Freigaben: "schluessel", Pinnwand: "pin", Rechnungen: "rechnung",
+};
+const JETZT_GRUPPEN = ["Mandanten warten auf Antwort", "Staatsanwaltschaft wartet", "Überfällige Fristen & Aufgaben"];
+
+function brauchtDichPunkte(d) {
+  const team = ui.dash.wer === "team";
+  const jetzt = [], heute = [], woche = [], liegen = [];
+  const T = darf("termine_lesen"), A = darf("akten_lesen");
+  for (const p of (typeof erledigenPunkte === "function" ? erledigenPunkte() : [])) {
+    if (p.gruppe === "Notfall") continue;
+    const punkt = { ...p, icon: GRUPPE_ICON[p.gruppe] || "aufgabe", akte: akteAusLink(p.href), wann: p.zeit ? fmt.relativ(p.zeit) : "", wannRot: p.ton === "danger" };
+    (JETZT_GRUPPEN.includes(p.gruppe) ? jetzt : heute).push(punkt);
+  }
+  if (T) {
+    const morgen = addDays(d.today, 1), inSieben = addDays(d.today, 8);
+    const aufgaben = state.aufgaben.filter((t) => !t.erledigt && t.faellig && !aufgabeUeberfaellig(t)
+      && (team || t.zustaendig === state.me.id || (!t.zustaendig && isMe(t.created_by))))
+      .filter((t) => parseDate(t.faellig) < inSieben).sort(sortAufgaben);
+    for (const t of aufgaben) {
+      const a = byId("akten", t.akte_id);
+      const istHeute = parseDate(t.faellig) < morgen;
+      (istHeute ? heute : woche).push({
+        ton: "neutral", icon: "aufgabe", akte: a,
+        titel: html`${t.text}`,
+        tun: joinHtml([a ? html`<span class="az">${a.number}</span> ${mandantName(a)}` : null,
+          team && t.zustaendig && t.zustaendig !== state.me.id ? personName(t.zustaendig) : null, "Aufgabe"].filter(Boolean)),
+        href: a ? `#/akten/${a.id}/termine` : "#/kalender",
+        wann: istHeute ? "heute" : fmt.tag(t.faellig),
+        haken: html`<label class="check-hit" title="Erledigt"><input type="checkbox" aria-label="Erledigt: ${t.text}" data-change="aufgabe-erledigt" data-id="${t.id}"></label>`,
+      });
+    }
+    const fristen = state.termine.filter((t) => !t.erledigt && ["Frist", "Wiedervorlage"].includes(t.art) && !terminUeberfaellig(t)
+      && new Date(t.beginn) < inSieben && (team || istMeinTermin(t)))
+      .sort((a, b) => new Date(a.beginn) - new Date(b.beginn));
+    for (const t of fristen) {
+      const a = byId("akten", t.akte_id);
+      const istHeute = new Date(t.beginn) < morgen;
+      const knapp = new Date(t.beginn) < addDays(d.today, 2);
+      (istHeute || knapp ? jetzt : woche).push({
+        ton: knapp ? "warning" : "neutral", icon: "sanduhr", akte: a,
+        titel: html`${t.titel}`,
+        tun: joinHtml([a ? html`<span class="az">${a.number}</span> ${mandantName(a)}` : null, t.art].filter(Boolean)),
+        href: a ? `#/akten/${a.id}/termine` : "#/kalender",
+        wann: `${fmt.tag(t.beginn)} ${fmt.zeit(t.beginn)}`, wannRot: knapp,
+        knopf: a && t.art === "Frist" && darf("akten_lesen") ? html`<button type="button" class="btn small" data-action="dokument-waehlen" data-id="${a.id}">Dokument erzeugen</button>` : "",
+      });
+    }
+  }
+  if (A) {
+    for (const a of d.liegen.filter((x) => team || x.zustaendig_id === state.me.id || !x.zustaendig_id)) {
+      liegen.push({
+        ton: "neutral", icon: "akte", akte: a,
+        titel: html`<span class="az">${a.number}</span> ${a.title}`,
+        tun: joinHtml([mandantName(a), html`seit ${liegtSeitTagen(a)} Tagen ohne Eintrag`, team ? html`zuständig: ${personName(a.zustaendig_id, "niemand")}` : null].filter(Boolean)),
+        href: `#/akten/${a.id}`,
+        knopf: html`<button type="button" class="btn small" data-action="wiedervorlage" data-id="${a.id}">Wiedervorlage</button>`,
+      });
+    }
+  }
+  return [
+    { titel: "Jetzt", punkte: jetzt },
+    { titel: "Heute", punkte: heute },
+    { titel: "Diese Woche", punkte: woche },
+    { titel: "Liegen geblieben", punkte: liegen, hinweis: `ohne Eintrag seit ${state.settings.liegezeit_tage} Tagen und ohne Termin` },
+  ].filter((g) => g.punkte.length);
+}
+
+function brauchtDichZeile(p) {
+  const rg = p.akte ? rgKlasse(p.akte.area) : "";
+  return html`<li class="bd-zeile ton-${p.ton || "neutral"}">
+    <span class="bd-ruecken ${rg}" ${p.akte ? html`title="${p.akte.area || "Akte"}"` : ""}></span>
+    ${p.haken ? html`<span class="bd-typ bd-haken">${p.haken}</span>` : html`<span class="bd-typ">${heuteIcon(p.icon)}</span>`}
+    <div class="bd-was">
+      <a class="bd-titel" href="${p.href}" data-action="erledigen-oeffnen" data-href="${p.href}">${p.titel}</a>
+      <div class="bd-tun">${p.tun}${p.nachsatz ? html` <span class="bd-nachsatz">${p.nachsatz}</span>` : ""}</div>
+    </div>
+    <span class="bd-wann ${p.wannRot ? "rot" : ""}">${p.wann || ""}</span>
+    <div class="bd-knoepfe">${p.knopf || ""}</div>
+  </li>`;
+}
+
+function brauchtDich(d) {
+  const gruppen = brauchtDichPunkte(d);
+  const n = gruppen.reduce((t, g) => t + g.punkte.length, 0);
+  const team = ui.dash.wer === "team";
+  return html`<section class="card braucht-dich" aria-label="Braucht dich">
     <div class="card-head">
-      <h2>Mein Fokus</h2>
-      <div class="seg-tabs" role="tablist" aria-label="Fokus">
-        ${reiter.map((r) => html`<button type="button" role="tab" class="seg-tab ${r.key === aktiv ? "active" : ""}" aria-selected="${r.key === aktiv}"
-          data-action="fokus-tab" data-tab="${r.key}">${r.label}${r.n ? html`<span class="seg-n">${r.n}</span>` : ""}</button>`)}
+      <h2>Braucht dich</h2><span class="zaehler-gross" aria-label="${n} Punkte">${n}</span>
+      <div class="seg-tabs" role="tablist" aria-label="Wessen Punkte">
+        <button type="button" role="tab" class="seg-tab ${team ? "" : "active"}" aria-selected="${!team}" data-action="heute-wer" data-wer="ich">Für mich</button>
+        <button type="button" role="tab" class="seg-tab ${team ? "active" : ""}" aria-selected="${team}" data-action="heute-wer" data-wer="team">Ganzes Team</button>
       </div>
     </div>
-    <div class="fokus-inhalt" role="tabpanel">${inhalt()}</div>
+    ${gruppen.length ? gruppen.map((g) => html`
+      <div class="bd-stufe"><span>${g.titel}</span>${g.hinweis ? html`<small>${g.hinweis}</small>` : ""}</div>
+      <ul class="bd-liste">${g.punkte.map(brauchtDichZeile)}</ul>`)
+    : html`<div class="bd-leer">${heuteIcon("aufgabe")}<div><strong>Nichts offen.</strong><p>Hier erscheint, was auf eine Handlung wartet: Fristen, Antworten an die StA, Anliegen von Mandanten, eigene Aufgaben.</p></div></div>`}
+    ${darf("termine_schreiben") ? html`<div class="bd-notiz">${aufgabeSchnellForm(null, { klappbar: true })}</div>` : ""}
+  </section>`;
+}
+
+// ---------- Rechte Spalte ----------
+function lageKachel(n, label, href, { rot = false, aktion = "" } = {}) {
+  return html`<a class="lage-kachel ${rot && n ? "rot" : ""}" href="${href}" ${aktion ? new SafeHtml(aktion) : ""}><b>${n}</b><span>${label}</span></a>`;
+}
+
+function lage(d) {
+  const A = darf("akten_lesen"), T = darf("termine_lesen"), R = darf("rechnungen_lesen");
+  const inSieben = addDays(d.today, 8);
+  const fristen = state.termine.filter((t) => !t.erledigt && t.art === "Frist" && new Date(t.beginn) < inSieben).length;
+  const kacheln = [
+    A && lageKachel(d.offeneAkten.length, d.offeneAkten.length === 1 ? "laufende Akte" : "laufende Akten", "#/akten", { aktion: 'data-action="akten-zeigen" data-status="aktiv"' }),
+    A && lageKachel(d.inHaft.length, d.inHaft.length === 1 ? "Mandant in Haft" : "Mandanten in Haft", "#/akten", { rot: true, aktion: 'data-action="akten-zeigen" data-status="haft"' }),
+    T && lageKachel(fristen, fristen === 1 ? "Frist bis nächste Woche" : "Fristen bis nächste Woche", "#/kalender"),
+    R ? lageKachel(fmt.geld(offeneRechnungSumme(state.rechnungen)), "offen in Rechnungen", "#/finanzen/rechnungen")
+      : T && lageKachel(d.meineAufgaben.length, "offene Aufgaben", "#/kalender"),
+  ].filter(Boolean);
+  return kacheln.length ? html`<nav class="lage" aria-label="Lage der Kanzlei">${kacheln}</nav>` : "";
+}
+
+function tagesablauf(d) {
+  if (!darf("termine_lesen")) return "";
+  const heute = state.termine.filter((t) => sameDay(t.beginn, d.now) && (istMeinTermin(t) || !t.verantwortlich) && !["Frist", "Wiedervorlage"].includes(t.art))
+    .sort((a, b) => new Date(a.beginn) - new Date(b.beginn));
+  const jetzt = d.now.getTime();
+  let linie = false;
+  const zeilen = [];
+  for (const t of heute) {
+    const vorbei = new Date(t.beginn).getTime() + 60 * 60000 < jetzt;
+    if (!linie && new Date(t.beginn).getTime() > jetzt) {
+      zeilen.push(html`<li class="zl-jetzt" aria-label="Jetzt, ${fmt.zeit(d.now)} Uhr"><span>${fmt.zeit(d.now)}</span></li>`);
+      linie = true;
+    }
+    const a = byId("akten", t.akte_id);
+    const bald = !vorbei && new Date(t.beginn).getTime() - jetzt < 60 * 60000 && new Date(t.beginn).getTime() >= jetzt;
+    zeilen.push(html`<li class="zl-punkt ${vorbei || t.erledigt ? "vorbei" : ""}" data-live="termine:${t.id}">
+      <span class="zl-zeit">${fmt.zeit(t.beginn)}</span>
+      <div class="zl-text">
+        <a href="${a ? `#/akten/${a.id}/termine` : "#/kalender"}" class="zl-titel">${t.titel}${bald ? html` <span class="badge gold">${fmt.bis(t.beginn)}</span>` : ""}</a>
+        <span class="zl-meta">${joinHtml([t.art !== t.titel ? t.art : null, t.ort, a ? mandantName(a) : null].filter(Boolean))}</span>
+      </div>
+    </li>`);
+  }
+  if (!linie && heute.length) zeilen.push(html`<li class="zl-jetzt" aria-label="Jetzt"><span>${fmt.zeit(d.now)}</span></li>`);
+  const naechster = !heute.some((t) => new Date(t.beginn).getTime() >= jetzt)
+    ? state.termine.filter((t) => !t.erledigt && new Date(t.beginn) >= addDays(d.today, 1) && (istMeinTermin(t) || !t.verantwortlich))
+      .sort((a, b) => new Date(a.beginn) - new Date(b.beginn))[0] : null;
+  return html`<section class="heute-abschnitt" aria-label="Heute im Kalender">
+    <div class="abschnitt-kopf"><h2>Heute im Kalender</h2><span class="muted">${heute.length ? anzahl(heute.length, "Termin", "Termine") : "keine Termine"}</span>
+      <a class="link-btn klein" href="#/kalender">Kalender</a></div>
+    ${heute.length ? html`<ol class="zeitleiste">${zeilen}</ol>` : ""}
+    ${naechster ? html`<p class="zl-naechster">Als Nächstes: <a href="#/kalender"><strong>${fmt.tag(naechster.beginn)}, ${fmt.zeit(naechster.beginn)}</strong> ${naechster.titel}</a></p>` : ""}
+  </section>`;
+}
+
+function aktenImBlick(d) {
+  if (!darf("akten_lesen")) return "";
+  const liste = [...d.inHaft, ...d.dringend].slice(0, 6);
+  if (!liste.length) return "";
+  return html`<section class="heute-abschnitt" aria-label="Akten im Blick">
+    <div class="abschnitt-kopf"><h2>Akten im Blick</h2><span class="muted">in Haft und dringend</span></div>
+    <ul class="blick-liste">${liste.map((a) => html`<li><a href="#/akten/${a.id}" class="blick-zeile" data-live="akten:${a.id}">
+      <span class="bd-ruecken ${rgKlasse(a.area)}"></span>
+      <span class="blick-text"><strong>${mandantName(a)}</strong><small><span class="az">${a.number}</span> ${truncate(a.title, 38)}</small></span>
+      <span class="blick-status">${a.in_haft ? html`<span class="badge haft">In Haft</span>${a.haft_bis ? html`<small>Ende ${fmt.bis(a.haft_bis)}</small>` : ""}` : prioBadge(a.prioritaet)}</span>
+    </a></li>`)}</ul>
   </section>`;
 }
 
 VIEWS.uebersicht = () => {
   const d = dashDaten();
-  // Was der Rang nicht lesen darf, erscheint auch nicht auf der Übersicht
-  const A = darf("akten_lesen"), T = darf("termine_lesen");
   const profil = myProfile();
   const stunde = d.now.getHours();
   const gruss = stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
   // Sprungmarken (#/pinnwand, #/team-heute) liegen im ersten Reiter
   if (ui.anker === "pinnwand" || ui.anker === "team-heute") ui.dash.reiter = "arbeitstag";
   const reiter = ui.dash.reiter;
+  const datum = d.now.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
   return html`
-    <div class="page dashboard">
+    <div class="page heute">
       <div class="page-head">
-        <div>
-          <h1>${gruss}${profil && rufName(profil) ? `, ${rufName(profil)}` : ""}</h1>
-          <p class="muted">${fmt.tagLang(d.now)} · ${state.settings.kanzlei}</p>
-        </div>
-        <div class="seg-tabs gross" role="tablist" aria-label="Übersicht">
-          <button type="button" role="tab" class="seg-tab ${reiter === "arbeitstag" ? "active" : ""}" aria-selected="${reiter === "arbeitstag"}" data-action="dash-tab" data-tab="arbeitstag">Mein Arbeitstag</button>
-          <button type="button" role="tab" class="seg-tab ${reiter === "kanzlei" ? "active" : ""}" aria-selected="${reiter === "kanzlei"}" data-action="dash-tab" data-tab="kanzlei"><span class="tab-lang">Kanzlei-Aktivität & Statistik</span><span class="tab-kurz">Kanzlei & Statistik</span></button>
+        <div><h1>Heute</h1>
+          <p>${gruss}${profil && rufName(profil) ? `, ${rufName(profil)}` : ""}. ${datum}.</p></div>
+        <div class="seg-tabs gross" role="tablist" aria-label="Heute">
+          <button type="button" role="tab" class="seg-tab ${reiter === "arbeitstag" ? "active" : ""}" aria-selected="${reiter === "arbeitstag"}" data-action="dash-tab" data-tab="arbeitstag">Mein Tag</button>
+          <button type="button" role="tab" class="seg-tab ${reiter === "kanzlei" ? "active" : ""}" aria-selected="${reiter === "kanzlei"}" data-action="dash-tab" data-tab="kanzlei"><span class="tab-lang">Kanzlei & Statistik</span><span class="tab-kurz">Kanzlei</span></button>
         </div>
       </div>
 
@@ -294,16 +406,19 @@ VIEWS.uebersicht = () => {
 
       ${reiter === "arbeitstag" ? html`
         ${notrufSlot()}
-        ${typeof staSlot === "function" ? staSlot() : ""}
-        ${dashKennzahlen(d, A, T)}
-        <div class="dash-grid">
-          <div class="dash-haupt">${fokusKarte(d, A, T)}</div>
-          <aside class="dash-puls" aria-label="Kanzlei-Puls">
+        <div class="heute-raster">
+          <div class="heute-haupt">
+            ${brauchtDich(d)}
             ${pinnwandKarte()}
+          </div>
+          <aside class="heute-seite" aria-label="Lage, Kalender und Team">
+            ${lage(d)}
+            ${tagesablauf(d)}
+            ${aktenImBlick(d)}
             ${teamHeute()}
           </aside>
         </div>` : html`
-        <div class="dash-grid kanzlei">
+        <div class="heute-raster kanzlei">
           <section class="card">
             <div class="card-head"><h2>Letzte Aktivitäten im Team</h2><span class="live-hinweis"><span class="live-punkt"></span>live</span></div>
             ${state.protokoll.length ? html`<ul class="rows">${state.protokoll.slice(0, 30).map((p) => protokollZeile(p))}</ul>` : html`<p class="empty">Noch keine Aktivitäten.</p>`}
@@ -313,21 +428,26 @@ VIEWS.uebersicht = () => {
     </div>`;
 };
 
+// Kennzahl-Kachel (auch im StA-Portal der Kanzlei und unter Zugänge): 0 = ruhig mit Häkchen, > 0 = farbiger Akzent + Direktfilter
+function kpiKachel({ label, n, ton, href, aktion, hinweis, ruhigText = "Alles im Griff" }) {
+  const aktiv = n > 0;
+  return html`<a class="kpi-kachel ${aktiv ? `aktiv ${ton}` : "ruhig"}" href="${href}" ${aktion ? new SafeHtml(aktion) : ""}>
+    <span class="kpi-label">${label}</span>
+    <span class="kpi-wert">${n}</span>
+    <span class="kpi-hinweis">${aktiv ? hinweis : html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${ruhigText}`}</span>
+  </a>`;
+}
+
 Object.assign(ACTIONS, {
-  "aufgaben-filter": (d) => { ui.dash.filter = d.filter === "ueberfaellig" ? "ueberfaellig" : "alle"; render(); },
   "dash-tab": (d) => {
     ui.dash.reiter = d.tab === "kanzlei" ? "kanzlei" : "arbeitstag";
     try { localStorage.setItem(DASH_KEY, ui.dash.reiter); } catch {}
     if (parseRoute().page !== "uebersicht") go(""); else render();
   },
-  "fokus-tab": (d) => {
-    ui.dash.fokus = d.tab;
-    if (d.filter) ui.dash.filter = d.filter;
-    ui.dash.reiter = "arbeitstag";
-    if (parseRoute().page !== "uebersicht") { go(""); return; }
+  "heute-wer": (d) => {
+    ui.dash.wer = d.wer === "team" ? "team" : "ich";
+    try { localStorage.setItem(HEUTE_WER_KEY, ui.dash.wer); } catch {}
     render();
-    const el = $("fokus");
-    if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: "smooth", block: "start" });
   },
 });
 

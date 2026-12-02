@@ -18,6 +18,13 @@ const OPTIONEN = {
   rechnungStatus: ["Offen", "Bezahlt", "Storniert"],
   markierung: ["Stammkunde", "VIP", "Zahlt schlecht", "Vorsicht", "Kein Mandat mehr"],
 };
+// Aktendeckel: jede Akte trägt die Farbe ihres Rechtsgebiets (CSS .rg-straf …) – immer zusammen mit dem Namen
+const RG_KLASSE = { Strafrecht: "straf", Zivilrecht: "ziv", Verkehrsrecht: "verk", Arbeitsrecht: "arb", Vertragsrecht: "vert", Verwaltungsrecht: "verw" };
+const rgKlasse = (area) => `rg-${RG_KLASSE[area] || "sonst"}`;
+function rgMarke(area, { kurz = false } = {}) {
+  if (!area) return "";
+  return html`<span class="rg-marke ${rgKlasse(area)}" title="Rechtsgebiet: ${area}">${kurz ? area.replace(/recht$/, "") : area}</span>`;
+}
 const ERFOLGE = ["Freispruch", "Einstellung", "Strafmilderung / Deal", "Klage gewonnen", "Vergleich"];
 const GEGNER_ROLLEN = ["Gegenpartei", "Mitbeschuldigter", "Geschädigter"];
 

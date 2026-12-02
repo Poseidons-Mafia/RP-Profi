@@ -216,6 +216,40 @@ function staVerhandlungBlock(a, S) {
         ${v.antwort ? html`<div class="pre small"><strong>Antwort:</strong> ${v.antwort}</div>` : ""}</div></li>`)}</ul></details>` : ""}`;
 }
 
+// Überblick der Akte: der Verhandlungsstand mit der StA auf einen Blick – Annehmen, Ablehnen, Gegenvorschlag direkt
+function staDealKarte(a) {
+  if (!staBereit() || !darf("sta_lesen")) return "";
+  const liste = staVorschlaege(a.id);
+  const offen = liste.find((x) => x.status === "offen");
+  const einigung = [...liste].reverse().find((x) => x.status === "angenommen");
+  if (!offen && !einigung) return "";
+  const S = darf("sta_schreiben");
+  const zahlen = (v) => [Number(v.haft) ? fmt.haft(v.haft) : null, Number(v.geldstrafe) ? fmt.geld(v.geldstrafe) : null].filter(Boolean).join(" und ") || "ohne Strafmaß";
+  if (!offen) {
+    return html`<section class="deal-karte einigung">
+      <div class="deal-text"><h2>Einigung mit der StA: ${zahlen(einigung)}</h2>
+        <p>${einigung.text ? html`${einigung.text} ` : ""}Angenommen ${fmt.datum(einigung.beantwortet_am)}${einigung.beantwortet_name ? ` von ${einigung.beantwortet_name}` : ""}.</p></div>
+      <a class="btn small" href="#/akten/${a.id}/sta">Zum Verlauf</a>
+    </section>`;
+  }
+  const rahmen = (a.vorwuerfe || []).length ? vorwurfStrafrahmen(a.vorwuerfe) : null;
+  const unter = rahmen && rahmen.haft && Number(offen.haft) && Number(offen.haft) < rahmen.haft.min;
+  return html`<section class="deal-karte ${offen.von_sta ? "von-sta" : "eigener"}" data-live="sta_vorschlaege:${offen.id}">
+    <div class="deal-text">
+      <h2>${offen.von_sta ? "Die StA schlägt vor:" : "Unser Vorschlag an die StA:"} ${zahlen(offen)}</h2>
+      <p>${offen.text ? html`${offen.text} ` : ""}${unter ? html`Liegt unter dem Mindestmaß von ${fmt.haft(rahmen.haft.min)}. ` : ""}<span class="deal-wer">${offen.verfasser || (offen.von_sta ? "Staatsanwaltschaft" : personName(offen.autor))}, ${fmt.relativ(offen.created_at)}</span></p>
+    </div>
+    <div class="deal-knoepfe">${S ? (offen.von_sta ? html`
+        <button class="btn small danger" data-action="sta-vorschlag-antwort" data-id="${offen.id}" data-status="abgelehnt">Ablehnen</button>
+        <button class="btn small" data-action="sta-vorschlag-neu" data-id="${a.id}">Gegenvorschlag</button>
+        <button class="btn small primary" data-action="sta-vorschlag-antwort" data-id="${offen.id}" data-status="angenommen">Annehmen</button>` : html`
+        <span class="small muted">wartet auf die StA</span>
+        <button class="btn small ghost" data-action="sta-vorschlag-antwort" data-id="${offen.id}" data-status="zurueckgezogen">Zurückziehen</button>`) : ""}
+      <a class="btn small ghost" href="#/akten/${a.id}/sta">Nachrichten</a>
+    </div>
+  </section>`;
+}
+
 // ---------- Unterlagen ----------
 function staUnterlagenBlock(a, S) {
   const liste = staUnterlagen(a.id);

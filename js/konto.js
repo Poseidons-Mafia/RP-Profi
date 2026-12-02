@@ -9,7 +9,8 @@
 // =============================================================
 
 const DISCORD_SCOPES = "guilds"; // zusätzlich zu "identify email": Server-Liste für die Mitgliedsprüfung
-ui.konto = { fehler: null, reg: "mitarbeiter" };
+// Wer auf der Anmeldung den Reiter „Mandant“ gewählt hat, sieht bei der Registrierung gleich „Ich bin Mandant“
+ui.konto = { fehler: null, reg: (() => { try { return localStorage.getItem("wiwang-login-reiter") === "mandant" ? "mandant" : "mitarbeiter"; } catch { return "mitarbeiter"; } })() };
 
 function istDiscordSitzung(session) {
   const u = session && session.user;

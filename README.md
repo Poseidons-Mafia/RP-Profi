@@ -42,7 +42,7 @@ und Änderungen erscheinen bei allen sofort.
 
   Neu in Update 20 – der Mandant kann selbst aktiv werden (Seite **Hilfe & Anliegen** und Schnellknöpfe auf der Übersicht):
   - **🚨 Notruf** („Ich wurde festgenommen“, mit Aufenthaltsort): alarmiert sofort alle, die Akten bearbeiten dürfen –
-    Glocke plus roter Hinweis ganz oben auf der Übersicht, bis jemand den Notruf übernimmt. Dazu eine kurze Info
+    Glocke plus roter Hinweis ganz oben auf „Heute“, bis jemand den Notruf übernimmt. Dazu eine kurze Info
     „Festgenommen? Das sollten Sie wissen“.
   - **Rückruf / Gespräch** (optional zu einer Akte): geht an die/den Zuständige/n, sonst an die Mandantenpflege.
   - **Neue Angelegenheit** (Mandat anfragen): geht an alle, die Mandanten bearbeiten dürfen; dort mit „Akte anlegen“.
@@ -80,8 +80,8 @@ und Änderungen erscheinen bei allen sofort.
   - **Überblick für beide Seiten:** Die StA hat eine Übersicht mit „Handlungsbedarf“ je Akte (neue Nachrichten, Vorschläge, die auf
     sie warten, neue Unterlagen, Termine heute/morgen), Kennzahlen, Akten (Filter Handlungsbedarf/Laufend/Alle), Termine mit
     `.ics`-Export und Anfragen. Die Kanzlei hat den Menüpunkt **StA-Portal** (Zähler = Akten, in denen die StA wartet, plus offene
-    Anfragen ohne Akte) mit Handlungsbedarf, Anfragen, allen freigegebenen Akten und dem Zugang; auf der Übersicht erscheint ein
-    Hinweis, solange etwas offen ist. Benachrichtigungen (Glocke) gehen an die/den Zuständige/n der Akte, sonst an alle mit
+    Anfragen ohne Akte) mit Handlungsbedarf, Anfragen, allen freigegebenen Akten und dem Zugang; auf „Heute“ steht unter
+    „Braucht dich“ ein Hinweis, solange etwas offen ist. Benachrichtigungen (Glocke) gehen an die/den Zuständige/n der Akte, sonst an alle mit
     „Staatsanwaltschaft bearbeiten“. Freigaben, Unterlagen und Vorschläge stehen in der Historie der Akte.
   - **Rechte:** neuer Bereich **Staatsanwaltschaft** (Lesen/Bearbeiten) unter Personal → Ränge & Berechtigungen. Beim ersten
     Ausführen von Update 22 bekommt ihn jeder Rang, der Akten lesen bzw. bearbeiten darf. Den **Zugang der StA** (anlegen,
@@ -99,11 +99,14 @@ und Änderungen erscheinen bei allen sofort.
   **Staatsanwaltschaft** (gemeinsamer StA-Zugang) und **Kanzlei-Konten** (nur Admin; früher Personal → Accounts, alte Links leiten
   um). Jeder Reiter nur mit dem passenden Recht; der Zähler am Menüpunkt zeigt offene Freigaben. Die Arbeit bleibt, wo sie hingehört:
   Anliegen und Bewertungen unter Mandanten → Mandantenportal, Nachrichten/Anfragen/Freigaben der StA unter StA-Portal.
-- **Übersicht:** Kennzahlen, Termine der nächsten 7 Tage, überfällige Fristen, eigene Aufgaben,
-  Mandanten in Haft, dringende Akten, **liegen gebliebene Akten** (offen, seit X Tagen ohne Eintrag, Aufgabe
-  oder Termin – mit „Wiedervorlage“ per Klick), **Pinnwand** und **Team heute** (beides direkt auf der Übersicht,
-  keine eigene Seite mehr), letzte Aktivitäten im Team, Statistik (Erfolgsquote, Umsatz) und eine **Suche über alles**
-  (Taste `/`). Die Übersicht zeigt nur, was der Rang lesen darf.
+- **Heute** (Startseite, früher „Übersicht“) mit zwei Reitern:
+  - **Mein Tag:** ganz oben ein offener **Notruf** eines Mandanten (rot, mit „Notruf übernehmen“), darunter **„Braucht dich“** –
+    alles, was auf eine Handlung wartet, nach *Jetzt*, *Heute* und *Diese Woche* geordnet (Anliegen, StA-Nachrichten,
+    überfällige Fristen und Aufgaben, Freigaben, Rechnungen, eigene Aufgaben der Woche, **liegen gebliebene Akten** mit
+    „Wiedervorlage“) – umschaltbar zwischen *Für mich* und *Ganzes Team*. Rechts die **Lage** in vier Kacheln, der
+    **Tagesablauf** als Zeitleiste mit Jetzt-Linie und **Akten im Blick** (Haft, dringend). Darunter **Pinnwand** und **Team heute**.
+  - **Kanzlei & Statistik:** letzte Aktivitäten im Team, Erfolgsquote, Umsatz, Akten nach Rechtsgebiet (in dessen Farbe) und Team.
+  Dazu eine **Suche über alles** (Taste `/`). Die Seite zeigt nur, was der Rang lesen darf; der gewählte Reiter bleibt gespeichert.
 - **Benachrichtigungen** (Glocke oben rechts, Taste `B`): wenn dir jemand eine Akte, Aufgabe oder einen Termin
   gibt, einen Termin verschiebt, deine Aufgabe erledigt, in deiner Akte etwas einträgt, dich mit **@Name**
   erwähnt oder etwas an die Pinnwand hängt. Live, mit Meldung und auf Wunsch als Desktop-Hinweis, wenn der
@@ -111,7 +114,7 @@ und Änderungen erscheinen bei allen sofort.
 - **@-Erwähnungen im Verlauf:** `@` tippen, Kollegen aus der Liste wählen – sie werden benachrichtigt.
 - **Wer ist online?** Avatare oben in der Kopfzeile; in einer Akte steht, wer sie gerade auch geöffnet hat
   (damit niemand gleichzeitig dasselbe ändert).
-- **Pinnwand** (auf der Übersicht): Ankündigungen und Dienstanweisungen für alle, anheften, als „Wichtig“ markieren, mit Ablaufdatum
+- **Pinnwand** (auf „Heute“): Ankündigungen und Dienstanweisungen für alle, anheften, als „Wichtig“ markieren, mit Ablaufdatum
   und **Lesebestätigung** („3 von 5 bestätigt“, wer fehlt noch). Angeheftete und noch zu bestätigende Beiträge stehen
   immer oben, ältere lassen sich aufklappen, abgelaufene liegen im Archiv. Daneben **Team heute**: wer ist online, wer im
   Urlaub, wie viele Akten, Aufgaben (überfällige) und Termine jede/r heute hat.
@@ -137,9 +140,16 @@ und Änderungen erscheinen bei allen sofort.
 - **Arbeit übergeben:** Bei Urlaub, Krankheit oder Ausscheiden gehen aktive Akten, offene Aufgaben und Termine
   in einem Schritt an eine Vertretung – mit Vermerk im Verlauf jeder Akte und einer Benachrichtigung.
   Wird ein Mitglied auf „Urlaub“/„Krank“ gesetzt, bietet das System die Übergabe direkt an.
-- **Akten** mit Tabs:
-  - **Überblick:** Mandant, Gegenpartei, Mandatsart, Priorität, Zuständige/r, Aktenzeichen von Polizei/StA/Gericht,
-    Haft-Status, **Tatvorwürfe mit Strafrechner** (Spanne der möglichen Haft und Geldstrafe, Mindest- bis Höchstmaß), Ergebnis
+- **Akten:** Verzeichnis mit Filtern als Chips (Meine, Laufend, In Haft, Dringend, Liegen geblieben, Geschlossen, Alle – mit Anzahl),
+  Suche, Rechtsgebiet und Sortierung. Jede Akte trägt die **Farbe ihres Rechtsgebiets** (Rücken in Listen, Reiter und Oberkante
+  des Aktendeckels, Rand im Kalender). Ab 1280 px Breite steht die **Aktenliste links neben der geöffneten Akte** (Taste `[`
+  oder „Liste“ blendet sie aus, der Browser merkt sich das); schmaler öffnet der Akten-Wechsler eine Schublade.
+  Im Kopf der Akte: Aktenzeichen (Klick kopiert), Status als **Schritte Offen → In Bearbeitung → Geschlossen** (anklickbar),
+  Haft, Priorität, Checkliste und wer die Akte gerade auch offen hat. Reiter:
+  - **Überblick** (Standard): links der Aktenspiegel (Mandant, Gegenpartei, Mandatsart, Priorität, Zuständige/r,
+    Aktenzeichen von Polizei/StA/Gericht, Haft, Ergebnis), offene Aufgaben und nächste Termine; rechts der
+    **Verhandlungsstand mit der StA** (Vorschlag annehmen, ablehnen, Gegenvorschlag), der Sachverhalt und die
+    **Tatvorwürfe mit Strafrechner** – die Spanne der möglichen Haft als **Skala**, auf der ein Vorschlag der StA eingezeichnet ist
   - **Verlauf:** Einträge nach Art (Telefonat, Gericht, Polizei …), als „wichtig“ markierbar
   - **Beteiligte:** Zeugen, Beamte, Richter, Staatsanwaltschaft, Gegenseite
   - **Beweise:** Links zu Screenshots und Clips, mit Bildvorschau
@@ -148,7 +158,11 @@ und Änderungen erscheinen bei allen sofort.
 - **Interessenkonflikt-Prüfung:** Warnung, wenn die Gegenseite anderswo euer Mandant ist oder umgekehrt.
 - **Mandantenkartei:** Kontaktdaten, Markierungen (Stammkunde, VIP, zahlt schlecht …), alle Akten,
   frühere Ergebnisse, offene Rechnungen.
-- **Kalender & Aufgaben:** Liste und Monatsansicht, Fristen-Warnung, Export in den Handy-Kalender (`.ics`).
+- **Kalender & Aufgaben:** drei Ansichten – **Woche** (Standard am Computer: Stundenraster ab 16 Uhr, frühere Termine erweitern
+  es automatisch; oben eine eigene Spur für **Fristen und Wiedervorlagen**; Jetzt-Linie; Klick in eine freie Stunde legt dort einen
+  Termin an), **Liste** (Standard am Handy, nach Tagen) und **Monat**. Links eine Monatsübersicht zum Springen (Punkte = Fristen),
+  „Nur meine Termine“, **Terminarten zum Ein- und Ausblenden** und die Aufgaben. Die gewählte Ansicht bleibt gespeichert.
+  Fristen-Warnung, Export in den Handy-Kalender (`.ics`).
 - **Finanzen** (ein Menüpunkt für Rechnungen und Buchhaltung): oben die Wahl des Bereichs (**Rechnungen** | **Buchhaltung**),
   darunter nur dessen Kennzahlen (offene/überfällige Rechnungen und Zahlungseingang bzw. Bank & Kasse, Gewinn und
   Buchungen im Jahr), Reiter und „+“-Knopf – jeder Bereich nur mit dem passenden Leserecht:
@@ -158,7 +172,7 @@ und Änderungen erscheinen bei allen sofort.
     (Korrektur nur per Storno), Hauptbuch mit T-Konten, Summen- und Saldenliste, Kontenplan.
     Rechnungen und Zahlungseingänge werden automatisch gebucht.
 - **Gesetze:** alle Gesetzbücher eures Servers (StGB, StVO, Waffengesetz …) im Wortlaut, auf der Übersicht als
-  **Kacheln** – ein Gesetzbuch je Kachel. Darin die Paragraphen nach Abschnitten mit Inhaltsverzeichnis, Suche
+  **Kacheln** mit farbigem Buchrücken – ein Gesetzbuch je Kachel. Darin die Paragraphen nach Abschnitten mit Inhaltsverzeichnis, Suche
   (auch über alle Gesetze), Link je Paragraph und „KI fragen“. Gesetzestext lässt sich per **Massenimport** einfach
   einfügen (jede Zeile mit `§ …`/`Art. …` beginnt einen Paragraphen, „Erster Abschnitt …“/„# …“ setzt den Abschnitt).
   Bereits eingepflegt: **Verf** (Verfassung des Staates San Andreas), **StGB**, **StPO**, **BGB**, **ZPO** (Zivilprozessordnung), **LPolG**
@@ -285,12 +299,19 @@ und Änderungen erscheinen bei allen sofort.
     nächsten Plädoyer nicht mit, in anderen Modi nur gekürzt. Mit der Sicht „Staatsanwaltschaft“ entsteht
     der Schlussvortrag der Anklage.
     Allgemein liest Nigel bei Akten jetzt die **neuesten** Verlaufseinträge (vorher die ältesten 200).
-- **Menüführung:** Die Bereiche sind in drei Gruppen sortiert – *Arbeit* (Übersicht, Akten, Mandanten, Kalender),
-  *Recht* (Gesetze, Strafkatalog, Nigel) und *Kanzlei* (Finanzen, Personal). Am Computer stehen sie als Seitenleiste links,
-  auf dem Tablet als Leiste oben (Gruppen durch Striche getrennt), auf dem Handy als feste Leiste unten mit
-  Übersicht, Akten, Kalender, Mandanten und **„Mehr“** – einem Kachelmenü mit allen Bereichen, Profil, Leitfaden und Abmelden.
-  Die Seitenleiste lässt sich oben mit dem Pfeil auf **nur Symbole** einklappen (Name als Tooltip, Zähler als Punkt);
-  der Browser merkt sich die Einstellung. Bereiche ohne Recht erscheinen nirgends. Kennzahl-Kacheln mit 0 treten blass zurück, damit Auffälliges heraussticht.
+- **Design „Registratur“:** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
+  (Heute, Akten, Mandanten, Kalender, StA), *Recht* (Gesetze, Strafkatalog, Nigel) und *Kanzlei* (Finanzen, Personal, Zugänge);
+  der aktive Bereich steckt wie ein **Registerreiter** im Aktenkarton. Unten Leitfaden und Charakter (Klick wechselt).
+  Auf dem Handy eine Lackleiste unten mit Heute, Akten, dem goldenen **„+ Neu“** (Akte, Akte aus Material, Termin, Aufgabe,
+  Mandant, Rechnung) sowie Kalender und **„Mehr“**. Schrift durchgehend **Archivo** (Überschriften breit, Aktenzeichen schmal);
+  Dokumente und Gesetzestexte in Newsreader. Farbregeln: **Rot nur für den Ernstfall** (Haft, Notruf, überfällig),
+  **Gold für „jetzt / aktiv“**, Bernstein für „Achtung“, Farben der Rechtsgebiete für Akten. **Hell und Dunkel**
+  (Mond/Sonne oben rechts) folgen der Systemeinstellung, bis man selbst wählt. Bereiche ohne Recht erscheinen nirgends.
+  **Nigels Arbeitsbereich** hat ein eigenes Zimmer: die Chat-Liste in Nigels Anthrazit und Gold. Das Nigel-Handy
+  (iFruit Duo, Taste `K`) bleibt überall wie gewohnt.
+- **Anmeldung:** eine Mappe mit drei Reitern – **Kanzlei** (Discord oder E-Mail und Passwort), **Mandant** (Discord; wer hier
+  startet, sieht bei der Registrierung gleich „Ich bin Mandant“) und **Staatsanwaltschaft** (gemeinsamer Zugang mit E-Mail und
+  Passwort). Der zuletzt gewählte Reiter bleibt gespeichert.
 - **iPhone & iPad:** Alle Seiten passen sich an Handy und Tablet an (große Tippflächen, kein Hineinzoomen in Eingabefelder,
   Menüleiste unten in Daumennähe, Rücksicht auf Notch und Home-Leiste). Tipp: In Safari über **Teilen → „Zum Home-Bildschirm“**
   ablegen – dann startet das Aktensystem wie eine App ohne Browserleisten (einmalig neu anmelden).
@@ -512,7 +533,9 @@ Edge Functions im kostenlosen Supabase-Tarif nach 150 Sekunden abbrechen.
 
 | Datei | Inhalt |
 |---|---|
-| `index.html`, `style.css` | Grundgerüst und Design |
+| `index.html` | Grundgerüst (Kopfzeile, Schiene, Anmeldung, Dialoge) |
+| `css/01-tokens.css` … `css/05-views.css` | Design „Registratur“: Farben und Schrift (Tokens), Grundstil, Gerüst (Schiene, Kopfzeile, Handy-Leiste), Bausteine, einzelne Seiten |
+| `style.css` | ältere Grundregeln (unterste Ebene; die Dateien in `css/` gehen vor) |
 | `js/util.js` | Hilfsfunktionen (sicheres HTML, Datum, Geld) |
 | `js/data.js` | Laden, Live-Updates, Speichern |
 | `js/forms.js` | Formulare und Dialoge |
@@ -537,4 +560,4 @@ Edge Functions im kostenlosen Supabase-Tarif nach 150 Sekunden abbrechen.
 | `supabase/functions/discord-pruefung/` | Edge Function: prüft nach der Discord-Anmeldung die Mitgliedschaft im Discord-Server |
 | `tools/test-konten/` | lokaler Test für Update 11, 12, 20 und 22 (Nachbau der Supabase-Umgebung + Szenarien) |
 | `supabase/functions/ki-assistent/` | Edge Function: Anmeldung, Rechte, KI-Budget, Arbeitsmodi, Kontext, Werkzeuge (Gesetze/Paragraphen/Akten finden), Anfrage an das eingestellte Modell (OpenRouter), Live-Fortschritt als Stream |
-| `assets/fonts/` | Schreibschrift „Great Vibes“ für Unterschriften (SIL Open Font License) |
+| `assets/fonts/` | Archivo (Oberfläche), Newsreader (Dokumente und Gesetzestexte), JetBrains Mono und die Schreibschrift „Great Vibes“ für Unterschriften (alle SIL Open Font License) |

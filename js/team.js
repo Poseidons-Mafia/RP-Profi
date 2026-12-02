@@ -175,7 +175,7 @@ VIEWS.team = (route) => {
         <div><h1>Personal</h1><p class="muted">${(() => { const n = state.profiles.filter((p) => p.status !== "Ausgeschieden").length; return n === 1 ? "1 aktives Mitglied" : `${n} aktive Mitglieder`; })()} bei ${state.settings.kanzlei}</p></div>
         <div class="actions-row">
           <a class="btn" href="#/team/${state.me.id}">Meine Personalakte</a>
-          ${darf("personal_verwalten") ? html`<button class="btn primary" data-action="nutzer-neu">+ Mitglied einstellen</button>` : ""}
+          ${darf("personal_verwalten") ? html`<button class="btn primary" data-action="nutzer-neu">${navIcon("plus")}<span>Mitglied einstellen</span></button>` : ""}
         </div>
       </div>
       <nav class="tabs" style="margin:0 0 16px;padding:0">
