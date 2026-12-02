@@ -7,6 +7,10 @@
 //  des Pull Requests (bis zur nächsten Überschrift). Fehlt er, wird
 //  nichts gepostet (reine Technik-Änderung).
 //
+//  Eine Zeile "Art: Neues Feature | Größere Änderung | Kleine Änderung"
+//  im Abschnitt legt fest, wie die Karte aussieht (Symbol, Farbe, Label),
+//  damit sofort klar ist, wie groß die Änderung ist. Ohne Zeile: kleine Änderung.
+//
 //  Gibt es für denselben Pull Request schon eine Karte, wird sie
 //  bearbeitet statt neu gepostet (so lassen sich Texte korrigieren).
 //
@@ -55,6 +59,21 @@ let titel = pr.title;
 const fett = text.match(/^\*\*(.+?)\*\*\s*\n/);
 if (fett) { titel = fett[1]; text = text.slice(fett[0].length).trim(); }
 
+// Größe der Änderung: Zeile "Art: …" auslesen und aus dem Text entfernen
+const ARTEN = {
+  feature: { symbol: "🚀", label: "Neues Feature", farbe: 0x2ecc71 },
+  gross: { symbol: "🔧", label: "Größere Änderung", farbe: 0xc9a227 },
+  klein: { symbol: "✨", label: "Kleine Änderung", farbe: 0x95a5a6 },
+};
+let art = ARTEN.klein;
+const artZeile = text.match(/^\s*\**\s*(?:Art|Typ|Größe)\s*:\**\s*(.+?)\s*$/im);
+if (artZeile) {
+  const w = artZeile[1].toLowerCase();
+  if (/feature|neu/.test(w)) art = ARTEN.feature;
+  else if (/gr(ö|oe)ßer|gross|groß|größ|major|umfangreich/.test(w)) art = ARTEN.gross;
+  text = text.replace(artZeile[0], "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 let version = "";
 try { version = JSON.parse(readFileSync("version.json", "utf8")).version; } catch {}
 
@@ -87,9 +106,10 @@ try {
     allowed_mentions: { parse: [] },
     content: "",
     embeds: [{
-      title: `✨ ${titel}`.slice(0, 256),
+      author: { name: `${art.symbol} ${art.label}` },
+      title: titel.slice(0, 256),
       description: text,
-      color: 0xc9a227,
+      color: art.farbe,
       footer: { text: FUSS(NR) + (version ? ` · Version ${version}` : "") },
       timestamp: pr.merged_at || new Date().toISOString(),
     }],
