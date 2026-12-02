@@ -14,15 +14,9 @@ Jede Aufgabe wird so weit erledigt, dass der Nutzer sie nur noch in GitHub geneh
 Jede PR-Beschreibung beginnt mit einem Abschnitt `## Changelog`. Er wird nach dem Merge automatisch in den
 Discord-Kanal #changelog gepostet und von **Kanzlei-Mitgliedern und Mandanten** gelesen. Deshalb:
 - Erste Zeile fett als kurze Überschrift, z. B. `**Termine lassen sich jetzt in den Kalender übernehmen**`.
-<<<<<<< HEAD
 - Zweite Zeile: `Art: Neues Feature`, `Art: Größere Änderung`, `Art: Kleine Änderung` oder `Art: Bugfix` – so sehen Leser sofort, wie groß die
   Änderung ist (Karte bekommt passendes Symbol und Farbe). Neues Feature = neue Funktion/Seite; Größere Änderung = spürbar
   veränderte oder umgebaute bestehende Funktion; Bugfix = ein Fehler wurde behoben, etwas funktionierte nicht wie gedacht; Kleine Änderung = Feinschliff, Textänderung. Ohne Zeile gilt „Kleine Änderung“.
-=======
-- Zweite Zeile: `Art: Neues Feature`, `Art: Größere Änderung` oder `Art: Kleine Änderung` – so sehen Leser sofort, wie groß die
-  Änderung ist (Karte bekommt passendes Symbol und Farbe). Neues Feature = neue Funktion/Seite; Größere Änderung = spürbar
-  veränderte oder umgebaute bestehende Funktion; Kleine Änderung = Korrektur, Feinschliff, Textänderung. Ohne Zeile gilt „Kleine Änderung“.
->>>>>>> 77736ead2290612f61a9f1ac4f4f6390e61c3132
 - Danach 1–4 kurze Stichpunkte: was ist neu oder besser, und wo findet man es auf der Website.
 - Einfache Sprache, keine Technik: keine Dateinamen, Workflows, Datenbank, Code, Secrets, PR-Nummern.
 - Betrifft eine Änderung nur die Technik (nichts, was Nutzer merken), den Abschnitt weglassen – dann wird nichts gepostet.
