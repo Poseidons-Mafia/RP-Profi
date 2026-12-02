@@ -83,6 +83,7 @@ const SEITEN_RECHTE = {
   finanzen: ["rechnungen_lesen", "buchhaltung_lesen"], gesetzbuch: "gesetzbuch_lesen", gesetze: "gesetzbuch_lesen",
   nigel: "ki_sehen", // nur „Sehen“: Arbeitsbereich als zensierte Vorschau (js/nigel.js)
   sta: "sta_lesen",
+  gerichtssaal: "akten_lesen", // Gerichtssaal-Modus einer Akte (js/gerichtssaal.js) – Vollbild ohne Menüpunkt
   // Zentrale Kontoverwaltung (js/zugaenge.js): jeder Reiter prüft sein eigenes Recht
   zugaenge: ["mandanten_lesen", "sta_lesen", "personal_lesen"],
 };
@@ -124,12 +125,18 @@ const AKTIONS_RECHTE = {
   "sta-unterlage-uebernehmen": "sta_schreiben", "sta-vorschlag-neu": "sta_schreiben", "sta-vorschlag-antwort": "sta_schreiben",
   "sta-anfrage-status": "sta_schreiben", "sta-anfrage-antworten": "sta_schreiben", "sta-anfrage-termin": "termine_schreiben",
   "sta-zugang-neu": "personal_schreiben", "sta-zugang-aktion": "personal_schreiben",
+  // Gerichtssaal-Modus (js/gerichtssaal.js); Nigel im Saal braucht zusätzlich „Akten bearbeiten“ (prüft die Datenbank)
+  "saal-starten": "akten_lesen", "saal-phase": "akten_schreiben", "saal-beenden": "akten_schreiben", "saal-hinweis": "akten_schreiben",
+  "saal-frage-notieren": "akten_schreiben", "saal-notiz-bearbeiten": "akten_schreiben", "saal-notiz-loeschen": "akten_schreiben",
+  "saal-nigel-jetzt": "ki_assistent", "saal-nigel-stopp": "ki_assistent", "saal-plaedoyer": "ki_assistent",
 };
 const AENDERUNGS_RECHTE = {
   "akte-status": "akten_schreiben", "ki-akte": "ki_assistent", "termin-erledigt": "termine_schreiben", "aufgabe-erledigt": "termine_schreiben", "rang-recht": "admin",
   "rang-ki-budget": "admin", "ki-budget-offset": "admin", "ki-deckel": "admin", "ki-budget-verteilen": "admin",
+  "saal-auto": "akten_schreiben", "saal-max": "akten_schreiben",
 };
-const FORMULAR_RECHTE = { eintrag: "akten_schreiben", "aufgabe-schnell": "termine_schreiben", "ki-frage": "ki_assistent", "sta-nachricht": "sta_schreiben" };
+const FORMULAR_RECHTE = { eintrag: "akten_schreiben", "aufgabe-schnell": "termine_schreiben", "ki-frage": "ki_assistent", "sta-nachricht": "sta_schreiben",
+  "saal-notiz": "akten_schreiben", "saal-frage": "ki_assistent" };
 
 function erlaubt(recht) {
   if (Array.isArray(recht)) return recht.some(erlaubt);

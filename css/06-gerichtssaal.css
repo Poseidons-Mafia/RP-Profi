@@ -1,0 +1,547 @@
+/* =============================================================
+   Wiwang Law – Gerichtssaal-Modus (#/gerichtssaal/<akte>)
+   Vollbild über der App: dunkler Saal-Kopf (Anthrazit + Gold) mit Live-Uhr,
+   Phasenleiste, darunter drei Spalten:
+     Akte auf einen Blick | Sitzungsprotokoll (Blatt) | Nigel (Anthrazit)
+   ab 1240 px nebeneinander · 820–1239 px Protokoll + Nigel (Akte über den Reiter)
+   · unter 820 px eine Spalte mit Reitern unten (Protokoll · Nigel · Akte)
+   ============================================================= */
+@layer views {
+  /* ---------- App-Rahmen ausblenden ---------- */
+  body.im-saal { overflow: hidden; }
+  body.im-saal > .sidebar, body.im-saal > .topbar, body.im-saal .tabbar,
+  body.im-saal .ki-phone, body.im-saal .ki-lasche, body.im-saal .skip-link { display: none !important; }
+  body.im-saal #toasts { bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); }
+
+  .saal {
+    --saal-kopf: #1d1b18;
+    --saal-kopf-2: #2a2621;
+    --saal-hell: #f4efe3;
+    --saal-leise: rgba(244, 239, 227, 0.62);
+    --saal-linie: rgba(244, 239, 227, 0.14);
+    --saal-gold: #dcb032;
+    --saal-rot: #ef4a54;
+    position: fixed; inset: 0; z-index: 35;
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  /* ---------- Live-Marke ---------- */
+  .saal-live {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 8px 2px 7px; border-radius: var(--radius-pill);
+    background: rgba(239, 74, 84, 0.16); color: #ff8a90;
+    font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .saal-live-punkt {
+    width: 7px; height: 7px; border-radius: 50%; background: #ef4a54; flex: none;
+    box-shadow: 0 0 0 0 rgba(239, 74, 84, 0.6); animation: saal-puls 1.8s ease-out infinite;
+  }
+  @keyframes saal-puls {
+    0% { box-shadow: 0 0 0 0 rgba(239, 74, 84, 0.55); }
+    70% { box-shadow: 0 0 0 7px rgba(239, 74, 84, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 74, 84, 0); }
+  }
+
+  /* =============================================================
+     Kopf
+     ============================================================= */
+  .saal-kopf {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px;
+    padding: calc(10px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+    background: linear-gradient(180deg, var(--saal-kopf-2), var(--saal-kopf));
+    color: var(--saal-hell);
+    border-bottom: 1px solid rgba(220, 176, 50, 0.35);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+  }
+  .saal-verlassen {
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--saal-linie); color: var(--saal-hell); text-decoration: none;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .saal-verlassen:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(244, 239, 227, 0.32); }
+  .saal-verlassen svg { width: 20px; height: 20px; }
+  .saal-titel { display: grid; gap: 1px; min-width: 0; line-height: 1.25; }
+  .saal-titel-az { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--saal-gold); font-weight: 700; }
+  .saal-titel-az .mono { font-stretch: var(--schmal); letter-spacing: 0.02em; }
+  .saal-extern { color: var(--saal-leise); font-weight: 600; }
+  .saal-titel strong { font-size: 1.02rem; font-weight: 800; font-stretch: var(--halbbreit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .saal-parteien { font-size: 0.8125rem; color: var(--saal-leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .saal-haft { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 4px; background: rgba(239, 74, 84, 0.2); color: #ff9da2; font-size: 0.72rem; font-weight: 750; }
+
+  .saal-uhr { display: grid; justify-items: center; gap: 2px; text-align: center; }
+  .saal-uhr .saal-live { margin-bottom: 1px; }
+  .saal-uhr-zeit { font-size: 1.65rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+  .saal-uhr-phase { font-size: 0.75rem; color: var(--saal-leise); font-variant-numeric: tabular-nums; }
+
+  .saal-kopf-rechts { display: flex; align-items: center; justify-content: flex-end; gap: 14px; min-width: 0; }
+  .saal-anwesend { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--saal-leise); white-space: nowrap; }
+  .saal-anwesend .avatars { display: inline-flex; }
+  .saal-anwesend .avatar { width: 28px; height: 28px; font-size: 0.62rem; box-shadow: 0 0 0 2px var(--saal-kopf); }
+  .saal-anwesend .avatar + .avatar { margin-left: -7px; }
+  .btn.saal-kopf-btn { background: transparent; border-color: rgba(244, 239, 227, 0.3); color: var(--saal-hell); }
+  .btn.saal-kopf-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(244, 239, 227, 0.5); color: #fff; }
+  .saal-beenden svg { width: 17px; height: 17px; }
+  .saal.phase-urteil .saal-beenden { box-shadow: 0 0 0 3px rgba(220, 176, 50, 0.25); }
+
+  /* =============================================================
+     Phasen
+     ============================================================= */
+  .saal-phasen {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px max(20px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+    background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);
+  }
+  .saal-phasen-liste {
+    display: flex; align-items: center; flex: 1 1 auto; min-width: 0;
+    margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none;
+  }
+  .saal-phasen-liste::-webkit-scrollbar { display: none; }
+  .saal-phase { flex: 1 1 0; min-width: max-content; display: flex; align-items: center; }
+  .saal-phase:not(:last-child)::after {
+    content: ""; flex: 1 1 auto; min-width: 14px; height: 2px; margin: 0 8px; border-radius: 2px; background: var(--border-subtle);
+  }
+  .saal-phase.fertig:not(:last-child)::after { background: var(--brand-gold-accent); }
+  .saal-phase > button, .saal-phase > span {
+    display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border: 0; border-radius: var(--radius-pill);
+    background: none; color: var(--text-muted); font: inherit; text-align: left; cursor: default;
+  }
+  .saal-phase > button { cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+  .saal-phase > button:hover { background: var(--bg-subtle); color: var(--text-primary); }
+  .saal-phase-punkt {
+    display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%;
+    border: 1.5px solid var(--border-strong); background: var(--bg-surface);
+    font-size: 0.72rem; font-weight: 750; font-variant-numeric: tabular-nums;
+  }
+  .saal-phase-punkt svg { width: 14px; height: 14px; }
+  .saal-phase.fertig .saal-phase-punkt { border-color: var(--brand-gold-accent); background: var(--brand-gold-soft); color: var(--brand-gold-text); }
+  .saal-phase.jetzt .saal-phase-punkt {
+    border-color: var(--brand-gold-accent); background: var(--brand-gold-accent); color: #1e2229;
+    box-shadow: 0 0 0 4px var(--brand-gold-soft);
+  }
+  .saal-phase-text { display: grid; line-height: 1.15; }
+  .saal-phase-name { font-size: 0.8125rem; font-weight: 650; white-space: nowrap; }
+  .saal-phase-norm { font-size: 0.66rem; color: var(--text-muted); white-space: nowrap; }
+  .saal-phase.fertig .saal-phase-name { color: var(--text-secondary); }
+  .saal-phase.jetzt .saal-phase-name { color: var(--text-primary); font-weight: 800; }
+  .btn.saal-weiter { flex: none; gap: 4px; padding-right: 6px; }
+  .btn.saal-weiter svg { width: 16px; height: 16px; }
+
+  /* =============================================================
+     Raster
+     ============================================================= */
+  .saal-raster {
+    display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(320px, 400px); gap: 16px;
+    min-height: 0; padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
+  }
+  .saal-raster > * { min-height: 0; }
+
+  /* ---------- Links: Akte ---------- */
+  .saal-akte { display: grid; align-content: start; gap: 12px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
+  .saal-karte {
+    padding: 14px 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+  }
+  .saal-karte h2 {
+    display: flex; align-items: center; gap: 6px; margin: 0 0 8px;
+    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
+  }
+  .saal-zahl { padding: 0 6px; border-radius: var(--radius-pill); background: var(--bg-subtle); font-size: 0.68rem; letter-spacing: 0; }
+  .saal-gross { margin: 0; font-size: 1.05rem; font-weight: 750; }
+  .saal-gross a { color: inherit; }
+  .saal-klein { margin: 2px 0 0; font-size: 0.8125rem; color: var(--text-secondary); }
+  .saal-vorwuerfe { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .saal-vorwuerfe li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; font-size: 0.8125rem; line-height: 1.3; }
+  .saal-vw-para { grid-row: span 2; padding: 1px 6px; border-radius: 5px; background: var(--bg-subtle); font-size: 0.72rem; font-weight: 700; align-self: start; }
+  .saal-vw-titel { font-weight: 650; }
+  .saal-vw-strafe { color: var(--text-muted); font-size: 0.75rem; }
+  .saal-rahmen { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); }
+  .saal-rahmen span { display: grid; }
+  .saal-rahmen small { font-size: 0.68rem; color: var(--text-muted); font-weight: 650; }
+  .saal-rahmen strong { font-size: 0.9375rem; }
+  .saal-deal { margin: 10px 0 0; padding: 7px 10px; border-radius: var(--radius-md); background: var(--brand-gold-soft); color: var(--brand-gold-text); font-size: 0.8125rem; }
+  .saal-sv > summary { list-style: none; cursor: pointer; }
+  .saal-sv > summary::-webkit-details-marker { display: none; }
+  .saal-sv > summary h2 { margin: 0; }
+  .saal-sv > summary h2::after { content: "▾"; margin-left: auto; font-size: 0.8rem; transition: transform 0.15s; }
+  .saal-sv[open] > summary h2 { margin-bottom: 8px; }
+  .saal-sv[open] > summary h2::after { transform: rotate(180deg); }
+  .saal-sv .pre { max-height: 260px; overflow: auto; }
+  .saal-rolle + .saal-rolle { margin-top: 10px; }
+  .saal-rolle-name { display: block; margin-bottom: 4px; font-size: 0.72rem; font-weight: 700; color: var(--brand-gold-text); }
+  .saal-person { display: grid; padding: 4px 0; font-size: 0.8125rem; line-height: 1.3; }
+  .saal-person + .saal-person { border-top: 1px solid var(--border-subtle); }
+  .saal-person span, .saal-person small { color: var(--text-muted); font-size: 0.75rem; }
+  .saal-beweise { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .saal-beweise li { display: flex; align-items: baseline; gap: 6px; font-size: 0.8125rem; min-width: 0; }
+  .saal-beweise li > a, .saal-beweise li > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .saal-beweise .badge { min-height: 18px; padding: 0 5px; font-size: 0.66rem; }
+  .saal-zur-akte { justify-self: start; padding: 2px 4px; font-size: 0.8125rem; font-weight: 650; color: var(--text-secondary); }
+
+  /* ---------- Mitte: Sitzungsprotokoll ---------- */
+  .saal-mitte { display: flex; min-width: 0; }
+  .saal-blatt {
+    position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0;
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-xl);
+    background: var(--bg-surface); box-shadow: var(--shadow-sm); overflow: hidden;
+  }
+  /* Randlinie wie auf einem Protokollbogen */
+  .saal-blatt::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 76px; width: 1px;
+    background: color-mix(in srgb, var(--brand-gold-accent) 35%, transparent); pointer-events: none;
+  }
+  .saal-liste { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 0 10px; scrollbar-width: thin; }
+  .saal-phasen-trenner {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    margin: 14px 18px 8px 88px;
+  }
+  .saal-phasen-trenner::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
+  .saal-trenner-name {
+    padding: 3px 10px; border-radius: var(--radius-pill); background: var(--brand-gold-soft); color: var(--brand-gold-text);
+    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap;
+  }
+  .saal-trenner-zeit { order: 3; font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+  .saal-notiz {
+    position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: start;
+    padding: 6px 14px 6px 0; transition: background-color 0.15s;
+  }
+  .saal-notiz:hover { background: var(--bg-subtle); }
+  .saal-notiz-zeit {
+    padding: 2px 12px 0 0; text-align: right; font-size: 0.75rem; color: var(--text-muted); font-variant-numeric: tabular-nums;
+  }
+  .saal-notiz-inhalt { padding-left: 12px; min-width: 0; }
+  .saal-notiz-inhalt p { margin: 0; font-size: 0.9375rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .saal-notiz-autor { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; font-size: 0.72rem; color: var(--text-muted); }
+  .saal-notiz-autor .avatar { width: 16px; height: 16px; font-size: 0.45rem; }
+  .saal-notiz-werkzeuge { display: inline-flex; gap: 2px; opacity: 0; transition: opacity 0.15s; }
+  .saal-notiz:hover .saal-notiz-werkzeuge, .saal-notiz:focus-within .saal-notiz-werkzeuge { opacity: 1; }
+  .saal-notiz-werkzeuge .icon-btn svg { width: 15px; height: 15px; display: block; }
+  @media (hover: none) { .saal-notiz-werkzeuge { opacity: 0.6; } }
+  .saal-leer { margin: 18px 24px 18px 88px; padding: 16px 18px; border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); color: var(--text-secondary); font-size: 0.875rem; }
+  .saal-leer p { margin: 0; }
+  .saal-leer p + p { margin-top: 6px; }
+
+  .saal-eingabe {
+    display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: end; gap: 0;
+    margin: 0 12px; padding: 10px 0 10px; border-top: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+  .saal-eingabe-zeit { align-self: center; padding-right: 12px; text-align: right; font-size: 0.75rem; color: var(--brand-gold-text); font-weight: 700; }
+  .saal-eingabe textarea {
+    min-height: 44px; max-height: 168px; padding: 11px 12px; resize: none;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-canvas);
+    font: inherit; font-size: 0.9375rem; line-height: 1.45; color: var(--text-primary);
+  }
+  .saal-eingabe textarea:focus { outline: none; border-color: var(--text-primary); background: var(--bg-surface); box-shadow: 0 0 0 3px var(--brand-gold-soft); }
+  .btn.saal-senden { margin-left: 8px; min-height: 44px; }
+  .saal-eingabe-tipp { margin: 0 14px 10px 88px; font-size: 0.72rem; color: var(--text-muted); }
+  .saal-eingabe-tipp kbd { padding: 0 4px; border: 1px solid var(--border-subtle); border-radius: 4px; font: inherit; font-size: 0.68rem; background: var(--bg-subtle); }
+  .saal-nurlesen { margin: 0; padding: 12px 16px 12px 88px; border-top: 1px solid var(--border-subtle); font-size: 0.8125rem; color: var(--text-muted); }
+
+  /* ---------- Rechts: Nigel (Anthrazit + Gold) ---------- */
+  .saal-nigel {
+    --n-text: #efe9db; --n-leise: rgba(239, 233, 219, 0.62); --n-linie: rgba(239, 233, 219, 0.12); --n-flaeche: rgba(255, 255, 255, 0.045);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    border-radius: var(--radius-xl); background: var(--nigel-bg); color: var(--n-text);
+    box-shadow: var(--shadow-md);
+  }
+  .saal-nigel-kopf { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+  .saal-nigel-kopf .avatar.nigel { width: 40px; height: 40px; border-color: var(--nigel-accent); background: #faf5e4; }
+  .saal-nigel-name { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
+  .saal-nigel-name strong { font-family: Georgia, "Times New Roman", serif; font-size: 1.1rem; letter-spacing: 0.02em; color: var(--nigel-accent); }
+  .saal-nigel-name span { font-size: 0.75rem; color: var(--n-leise); }
+  .saal-auto { position: relative; display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 650; color: var(--n-leise); cursor: pointer; }
+  .saal-auto input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .saal-auto .schalter { background: rgba(239, 233, 219, 0.22); }
+  .saal-auto input:checked + .schalter { background: var(--nigel-accent); }
+  .saal-auto input:checked + .schalter::after { transform: translateX(12px); }
+  .saal-auto input:focus-visible + .schalter { outline: 2px solid var(--nigel-accent); outline-offset: 2px; }
+  .saal-auto input:disabled ~ * { opacity: 0.5; }
+
+  .saal-nigel-status {
+    display: flex; align-items: center; gap: 10px; margin: 0 12px; padding: 10px 12px;
+    border-radius: var(--radius-md); background: var(--n-flaeche); border: 1px solid var(--n-linie);
+  }
+  .saal-status-zeichen { display: grid; place-items: center; width: 10px; flex: none; }
+  .saal-status-zeichen:empty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #4cc27a; box-shadow: 0 0 0 3px rgba(76, 194, 122, 0.18); }
+  .st-pause .saal-status-zeichen:empty::before, .st-grenze .saal-status-zeichen:empty::before { background: var(--n-leise); box-shadow: none; }
+  .st-fehler .saal-status-zeichen:empty::before { background: var(--saal-rot); box-shadow: 0 0 0 3px rgba(239, 74, 84, 0.2); }
+  .saal-nigel-status.st-denkt { border-color: rgba(220, 176, 50, 0.45); background: rgba(220, 176, 50, 0.08); }
+  .saal-status-text { display: grid; flex: 1; min-width: 0; line-height: 1.3; }
+  .saal-status-text strong { font-size: 0.8125rem; font-weight: 700; }
+  .saal-status-text small { font-size: 0.72rem; color: var(--n-leise); }
+  .st-fehler .saal-status-text strong { color: #ff9da2; font-weight: 650; }
+  .btn.saal-jetzt { flex: none; background: transparent; border-color: rgba(220, 176, 50, 0.55); color: var(--nigel-accent); }
+  .btn.saal-jetzt:hover { background: rgba(220, 176, 50, 0.14); border-color: var(--nigel-accent); color: var(--nigel-accent); }
+
+  .saal-punkte { display: inline-flex; gap: 3px; }
+  .saal-punkte i { width: 5px; height: 5px; border-radius: 50%; background: var(--nigel-accent); animation: saal-denkt 1.1s ease-in-out infinite; }
+  .saal-punkte i:nth-child(2) { animation-delay: 0.15s; }
+  .saal-punkte i:nth-child(3) { animation-delay: 0.3s; }
+  .saal-punkte.dunkel i { background: var(--brand-gold-accent); }
+  @keyframes saal-denkt { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+  .saal-status-zeichen:has(.saal-punkte) { width: auto; }
+
+  .saal-bremse { display: flex; align-items: center; gap: 10px; margin: 8px 16px 0; font-size: 0.72rem; color: var(--n-leise); }
+  .saal-bremse select {
+    width: auto; min-height: 0; height: 22px; padding: 0 18px 0 6px; margin-left: 2px;
+    border: 1px solid var(--n-linie); border-radius: 5px; background-color: transparent; color: var(--n-text);
+    font-size: 0.72rem; background-position: right 4px center; background-size: 10px;
+  }
+  .saal-bremse select option { color: #1e2229; }
+  .saal-bremse-balken { flex: 1; height: 4px; border-radius: 2px; background: var(--n-linie); overflow: hidden; }
+  .saal-bremse-balken span { display: block; height: 100%; border-radius: 2px; background: var(--nigel-accent); transition: width 0.3s; }
+  .saal-bremse-kosten { font-variant-numeric: tabular-nums; }
+  .saal-nigel-recht { margin: 8px 16px 0; font-size: 0.75rem; color: var(--n-leise); }
+
+  .saal-frage { display: flex; gap: 6px; margin: 12px 12px 0; }
+  .saal-frage input {
+    flex: 1; min-width: 0; min-height: 36px; padding: 0 12px;
+    border: 1px solid var(--n-linie); border-radius: var(--radius-md); background: rgba(0, 0, 0, 0.22); color: var(--n-text);
+    font: inherit; font-size: 0.8125rem;
+  }
+  .saal-frage input::placeholder { color: rgba(239, 233, 219, 0.45); }
+  .saal-frage input:focus { outline: none; border-color: var(--nigel-accent); box-shadow: 0 0 0 3px rgba(220, 176, 50, 0.18); }
+  .btn.saal-frage-los { min-height: 36px; background: var(--nigel-accent); border-color: var(--nigel-accent); color: #1d1b18; }
+  .btn.saal-frage-los:hover { background: #e9c04a; border-color: #e9c04a; color: #1d1b18; }
+
+  .saal-filter:not(:empty) { padding: 12px 12px 4px; }
+  .saal-chips {
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    padding-right: 24px;
+  }
+  .saal-chips::-webkit-scrollbar { display: none; }
+  .saal-chip {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 28px; padding: 0 10px;
+    border: 1px solid var(--n-linie); border-radius: var(--radius-pill); background: transparent; color: var(--n-leise);
+    font: inherit; font-size: 0.75rem; font-weight: 650; cursor: pointer; transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .saal-chip span { font-size: 0.68rem; opacity: 0.75; font-variant-numeric: tabular-nums; }
+  .saal-chip:hover { color: var(--n-text); border-color: rgba(239, 233, 219, 0.3); }
+  .saal-chip.active { background: var(--n-text); border-color: var(--n-text); color: #1d1b18; }
+
+  .saal-hinweise { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 10px; padding: 10px 12px 14px; scrollbar-width: thin; scrollbar-color: rgba(239, 233, 219, 0.2) transparent; }
+
+  /* Farben je Art */
+  .art-einspruch { --art: #ff6b74; }
+  .art-widerspruch { --art: #f3a94a; }
+  .art-frage { --art: #8db4f5; }
+  .art-paragraph { --art: #dcb032; }
+  .art-antwort { --art: #d9d2c2; }
+  .saal-chip.active[class*="art-"] { background: var(--art); border-color: var(--art); }
+
+  .saal-hinweis {
+    position: relative; padding: 12px 14px 10px 15px;
+    border: 1px solid var(--n-linie); border-radius: var(--radius-lg); background: var(--n-flaeche);
+    box-shadow: inset 3px 0 0 var(--art);
+    transition: opacity 0.2s, border-color 0.2s;
+  }
+  .saal-hinweis header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .saal-hinweis-art { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--art); }
+  .saal-jetzt-marke { padding: 1px 6px; border-radius: 4px; background: #ef4a54; color: #fff; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .saal-hinweis-para { padding: 0 6px; border: 1px solid var(--n-linie); border-radius: 4px; font-size: 0.68rem; color: var(--n-text); }
+  .saal-hinweis-zeit { margin-left: auto; font-size: 0.68rem; color: var(--n-leise); }
+  .saal-hinweis h3 { margin: 0 0 3px; font-size: 0.9375rem; font-weight: 750; line-height: 1.3; color: #fff; }
+  .saal-hinweis p { margin: 0; font-size: 0.84rem; line-height: 1.45; color: var(--n-text); overflow-wrap: anywhere; }
+  .saal-hinweis-frage { margin-top: 6px !important; font-size: 0.75rem !important; color: var(--n-leise) !important; }
+  .saal-hinweis blockquote {
+    margin: 8px 0 0; padding: 2px 0 2px 9px; border-left: 2px solid var(--n-linie);
+    font-size: 0.75rem; font-style: italic; color: var(--n-leise); overflow-wrap: anywhere;
+  }
+  .saal-hinweis footer { display: flex; align-items: center; gap: 4px; margin-top: 9px; }
+  .saal-hinweis footer .spacer { flex: 1; }
+  .saal-hinweis-btn {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px;
+    border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--n-leise);
+    font: inherit; font-size: 0.75rem; font-weight: 650; cursor: pointer; transition: background-color 0.15s, color 0.15s;
+  }
+  .saal-hinweis-btn:hover { background: rgba(255, 255, 255, 0.07); color: var(--n-text); }
+  .saal-hinweis-btn svg { width: 15px; height: 15px; }
+  .saal-hinweis-btn.icon { width: 30px; padding: 0; justify-content: center; }
+  .saal-hinweis-btn.an { color: var(--nigel-accent); }
+  .saal-hinweis-btn.an svg path { fill: currentColor; }
+  .saal-hinweis-erledigt { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; font-size: 0.75rem; font-weight: 700; color: #6fd396; }
+  .saal-hinweis-erledigt svg { width: 15px; height: 15px; }
+  .saal-hinweis.status-gemerkt { border-color: rgba(220, 176, 50, 0.45); }
+  .saal-hinweis.status-erledigt { opacity: 0.62; }
+  .saal-hinweis.status-verworfen { opacity: 0.42; }
+  .saal-hinweis.frisch { animation: saal-neu 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .saal-hinweis.dringend { border-color: rgba(239, 74, 84, 0.55); animation: saal-neu 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), saal-dringend 2.2s ease-in-out 0.5s 3; }
+  @keyframes saal-neu { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes saal-dringend { 0%, 100% { box-shadow: inset 3px 0 0 var(--art), 0 0 0 0 rgba(239, 74, 84, 0); } 50% { box-shadow: inset 3px 0 0 var(--art), 0 0 0 4px rgba(239, 74, 84, 0.25); } }
+  .saal-hinweis.is-live-updated { animation: none; }
+
+  .saal-nigel-leer { padding: 18px 6px; text-align: center; color: var(--n-leise); font-size: 0.8125rem; line-height: 1.5; }
+  .saal-nigel-leer p { margin: 0 auto; max-width: 300px; }
+  .saal-nigel-leer p + p { margin-top: 6px; }
+  .saal-nigel-leer strong { color: var(--n-text); }
+  .saal-cta {
+    display: grid; gap: 6px; justify-items: start; padding: 14px;
+    border: 1px solid rgba(220, 176, 50, 0.45); border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, rgba(220, 176, 50, 0.18), rgba(220, 176, 50, 0.04));
+  }
+  .saal-cta strong { color: var(--nigel-accent); font-size: 0.9375rem; }
+  .saal-cta p { margin: 0; font-size: 0.8125rem; color: var(--n-text); }
+
+  /* ---------- Reiter (Handy & Tablet) ---------- */
+  .saal-reiter { display: none; }
+
+  /* ---------- Hinweis an der Akte: „Verhandlung läuft“ ---------- */
+  .saal-banner {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px;
+    margin: 0 0 var(--space-3); padding: 11px 14px;
+    border-radius: var(--radius-lg); background: linear-gradient(180deg, #2a2621, #1d1b18); color: #f4efe3;
+    text-decoration: none; box-shadow: var(--shadow-sm); border: 1px solid rgba(220, 176, 50, 0.35);
+    transition: box-shadow 0.15s, transform 0.15s;
+  }
+  .saal-banner:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); color: #fff; }
+  .saal-banner-text { display: grid; flex: 1 1 200px; min-width: 0; line-height: 1.3; }
+  .saal-banner-text > span { font-size: 0.8125rem; color: rgba(244, 239, 227, 0.65); }
+  .saal-banner .avatars.mini { display: inline-flex; }
+  .saal-banner .avatar { width: 24px; height: 24px; font-size: 0.55rem; box-shadow: 0 0 0 2px #1d1b18; }
+  .saal-banner .avatar + .avatar { margin-left: -6px; }
+  .saal-banner-los { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-md); background: #dcb032; color: #1d1b18; font-size: 0.8125rem; font-weight: 750; }
+  .saal-banner-los svg { width: 16px; height: 16px; }
+  .badge.saal-badge { gap: 5px; border-color: var(--status-danger-rand); background: var(--status-danger-soft); color: var(--status-danger-text); }
+  .badge.saal-badge .saal-live-punkt { width: 6px; height: 6px; }
+  .verhandlung-hinweis .btn.gold svg { width: 15px; height: 15px; }
+
+  /* Protokoll im Verlauf */
+  .saal-protokoll-eintrag .btn svg { width: 15px; height: 15px; }
+
+  /* ---------- Mandant informieren ---------- */
+  .saal-mandant { display: grid; gap: 10px; }
+  .saal-mandant p { margin: 0; }
+  .saal-mandant-status { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 0.8125rem; color: var(--text-secondary); }
+  .saal-mandant-status:empty { display: none; }
+  .saal-mandant textarea { width: 100%; min-height: 220px; font: inherit; line-height: 1.5; }
+
+  /* =============================================================
+     Vorraum (keine laufende Verhandlung)
+     ============================================================= */
+  .saal-lobby {
+    display: grid; place-items: center; grid-template-rows: none; overflow-y: auto;
+    padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(220, 176, 50, 0.18), transparent 60%),
+      linear-gradient(180deg, #2a2621, #141311);
+  }
+  .saal-lobby-zurueck {
+    position: absolute; top: calc(16px + env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: var(--radius-pill);
+    border: 1px solid rgba(244, 239, 227, 0.18); color: #f4efe3; text-decoration: none; font-size: 0.8125rem; font-weight: 650;
+  }
+  .saal-lobby-zurueck:hover { background: rgba(255, 255, 255, 0.08); }
+  .saal-lobby-zurueck svg { width: 16px; height: 16px; }
+  .saal-lobby-karte {
+    width: min(560px, 100%); padding: 36px 36px 30px; text-align: center;
+    border-radius: 22px; background: var(--bg-surface); color: var(--text-primary);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); border-top: 4px solid var(--rg, var(--brand-gold-accent));
+  }
+  .saal-siegel {
+    display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f1d27a, #c9a227 60%, #9c7a10); color: #1d1b18;
+    box-shadow: 0 8px 22px rgba(201, 162, 39, 0.35), inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+  }
+  .saal-siegel svg { width: 32px; height: 32px; }
+  .saal-lobby-az { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 0.8125rem; font-weight: 700; color: var(--text-secondary); }
+  .saal-lobby-karte h1 { margin: 0 0 6px; font-size: 1.6rem; font-weight: 800; font-stretch: var(--breit); line-height: 1.2; }
+  .saal-lobby-parteien { margin: 0; color: var(--text-secondary); }
+  .saal-lobby-parteien span { color: var(--text-muted); }
+  .saal-lobby-termin { display: inline-block; margin: 14px 0 0; padding: 5px 12px; border-radius: var(--radius-pill); background: var(--status-info-soft); color: var(--status-info); font-size: 0.8125rem; font-weight: 650; }
+  .saal-lobby-zuletzt { margin: 12px 0 0; font-size: 0.8125rem; color: var(--text-muted); }
+  .saal-lobby-punkte { display: grid; gap: 8px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--border-subtle); list-style: none; text-align: left; font-size: 0.875rem; color: var(--text-secondary); }
+  .saal-lobby-punkte li { position: relative; padding-left: 22px; }
+  .saal-lobby-punkte li::before { content: ""; position: absolute; left: 4px; top: 0.5em; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-gold-accent); }
+  .saal-lobby-punkte strong { color: var(--text-primary); }
+  .saal-lobby-aktionen { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .btn.saal-eroeffnen { min-height: 48px; padding: 0 22px; font-size: 0.9375rem; border-radius: 12px; box-shadow: 0 8px 20px rgba(201, 162, 39, 0.3); }
+  .btn.saal-eroeffnen svg { width: 20px; height: 20px; }
+
+  /* =============================================================
+     Kleinere Bildschirme
+     ============================================================= */
+  @media (max-width: 1499px) {
+    .saal-raster { grid-template-columns: minmax(230px, 260px) minmax(0, 1fr) minmax(300px, 360px); gap: 12px; }
+    .saal-phase-norm { display: none; }
+  }
+
+  /* Tablet: Protokoll + Nigel, die Akte über den Reiter */
+  @media (max-width: 1239px) {
+    .saal { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .saal-raster { grid-template-columns: minmax(0, 1fr) minmax(290px, 340px); padding-bottom: 12px; }
+    .saal-akte { display: none; }
+    .saal[data-ansicht="akte"] .saal-akte { display: grid; }
+    .saal[data-ansicht="akte"] .saal-mitte { display: none; }
+    .saal-reiter {
+      display: flex; justify-content: center; gap: 4px;
+      padding: 6px max(12px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background: var(--bg-surface); border-top: 1px solid var(--border-subtle);
+    }
+    .saal-reiter button {
+      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-md); background: transparent;
+      color: var(--text-secondary); font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer;
+    }
+    .saal-reiter button svg, .saal-reiter-nigel { width: 20px; height: 20px; }
+    .saal-reiter-nigel { border-radius: 50%; background: #faf5e4; border: 1px solid var(--brand-gold-accent); }
+    .saal-reiter button.active { background: var(--brand-primary-soft); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--brand-gold-accent); }
+    .saal-reiter button[data-ansicht="nigel"] { display: none; }
+    .saal-reiter-zahl { min-width: 18px; padding: 0 5px; border-radius: 9px; background: #ef4a54; color: #fff; font-size: 0.68rem; line-height: 18px; text-align: center; }
+    .saal-kopf { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+    .saal-anwesend-n { display: none; }
+    body.im-saal #toasts { bottom: calc(70px + env(safe-area-inset-bottom)); }
+  }
+
+  /* Handy: eine Spalte */
+  @media (max-width: 819px) {
+    .saal-raster { grid-template-columns: minmax(0, 1fr); padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
+    .saal-nigel { display: none; }
+    .saal[data-ansicht="nigel"] .saal-nigel { display: flex; }
+    .saal[data-ansicht="nigel"] .saal-mitte { display: none; }
+    .saal-reiter { justify-content: space-around; }
+    .saal-reiter button { flex: 1; flex-direction: column; gap: 2px; min-height: 50px; padding: 4px 6px; font-size: 0.7rem; }
+    .saal-reiter button[data-ansicht="nigel"] { display: inline-flex; }
+    .saal-reiter-zahl { position: absolute; top: 3px; left: calc(50% + 6px); }
+
+    .saal-kopf { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+    .saal-uhr { grid-column: 3; grid-row: 1; justify-items: end; }
+    .saal-uhr .saal-live, .saal-uhr-phase { display: none; }
+    .saal-uhr-zeit { font-size: 1.2rem; }
+    .saal-kopf-rechts { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+    .saal-parteien { display: none; }
+    .saal-titel strong { font-size: 0.95rem; }
+    .saal-beenden { min-height: 34px; padding: 0 12px; }
+
+    .saal-phasen { padding: 8px 10px; gap: 8px; }
+    .saal-phase { flex: none; }
+    .saal-phase:not(.jetzt) .saal-phase-text { display: none; }
+    .saal-phase:not(:last-child)::after { min-width: 10px; margin: 0 4px; }
+    .saal-phase-punkt { width: 24px; height: 24px; }
+    .btn.saal-weiter span { display: none; }
+    .btn.saal-weiter { width: 34px; padding: 0; }
+
+    .saal-blatt { border-radius: var(--radius-lg); }
+    .saal-blatt::before { left: 52px; }
+    .saal-notiz { grid-template-columns: 52px minmax(0, 1fr) auto; padding-right: 8px; }
+    .saal-notiz-zeit { padding-right: 8px; font-size: 0.7rem; }
+    .saal-notiz-inhalt { padding-left: 10px; }
+    .saal-phasen-trenner, .saal-leer, .saal-eingabe-tipp { margin-left: 62px; }
+    .saal-nurlesen { padding-left: 62px; }
+    .saal-eingabe { grid-template-columns: minmax(0, 1fr) auto; margin: 0 8px; }
+    .saal-eingabe-zeit, .saal-eingabe-tipp { display: none; }
+    .btn.saal-senden span { display: none; }
+    .btn.saal-senden { width: 46px; padding: 0; }
+    .saal-eingabe textarea { font-size: 16px; } /* iOS zoomt sonst hinein */
+    .saal-frage input { font-size: 16px; }
+
+    .saal-lobby-karte { padding: 28px 20px 24px; }
+    .saal-lobby-karte h1 { font-size: 1.3rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .saal-live-punkt, .saal-punkte i, .saal-hinweis.frisch, .saal-hinweis.dringend { animation: none; }
+  }
+}
