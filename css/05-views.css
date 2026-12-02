@@ -1851,3 +1851,10 @@
 @layer views {
   .rows > li > .grow { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* Nigel-Handy: Eingabefeld ohne eigenen Rahmen im Eingabe-Pill (sonst doppelter Rahmen durch die globalen Textfeld-Stile) */
+@layer views {
+  .ki-eingabe textarea, .ki-eingabe textarea:focus, .ki-eingabe textarea:hover {
+    min-height: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; background: transparent; padding: 7px 0;
+  }
+}
