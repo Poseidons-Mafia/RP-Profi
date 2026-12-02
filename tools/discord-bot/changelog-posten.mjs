@@ -7,7 +7,7 @@
 //  des Pull Requests (bis zur nächsten Überschrift). Fehlt er, wird
 //  nichts gepostet (reine Technik-Änderung).
 //
-//  Eine Zeile "Art: Neues Feature | Größere Änderung | Kleine Änderung"
+//  Eine Zeile "Art: Neues Feature | Größere Änderung | Kleine Änderung | Bugfix"
 //  im Abschnitt legt fest, wie die Karte aussieht (Symbol, Farbe, Label),
 //  damit sofort klar ist, wie groß die Änderung ist. Ohne Zeile: kleine Änderung.
 //
@@ -63,13 +63,15 @@ if (fett) { titel = fett[1]; text = text.slice(fett[0].length).trim(); }
 const ARTEN = {
   feature: { symbol: "🚀", label: "Neues Feature", farbe: 0x2ecc71 },
   gross: { symbol: "🔧", label: "Größere Änderung", farbe: 0xc9a227 },
+  bugfix: { symbol: "🐞", label: "Bugfix", farbe: 0xe74c3c },
   klein: { symbol: "✨", label: "Kleine Änderung", farbe: 0x95a5a6 },
 };
 let art = ARTEN.klein;
 const artZeile = text.match(/^\s*\**\s*(?:Art|Typ|Größe)\s*:\**\s*(.+?)\s*$/im);
 if (artZeile) {
   const w = artZeile[1].toLowerCase();
-  if (/feature|neu/.test(w)) art = ARTEN.feature;
+  if (/bug|fehler|behoben|fix/.test(w)) art = ARTEN.bugfix;
+  else if (/feature|neu/.test(w)) art = ARTEN.feature;
   else if (/gr(ö|oe)ßer|gross|groß|größ|major|umfangreich/.test(w)) art = ARTEN.gross;
   text = text.replace(artZeile[0], "").replace(/\n{3,}/g, "\n\n").trim();
 }

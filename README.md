@@ -433,7 +433,7 @@ Nach **jedem gemergten Pull Request** postet der Workflow [`changelog-discord.ym
 eine Karte in den Kanal **#changelog** – gedacht für Kanzlei-Mitglieder und Mandanten. Gepostet wird **nur** der Abschnitt
 `## Changelog` aus der PR-Beschreibung (bis zur nächsten Überschrift oder `---`), in einfacher Sprache ohne Technik. Eine
 fette erste Zeile (`**Neue Terminübersicht**`) wird zur Überschrift der Karte, sonst der PR-Titel. Eine Zeile `Art: Neues Feature`,
-`Art: Größere Änderung` oder `Art: Kleine Änderung` bestimmt Label, Symbol und Farbe der Karte (ohne Zeile: klein). Ohne diesen Abschnitt wird
+`Art: Größere Änderung`, `Art: Kleine Änderung` oder `Art: Bugfix` (🐞, rot) bestimmt Label, Symbol und Farbe der Karte (ohne Zeile: klein). Ohne diesen Abschnitt wird
 nichts gepostet (reine Technik-Änderungen). Text korrigieren: PR-Beschreibung ändern, dann **Actions → „Changelog auf
 Discord“ → Run workflow** mit der PR-Nummer – die bestehende Karte wird aktualisiert statt doppelt gepostet.
 Einrichtung: Secret `DISCORD_BOT_TOKEN` und einmal **Discord-Server einrichten → ausfuehren** (legt `#changelog` an).
