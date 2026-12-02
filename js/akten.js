@@ -91,7 +91,7 @@ function akteListItem(a, activeId) {
         <span class="ak-kopf"><span class="az">${a.number}</span>${rgMarke(a.area, { kurz: true })}<span class="ak-zeit">${fmt.relativ(zuletztAktiv(a))}</span></span>
         <span class="ak-titel">${a.mandant_id || a.client ? html`<strong>${mandantName(a)}</strong> ` : ""}${a.title}</span>
         <span class="ak-fuss">
-          ${haftBadge(a)}${staBedarfBadge(a)}${prioBadge(a.prioritaet)}${a.status === "In Bearbeitung" && !a.in_haft && !prioBadge(a.prioritaet) ? "" : a.status !== "In Bearbeitung" ? statusBadge(a.status) : ""}
+          ${typeof saalBadge === "function" ? saalBadge(a) : ""}${haftBadge(a)}${staBedarfBadge(a)}${prioBadge(a.prioritaet)}${a.status === "In Bearbeitung" && !a.in_haft && !prioBadge(a.prioritaet) ? "" : a.status !== "In Bearbeitung" ? statusBadge(a.status) : ""}
           ${a.status !== "Geschlossen" ? fortschrittBalken(a.id) : ""}
           <span class="ak-wer">${wer.length ? html`<span class="avatars mini" title="Gerade geöffnet von ${wer.map((id) => personName(id)).join(", ")}">${wer.map((id) => avatar(id, { punkt: false }))}</span>` : ""}${zust ? avatar(a.zustaendig_id, { punkt: false }) : ""}</span>
         </span>
@@ -333,6 +333,7 @@ const AKTE_ICON = {
   chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   kopieren: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
   nigel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9l5 5v11H5zM13.5 4v5.5H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 14.5l1.6 1.6L15 11.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  saal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8.1 13.9 2.8l3.5 3.5-5.3 5.3zM14.6 9.1l5.9 5.9M3.5 20.5h9M5.5 20.5v-2.2h5v2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   loeschen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const icon = (name) => new SafeHtml(AKTE_ICON[name]);
@@ -359,6 +360,8 @@ function mehrMenue(a) {
         ${menuePunkt("akte-link", a.id, "link", "Link kopieren")}
         ${darf("ki_assistent") ? menuePunkt("nw-mit-akte", a.id, "arbeitsbereich", "Im Nigel-Arbeitsbereich öffnen") : ""}
         ${darf("ki_assistent") ? menuePunkt("plaedoyer-nigel", a.id, "nigel", "Abschlussplädoyer mit Nigel") : ""}
+        ${typeof laufendeVerhandlung === "function" && (darf("akten_schreiben") || laufendeVerhandlung(a.id))
+          ? menuePunkt("saal-starten", a.id, "saal", laufendeVerhandlung(a.id) ? "Gerichtssaal betreten (Verhandlung läuft)" : "Gerichtssaal-Modus starten") : ""}
         ${darf("akten_loeschen") ? html`<hr>${menuePunkt("akte-loeschen", a.id, "loeschen", "Akte löschen", "danger")}` : ""}
       </div>
     </details>`;
@@ -564,6 +567,7 @@ function renderAkteDetail(a, sub) {
             </div>
           </div>
         </header>
+        ${typeof saalBanner === "function" ? saalBanner(a) : ""}
         ${k.length ? html`
           <div class="konflikt-banner" role="alert">
             <strong>Möglicher Interessenkonflikt</strong>
@@ -698,9 +702,15 @@ function verhandlungHeute(a) {
 }
 
 function verhandlungHinweis(a, t) {
+  const saal = typeof laufendeVerhandlung === "function" && saalBereit();
+  const laeuft = saal && laufendeVerhandlung(a.id);
+  if (laeuft) return ""; // dann steht oben an der Akte schon „Verhandlung läuft“
+  // Heute schon mit Urteil beendet: kein neuer Gerichtssaal mehr anbieten
+  const erledigt = saal && (state.verhandlungen || []).some((v) => v.akte_id === a.id && v.status === "beendet" && v.ausgang === "urteil" && ymd(v.beendet_am) === ymd(new Date()));
   return html`<div class="verhandlung-hinweis" role="note">
     <div class="grow"><strong>⚖ Heute Verhandlung</strong> <span class="muted">${joinHtml([fmt.zeit(t.beginn) + " Uhr", t.ort || ""].filter(Boolean), " · ")}</span>
-      <div class="small">Aussagen, Beweisaufnahme und Antrag der StA hier als Eintrag „Gericht“ festhalten – Nigel berücksichtigt sie im Plädoyer.</div></div>
+      <div class="small">${saal ? "Im Gerichtssaal-Modus schreibt ihr gemeinsam live mit, Nigel liest mit – das Protokoll landet danach hier im Verlauf." : "Aussagen, Beweisaufnahme und Antrag der StA hier als Eintrag „Gericht“ festhalten – Nigel berücksichtigt sie im Plädoyer."}</div></div>
+    ${saal && !erledigt && darf("akten_schreiben") ? html`<button type="button" class="btn small gold" data-action="saal-starten" data-id="${a.id}">${icon("saal")}<span>Gerichtssaal-Modus</span></button>` : ""}
     ${darf("ki_assistent") ? html`<button type="button" class="btn small nigel" data-action="plaedoyer-nigel" data-id="${a.id}"><img class="btn-nigel-bild" src="assets/nigel.svg" alt=""><span>Abschlussplädoyer</span></button>` : ""}
   </div>`;
 }
@@ -746,10 +756,10 @@ function tabVerlauf(a) {
           <span class="zeit">${fmt.datumZeit(e.created_at)}</span>
           ${(e.erwaehnt || []).length ? html`<span class="erw-an" title="Erwähnt und benachrichtigt">→ ${e.erwaehnt.map((id) => personName(id)).join(", ")}</span>` : ""}
         </div>
-        ${e.typ === "plaedoyer" ? plaedoyerEintrag(e) : html`<p>${mitErwaehnungen(e.text)}</p>`}
+        ${e.typ === "plaedoyer" ? plaedoyerEintrag(e) : e.typ === "verhandlung" && typeof saalProtokollEintrag === "function" ? saalProtokollEintrag(e) : html`<p>${mitErwaehnungen(e.text)}</p>`}
         <div class="tools">
           ${e.mandant_id ? "" : html`<button class="icon-btn ${e.fuer_mandant ? "an" : ""}" title="${e.fuer_mandant ? "Für den Mandanten wieder verbergen" : "Für den Mandanten sichtbar machen"}" aria-label="${e.fuer_mandant ? "Für den Mandanten verbergen" : "Für den Mandanten sichtbar machen"}" data-action="eintrag-fuer-mandant" data-id="${e.id}">${icon("auge")}</button>
-          ${e.typ === "plaedoyer" ? "" : html`<button class="icon-btn" title="Bearbeiten" aria-label="Eintrag bearbeiten" data-action="eintrag-bearbeiten" data-id="${e.id}">✎</button>`}`}
+          ${e.typ === "plaedoyer" || e.typ === "verhandlung" ? "" : html`<button class="icon-btn" title="Bearbeiten" aria-label="Eintrag bearbeiten" data-action="eintrag-bearbeiten" data-id="${e.id}">✎</button>`}`}
           <button class="icon-btn" title="Löschen" aria-label="Eintrag löschen" data-action="eintrag-loeschen" data-id="${e.id}">✕</button>
         </div>
       </li>`;
@@ -1295,7 +1305,8 @@ function plaedoyerOeffnen(e) {
 }
 ACTIONS["plaedoyer-oeffnen"] = (d) => { const e = byId("eintraege", d.id); if (e) plaedoyerOeffnen(e); };
 
-async function openPlaedoyerForm(a) {
+// vorgabe: vorbelegte Felder, z. B. aus dem Gerichtssaal { notizen: Mitschrift, speichern: false }
+async function openPlaedoyerForm(a, vorgabe = {}) {
   if (!a) return;
   const v0 = nwVorgaben();
   if (!v0.modi.includes("schriftsatz")) return toast("Der Modus „Schriftsatz“ ist in der Kanzlei nicht freigegeben – ohne ihn kann Nigel kein Plädoyer schreiben.", "error");
@@ -1328,7 +1339,7 @@ async function openPlaedoyerForm(a) {
   openForm({
     title: `Abschlussplädoyer mit Nigel – ${a.number}`,
     fields,
-    values: { ziel: "auto", dauer: "normal", speichern: true },
+    values: { ziel: "auto", dauer: "normal", speichern: true, ...vorgabe },
     submitLabel: "Plädoyer schreiben lassen",
     onMount: (form) => {
       // Schließen bricht eine laufende Anfrage ab

@@ -44,12 +44,14 @@ const DEFAULT_SETTINGS = {
 // ---------- Zustand ----------
 // Portal der Staatsanwaltschaft (Update 22) – fehlen die Tabellen noch, läuft der Rest trotzdem
 const STA_TABELLEN = ["sta_akten", "sta_nachrichten", "sta_unterlagen", "sta_abrufe", "sta_vorschlaege", "sta_anfragen"];
+// Gerichtssaal-Modus (Update 24): laufende Verhandlungen und ihr Live-Protokoll
+const SAAL_TABELLEN = ["verhandlungen", "verhandlung_notizen"];
 const TABLES = ["profiles", "mandanten", "akten", "eintraege", "beteiligte", "beweise", "termine",
                 "aufgaben", "rechnungen", "gebuehren", "gesetze", "einstellungen", "konten", "buchungen",
                 "raenge", "personalakte", "personal_vermerke",
                 "benachrichtigungen", "pinnwand", "pinnwand_gelesen", "ablaeufe",
                 "gesetzbuecher", "paragraphen", "akten_mandanten", "portal_anliegen", "portal_bewertungen",
-                ...STA_TABELLEN];
+                ...STA_TABELLEN, ...SAAL_TABELLEN];
 const PK = { profiles: "user_id", personalakte: "user_id" };
 const AKTE_KINDER = ["eintraege", "beteiligte", "beweise", "termine", "aufgaben"];
 // Tabellen, die es in der Datenbank (noch) nicht gibt – für sie keine Live-Updates anmelden
@@ -89,6 +91,29 @@ const LADER = {
       throw error;
     }
   }])),
+  // Gerichtssaal: laufende Verhandlungen und die der letzten Tage; Protokolle nur der laufenden (beendete stehen im Verlauf)
+  verhandlungen: async () => {
+    const seit = new Date(Date.now() - 7 * 86400000).toISOString();
+    const { data, error } = await db.from("verhandlungen").select("*").or(`status.eq.laeuft,begonnen_am.gte.${seit}`)
+      .order("begonnen_am", { ascending: false }).limit(200);
+    if (error) { if (isMissingSchema(error)) { FEHLENDE_TABELLEN.add("verhandlungen"); return []; } throw error; }
+    FEHLENDE_TABELLEN.delete("verhandlungen");
+    return data;
+  },
+  verhandlung_notizen: async () => {
+    const { data: laufend, error: e1 } = await db.from("verhandlungen").select("id").eq("status", "laeuft");
+    if (e1) { if (isMissingSchema(e1)) { FEHLENDE_TABELLEN.add("verhandlung_notizen"); return []; } throw e1; }
+    FEHLENDE_TABELLEN.delete("verhandlung_notizen");
+    if (!laufend.length) return [];
+    const rows = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("verhandlung_notizen").select("*").in("verhandlung_id", laufend.map((v) => v.id))
+        .order("created_at", { ascending: true }).range(from, from + 999);
+      if (error) throw error;
+      rows.push(...data);
+      if (data.length < 1000) return rows;
+    }
+  },
   benachrichtigungen: async () => {
     const { data, error } = await db.from("benachrichtigungen").select("*")
       .order("zeit", { ascending: false }).limit(BENACHRICHTIGUNG_LIMIT);
@@ -251,7 +276,7 @@ function removeLocal(table, id) {
   const key = PK[table] || "id";
   state[table] = state[table].filter((r) => r[key] !== id);
   if (table === "akten") {
-    for (const t of [...AKTE_KINDER, ...STA_TABELLEN]) state[t] = state[t].filter((r) => r.akte_id !== id);
+    for (const t of [...AKTE_KINDER, ...STA_TABELLEN, ...SAAL_TABELLEN]) state[t] = state[t].filter((r) => r.akte_id !== id);
   }
 }
 

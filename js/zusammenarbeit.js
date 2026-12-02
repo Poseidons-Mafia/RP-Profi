@@ -7,7 +7,7 @@
 //  (supabase-update-7.sql), nie der Browser.
 // =============================================================
 
-state.online = new Map(); // user_id → { akten: Set<akte_id>, weg: bool }
+state.online = new Map(); // user_id → { akten: Set<akte_id>, saal: Set<akte_id> (im Gerichtssaal), weg: bool }
 let praesenzKanal = null;
 
 // ---------- Avatare (Initialen in Kanzleifarben) ----------
@@ -71,10 +71,11 @@ function startZusammenarbeit() {
     for (const [key, metas] of Object.entries(praesenzKanal.presenceState())) {
       neu.set(key, {
         akten: new Set(metas.map((m) => m.akte).filter(Boolean)),
+        saal: new Set(metas.map((m) => m.saal).filter(Boolean)),
         weg: metas.every((m) => m.weg), // mehrere Tabs: online, sobald einer sichtbar ist
       });
     }
-    const sig = [...neu.entries()].map(([k, o]) => `${k}:${o.weg ? 1 : 0}:${[...o.akten].sort().join(",")}`).sort().join("|");
+    const sig = [...neu.entries()].map(([k, o]) => `${k}:${o.weg ? 1 : 0}:${[...o.akten].sort().join(",")}:${[...o.saal].sort().join(",")}`).sort().join("|");
     if (sig === state.onlineSig) return;
     state.online = neu;
     state.onlineSig = sig;
@@ -99,7 +100,8 @@ function praesenzMelden() {
   if (!praesenzKanal || !state.me) return;
   const r = parseRoute();
   praesenzKanal.track({
-    akte: r.page === "akten" && r.id ? r.id : null,
+    akte: (r.page === "akten" || r.page === "gerichtssaal") && r.id ? r.id : null,
+    saal: r.page === "gerichtssaal" && r.id ? r.id : null,
     weg: document.visibilityState === "hidden",
   }).catch(() => {});
 }
