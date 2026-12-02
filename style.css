@@ -1360,8 +1360,9 @@ body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-P
   position: absolute; top: 7px; bottom: 7px; left: 0; width: 7px; z-index: 2;
   background: linear-gradient(90deg, #f2ecda, var(--bg-surface) 40%, #e9e1cb 62%, var(--ki-bg)); /* deckend, sonst scheint der Rahmen durch */
   opacity: 0;
-  /* Beim Zuklappen bleibt die Naht, bis die Klappe zu ist – sonst blitzt der schwarze Rahmen zwischen den Hälften auf */
-  transition: opacity 0.12s var(--falten);
+  /* Beim Zuklappen verschwindet die Naht genau dann, wenn die Klappe senkrecht steht
+     (bei ~40 % der Faltzeit) – ab da ist der Rahmen des zugeklappten Handys zu sehen */
+  transition: opacity 0.08s linear calc(var(--falten) * 0.36);
 }
 .ki-phone.auf .ki-naht { opacity: 1; transition: opacity 0.2s 0.25s; }
 .ki-btn-side { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #3a3836, #6b6763); }
@@ -1376,9 +1377,9 @@ body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-P
   background: linear-gradient(90deg, #0a0a0a, #5d5955 40%, #8a8580 50%, #2a2826 62%, #0a0a0a);
   overflow: hidden;
   cursor: col-resize;
-  transition: opacity 0.3s 0.5s;
+  opacity: 0; /* der dunkle „Rücken“ sah neben dem Rahmen wie eine hässliche schwarze Leiste aus – nur noch als unsichtbare Doppelklick-Fläche */
+  pointer-events: auto;
 }
-.ki-phone.auf .ki-scharnier { opacity: 0; transition: opacity 0.15s; }
 .ki-glanz { position: absolute; left: 0; right: 0; top: -40%; height: 40%; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.85), transparent); opacity: 0; }
 
 /* Klappe (linke Hälfte) */
@@ -1447,7 +1448,6 @@ body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-P
 
 /* Scharnier glänzt beim Falten kurz auf; Herausholen mit leichter Drehung */
 .ki-phone.fx-falten .ki-glanz { animation: ki-glanz 0.7s ease-in-out 0.1s; }
-.ki-phone.fx-falten .ki-scharnier { opacity: 1; transition: none; }
 .ki-phone.fx-raus .ki-geraet { animation: ki-fx-raus 0.6s cubic-bezier(0.3, 0, 0.3, 1); }
 @keyframes ki-fx-raus { 0% { transform: rotate(-2deg); } 100% { transform: none; } }
 @keyframes ki-glanz { 0% { top: -40%; opacity: 0; } 20% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
