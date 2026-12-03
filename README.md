@@ -301,6 +301,13 @@ und Änderungen erscheinen bei allen sofort.
 - **Ermittlungswand (Update 25):** Korkwand je Akte im Vollbild (`#/wand/<akte>`), Einstieg über den Reiter **„Ermittlungswand“**
   der Akte (Vorschau der Wand mit Kennzahlen und Nigels Lagebild) oder **⋯ → „Ermittlungswand öffnen“**. An- und ausschalten unter
   **Personal → Kanzlei & Daten → Funktionen** (`ermittlungswand` in den Kanzlei-Einstellungen, **Standard: an**).
+  - **Ermittlungsraum:** Die Wand hängt in einem Detektivbüro bei Nacht (alles mit CSS/SVG gezeichnet, keine Bilddateien): Tapete,
+    Fenster mit Regen, Stadt und Jalousie, deren Lichtstreifen über Wand und Brett fallen, Garderobe mit Hut und Trenchcoat, Wanduhr mit
+    echter Uhrzeit, Schreibtisch mit grüner Bankerlampe, Tee, Akten und Beweiskarton. Beim ersten Öffnen einer Akte je Sitzung steht man
+    kurz im Büro, dann fährt die Ansicht an das Brett heran (Klick aufs Brett oder `Enter` sofort). **„Büro“** tritt zurück, **„Zur Akte“**
+    fährt erst zurück. Die Bühne wird dafür nur per CSS verkleinert (`.im-raum .wand-buehne`), das Brett bleibt die lebendige Wand. Auf
+    kleinen Bildschirmen (unter 900 × 560 px) und mit „Bewegung reduzieren“ entfallen Büro und Fahrt. Der Stapel sieht aus wie ein
+    Beweiskarton, Nigels Befund wie sein Notizbuch; der Reiter in der Akte zeigt das Büro im Kleinen.
   - **Stapel** (links): alles aus der Akte – Mandant, Tatvorwürfe, Beteiligte, Beweise, Verlaufseinträge – mit Suche. Auf die Wand ziehen
     (Maus) oder mit **+** anpinnen; **„Alles anpinnen“** legt Mandant und Tatvorwürfe oben, Beteiligte links, Beweise rechts und die wichtigen
     bzw. acht neuesten Verlaufseinträge als Zeitleiste darunter. Jede Quelle hängt höchstens einmal an der Wand; die Karte zeigt immer den
