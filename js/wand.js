@@ -44,8 +44,16 @@ ui.wand = {
   laeuft: null,        // laufende Untersuchung durch Nigel { akte, start, abbruch }
   fehler: null,
   eingepasst: new Set(), // Akten, deren Wand beim ersten Öffnen schon eingepasst wurde
+  // Ermittlungsraum: „raum“ = Blick ins Büro mit dem Brett an der Wand, „wand“ = am Brett
+  raum: "wand",
+  raumGesehen: new Set(), // Akten, bei denen das Büro in dieser Sitzung schon gezeigt wurde
+  raumTimer: 0,
+  panelsZu: false,        // Stapel und Befund während der Fahrt eingeklappt
 };
 
+// Das Büro mit der Fahrt ans Brett nur auf großen Bildschirmen und ohne „Bewegung reduzieren“
+const wandRaumMoeglich = () => window.matchMedia("(min-width: 900px) and (min-height: 560px)").matches
+  && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wandBereit = () => WAND_TABELLEN.every((t) => !FEHLENDE_TABELLEN.has(t));
 const wandAn = () => state.settings.ermittlungswand !== false;
 const wandAktiv = () => wandBereit() && wandAn();
@@ -127,6 +135,7 @@ const WAND_ICON = {
   minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   einpassen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  raum: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   zurueck: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   zu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   haken: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -307,13 +316,14 @@ function wandRahmen(karten) {
   }
   return { x1, y1, x2, y2 };
 }
-function wandEinpassen(akteId, ids) {
+function wandEinpassen(akteId, ids, gleiten = false) {
   const sicht = wandEl("sicht");
   if (!sicht) return;
   const karten = wandKarten(akteId).filter((k) => !ids || ids.includes(k.id));
   const b = wandRahmen(karten);
   const v = wandSicht(akteId);
-  const r = sicht.getBoundingClientRect();
+  // Ungedrehte Layoutgröße – im Büro ist das Brett verkleinert dargestellt
+  const r = { width: sicht.clientWidth, height: sicht.clientHeight };
   if (!b) { Object.assign(v, { x: r.width / 2 - 200, y: r.height / 2 - 120, z: 0.9 }); return wandAnsichtAnwenden(akteId); }
   const rand = ids ? 160 : 70;
   // Auf schmalen Bildschirmen nicht winzig werden – lieber verschieben
@@ -321,7 +331,7 @@ function wandEinpassen(akteId, ids) {
   const z = Math.min(ids ? 1.1 : 1.05, Math.max(minZ, Math.min((r.width - rand * 2) / (b.x2 - b.x1), (r.height - rand * 2) / (b.y2 - b.y1))));
   Object.assign(v, { z, x: r.width / 2 - ((b.x1 + b.x2) / 2) * z, y: r.height / 2 - ((b.y1 + b.y2) / 2) * z });
   const flaeche = wandEl("flaeche");
-  if (ids && flaeche) { flaeche.classList.add("gleitet"); setTimeout(() => flaeche.classList.remove("gleitet"), 450); }
+  if ((ids || gleiten) && flaeche) { flaeche.classList.add("gleitet"); setTimeout(() => flaeche.classList.remove("gleitet"), 450); }
   wandAnsichtAnwenden(akteId);
 }
 
@@ -356,7 +366,7 @@ function wandGeruest(route) {
   const a = byId("akten", route.id);
   if (!a) return wandHinweisSeite(schluessel, "Akte nicht gefunden", "Die Akte gibt es nicht (mehr) oder du darfst sie nicht sehen.", "#/akten", "Zu den Akten");
   const schreiben = wandSchreiben();
-  return html`<div class="wand-seite ${rgKlasse(a.area)}" data-wand="wurzel" data-schluessel="${schluessel}">
+  return html`<div class="wand-seite ${rgKlasse(a.area)}" data-wand="wurzel" data-schluessel="${schluessel}" data-frisch="1">
     <header class="wand-kopf" data-wand="kopf"></header>
     <div class="wand-bereich">
       <aside class="wand-stapel" aria-label="Stapel: alles aus der Akte">
@@ -369,17 +379,26 @@ function wandGeruest(route) {
         <div class="wand-stapel-liste" data-wand="stapel"></div>
         ${schreiben ? html`<p class="wand-stapel-tipp">Karten auf die Wand ziehen oder mit <b>+</b> anpinnen.</p>` : ""}
       </aside>
-      <div class="wand-rahmen">
-        <div class="wand-sicht" data-wand="sicht" tabindex="0" aria-label="Ermittlungswand – ziehen zum Verschieben, Strg + Mausrad zum Zoomen">
-          <div class="wand-flaeche" data-wand="flaeche">
-            <div class="wand-karten" data-wand="karten"></div>
-            <svg class="wand-faeden" data-wand="faeden" aria-hidden="true"></svg>
-            <div class="wand-pins" data-wand="pins"></div>
-            <div class="wand-etiketten" data-wand="etiketten"></div>
+      <div class="wand-rahmen" data-wand="rahmen">
+        <div class="wand-buehne" data-wand="buehne">
+          ${wandRaumHtml(a)}
+          <div class="wand-brett">
+            <div class="wand-sicht" data-wand="sicht" tabindex="0" aria-label="Ermittlungswand – ziehen zum Verschieben, Strg + Mausrad zum Zoomen">
+              <div class="wand-flaeche" data-wand="flaeche">
+                <div class="wand-karten" data-wand="karten"></div>
+                <svg class="wand-faeden" data-wand="faeden" aria-hidden="true"></svg>
+                <div class="wand-pins" data-wand="pins"></div>
+                <div class="wand-etiketten" data-wand="etiketten"></div>
+              </div>
+              <div class="wand-licht" aria-hidden="true"></div>
+            </div>
+            <div class="wand-leer" data-wand="leer"></div>
           </div>
-          <div class="wand-licht" aria-hidden="true"></div>
+          <div class="wand-raum-licht" aria-hidden="true"><span class="wl-jalousie"></span><span class="wl-lampe"></span></div>
         </div>
-        <div class="wand-leer" data-wand="leer"></div>
+        <button type="button" class="wand-hingehen" data-action="wand-hingehen" aria-label="Ans Brett treten">
+          <span class="wand-hingehen-schild">${wandIcon("lupe")}<span>Ans Brett treten</span><kbd>Enter</kbd></span>
+        </button>
         <div class="wand-zoom" role="group" aria-label="Zoom">
           <button type="button" data-action="wand-zoom" data-faktor="0.8" aria-label="Verkleinern">${wandIcon("minus")}</button>
           <span data-wand="zoom" class="mono">90 %</span>
@@ -411,14 +430,21 @@ function wandAktualisieren(route) {
   if (!wurzel || wurzel.dataset.schluessel !== wandSchluessel(route)) {
     $("main").innerHTML = String(wandGeruest(route));
     wurzel = wandEl("wurzel");
+  }
+  // Frisch aufgebaute Seite (Seitenwechsel oder neuer Schlüssel): Auswahl vergessen, ggf. erst ins Büro
+  if (wurzel && wurzel.dataset.frisch) {
+    delete wurzel.dataset.frisch;
     ui.wand.auswahl = null;
     ui.wand.fokus.clear();
+    wandRaumBetreten(route.id);
   }
   const a = byId("akten", route.id);
   document.title = `${a ? `${a.number} – ` : ""}Ermittlungswand – ${state.settings.kanzlei || "Wiwang Law"}`;
   if (!a || !wandAktiv()) return;
-  wurzel.classList.toggle("stapel-auf", ui.wand.stapel);
-  wurzel.classList.toggle("befund-auf", ui.wand.befund);
+  wurzel.classList.toggle("stapel-auf", ui.wand.stapel && !ui.wand.panelsZu);
+  wurzel.classList.toggle("befund-auf", ui.wand.befund && !ui.wand.panelsZu);
+  wurzel.classList.toggle("im-raum", ui.wand.raum === "raum");
+  wurzel.classList.toggle("raum-moeglich", wandRaumMoeglich());
   wurzel.classList.toggle("faden-modus", ui.wand.fadenModus);
   wurzel.classList.toggle("nur-lesen", !wandSchreiben());
   wurzel.classList.toggle("untersucht", !!(ui.wand.laeuft && ui.wand.laeuft.akte === a.id));
@@ -442,6 +468,7 @@ function wandAktualisieren(route) {
 
 RENDER_HOOKS.push((route) => {
   if (route.page === "wand") return;
+  clearTimeout(ui.wand.raumTimer);
   document.body.classList.remove("im-wand");
   ui.wand.fadenModus = false;
   ui.wand.fadenStart = null;
@@ -456,13 +483,14 @@ function wandKopfZeichnen(a) {
   const widersprueche = wandFaeden(a.id).filter((f) => f.art === "widerspruch").length;
   const offen = wandStapelEintraege(a).filter((x) => !x.an).length;
   wandSetzen(wandEl("kopf"), html`
-    <a class="wand-zurueck" href="#/akten/${a.id}/wand" title="Zur Akte" aria-label="Zur Akte">${wandIcon("zurueck")}</a>
+    <a class="wand-zurueck" href="#/akten/${a.id}/wand" data-action="wand-verlassen" data-id="${a.id}" title="Zur Akte" aria-label="Zur Akte">${wandIcon("zurueck")}</a>
     <div class="wand-titel">
       <span class="wand-titel-oben">Ermittlungswand · <span class="mono">${a.number}</span></span>
       <strong title="${a.title}">${a.title}</strong>
       <span class="wand-titel-unten">${m ? m.name : a.client || "Ohne Mandant"}${a.opponent ? ` gegen ${a.opponent}` : ""}</span>
     </div>
     <div class="wand-werkzeug" role="toolbar" aria-label="Werkzeuge">
+      ${wandRaumMoeglich() ? html`<button type="button" class="wand-wz wand-raum-knopf" data-action="wand-raum" title="Einen Schritt zurücktreten – das ganze Büro sehen">${wandIcon("raum")}<span>Büro</span></button>` : ""}
       <button type="button" class="wand-wz ${ui.wand.stapel ? "an" : ""}" data-action="wand-stapel" aria-pressed="${ui.wand.stapel}" title="Stapel mit allem aus der Akte">
         ${wandIcon("stapel")}<span>Stapel</span>${offen && schreiben ? html`<em>${offen}</em>` : ""}</button>
       ${schreiben ? html`
@@ -542,7 +570,7 @@ async function wandPinnen(a, schluessel, pos) {
   const v = wandSicht(a.id);
   const sicht = wandEl("sicht");
   if (!pos && sicht) {
-    const r = sicht.getBoundingClientRect();
+    const r = { width: sicht.clientWidth, height: sicht.clientHeight };
     pos = { x: (r.width / 2 - v.x) / v.z - 90 + wandZufall(40), y: (r.height / 2 - v.y) / v.z - 90 + wandZufall(40) };
   }
   const zeile = wandNeueKarte(a, schluessel, pos || { x: 0, y: 0 });
@@ -589,7 +617,7 @@ async function wandZettel(a, pos) {
   if (!pos) {
     const sicht = wandEl("sicht");
     const v = wandSicht(a.id);
-    const r = sicht ? sicht.getBoundingClientRect() : { width: 800, height: 600 };
+    const r = sicht ? { width: sicht.clientWidth, height: sicht.clientHeight } : { width: 800, height: 600 };
     pos = { x: (r.width / 2 - v.x) / v.z - 88 + wandZufall(50), y: (r.height / 2 - v.y) / v.z - 75 + wandZufall(50) };
   }
   const k = await attempt(() => insertRow("wand_karten", { akte_id: a.id, art: "zettel", text: "", farbe: "gelb", x: Math.round(pos.x), y: Math.round(pos.y), drehung: wandZufall(3) }));
@@ -928,7 +956,7 @@ document.addEventListener("pointerdown", (e) => {
     return;
   }
   const sicht = e.target.closest(".wand-sicht");
-  if (!sicht || (e.pointerType === "mouse" && e.button !== 0)) return;
+  if (!sicht || ui.wand.raum === "raum" || (e.pointerType === "mouse" && e.button !== 0)) return;
   if (e.target.closest(".wand-zoom")) return;
   wandZeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
   const v = wandSicht(a.id);
@@ -1082,8 +1110,9 @@ document.addEventListener("pointercancel", wandZugEnde);
 // Mausrad: Strg (oder Zwei-Finger-Zoom am Trackpad) zoomt, sonst verschieben
 document.addEventListener("wheel", (e) => {
   const a = wandAkte();
-  if (!a || !e.target.closest || !e.target.closest(".wand-sicht")) return;
+  if (!a || !e.target.closest || !e.target.closest(".wand-sicht, .wand-hingehen")) return;
   e.preventDefault();
+  if (ui.wand.raum === "raum") return;
   if (e.ctrlKey || e.metaKey) return wandZoomen(a.id, Math.exp(-e.deltaY * 0.0045), e.clientX, e.clientY);
   const v = wandSicht(a.id);
   v.x -= e.deltaX;
@@ -1094,7 +1123,7 @@ document.addEventListener("wheel", (e) => {
 // Doppelklick auf freie Wand: neuer Zettel genau dort
 document.addEventListener("dblclick", (e) => {
   const a = wandAkte();
-  if (!a || !wandSchreiben() || !e.target.closest(".wand-sicht") || e.target.closest(".wand-karte, [data-faden], [data-pin]")) return;
+  if (!a || !wandSchreiben() || ui.wand.raum === "raum" || !e.target.closest(".wand-sicht") || e.target.closest(".wand-karte, [data-faden], [data-pin]")) return;
   const p = wandPunkt(a.id, e.clientX, e.clientY);
   wandZettel(a, { x: p.x - 88, y: p.y - 20 });
 });
@@ -1104,6 +1133,10 @@ document.addEventListener("keydown", (e) => {
   const a = wandAkte();
   if (!a || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.closest("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+  if (ui.wand.raum === "raum") {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wandHingehen(); }
+    return;
+  }
   if (e.key === "Escape") {
     if (ui.wand.auswahl || ui.wand.fadenModus || ui.wand.fadenStart || ui.wand.fokus.size) {
       ui.wand.auswahl = null; ui.wand.fadenModus = false; ui.wand.fadenStart = null; ui.wand.fokus.clear(); render();
@@ -1124,6 +1157,9 @@ setInterval(() => {
 // ---------- Aktionen ----------
 Object.assign(ACTIONS, {
   "wand-oeffnen": (d) => go(`wand/${d.id}`),
+  "wand-hingehen": () => wandHingehen(),
+  "wand-raum": () => wandZuruecktreten(),
+  "wand-verlassen": (d) => wandZuruecktreten(() => go(`akten/${d.id}/wand`)),
   "wand-stapel": () => { ui.wand.stapel = !ui.wand.stapel; if (ui.wand.stapel && !window.matchMedia("(min-width: 1100px)").matches) ui.wand.befund = false; render(); },
   "wand-befund": () => { ui.wand.befund = !ui.wand.befund; if (ui.wand.befund && !window.matchMedia("(min-width: 1100px)").matches) ui.wand.stapel = false; render(); },
   "wand-pinnen": (d) => { const a = wandAkte(); if (a) wandPinnen(a, d.schluessel); },
@@ -1205,6 +1241,164 @@ document.addEventListener("keydown", (e) => {
 });
 
 // =============================================================
+//  Ermittlungsraum: Detektivbüro bei Nacht
+//  Beim ersten Öffnen (je Akte und Sitzung) steht man kurz im Büro – Regen am Fenster, Jalousien,
+//  grüne Bankerlampe –, dann fährt die Ansicht an das Brett heran. „Büro“ tritt zurück, „Zur Akte“
+//  fährt erst zurück und verlässt dann den Raum. Die Bühne (Raum + Brett) wird dafür nur per CSS
+//  verkleinert (.im-raum .wand-buehne); das Brett selbst bleibt dieselbe, lebendige Wand.
+// =============================================================
+const WAND_FAHRT_MS = 1050;     // Dauer der Fahrt (passt zu css/07-wand.css)
+const WAND_RAUM_PAUSE_MS = 1300; // so lange steht man beim ersten Mal im Büro
+
+function wandWurzelKlassen() {
+  const w = wandEl("wurzel");
+  if (!w) return null;
+  w.classList.toggle("im-raum", ui.wand.raum === "raum");
+  w.classList.toggle("stapel-auf", ui.wand.stapel && !ui.wand.panelsZu);
+  w.classList.toggle("befund-auf", ui.wand.befund && !ui.wand.panelsZu);
+  return w;
+}
+
+function wandRaumBetreten(akteId) {
+  clearTimeout(ui.wand.raumTimer);
+  if (wandRaumMoeglich() && !ui.wand.raumGesehen.has(akteId)) {
+    ui.wand.raumGesehen.add(akteId);
+    ui.wand.raum = "raum";
+    ui.wand.panelsZu = true;
+    ui.wand.raumTimer = setTimeout(wandHingehen, WAND_RAUM_PAUSE_MS);
+  } else {
+    ui.wand.raum = "wand";
+    ui.wand.panelsZu = false;
+  }
+}
+
+function wandHingehen() {
+  clearTimeout(ui.wand.raumTimer);
+  if (ui.wand.raum !== "raum") return;
+  const a = wandAkte();
+  ui.wand.raum = "wand";
+  const w = wandWurzelKlassen();
+  if (!w) return;
+  w.classList.add("raum-faehrt");
+  ui.wand.raumTimer = setTimeout(() => {
+    w.classList.remove("raum-faehrt");
+    const panels = ui.wand.stapel || ui.wand.befund;
+    ui.wand.panelsZu = false;
+    wandWurzelKlassen();
+    // Mit Stapel/Befund ist die Wand schmaler – Inhalt sanft neu einpassen
+    if (a && panels) setTimeout(() => wandEinpassen(a.id, null, true), 60);
+    scheduleRender();
+  }, WAND_FAHRT_MS);
+}
+
+function wandZuruecktreten(dann) {
+  clearTimeout(ui.wand.raumTimer);
+  if (!wandRaumMoeglich() || ui.wand.raum === "raum") { if (dann) dann(); return; }
+  ui.wand.auswahl = null;
+  ui.wand.panelsZu = true;
+  const w = wandWurzelKlassen();
+  if (!w) { if (dann) dann(); return; }
+  const a = wandAkte();
+  if (a) { wandInspektorZeichnen(a); requestAnimationFrame(() => wandEinpassen(a.id, null, true)); }
+  ui.wand.raumTimer = setTimeout(() => {
+    ui.wand.raum = "raum";
+    w.classList.add("raum-faehrt");
+    wandWurzelKlassen();
+    ui.wand.raumTimer = setTimeout(() => {
+      w.classList.remove("raum-faehrt");
+      if (dann) dann();
+    }, dann ? WAND_FAHRT_MS * 0.85 : WAND_FAHRT_MS);
+  }, 120);
+}
+
+// Wanduhr mit echter Uhrzeit
+function wandUhrStellen() {
+  const d = new Date();
+  const h = ((d.getHours() % 12) + d.getMinutes() / 60) * 30, m = (d.getMinutes() + d.getSeconds() / 60) * 6;
+  document.querySelectorAll("[data-raum-uhr]").forEach((uhr) => {
+    const zh = uhr.querySelector(".wr-zeiger-h"), zm = uhr.querySelector(".wr-zeiger-m");
+    if (zh) zh.setAttribute("transform", `rotate(${h.toFixed(1)} 50 50)`);
+    if (zm) zm.setAttribute("transform", `rotate(${m.toFixed(1)} 50 50)`);
+  });
+}
+setInterval(() => { if (document.querySelector("[data-raum-uhr]")) wandUhrStellen(); }, 20000);
+RENDER_HOOKS.push((route) => { if (route.page === "wand") wandUhrStellen(); });
+
+// Leichte Tiefe im Büro: Fenster, Garderobe und Schreibtisch folgen der Maus ein wenig
+document.addEventListener("pointermove", (e) => {
+  if (ui.wand.raum !== "raum" || e.pointerType !== "mouse") return;
+  const r = wandEl("rahmen");
+  if (!r) return;
+  const b = r.getBoundingClientRect();
+  r.style.setProperty("--mx", ((e.clientX - b.left) / b.width - 0.5).toFixed(3));
+  r.style.setProperty("--my", ((e.clientY - b.top) / b.height - 0.5).toFixed(3));
+});
+
+const WAND_SVG = {
+  garderobe: `<svg class="wr-garderobe" viewBox="0 0 120 360" aria-hidden="true"><defs>
+    <linearGradient id="wrMantel" x1="0" x2="1"><stop offset="0" stop-color="#2b241b"/><stop offset=".58" stop-color="#6d5b40"/><stop offset="1" stop-color="#231c15"/></linearGradient>
+    <linearGradient id="wrStange" x1="0" x2="1"><stop offset="0" stop-color="#1f150d"/><stop offset=".5" stop-color="#5c3e26"/><stop offset="1" stop-color="#1b120b"/></linearGradient></defs>
+    <rect x="56" y="16" width="8" height="324" rx="3" fill="url(#wrStange)"/>
+    <path d="M60 336 L20 356 M60 336 L100 356 M60 336 L60 358" stroke="#24170e" stroke-width="7" stroke-linecap="round"/>
+    <path d="M60 34 C44 38 34 54 30 78 L16 232 C30 243 46 247 60 247 C74 247 90 243 104 232 L90 78 C86 54 76 38 60 34Z" fill="url(#wrMantel)"/>
+    <path d="M60 36 L44 98 L60 126 L76 98Z" fill="#1d1812" opacity=".75"/>
+    <path d="M24 150 L96 150 L97 159 L23 159Z" fill="#1d1812" opacity=".55"/>
+    <path d="M60 126 L60 246" stroke="#1d1812" stroke-width="2" opacity=".5"/>
+    <ellipse cx="60" cy="24" rx="36" ry="7" fill="#17140f"/>
+    <path d="M37 24 C37 6 48 1 60 1 C72 1 83 6 83 24Z" fill="#221e19"/>
+    <path d="M37 17 L83 17 L83 22 L37 22Z" fill="#5a1717"/></svg>`,
+  uhr: `<svg class="wr-uhr" data-raum-uhr viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="48" fill="#3b2a17"/><circle cx="50" cy="50" r="44" fill="#c9a24c"/><circle cx="50" cy="50" r="40" fill="#efe6cf"/>
+    ${Array.from({ length: 12 }, (_, i) => `<line x1="50" y1="13" x2="50" y2="${i % 3 ? 17 : 20}" stroke="#2a2219" stroke-width="${i % 3 ? 1.4 : 2.6}" transform="rotate(${i * 30} 50 50)"/>`).join("")}
+    <line class="wr-zeiger-h" x1="50" y1="53" x2="50" y2="29" stroke="#1b1612" stroke-width="3.4" stroke-linecap="round"/>
+    <line class="wr-zeiger-m" x1="50" y1="55" x2="50" y2="18" stroke="#1b1612" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="50" cy="50" r="2.8" fill="#8e1414"/></svg>`,
+  lampe: `<svg class="wr-lampe" viewBox="0 0 160 170" aria-hidden="true"><defs>
+    <linearGradient id="wrSchirm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b8f62"/><stop offset=".55" stop-color="#176036"/><stop offset="1" stop-color="#0b3a20"/></linearGradient>
+    <linearGradient id="wrMessing" x1="0" x2="1"><stop offset="0" stop-color="#6b4a14"/><stop offset=".45" stop-color="#ecc96f"/><stop offset="1" stop-color="#6e4b12"/></linearGradient></defs>
+    <ellipse cx="80" cy="160" rx="48" ry="9" fill="url(#wrMessing)"/><rect x="75" y="68" width="10" height="92" rx="3" fill="url(#wrMessing)"/>
+    <path d="M8 64 C12 30 40 18 80 18 C120 18 148 30 152 64Z" fill="url(#wrSchirm)"/>
+    <path d="M10 64 L150 64" stroke="#ffe9a8" stroke-width="4"/>
+    <path d="M30 32 C50 24 68 22 80 22" stroke="#9fe0bd" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>
+    <path d="M122 64 L122 94" stroke="#d9b45a" stroke-width="1.6" stroke-dasharray="2 2"/><circle cx="122" cy="96" r="3.2" fill="#d9b45a"/></svg>`,
+  tasse: `<svg class="wr-tasse" viewBox="0 0 90 60" aria-hidden="true">
+    <ellipse cx="45" cy="52" rx="42" ry="7" fill="#e9e3d6"/><ellipse cx="45" cy="50" rx="30" ry="4" fill="#cfc6b3"/>
+    <path d="M20 18 L70 18 C70 40 60 50 45 50 C30 50 20 40 20 18Z" fill="#f4efe4"/>
+    <path d="M70 24 C84 24 84 40 68 40" stroke="#f4efe4" stroke-width="5" fill="none"/>
+    <ellipse cx="45" cy="18" rx="25" ry="4.5" fill="#7a4a20"/><path d="M22 26 L68 26" stroke="#b9963f" stroke-width="2"/></svg>`,
+  stadt: `<svg class="wr-stadt" viewBox="0 0 200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 120 V78 h14 V60 h10 V70 h12 V44 h6 V36 h4 V44 h6 V86 h16 V56 h18 V30 h8 V22 h3 V30 h8 V66 h14 V50 h20 V74 h12 V58 h14 V40 h10 V82 h24 V120Z" fill="#0d1424"/>
+    ${Array.from({ length: 46 }, (_, i) => { const x = (i * 37) % 196 + 2, y = 46 + ((i * 53) % 62); return `<rect x="${x}" y="${y}" width="2" height="2.4" fill="${i % 7 ? "#f6c96b" : "#8fd3ff"}" opacity="${i % 3 ? 0.85 : 0.45}"/>`; }).join("")}
+  </svg>`,
+};
+
+function wandRaumHtml(a) {
+  return html`<div class="wand-raum" aria-hidden="true">
+    <div class="wr-wand"></div>
+    <div class="wr-sockel"></div>
+    <div class="wr-fenster">
+      <div class="wr-nacht">${new SafeHtml(WAND_SVG.stadt)}<span class="wr-neon"></span></div>
+      <div class="wr-regen"></div>
+      <div class="wr-jalousie"></div>
+    </div>
+    <div class="wr-garderobe-platz">${new SafeHtml(WAND_SVG.garderobe)}</div>
+    <div class="wr-uhr-platz">${new SafeHtml(WAND_SVG.uhr)}</div>
+    <div class="wr-urkunde"><span>Zulassung</span><i></i><i></i><i></i><b>${state.settings.kanzlei || "Wiwang Law"}</b></div>
+    <div class="wr-lichtkegel"></div>
+    <div class="wr-tisch">
+      <div class="wr-platte"></div>
+      <div class="wr-front"><span></span><span></span></div>
+      <div class="wr-tischlicht"></div>
+      <div class="wr-lampe-platz">${new SafeHtml(WAND_SVG.lampe)}</div>
+      <div class="wr-tasse-platz">${new SafeHtml(WAND_SVG.tasse)}<span class="wr-dampf"><i></i><i></i><i></i></span></div>
+      <div class="wr-akten ${rgKlasse(a.area)}"><span></span><span></span><span class="oben"><b class="mono">${a.number}</b></span></div>
+      <div class="wr-karton"><span class="wr-karton-deckel"></span><span class="wr-karton-schild"><b>Beweismittel</b><small class="mono">${a.number}</small></span></div>
+      <div class="wr-notizbuch"><span></span></div>
+    </div>
+  </div>`;
+}
+
+// =============================================================
 //  Reiter „Ermittlungswand“ in der Akte: Vorschau und Einstieg
 // =============================================================
 const WAND_MINI_FARBEN = { mandant: "#f6f1e3", beteiligter: "#f6f1e3", beweis: "#fbf6e8", eintrag: "#fbf6e8", vorwurf: "#fff",
@@ -1237,7 +1431,10 @@ function wandTab(a) {
   const zahl = (n, t) => html`<div class="wv-zahl"><strong>${n}</strong><span>${t}</span></div>`;
   return html`<div class="wand-vorschau">
     <a class="wand-mini ${karten.length ? "" : "leer"}" href="#/wand/${a.id}" aria-label="Ermittlungswand öffnen">
-      ${karten.length ? wandMini(a) : html`<span class="wand-mini-leer"><span class="wand-pin" aria-hidden="true"></span>Noch nichts angepinnt</span>`}
+      <span class="wand-mini-fenster" aria-hidden="true"></span>
+      <span class="wand-mini-brett">${karten.length ? wandMini(a) : html`<span class="wand-mini-leer"><span class="wand-pin" aria-hidden="true"></span>Noch nichts angepinnt</span>`}</span>
+      <span class="wand-mini-tisch" aria-hidden="true"><span class="wand-mini-lampe">${new SafeHtml(WAND_SVG.lampe)}</span></span>
+      <span class="wand-mini-streifen" aria-hidden="true"></span>
       <span class="wand-mini-los">${new SafeHtml(AKTE_ICON.wand)}<span>${karten.length ? "Wand öffnen" : "Wand einrichten"}</span></span>
     </a>
     <div class="wv-info">
