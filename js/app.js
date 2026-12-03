@@ -83,6 +83,7 @@ const SEITEN_RECHTE = {
   finanzen: ["rechnungen_lesen", "buchhaltung_lesen"], gesetzbuch: "gesetzbuch_lesen", gesetze: "gesetzbuch_lesen",
   nigel: "ki_sehen", // nur „Sehen“: Arbeitsbereich als zensierte Vorschau (js/nigel.js)
   sta: "sta_lesen",
+  wand: "akten_lesen",         // Ermittlungswand einer Akte (js/wand.js) – Vollbild ohne Menüpunkt
   gerichtssaal: "akten_lesen", // Gerichtssaal-Modus einer Akte (js/gerichtssaal.js) – Vollbild ohne Menüpunkt
   // Zentrale Kontoverwaltung (js/zugaenge.js): jeder Reiter prüft sein eigenes Recht
   zugaenge: ["mandanten_lesen", "sta_lesen", "personal_lesen"],
@@ -129,14 +130,21 @@ const AKTIONS_RECHTE = {
   "saal-starten": "akten_lesen", "saal-phase": "akten_schreiben", "saal-beenden": "akten_schreiben", "saal-hinweis": "akten_schreiben",
   "saal-frage-notieren": "akten_schreiben", "saal-notiz-bearbeiten": "akten_schreiben", "saal-notiz-loeschen": "akten_schreiben",
   "saal-nigel-jetzt": "ki_assistent", "saal-nigel-stopp": "ki_assistent", "saal-plaedoyer": "ki_assistent",
+  // Ermittlungswand (js/wand.js): Lesen genügt zum Ansehen; Nigel braucht zusätzlich „Akten bearbeiten“ (prüft die Edge Function)
+  "wand-oeffnen": "akten_lesen", "wand-pinnen": "akten_schreiben", "wand-alles": "akten_schreiben", "wand-zettel": "akten_schreiben",
+  "wand-entfernen": "akten_schreiben", "wand-faden-art": "akten_schreiben", "wand-faden-annehmen": "akten_schreiben",
+  "wand-faden-modus": "akten_schreiben", "wand-faden-von": "akten_schreiben", "wand-karte-behalten": "akten_schreiben",
+  "wand-stempel-weg": "akten_schreiben", "wand-farbe": "akten_schreiben", "wand-alle-annehmen": "akten_schreiben",
+  "wand-nigel": "ki_assistent", "wand-nigel-stopp": "ki_assistent",
 };
 const AENDERUNGS_RECHTE = {
   "akte-status": "akten_schreiben", "ki-akte": "ki_assistent", "termin-erledigt": "termine_schreiben", "aufgabe-erledigt": "termine_schreiben", "rang-recht": "admin",
   "rang-ki-budget": "admin", "ki-budget-offset": "admin", "ki-deckel": "admin", "ki-budget-verteilen": "admin",
-  "saal-auto": "akten_schreiben", "saal-max": "akten_schreiben", "gerichtssaal-schalter": "einstellungen_schreiben",
+  "saal-auto": "akten_schreiben", "saal-max": "akten_schreiben", "gerichtssaal-schalter": "einstellungen_schreiben", "wand-schalter": "einstellungen_schreiben",
+  "wand-faden-text": "akten_schreiben", "wand-zettel-text": "akten_schreiben",
 };
 const FORMULAR_RECHTE = { eintrag: "akten_schreiben", "aufgabe-schnell": "termine_schreiben", "ki-frage": "ki_assistent", "sta-nachricht": "sta_schreiben",
-  "saal-notiz": "akten_schreiben", "saal-frage": "ki_assistent" };
+  "saal-notiz": "akten_schreiben", "saal-frage": "ki_assistent", "wand-nigel": "ki_assistent" };
 
 function erlaubt(recht) {
   if (Array.isArray(recht)) return recht.some(erlaubt);
