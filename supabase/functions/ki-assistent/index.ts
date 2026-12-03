@@ -205,6 +205,8 @@ Deno.serve(async (req) => {
     const { data: aktenSchreiben } = await db.rpc("hat_recht", { p_recht: "akten_schreiben" });
     if (aktenSchreiben !== true) return fehler(`Ich bedaure, ${ich.anrede}, im Gerichtssaal darf ich nur Mitgliedern zur Hand gehen, die Akten bearbeiten dürfen.`, 403);
     if (!akteIds.length) return fehler("Zum Gerichtssaal gehört eine Akte.");
+    // Schalter der Kanzlei (Personal → Kanzlei & Daten): ohne „gerichtssaal: true“ ist der Modus aus
+    if (kanzleiDaten.gerichtssaal !== true) return fehler(`Der Gerichtssaal-Modus ist in der Kanzlei derzeit ausgeschaltet, ${ich.anrede}.`, 403);
   } else if (freigabeModus(modus) !== "frage" && !vorgaben.modi.includes(freigabeModus(modus))) {
     return fehler(`Der Modus „${m.name}“ ist in der Kanzlei nicht freigegeben, ${ich.anrede}.`, 403);
   }

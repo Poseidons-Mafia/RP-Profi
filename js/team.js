@@ -538,6 +538,7 @@ function tabEinstellungen() {
         </dl>
         <p class="small muted" style="margin:0">Rechnungstext: „${truncate(st.rechnung_einleitung, 120)}“</p>
       </div>
+      ${funktionenKarte()}
       <div class="card">
         <h2 style="margin-top:0">Daten sichern</h2>
         <p class="muted">Lädt alle Daten, die du sehen darfst, als Datei herunter.</p>
@@ -548,6 +549,33 @@ function tabEinstellungen() {
     </div>
     ${ablaeufeKarte()}`;
 }
+
+// ---------- Funktionen der Kanzlei an/aus (wirkt sofort für alle) ----------
+function funktionenKarte() {
+  const an = state.settings.gerichtssaal === true;
+  const laufend = (state.verhandlungen || []).filter((v) => v.status === "laeuft").length;
+  return html`<div class="card funktionen-karte">
+    <h2 style="margin-top:0">Funktionen</h2>
+    <div class="funktion-zeile">
+      <div class="grow">
+        <strong>Gerichtssaal-Modus</strong>
+        <p class="small muted">Vollbild für Verhandlungen: gemeinsames Live-Protokoll, Phasen mit Uhr, Nigel liest mit und gibt Hinweise.
+          Ausgeschaltet verschwinden alle Einstiege an den Akten, und Nigel nimmt im Gerichtssaal keine Aufträge mehr an.</p>
+        ${laufend && !an ? html`<p class="small danger-text">${anzahl(laufend, "Verhandlung ist", "Verhandlungen sind")} noch offen – sie ruhen, bis der Modus wieder an ist.</p>` : ""}
+      </div>
+      <label class="funktion-schalter" title="${darf("einstellungen") ? (an ? "Ausschalten" : "Einschalten") : "Nur mit dem Recht „Kanzlei-Einstellungen bearbeiten“"}">
+        <input type="checkbox" role="switch" data-change="gerichtssaal-schalter" ${an ? "checked" : ""} aria-label="Gerichtssaal-Modus">
+        <span class="schalter" aria-hidden="true"></span><span class="funktion-status">${an ? "An" : "Aus"}</span>
+      </label>
+    </div>
+  </div>`;
+}
+CHANGES["gerichtssaal-schalter"] = async (el) => {
+  const an = el.checked;
+  const ok = await attempt(() => updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), gerichtssaal: an } }),
+    an ? "Gerichtssaal-Modus eingeschaltet" : "Gerichtssaal-Modus ausgeschaltet");
+  if (ok === undefined) el.checked = !an;
+};
 
 // ---------- Personalakte eines Mitglieds ----------
 function personalDetail(p) {
