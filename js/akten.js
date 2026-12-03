@@ -10,6 +10,9 @@ const AKTE_TABS = [
   { key: "verlauf", label: "Verlauf", count: (id) => kinder("eintraege", id).length },
   { key: "beteiligte", label: "Beteiligte", count: (id) => kinder("beteiligte", id).length },
   { key: "beweise", label: "Beweise", count: (id) => kinder("beweise", id).length },
+  // Ermittlungswand (js/wand.js): Vorschau der Korkwand, die Wand selbst öffnet sich im Vollbild
+  { key: "wand", label: "Ermittlungswand", kurz: "Wand", zeigen: () => typeof wandAktiv === "function" && wandAktiv(),
+    count: (id) => (typeof wandKarten === "function" ? wandKarten(id).length : 0) },
   { key: "termine", label: "Termine & Aufgaben", kurz: "Termine", count: (id) => kinder("termine", id).filter((t) => !t.erledigt).length + kinder("aufgaben", id).filter((t) => !t.erledigt).length },
   // Portal der Staatsanwaltschaft (js/sta-verwaltung.js): Zähler = was auf eine Antwort wartet (steht auch unter „Zu erledigen“)
   { key: "sta", label: "Staatsanwaltschaft", kurz: "StA", recht: "sta_lesen", zeigen: () => typeof staBereit !== "function" || staBereit(),
@@ -333,6 +336,7 @@ const AKTE_ICON = {
   chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   kopieren: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
   nigel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h9l5 5v11H5zM13.5 4v5.5H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 14.5l1.6 1.6L15 11.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  wand: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 9.5l5 5 4-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.5" cy="9.5" r="1.4" fill="currentColor"/><circle cx="12.5" cy="14.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="8.5" r="1.4" fill="currentColor"/></svg>',
   saal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8.1 13.9 2.8l3.5 3.5-5.3 5.3zM14.6 9.1l5.9 5.9M3.5 20.5h9M5.5 20.5v-2.2h5v2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   loeschen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
@@ -360,6 +364,7 @@ function mehrMenue(a) {
         ${menuePunkt("akte-link", a.id, "link", "Link kopieren")}
         ${darf("ki_assistent") ? menuePunkt("nw-mit-akte", a.id, "arbeitsbereich", "Im Nigel-Arbeitsbereich öffnen") : ""}
         ${darf("ki_assistent") ? menuePunkt("plaedoyer-nigel", a.id, "nigel", "Abschlussplädoyer mit Nigel") : ""}
+        ${typeof wandAktiv === "function" && wandAktiv() ? menuePunkt("wand-oeffnen", a.id, "wand", "Ermittlungswand öffnen") : ""}
         ${typeof laufendeVerhandlung === "function" && saalAktiv() && (darf("akten_schreiben") || laufendeVerhandlung(a.id))
           ? menuePunkt("saal-starten", a.id, "saal", laufendeVerhandlung(a.id) ? "Gerichtssaal betreten (Verhandlung läuft)" : "Gerichtssaal-Modus starten") : ""}
         ${darf("akten_loeschen") ? html`<hr>${menuePunkt("akte-loeschen", a.id, "loeschen", "Akte löschen", "danger")}` : ""}
@@ -527,6 +532,7 @@ function renderAkteDetail(a, sub) {
   const body = {
     ueberblick: tabUeberblick, verlauf: tabVerlauf, beteiligte: tabBeteiligte, beweise: tabBeweise,
     termine: tabTermineAufgaben, rechnungen: akteTabRechnungen, historie: tabHistorie, sta: tabSta,
+    wand: (x) => wandTab(x),
   }[tab];
   const geteilt = geteiltMoeglich();
   const listeAuf = geteilt && !ui.akten.listeZu;

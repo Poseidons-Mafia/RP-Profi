@@ -40,6 +40,7 @@ const DEFAULT_SETTINGS = {
   rechnung_hinweis: "Bitte begleichen Sie den Betrag innerhalb von 7 Tagen.",
   liegezeit_tage: 7,
   gerichtssaal: false, // Gerichtssaal-Modus (Personal → Kanzlei & Daten): erst an, wenn die Kanzlei ihn einschaltet
+  ermittlungswand: true, // Ermittlungswand (Personal → Kanzlei & Daten): an, bis die Kanzlei sie abschaltet
 };
 
 // ---------- Zustand ----------
@@ -47,12 +48,14 @@ const DEFAULT_SETTINGS = {
 const STA_TABELLEN = ["sta_akten", "sta_nachrichten", "sta_unterlagen", "sta_abrufe", "sta_vorschlaege", "sta_anfragen"];
 // Gerichtssaal-Modus (Update 24): laufende Verhandlungen und ihr Live-Protokoll
 const SAAL_TABELLEN = ["verhandlungen", "verhandlung_notizen"];
+// Ermittlungswand (Update 25): Karten, Fäden und Nigels Befunde je Akte
+const WAND_TABELLEN = ["wand_karten", "wand_faeden", "wand_analysen"];
 const TABLES = ["profiles", "mandanten", "akten", "eintraege", "beteiligte", "beweise", "termine",
                 "aufgaben", "rechnungen", "gebuehren", "gesetze", "einstellungen", "konten", "buchungen",
                 "raenge", "personalakte", "personal_vermerke",
                 "benachrichtigungen", "pinnwand", "pinnwand_gelesen", "ablaeufe",
                 "gesetzbuecher", "paragraphen", "akten_mandanten", "portal_anliegen", "portal_bewertungen",
-                ...STA_TABELLEN, ...SAAL_TABELLEN];
+                ...STA_TABELLEN, ...SAAL_TABELLEN, ...WAND_TABELLEN];
 const PK = { profiles: "user_id", personalakte: "user_id" };
 const AKTE_KINDER = ["eintraege", "beteiligte", "beweise", "termine", "aufgaben"];
 // Tabellen, die es in der Datenbank (noch) nicht gibt – für sie keine Live-Updates anmelden
@@ -115,6 +118,19 @@ const LADER = {
       if (data.length < 1000) return rows;
     }
   },
+  // Ermittlungswand: fehlen die Tabellen noch, läuft der Rest trotzdem; Befunde nur die neuesten
+  ...Object.fromEntries(WAND_TABELLEN.map((t) => [t, async () => {
+    try {
+      const data = t === "wand_analysen"
+        ? await db.from(t).select("*").order("created_at", { ascending: false }).limit(150).then(({ data, error }) => { if (error) throw error; return data; })
+        : await fetchAll(t);
+      FEHLENDE_TABELLEN.delete(t);
+      return data;
+    } catch (error) {
+      if (isMissingSchema(error)) { FEHLENDE_TABELLEN.add(t); return []; }
+      throw error;
+    }
+  }])),
   benachrichtigungen: async () => {
     const { data, error } = await db.from("benachrichtigungen").select("*")
       .order("zeit", { ascending: false }).limit(BENACHRICHTIGUNG_LIMIT);
@@ -277,7 +293,7 @@ function removeLocal(table, id) {
   const key = PK[table] || "id";
   state[table] = state[table].filter((r) => r[key] !== id);
   if (table === "akten") {
-    for (const t of [...AKTE_KINDER, ...STA_TABELLEN, ...SAAL_TABELLEN]) state[t] = state[t].filter((r) => r.akte_id !== id);
+    for (const t of [...AKTE_KINDER, ...STA_TABELLEN, ...SAAL_TABELLEN, ...WAND_TABELLEN]) state[t] = state[t].filter((r) => r.akte_id !== id);
   }
 }
 

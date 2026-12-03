@@ -72,10 +72,11 @@ function startZusammenarbeit() {
       neu.set(key, {
         akten: new Set(metas.map((m) => m.akte).filter(Boolean)),
         saal: new Set(metas.map((m) => m.saal).filter(Boolean)),
+        wand: new Set(metas.map((m) => m.wand).filter(Boolean)),
         weg: metas.every((m) => m.weg), // mehrere Tabs: online, sobald einer sichtbar ist
       });
     }
-    const sig = [...neu.entries()].map(([k, o]) => `${k}:${o.weg ? 1 : 0}:${[...o.akten].sort().join(",")}:${[...o.saal].sort().join(",")}`).sort().join("|");
+    const sig = [...neu.entries()].map(([k, o]) => `${k}:${o.weg ? 1 : 0}:${[...o.akten].sort().join(",")}:${[...o.saal].sort().join(",")}:${[...o.wand].sort().join(",")}`).sort().join("|");
     if (sig === state.onlineSig) return;
     state.online = neu;
     state.onlineSig = sig;
@@ -100,7 +101,8 @@ function praesenzMelden() {
   if (!praesenzKanal || !state.me) return;
   const r = parseRoute();
   praesenzKanal.track({
-    akte: (r.page === "akten" || r.page === "gerichtssaal") && r.id ? r.id : null,
+    akte: (r.page === "akten" || r.page === "gerichtssaal" || r.page === "wand") && r.id ? r.id : null,
+    wand: r.page === "wand" && r.id ? r.id : null,
     saal: r.page === "gerichtssaal" && r.id ? r.id : null,
     weg: document.visibilityState === "hidden",
   }).catch(() => {});

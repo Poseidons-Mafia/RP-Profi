@@ -553,6 +553,7 @@ function tabEinstellungen() {
 // ---------- Funktionen der Kanzlei an/aus (wirkt sofort für alle) ----------
 function funktionenKarte() {
   const an = state.settings.gerichtssaal === true;
+  const wandAn = state.settings.ermittlungswand !== false;
   const laufend = (state.verhandlungen || []).filter((v) => v.status === "laeuft").length;
   return html`<div class="card funktionen-karte">
     <h2 style="margin-top:0">Funktionen</h2>
@@ -568,8 +569,25 @@ function funktionenKarte() {
         <span class="schalter" aria-hidden="true"></span><span class="funktion-status">${an ? "An" : "Aus"}</span>
       </label>
     </div>
+    <div class="funktion-zeile">
+      <div class="grow">
+        <strong>Ermittlungswand</strong>
+        <p class="small muted">Korkwand je Akte: Beteiligte, Beweise und Ereignisse anpinnen, mit roten Fäden verbinden, Nigel untersucht die Wand
+          auf Widersprüche und rekonstruiert den Tathergang. Ausgeschaltet verschwindet der Reiter an den Akten; die Karten bleiben gespeichert.</p>
+      </div>
+      <label class="funktion-schalter" title="${darf("einstellungen") ? (wandAn ? "Ausschalten" : "Einschalten") : "Nur mit dem Recht „Kanzlei-Einstellungen bearbeiten“"}">
+        <input type="checkbox" role="switch" data-change="wand-schalter" ${wandAn ? "checked" : ""} aria-label="Ermittlungswand">
+        <span class="schalter" aria-hidden="true"></span><span class="funktion-status">${wandAn ? "An" : "Aus"}</span>
+      </label>
+    </div>
   </div>`;
 }
+CHANGES["wand-schalter"] = async (el) => {
+  const an = el.checked;
+  const ok = await attempt(() => updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), ermittlungswand: an } }),
+    an ? "Ermittlungswand eingeschaltet" : "Ermittlungswand ausgeschaltet");
+  if (ok === undefined) el.checked = !an;
+};
 CHANGES["gerichtssaal-schalter"] = async (el) => {
   const an = el.checked;
   const ok = await attempt(() => updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), gerichtssaal: an } }),

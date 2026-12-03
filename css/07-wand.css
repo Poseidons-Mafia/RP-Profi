@@ -1,0 +1,633 @@
+/* =============================================================
+   Wiwang Law – Ermittlungswand (#/wand/<akte>)
+   Korkwand im Holzrahmen: Polaroids und Karteikarten mit Reißzwecken,
+   rote Wollfäden, Absperrband für Widersprüche, Gummistempel von Nigel.
+   Kopfleiste in Nussbaum, links der Stapel (alles aus der Akte),
+   rechts Nigels Befund. Im Dunkelmodus bleibt es Kork – nur gedimmt.
+   ============================================================= */
+/* Lichtkegel, der während Nigels Untersuchung über die Wand wandert (animierbare Variablen) */
+@property --lx { syntax: "<percentage>"; inherits: false; initial-value: 30%; }
+@property --ly { syntax: "<percentage>"; inherits: false; initial-value: 40%; }
+
+@layer views {
+  /* ---------- App-Rahmen ausblenden ---------- */
+  body.im-wand { overflow: hidden; }
+  body.im-wand > .sidebar, body.im-wand > .topbar, body.im-wand .tabbar,
+  body.im-wand .ki-phone, body.im-wand .ki-lasche, body.im-wand .skip-link { display: none !important; }
+  body.wand-zieht, body.wand-zieht * { cursor: grabbing !important; user-select: none; }
+
+  .wand-seite {
+    --holz-1: #4a3423;
+    --holz-2: #2e1f14;
+    --messing: #d8b25a;
+    --kork: #b98a58;
+    --faden: #b3121b;
+    --faden-hell: #e0353e;
+    --papier: #fbf7ec;
+    --tinte: #23201c;
+    position: fixed; inset: 0; z-index: 35;
+    display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+    background: var(--holz-2); color: #f3ead9;
+  }
+
+  /* =============================================================
+     Kopf (Nussbaum)
+     ============================================================= */
+  .wand-kopf {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 16px;
+    padding: calc(9px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 9px max(14px, env(safe-area-inset-left));
+    background:
+      repeating-linear-gradient(92deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 9px),
+      linear-gradient(180deg, #5a3f2a, #3a281b);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    position: relative; z-index: 5;
+  }
+  .wand-zurueck {
+    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid rgba(243, 234, 217, 0.22); color: #f3ead9; text-decoration: none;
+  }
+  .wand-zurueck:hover { background: rgba(255, 255, 255, 0.08); }
+  .wand-zurueck svg { width: 19px; height: 19px; }
+  .wand-titel { display: grid; min-width: 0; line-height: 1.22; }
+  .wand-titel-oben { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--messing); }
+  .wand-titel-oben .mono { letter-spacing: 0.02em; text-transform: none; }
+  .wand-titel strong { font-size: 1rem; font-weight: 800; font-stretch: var(--halbbreit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wand-titel-unten { font-size: 0.78rem; color: rgba(243, 234, 217, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .wand-werkzeug, .wand-kopf-rechts { display: flex; align-items: center; gap: 6px; }
+  .wand-werkzeug { padding: 4px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35); }
+  .wand-wz {
+    position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px;
+    border: 1px solid transparent; border-radius: 9px; background: transparent; color: rgba(243, 234, 217, 0.82);
+    font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer; transition: background-color 0.15s, color 0.15s;
+  }
+  .wand-wz:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+  .wand-wz.an { background: rgba(216, 178, 90, 0.18); border-color: rgba(216, 178, 90, 0.5); color: #ffe7a8; }
+  .wand-wz svg { width: 18px; height: 18px; }
+  .wand-wz em {
+    min-width: 18px; padding: 0 5px; border-radius: 9px; background: rgba(243, 234, 217, 0.16);
+    font-style: normal; font-size: 0.68rem; line-height: 18px; text-align: center;
+  }
+  .wand-wz em.rot { background: #e0353e; color: #fff; }
+  .wand-wz em.gold { background: var(--messing); color: #2e1f14; }
+  .wand-wz-nigel { width: 22px; height: 22px; border-radius: 50%; background: #faf5e4; border: 1px solid var(--messing); }
+  .wand-befund-knopf { border-color: rgba(216, 178, 90, 0.45); }
+  .wand-anwesend .avatars { display: inline-flex; margin-right: 6px; }
+  .wand-anwesend .avatar { width: 28px; height: 28px; font-size: 0.6rem; box-shadow: 0 0 0 2px #3a281b; }
+  .wand-anwesend .avatar + .avatar { margin-left: -7px; }
+
+  /* =============================================================
+     Bereich: Stapel | Wand | Befund
+     ============================================================= */
+  .wand-bereich { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; min-height: 0; }
+
+  /* ---------- Stapel ---------- */
+  .wand-stapel {
+    display: none; flex-direction: column; width: 290px; min-height: 0;
+    background: linear-gradient(180deg, #f4ecda, #ece1c8); color: var(--tinte);
+    border-right: 1px solid rgba(0, 0, 0, 0.35); box-shadow: 4px 0 14px rgba(0, 0, 0, 0.25); z-index: 3;
+  }
+  .stapel-auf .wand-stapel { display: flex; }
+  .wand-stapel-kopf { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 8px 16px; }
+  .wand-stapel-kopf strong { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #7a5a2c; }
+  .wand-zu { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: inherit; opacity: 0.7; cursor: pointer; }
+  .wand-zu:hover { opacity: 1; background: rgba(0, 0, 0, 0.07); }
+  .wand-zu svg { width: 17px; height: 17px; }
+  .wand-stapel-suche {
+    width: auto; margin: 0 14px 10px; min-height: 36px; padding: 0 12px; border: 1px solid rgba(80, 55, 25, 0.25); border-radius: 9px;
+    background: rgba(255, 255, 255, 0.7); color: var(--tinte); font: inherit; font-size: 0.8125rem;
+  }
+  .wand-stapel-suche:focus { outline: none; border-color: #7a5a2c; box-shadow: 0 0 0 3px rgba(216, 178, 90, 0.35); }
+  .btn.wand-alles { margin: 0 14px 8px; background: #2e1f14; border-color: #2e1f14; color: #ffe7a8; }
+  .btn.wand-alles:hover { background: #4a3423; border-color: #4a3423; color: #ffe7a8; }
+  .btn.wand-alles svg, .btn svg { flex: none; }
+  .wand-stapel-liste { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 12px; scrollbar-width: thin; }
+  .ws-gruppe + .ws-gruppe { margin-top: 10px; }
+  .ws-gruppe h3 {
+    display: flex; justify-content: space-between; margin: 6px 8px 4px; font-size: 0.68rem; font-weight: 800;
+    letter-spacing: 0.08em; text-transform: uppercase; color: #8b6a3a;
+  }
+  .ws-gruppe h3 span { font-variant-numeric: tabular-nums; opacity: 0.8; }
+  .ws-item {
+    display: flex; align-items: center; gap: 9px; padding: 7px 6px 7px 8px; border-radius: 9px;
+    transition: background-color 0.15s; touch-action: pan-y;
+  }
+  .ws-item[data-stapel-ziehen] { cursor: grab; }
+  .ws-item:hover { background: rgba(255, 255, 255, 0.65); }
+  .ws-item.ist-an { opacity: 0.55; }
+  .ws-punkt { width: 10px; height: 10px; flex: none; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
+  .ws-mandant { background: #d8b25a; } .ws-beteiligter { background: #e9dfc6; } .ws-beweis { background: #9cc0e8; }
+  .ws-eintrag { background: #fff; } .ws-vorwurf { background: #e0353e; }
+  .ws-text { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
+  .ws-text strong { font-size: 0.8125rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws-text small { font-size: 0.7rem; color: #7d6a4d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws-knopf {
+    display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 1px solid rgba(80, 55, 25, 0.25); border-radius: 50%;
+    background: #fff; color: #7a5a2c; cursor: pointer; transition: transform 0.15s, background-color 0.15s;
+  }
+  .ws-knopf:hover { transform: scale(1.08); background: #2e1f14; color: #ffe7a8; }
+  .ws-knopf.an { border-color: transparent; background: rgba(44, 117, 73, 0.14); color: #2c7549; }
+  .ws-knopf svg { width: 15px; height: 15px; }
+  .wand-stapel-tipp { margin: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(80, 55, 25, 0.15); font-size: 0.72rem; color: #8b6a3a; }
+  .wand-geist {
+    position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none;
+    padding: 8px 12px; border-radius: 6px; background: var(--papier); color: var(--tinte);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4); max-width: 240px;
+  }
+  .wand-geist .ws-text strong { font-size: 0.85rem; }
+
+  /* ---------- Holzrahmen und Kork ---------- */
+  .wand-rahmen {
+    position: relative; min-width: 0; min-height: 0; padding: 14px;
+    background:
+      repeating-linear-gradient(88deg, rgba(255, 255, 255, 0.03) 0 3px, transparent 3px 11px),
+      linear-gradient(160deg, #6b4a2f, #3d2918 60%, #4c3420);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.08);
+  }
+  .wand-sicht {
+    position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 3px;
+    touch-action: none; cursor: grab; outline: none;
+    background: radial-gradient(circle at 30% 40%, #c9996a, #a97a4a);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 120px rgba(60, 30, 10, 0.35);
+  }
+  /* Korkstruktur (nahtlos gekachelt) – wandert beim Verschieben mit */
+  .wand-sicht::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .18 0 0 0 0 .06 0 0 0 .62 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.04' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .78 0 0 0 0 .52 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+    background-position: var(--px, 0) var(--py, 0);
+  }
+  .wand-sicht:active { cursor: grabbing; }
+  .wand-sicht.ablage { box-shadow: inset 0 0 0 3px var(--messing), inset 0 6px 18px rgba(0, 0, 0, 0.45); }
+  [data-theme="dark"] .wand-sicht { filter: brightness(0.82) saturate(0.92); }
+  .faden-modus .wand-sicht { cursor: crosshair; }
+  .wand-flaeche { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; will-change: transform; }
+  .wand-flaeche.gleitet { transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  /* Lampenschein */
+  .wand-licht {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% -10%, rgba(255, 236, 190, 0.22), transparent 60%);
+  }
+  .untersucht .wand-licht {
+    background: radial-gradient(circle 220px at var(--lx, 30%) var(--ly, 40%), rgba(255, 244, 210, 0.38), transparent 70%),
+      rgba(20, 10, 0, 0.32);
+    animation: wand-suche 5.5s ease-in-out infinite alternate;
+  }
+  @keyframes wand-suche {
+    0% { --lx: 18%; --ly: 30%; } 25% { --lx: 70%; --ly: 25%; } 50% { --lx: 80%; --ly: 70%; } 75% { --lx: 30%; --ly: 75%; } 100% { --lx: 50%; --ly: 45%; }
+  }
+
+  /* =============================================================
+     Karten
+     ============================================================= */
+  .wand-karten { position: absolute; left: 0; top: 0; }
+  .wand-karte {
+    position: absolute; left: 0; top: 0; transform-origin: 50% 3px;
+    color: var(--tinte); font-size: 0.8125rem; line-height: 1.35;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.18), 0 3px 6px rgba(0, 0, 0, 0.22), 0 14px 22px -10px rgba(40, 20, 5, 0.55);
+    transition: box-shadow 0.18s, filter 0.18s, opacity 0.2s;
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  .wand-seite:not(.nur-lesen) .wand-karte { cursor: grab; }
+  .wand-karte.angehoben {
+    cursor: grabbing; z-index: 5;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.2), 0 26px 40px -12px rgba(40, 20, 5, 0.65);
+    filter: brightness(1.03);
+  }
+  .wand-karte.ausgewaehlt { outline: 3px solid var(--messing); outline-offset: 3px; }
+  .wand-karte.fokus { animation: wand-fokus 1.6s ease-in-out 2; outline: 3px solid #fff3b0; outline-offset: 4px; }
+  @keyframes wand-fokus { 50% { outline-color: rgba(255, 243, 176, 0.2); filter: brightness(1.08); } }
+  .wand-karte.faden-start, .wand-karte.faden-ziel { outline: 3px dashed var(--faden-hell); outline-offset: 4px; }
+  .wand-karte.vorschlag { opacity: 0.93; }
+  .wand-karte.ohne-quelle { filter: grayscale(0.6); }
+  .wand-karte img { pointer-events: none; }
+
+  /* Polaroid: Mandant, Beteiligte, Beweise mit Bild */
+  .wk-polaroid { padding: 9px 9px 0; background: #fdfcf8; border-radius: 2px; }
+  .wk-foto {
+    position: relative; aspect-ratio: 1; overflow: hidden; display: grid; place-items: center;
+    background: linear-gradient(160deg, #d9cfbd, #b7a98f);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 0 26px rgba(0, 0, 0, 0.18);
+  }
+  .wk-foto img { width: 100%; height: 100%; object-fit: cover; filter: sepia(0.18) contrast(1.04); }
+  .wk-silhouette { position: absolute; width: 82%; bottom: -2%; fill: rgba(40, 32, 22, 0.32); }
+  .wk-initialen {
+    position: absolute; top: 10px; right: 10px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; color: rgba(40, 32, 22, 0.55);
+  }
+  .wk-foto.ton-blau { background: linear-gradient(160deg, #c9d6e6, #93a9c4); }
+  .wk-foto.ton-rot { background: linear-gradient(160deg, #e4c3b9, #bf8f84); }
+  .wk-foto.ton-grau { background: linear-gradient(160deg, #d6d6d2, #a3a39c); }
+  .wk-foto.ton-gruen { background: linear-gradient(160deg, #cfdcc5, #9db38f); }
+  /* Mandant: Polizeifoto mit Messlatte */
+  .wk-foto.mugshot {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 13px, rgba(30, 30, 30, 0.38) 13px 14px),
+      linear-gradient(180deg, #e3e0d6, #c9c4b6);
+  }
+  .wk-foto.mugshot .wk-silhouette { fill: rgba(25, 22, 18, 0.55); }
+  .wk-tafel {
+    position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+    padding: 3px 8px; background: #1d1b18; color: #f3ead9; font-size: 0.62rem; letter-spacing: 0.06em; white-space: nowrap;
+  }
+  .wk-unter { display: grid; padding: 8px 2px 10px; text-align: center; line-height: 1.2; }
+  .wk-unter strong { font-size: 0.875rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wk-unter span { margin-top: 2px; font-size: 0.7rem; color: #6d6151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wk-mandant { box-shadow: 0 0 0 2px #d8b25a, 0 3px 6px rgba(0, 0, 0, 0.22), 0 14px 22px -10px rgba(40, 20, 5, 0.55); }
+
+  /* Karteikarte: Ereignisse und Beweise ohne Bild */
+  .wk-eintrag, .wk-beweis:not(.wk-polaroid) {
+    padding: 30px 13px 12px; border-radius: 2px;
+    background:
+      linear-gradient(180deg, transparent 25px, rgba(200, 40, 40, 0.45) 25px 26px, transparent 26px),
+      repeating-linear-gradient(180deg, transparent 0 19px, rgba(70, 110, 170, 0.16) 19px 20px),
+      var(--papier);
+    background-position: 0 0, 0 26px, 0 0;
+  }
+  .wk-beweis:not(.wk-polaroid) { background-color: #f3f6fb; }
+  .wk-kopf { position: absolute; left: 10px; right: 10px; top: 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 15px; }
+  .wk-art { display: inline-flex; align-items: center; gap: 4px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #8a2a22; }
+  .wk-art svg { width: 13px; height: 13px; }
+  .wk-beweis .wk-art { color: #2f5b9b; }
+  .wk-datum { font-size: 0.62rem; color: #6d6151; }
+  .wk-link svg { width: 12px; height: 12px; color: #2f5b9b; }
+  .wk-titel { display: block; margin-bottom: 3px; font-size: 0.875rem; font-weight: 800; line-height: 1.25; }
+  .wk-text {
+    margin: 0; white-space: pre-line; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .wk-eintrag .wk-text { font-size: 0.8rem; line-height: 20px; }
+  .wk-wichtig {
+    position: absolute; right: -6px; top: 28px; padding: 1px 7px; background: #e0353e; color: #fff;
+    font-size: 0.6rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; transform: rotate(6deg);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Tatvorwurf: Anklagepunkt */
+  .wk-vorwurf {
+    padding: 16px 14px 12px; border-radius: 2px; background: #fff;
+    border-top: 5px solid #b3121b;
+  }
+  .wk-anklage { display: block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #b3121b; }
+  .wk-para { display: block; margin: 2px 0 2px; font-size: 1.15rem; font-weight: 700; color: #1d1b18; }
+  .wk-strafe { display: block; margin-top: 4px; font-size: 0.72rem; color: #6d6151; }
+
+  /* Zettel (eigene, Fragen, Ansatzpunkte) */
+  .wk-zettel, .wk-frage, .wk-ansatz {
+    padding: 24px 14px 14px; border-radius: 1px 1px 3px 14px / 1px 1px 3px 8px;
+    background: linear-gradient(170deg, var(--z1), var(--z2));
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15), 0 8px 14px -8px rgba(40, 20, 5, 0.6), inset 0 -10px 18px -14px rgba(0, 0, 0, 0.35);
+  }
+  .wk-farbe-gelb { --z1: #fff3a6; --z2: #f7dc6a; }
+  .wk-farbe-rosa { --z1: #ffd6e4; --z2: #f5a9c4; }
+  .wk-farbe-blau { --z1: #d8ecff; --z2: #a9cdf2; }
+  .wk-farbe-gruen { --z1: #d9f7d6; --z2: #9fdca4; }
+  .wk-zettel .wk-text, .wk-frage .wk-text, .wk-ansatz .wk-text { font-size: 0.86rem; line-height: 1.4; -webkit-line-clamp: 8; }
+  .wk-zettel .wk-text:empty, .wk-zettel.leer .wk-text { color: rgba(0, 0, 0, 0.4); }
+  .wk-zettel-kopf {
+    display: flex; align-items: center; gap: 6px; margin: -8px 0 6px;
+    font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(60, 40, 0, 0.7);
+  }
+  .wk-frage::after {
+    content: "?"; position: absolute; right: 8px; bottom: -4px; font-size: 4.2rem; font-weight: 900; line-height: 1;
+    color: rgba(120, 80, 0, 0.12); pointer-events: none;
+  }
+  .wk-ansatz .wk-zettel-kopf { color: rgba(20, 80, 30, 0.8); }
+  .wk-nigel .avatar.nigel { width: 18px; height: 18px; border-width: 1px; }
+  .wk-nigel { margin-left: auto; display: inline-flex; }
+  .wk-para-klein { display: inline-block; margin-top: 6px; padding: 0 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.55); font-size: 0.68rem; }
+  .wk-autor {
+    position: absolute; right: 8px; bottom: 6px; font-size: 0.62rem; font-weight: 800; color: rgba(60, 40, 0, 0.45);
+  }
+
+  /* Gummistempel von Nigel */
+  .wk-stempel {
+    position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%) rotate(-14deg);
+    padding: 3px 10px; border: 3px solid currentColor; border-radius: 6px;
+    font-size: 1rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+    opacity: 0.78; mix-blend-mode: multiply; pointer-events: none;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='r'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23r)'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cfilter id='r'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23r)'/%3E%3C/svg%3E");
+  }
+  .st-zweifelhaft, .st-belastend { color: #c0262d; }
+  .st-entlastend { color: #23824a; }
+  .st-unbelegt { color: #5b5f66; }
+  .wk-weg {
+    position: absolute; left: 8px; bottom: -9px; padding: 1px 6px; border-radius: 3px; background: #5b5f66; color: #fff;
+    font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+
+  /* ---------- Reißzwecken ---------- */
+  .wand-pins { position: absolute; left: 0; top: 0; }
+  .wand-pin {
+    position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #ff9a9a 0 12%, #e1252c 38%, #8e0a10 88%);
+    box-shadow: 2px 4px 4px rgba(0, 0, 0, 0.45), inset -1px -2px 3px rgba(0, 0, 0, 0.35);
+    z-index: 2;
+  }
+  .wand-pin::after { content: ""; position: absolute; left: 4px; top: 3px; width: 5px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.7); filter: blur(0.5px); }
+  .wand-pin.gold { background: radial-gradient(circle at 34% 30%, #fff1b8 0 12%, #d8a820 40%, #7a5a00 88%); }
+  .wand-seite:not(.nur-lesen) .wand-pins .wand-pin { cursor: crosshair; transition: transform 0.15s; }
+  .wand-seite:not(.nur-lesen) .wand-pins .wand-pin:hover, .wand-pin.aktiv { transform: scale(1.25); }
+
+  /* ---------- Fäden ---------- */
+  .wand-faeden { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  .wf path { fill: none; stroke-linecap: round; }
+  .wf-treffer { stroke: transparent; stroke-width: 16px; pointer-events: stroke; cursor: pointer; }
+  .wf-schatten { stroke: rgba(30, 10, 0, 0.35); stroke-width: 3.5px; transform: translate(2px, 4px); filter: blur(1.4px); }
+  .wf-linie { stroke: var(--faden); stroke-width: 2.6px; }
+  .wf.vorschlag .wf-linie { stroke-dasharray: 7 6; opacity: 0.85; }
+  .wf.vorschlag .wf-schatten { opacity: 0.4; }
+  /* Widerspruch: Absperrband */
+  .wf-widerspruch .wf-linie { stroke: #f2c418; stroke-width: 7px; stroke-linecap: butt; }
+  .wf-widerspruch .wf-streifen { stroke: #1d1b18; stroke-width: 7px; stroke-dasharray: 7 7; stroke-linecap: butt; }
+  .wf-widerspruch .wf-schatten { stroke-width: 8px; }
+  .wf-widerspruch.vorschlag .wf-linie, .wf-widerspruch.vorschlag .wf-streifen { stroke-dasharray: none; opacity: 0.9; }
+  .wf-widerspruch.vorschlag .wf-streifen { stroke-dasharray: 7 7; }
+  .wf.ausgewaehlt .wf-linie { filter: drop-shadow(0 0 4px rgba(255, 240, 180, 0.95)); }
+  .wf:hover .wf-linie { stroke-width: 3.4px; }
+  .wf-widerspruch:hover .wf-linie, .wf-widerspruch:hover .wf-streifen { stroke-width: 8px; }
+  .wf-neu { fill: none; stroke: var(--faden-hell); stroke-width: 2.6px; stroke-dasharray: 5 5; }
+
+  /* Schildchen am Faden */
+  .wand-etiketten { position: absolute; left: 0; top: 0; }
+  .wand-etikett {
+    position: absolute; transform: translate(-50%, -50%) rotate(-2deg);
+    display: inline-flex; align-items: center; gap: 5px; max-width: 220px; padding: 3px 9px 3px 8px;
+    border: 0; border-radius: 2px; background: #fdfaf0; color: #5a1010;
+    font: inherit; font-size: 0.72rem; font-weight: 750; white-space: nowrap; cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  }
+  .wand-etikett span { overflow: hidden; text-overflow: ellipsis; }
+  .wand-etikett.wf-widerspruch { background: #b3121b; color: #fff; transform: translate(-50%, -50%) rotate(3deg); }
+  .wand-etikett.wf-widerspruch b { font-size: 0.95rem; line-height: 1; }
+  .wand-etikett.vorschlag:not(.wf-widerspruch) { background: rgba(253, 250, 240, 0.88); border: 1px dashed #b3121b; }
+  .wand-etikett.ausgewaehlt { outline: 2px solid var(--messing); outline-offset: 2px; }
+  .wand-etikett-nigel { width: 14px; height: 14px; border-radius: 50%; background: #faf5e4 url("../assets/nigel.svg") center/cover; border: 1px solid #d8b25a; flex: none; }
+
+  /* ---------- Leere Wand ---------- */
+  .wand-leer { position: absolute; inset: 14px; display: grid; place-items: center; pointer-events: none; }
+  .wand-leer:empty { display: none; }
+  .wand-leer-zettel {
+    position: relative; width: min(420px, 86%); padding: 30px 28px 24px; text-align: center; pointer-events: auto;
+    background: var(--papier); color: var(--tinte); transform: rotate(-1.2deg);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25), 0 26px 40px -16px rgba(40, 20, 5, 0.6);
+  }
+  .wand-leer-zettel .wand-pin, .wand-hinweis-zettel .wand-pin { left: 50%; top: 10px; }
+  .wand-leer-zettel strong { display: block; font-size: 1.05rem; font-weight: 800; }
+  .wand-leer-zettel p { margin: 8px 0 16px; font-size: 0.875rem; color: #5d5243; }
+
+  /* ---------- Zoom ---------- */
+  .wand-zoom {
+    position: absolute; left: 28px; bottom: 28px; z-index: 4;
+    display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px;
+    background: rgba(29, 22, 15, 0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); color: #f3ead9;
+  }
+  .wand-zoom button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+  .wand-zoom button:hover { background: rgba(255, 255, 255, 0.12); }
+  .wand-zoom svg { width: 17px; height: 17px; }
+  .wand-zoom span { min-width: 46px; text-align: center; font-size: 0.72rem; }
+
+  /* ---------- Auswahl (Karte oder Faden) ---------- */
+  .wand-inspektor { position: absolute; right: 28px; bottom: 28px; z-index: 6; width: min(340px, calc(100% - 56px)); }
+  .wand-inspektor:empty { display: none; }
+  .wi {
+    padding: 14px 16px 14px; border-radius: 14px; background: #fdfbf4; color: var(--tinte);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2), 0 24px 48px -12px rgba(20, 10, 0, 0.6);
+    animation: wand-auf 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    max-height: calc(100dvh - 180px); overflow-y: auto;
+  }
+  @keyframes wand-auf { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .wi-kopf { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 6px 0; }
+  .wi-art { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #8b6a3a; }
+  .wi-faden.wf-widerspruch .wi-art { color: #b3121b; }
+  .wi-titel { display: block; font-size: 1rem; font-weight: 800; line-height: 1.3; }
+  .wi-para, .wi-datum, .wi-zeile { display: block; margin-top: 2px; font-size: 0.75rem; color: #6d6151; }
+  .wi-text { margin-top: 8px; max-height: 220px; overflow-y: auto; font-size: 0.84rem; line-height: 1.45; color: #3a332a; }
+  .wi-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 0.8125rem; font-weight: 700; color: #2f5b9b; }
+  .wi-link svg { width: 14px; height: 14px; }
+  .wi-weg { margin: 8px 0 0; padding: 6px 9px; border-radius: 7px; background: #eceae4; font-size: 0.75rem; color: #5b5f66; }
+  .wi-zettel {
+    width: 100%; margin-top: 2px; padding: 10px 12px; resize: vertical; border: 1px solid rgba(80, 55, 25, 0.22); border-radius: 9px;
+    background: linear-gradient(170deg, #fff8c9, #fbec9b); color: var(--tinte); font: inherit; font-size: 0.9rem; line-height: 1.45;
+  }
+  .wi-karte.wi-ansatz .wi-zettel { background: linear-gradient(170deg, #e5fae2, #c3ecc4); }
+  .wi-zettel:focus { outline: none; border-color: #7a5a2c; box-shadow: 0 0 0 3px rgba(216, 178, 90, 0.35); }
+  .wi-farben { display: flex; gap: 8px; margin-top: 10px; }
+  .wi-farbe { width: 26px; height: 26px; border: 2px solid rgba(0, 0, 0, 0.1); border-radius: 50%; background: linear-gradient(170deg, var(--z1), var(--z2)); cursor: pointer; }
+  .wi-farbe.an { border-color: var(--tinte); box-shadow: 0 0 0 2px #fdfbf4, 0 0 0 4px rgba(0, 0, 0, 0.15); }
+  .wi-stempel { display: grid; gap: 2px; margin-top: 10px; padding: 8px 10px; border: 2px solid currentColor; border-radius: 8px; font-size: 0.8125rem; }
+  .wi-stempel b { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .wi-stempel span { color: #3a332a; }
+  .wi-stempel .link-btn { justify-self: start; font-size: 0.75rem; color: #6d6151; }
+  .wi-paar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin: 0 0 10px; font-size: 0.875rem; }
+  .wi-paar span { color: #b3121b; font-weight: 800; }
+  .wi-feld { display: grid; gap: 4px; font-size: 0.72rem; font-weight: 700; color: #6d6151; }
+  .wi-feld input { min-height: 36px; padding: 0 10px; border: 1px solid rgba(80, 55, 25, 0.25); border-radius: 8px; background: #fff; color: var(--tinte); font: inherit; font-size: 0.875rem; font-weight: 500; }
+  .wi-feld input:focus { outline: none; border-color: #7a5a2c; box-shadow: 0 0 0 3px rgba(216, 178, 90, 0.35); }
+  .wi-seg { display: flex; gap: 4px; margin-top: 10px; padding: 3px; border-radius: 9px; background: #ece4d0; }
+  .wi-seg button { flex: 1; min-height: 30px; border: 0; border-radius: 7px; background: transparent; color: #6d6151; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+  .wi-seg button.an { background: #fff; color: var(--tinte); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+  .wi-begruendung { display: flex; gap: 8px; margin: 10px 0 0; padding: 8px 10px; border-radius: 9px; background: #f1ead8; font-size: 0.8rem; line-height: 1.4; color: #3a332a; }
+  .wi-begruendung .avatar.nigel { width: 22px; height: 22px; flex: none; }
+  .wi-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(80, 55, 25, 0.14); }
+  .wi-aktionen .spacer { flex: 1; }
+  .wi .btn { background: #fff; color: var(--tinte); border-color: rgba(80, 55, 25, 0.25); }
+  .wi .btn.primary { background: #2e1f14; border-color: #2e1f14; color: #ffe7a8; }
+  .wi .btn.ghost { background: transparent; border-color: transparent; }
+  .wi .btn.danger { background: #fce8e8; border-color: #f3c5c8; color: #b3141e; }
+  .wi .btn.danger-text { color: #b3141e; }
+  .wi .btn svg { width: 15px; height: 15px; }
+
+  /* =============================================================
+     Nigels Befund (rechts)
+     ============================================================= */
+  .wand-befund {
+    display: none; flex-direction: column; width: 380px; min-height: 0;
+    background: var(--nigel-bg); color: #efe9db; border-left: 1px solid rgba(0, 0, 0, 0.45);
+    box-shadow: -4px 0 14px rgba(0, 0, 0, 0.3); z-index: 3;
+  }
+  .befund-auf .wand-befund { display: flex; }
+  .wand-befund-kopf { display: flex; align-items: center; gap: 10px; padding: 14px 12px 10px 16px; }
+  .wand-befund-kopf .avatar.nigel { width: 40px; height: 40px; border-color: var(--nigel-accent); background: #faf5e4; }
+  .wb-name { display: grid; flex: 1; min-width: 0; line-height: 1.2; }
+  .wb-name strong { font-family: Georgia, "Times New Roman", serif; font-size: 1.1rem; color: var(--nigel-accent); }
+  .wb-name span { font-size: 0.72rem; color: rgba(239, 233, 219, 0.6); }
+  .wand-befund .wand-zu { color: #efe9db; }
+  .wand-auftrag { display: grid; gap: 8px; padding: 0 14px 12px; border-bottom: 1px solid rgba(239, 233, 219, 0.1); }
+  .wand-auftrag input {
+    min-height: 36px; padding: 0 12px; border: 1px solid rgba(239, 233, 219, 0.14); border-radius: 9px;
+    background: rgba(0, 0, 0, 0.22); color: #efe9db; font: inherit; font-size: 0.8125rem;
+  }
+  .wand-auftrag input::placeholder { color: rgba(239, 233, 219, 0.42); }
+  .wand-auftrag input:focus { outline: none; border-color: var(--nigel-accent); }
+  .btn.wand-untersuchen { min-height: 42px; font-size: 0.875rem; }
+  .btn.wand-untersuchen svg { width: 18px; height: 18px; }
+  .untersucht .btn.wand-untersuchen { opacity: 0.5; pointer-events: none; }
+  .wand-befund-inhalt { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); scrollbar-width: thin; scrollbar-color: rgba(239, 233, 219, 0.2) transparent; }
+  .wb-block + .wb-block { margin-top: 16px; }
+  .wb-block h3 {
+    display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 0.68rem; font-weight: 800;
+    letter-spacing: 0.1em; text-transform: uppercase; color: rgba(239, 233, 219, 0.7);
+  }
+  .wb-block h3 > span:not(.wb-farbe) { font-variant-numeric: tabular-nums; opacity: 0.7; }
+  .wb-block h3 .link-btn { margin-left: auto; color: var(--nigel-accent); font-size: 0.72rem; letter-spacing: 0; text-transform: none; text-decoration-color: rgba(220, 176, 50, 0.45); }
+  .wb-farbe { width: 10px; height: 10px; border-radius: 2px; }
+  .wb-farbe.rot { background: repeating-linear-gradient(45deg, #f2c418 0 3px, #1d1b18 3px 6px); }
+  .wb-farbe.faden { background: #e0353e; border-radius: 50%; }
+  .wb-farbe.gold { background: var(--nigel-accent); border-radius: 50%; }
+  .wb-farbe.stempel { border: 2px solid #e0353e; }
+  .wb-farbe.zettel { background: #f7dc6a; }
+  .wb-lagebild p {
+    margin: 0; padding: 12px 14px; border-radius: 3px; background: var(--papier, #fbf7ec); color: #23201c;
+    font-family: Georgia, "Times New Roman", serif; font-size: 0.92rem; line-height: 1.5; transform: rotate(-0.4deg);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  .wb-zeile {
+    display: grid; gap: 2px; width: 100%; margin: 0 0 6px; padding: 9px 11px; text-align: left;
+    border: 1px solid rgba(239, 233, 219, 0.1); border-radius: 10px; background: rgba(255, 255, 255, 0.04); color: inherit;
+    font: inherit; cursor: pointer; transition: background-color 0.15s, border-color 0.15s;
+  }
+  .wb-zeile:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(239, 233, 219, 0.22); }
+  .wb-zeile strong { font-size: 0.84rem; font-weight: 700; color: #fff; }
+  .wb-zeile small { font-size: 0.72rem; color: rgba(239, 233, 219, 0.6); }
+  .wb-zeile > span, .wb-zeile-text > span { font-size: 0.78rem; line-height: 1.4; color: rgba(239, 233, 219, 0.82); }
+  .wb-vorschlag { display: flex; align-items: flex-start; gap: 6px; cursor: default; }
+  .wb-zeile-text { display: grid; gap: 2px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .wb-knoepfe { display: flex; gap: 4px; flex: none; }
+  .wb-knoepfe button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(239, 233, 219, 0.16); background: transparent; color: inherit; cursor: pointer; }
+  .wb-knoepfe svg { width: 15px; height: 15px; }
+  .wb-ja:hover { background: #2c7549; border-color: #2c7549; }
+  .wb-nein:hover { background: rgba(224, 53, 62, 0.5); border-color: transparent; }
+  .wb-stempel { display: inline-block; margin-right: 4px; padding: 0 5px; border: 2px solid currentColor; border-radius: 4px; font-style: normal; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
+  .wb-stempel.st-zweifelhaft, .wb-stempel.st-belastend { color: #ff7b81; }
+  .wb-stempel.st-entlastend { color: #6fd396; }
+  .wb-stempel.st-unbelegt { color: #b8bcc4; }
+
+  /* Tathergang als Zeitleiste */
+  .wb-zeitleiste { position: relative; margin: 0; padding: 0 0 0 18px; list-style: none; }
+  .wb-zeitleiste::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: rgba(239, 233, 219, 0.14); }
+  .wb-zeitleiste li {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; padding: 6px 8px 8px; margin-bottom: 4px;
+    border-radius: 9px; cursor: pointer; transition: background-color 0.15s;
+  }
+  .wb-zeitleiste li:hover, .wb-zeitleiste li:focus-visible { background: rgba(255, 255, 255, 0.06); outline: none; }
+  .wb-zeitleiste li::before {
+    content: ""; position: absolute; left: -17px; top: 10px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--st); box-shadow: 0 0 0 3px var(--nigel-bg);
+  }
+  .wb-zeitleiste li.st-belegt { --st: #4cc27a; }
+  .wb-zeitleiste li.st-behauptet { --st: #d8b25a; }
+  .wb-zeitleiste li.st-strittig { --st: #ef4a54; }
+  .wb-zeit { grid-column: 1; font-size: 0.7rem; color: rgba(239, 233, 219, 0.6); }
+  .wb-schritt { grid-column: 1; font-size: 0.82rem; line-height: 1.4; }
+  .wb-status { grid-column: 2; grid-row: 1 / span 2; align-self: start; padding: 1px 7px; border-radius: 9px; background: color-mix(in srgb, var(--st) 22%, transparent); color: var(--st); font-size: 0.64rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+  .wb-legende { margin: 6px 0 0; font-size: 0.68rem; color: rgba(239, 233, 219, 0.5); }
+  .wb-legende span { font-weight: 800; }
+  .wb-legende .st-belegt { color: #4cc27a; } .wb-legende .st-behauptet { color: #d8b25a; } .wb-legende .st-strittig { color: #ef4a54; }
+  .wb-klein { margin: 0; font-size: 0.78rem; line-height: 1.45; color: rgba(239, 233, 219, 0.72); }
+  .wb-fuss { margin: 18px 0 0; font-size: 0.7rem; color: rgba(239, 233, 219, 0.45); }
+  .wb-fuss .nw-modell { color: inherit; }
+  .wb-leer { font-size: 0.84rem; line-height: 1.5; color: rgba(239, 233, 219, 0.78); }
+  .wb-leer p { margin: 0 0 8px; }
+  .wb-leer ul { margin: 0 0 8px; padding-left: 18px; }
+  .wb-leer li { margin-bottom: 4px; }
+  .wb-leer .t-rot { color: #f2c418; } .wb-leer .t-gelb { color: #f7dc6a; } .wb-leer .t-gruen { color: #9fdca4; }
+  .wb-fehler { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(239, 74, 84, 0.16); color: #ffb3b7; font-size: 0.8125rem; }
+  .wb-laeuft { display: grid; justify-items: center; gap: 10px; padding: 30px 10px; text-align: center; }
+  .wb-laeuft strong { font-size: 0.95rem; color: #fff; }
+  .wb-laeuft p { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: rgba(239, 233, 219, 0.72); }
+  .wb-laeuft .mono { font-size: 0.8rem; color: var(--nigel-accent); }
+  .wb-lupe { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: rgba(220, 176, 50, 0.12); color: var(--nigel-accent); animation: wand-lupe 2.4s ease-in-out infinite; }
+  .wb-lupe svg { width: 34px; height: 34px; }
+  @keyframes wand-lupe { 0%, 100% { transform: translate(-6px, 0) rotate(-8deg); } 50% { transform: translate(6px, -3px) rotate(8deg); } }
+  .wb-laeuft .btn { background: transparent; color: #efe9db; border-color: rgba(239, 233, 219, 0.25); }
+
+  /* =============================================================
+     Hinweisseiten (abgeschaltet, Update fehlt, Akte fehlt)
+     ============================================================= */
+  .wand-hinweis-seite { display: grid; place-items: center; grid-template-rows: none; padding: 24px; background: radial-gradient(circle at 50% 30%, #c9996a, #8a6238); }
+  .wand-hinweis-zettel {
+    position: relative; width: min(460px, 100%); padding: 34px 30px 26px; text-align: center; background: var(--papier); color: var(--tinte);
+    transform: rotate(-1deg); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25), 0 30px 50px -18px rgba(40, 20, 5, 0.7);
+  }
+  .wand-hinweis-zettel h1 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; font-stretch: var(--breit); }
+  .wand-hinweis-zettel p { margin: 0 0 18px; color: #5d5243; }
+
+  /* =============================================================
+     Reiter „Ermittlungswand“ in der Akte
+     ============================================================= */
+  .wand-vorschau { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+  .wand-mini {
+    position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 6px; text-decoration: none;
+    border: 10px solid #4a3423; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 10px 24px -12px rgba(40, 20, 5, 0.6);
+    background-color: #b98a58;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .18 0 0 0 0 .06 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(circle at 30% 40%, #c9996a, #a97a4a);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .wand-mini:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 18px 32px -14px rgba(40, 20, 5, 0.7); }
+  .wand-mini-svg { position: absolute; inset: 6%; width: 88%; height: 88%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+  .wand-mini-svg .mf path { fill: none; }
+  .wand-mini-svg .mv { stroke: #b3121b; stroke-width: 4; }
+  .wand-mini-svg .mvs { stroke-dasharray: 10 8; }
+  .wand-mini-svg .mw { stroke: #f2c418; stroke-width: 10; }
+  .wand-mini-leer { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 10px; color: #3a2a1a; font-weight: 800; }
+  .wand-mini-leer .wand-pin { position: relative; left: auto; top: auto; margin: 0 auto -18px; display: block; }
+  .wand-mini-los {
+    position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px;
+    border-radius: 10px; background: rgba(29, 22, 15, 0.86); color: #ffe7a8; font-size: 0.8125rem; font-weight: 750;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+  .wand-mini-los svg, .wand-vorschau .btn svg { width: 17px; height: 17px; }
+  .wv-info { display: grid; gap: 14px; }
+  .wv-zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .wv-zahl { padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface); }
+  .wv-zahl strong { display: block; font-size: 1.4rem; font-weight: 800; line-height: 1.1; }
+  .wv-zahl span { font-size: 0.75rem; color: var(--text-secondary); }
+  .wv-lagebild { padding: 12px 14px; border-radius: var(--radius-md); background: var(--brand-gold-soft); border: 1px solid var(--gold-rand); }
+  .wv-kopf { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; color: var(--brand-gold-text); }
+  .wv-kopf .avatar.nigel { width: 18px; height: 18px; }
+  .wv-lagebild p { margin: 6px 0 0; font-size: 0.875rem; line-height: 1.5; }
+  .wv-widersprueche { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; }
+  .wv-widersprueche b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: repeating-linear-gradient(45deg, #f2c418 0 4px, #1d1b18 4px 8px); color: transparent; font-size: 0; vertical-align: -3px; }
+
+  /* Personal → Kanzlei & Daten: mehrere Funktionen untereinander */
+  .funktion-zeile + .funktion-zeile { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+
+  /* =============================================================
+     Kleinere Bildschirme: Stapel und Befund als Schublade über der Wand
+     ============================================================= */
+  @media (max-width: 1099px) {
+    .wand-bereich { grid-template-columns: minmax(0, 1fr); }
+    .wand-stapel, .wand-befund { position: absolute; top: 0; bottom: 0; z-index: 7; max-width: 88vw; }
+    .wand-stapel { left: 0; }
+    .wand-befund { right: 0; }
+    .wand-rahmen { grid-column: 1; }
+    .wand-vorschau { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 767px) {
+    .wand-kopf { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+    .wand-werkzeug { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+    .wand-kopf-rechts { grid-column: 3; grid-row: 1; }
+    .wand-titel-unten, .wand-anwesend { display: none; }
+    .wand-wz { padding: 0 10px; }
+    .wand-befund-knopf span { display: none; }
+    .wand-rahmen { padding: 8px; }
+    .wand-zoom { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .wand-zoom span { display: none; }
+    .wand-inspektor { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; }
+    .wi { max-height: 55dvh; }
+    .wand-stapel, .wand-befund { width: 100%; max-width: none; }
+    .wand-stapel-suche, .wand-auftrag input { font-size: 16px; }
+    .wv-zahlen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wand-flaeche.gleitet, .untersucht .wand-licht, .wand-karte.fokus, .wb-lupe, .wi { animation: none; transition: none; }
+  }
+}
