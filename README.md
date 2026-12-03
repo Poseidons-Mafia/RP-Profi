@@ -298,7 +298,10 @@ und Änderungen erscheinen bei allen sofort.
     **zweite Modell** (`OPENROUTER_MODELL_2`, unabhängig von `OPENROUTER_MODELL_2_MODI`). Gespeicherte Plädoyers liest Nigel beim
     nächsten Plädoyer nicht mit, in anderen Modi nur gekürzt. Mit der Sicht „Staatsanwaltschaft“ entsteht
     der Schlussvortrag der Anklage.
-- **Gerichtssaal-Modus (Update 24):** Vollbild für die Hauptverhandlung (`#/gerichtssaal/<akte>`). Starten über den Knopf
+- **Gerichtssaal-Modus (Update 24):** Vollbild für die Hauptverhandlung (`#/gerichtssaal/<akte>`). **An- und ausschalten** unter
+  **Personal → Kanzlei & Daten → Funktionen** (Recht „Kanzlei-Einstellungen bearbeiten“, gespeichert als `gerichtssaal` in den
+  Kanzlei-Einstellungen; **Standard: aus**). Ausgeschaltet verschwinden alle Einstiege, der Saal zeigt „Gerichtssaal geschlossen“ und die
+  Edge Function lehnt den Modus `verhandlung` ab. Starten über den Knopf
   **„Gerichtssaal-Modus“** im Hinweis „Heute Verhandlung“ (Reiter Verlauf) oder **⋯ → „Gerichtssaal-Modus starten“**; je Akte läuft
   höchstens eine Verhandlung. Solange sie läuft, steht an der Akte ein dunkler Hinweis **„Verhandlung läuft“** (Phase, Dauer, wer im
   Saal sitzt, „Gerichtssaal betreten“) und in der Aktenliste die Marke **„Im Saal“**. Der Saal hat:

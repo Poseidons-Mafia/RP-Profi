@@ -55,6 +55,9 @@ ui.saal = {
 };
 
 const saalBereit = () => !FEHLENDE_TABELLEN.has("verhandlungen") && !FEHLENDE_TABELLEN.has("verhandlung_notizen");
+// Schalter der Kanzlei (Personal → Kanzlei & Daten, Recht „Kanzlei-Einstellungen bearbeiten“) – ohne Eintrag aus
+const saalAn = () => state.settings.gerichtssaal === true;
+const saalAktiv = () => saalBereit() && saalAn();
 const saalDarfSchreiben = () => darf("akten_schreiben");
 const saalDarfNigel = () => darf("akten_schreiben") && darf("ki_assistent");
 
@@ -105,7 +108,7 @@ const saalIcon = (name) => new SafeHtml(SAAL_ICON[name]);
 
 // ---------- An der Akte: Hinweis „Verhandlung läuft“ und Marke in der Aktenliste ----------
 function saalBanner(a) {
-  if (!saalBereit() || !darf("akten_lesen")) return "";
+  if (!saalAktiv() || !darf("akten_lesen")) return "";
   const v = laufendeVerhandlung(a.id);
   if (!v) return "";
   const wer = saalAnwesende(a.id).filter((id) => !isMe(id));
@@ -118,7 +121,7 @@ function saalBanner(a) {
   </a>`;
 }
 function saalBadge(a) {
-  if (!saalBereit() || !laufendeVerhandlung(a.id)) return "";
+  if (!saalAktiv() || !laufendeVerhandlung(a.id)) return "";
   return html`<span class="badge saal-badge" title="Verhandlung läuft – im Gerichtssaal-Modus"><span class="saal-live-punkt" aria-hidden="true"></span>Im Saal</span>`;
 }
 
@@ -127,6 +130,7 @@ async function saalStarten(akteId) {
   const a = byId("akten", akteId);
   if (!a) return;
   if (!saalBereit()) return toast("Für den Gerichtssaal fehlt noch ein Datenbank-Update (supabase-update-24.sql).", "error");
+  if (!saalAn()) return toast("Der Gerichtssaal-Modus ist in der Kanzlei ausgeschaltet (Personal → Kanzlei & Daten).", "error");
   if (laufendeVerhandlung(a.id) || !saalDarfSchreiben()) return go(`gerichtssaal/${a.id}`);
   const termin = typeof verhandlungHeute === "function" ? verhandlungHeute(a) : null;
   try {
@@ -154,6 +158,7 @@ async function saalLaden(vId) {
 // ---------- Seite ----------
 function saalSchluessel(route) {
   if (!saalBereit()) return "fehlt";
+  if (!saalAn()) return `aus|${route.id}`;
   const v = laufendeVerhandlung(route.id);
   return `${route.id}|${v ? v.id : "lobby"}|${saalDarfSchreiben() ? 1 : 0}${saalDarfNigel() ? 1 : 0}`;
 }
@@ -167,6 +172,17 @@ function saalGeruest(route) {
       <h1>Gerichtssaal</h1>
       <p>Für den Gerichtssaal-Modus fehlt noch ein Datenbank-Update (<code>supabase-update-24.sql</code>).</p>
       <div class="saal-lobby-aktionen"><a class="btn" href="#/akten${route.id ? `/${route.id}` : ""}">Zurück zur Akte</a></div>
+    </div></div>`;
+  }
+  if (!saalAn()) {
+    return html`<div class="saal saal-lobby" data-saal="wurzel" data-schluessel="${schluessel}">
+      <a class="saal-lobby-zurueck" href="#/akten${a ? `/${a.id}` : ""}">${saalIcon("zurueck")}<span>${a ? "Zur Akte" : "Zu den Akten"}</span></a>
+      <div class="saal-lobby-karte">
+      <div class="saal-siegel" aria-hidden="true">${saalIcon("hammer")}</div>
+      <h1>Gerichtssaal geschlossen</h1>
+      <p>Der Gerichtssaal-Modus ist in der Kanzlei derzeit ausgeschaltet.</p>
+      <p class="saal-lobby-zuletzt">Einschalten lässt er sich unter <strong>Personal → Kanzlei & Daten</strong> – mit dem Recht „Kanzlei-Einstellungen bearbeiten“.</p>
+      ${darf("einstellungen_schreiben") ? html`<div class="saal-lobby-aktionen"><a class="btn" href="#/team" data-action="personal-tab" data-tab="einstellungen">Zum Schalter</a></div>` : ""}
     </div></div>`;
   }
   if (!a) {
@@ -271,7 +287,7 @@ function saalAktualisieren(route) {
     if (ta) { saalEingabeHoehe(ta); if (!saalTouch()) setTimeout(() => ta.focus({ preventScroll: true }), 40); }
   }
   const a = byId("akten", route.id);
-  const v = a && saalBereit() ? laufendeVerhandlung(a.id) : null;
+  const v = a && saalAktiv() ? laufendeVerhandlung(a.id) : null;
   document.title = `${a ? `${a.number} – ` : ""}Gerichtssaal – ${state.settings.kanzlei || "Wiwang Law"}`;
   if (!a || !v) { saalNigelAbbrechen(); return; }
   saalLaden(v.id);

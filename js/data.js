@@ -39,6 +39,7 @@ const DEFAULT_SETTINGS = {
   rechnung_einleitung: "für die von uns geleisteten Dienste stellen wir Ihnen, wie in §2 Ihres Mandatsvertrags festgelegt, folgende Kostenpunkte in Rechnung:",
   rechnung_hinweis: "Bitte begleichen Sie den Betrag innerhalb von 7 Tagen.",
   liegezeit_tage: 7,
+  gerichtssaal: false, // Gerichtssaal-Modus (Personal → Kanzlei & Daten): erst an, wenn die Kanzlei ihn einschaltet
 };
 
 // ---------- Zustand ----------

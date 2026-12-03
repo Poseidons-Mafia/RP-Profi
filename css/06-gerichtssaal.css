@@ -545,3 +545,20 @@
     .saal-live-punkt, .saal-punkte i, .saal-hinweis.frisch, .saal-hinweis.dringend { animation: none; }
   }
 }
+
+/* Personal → Kanzlei & Daten: Funktionen der Kanzlei an/aus */
+@layer views {
+  .funktion-zeile { display: flex; align-items: flex-start; gap: 16px; }
+  .funktion-zeile .grow { flex: 1; min-width: 0; }
+  .funktion-zeile p { margin: 4px 0 0; }
+  .funktion-schalter { position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none; padding-top: 2px; cursor: pointer; font-size: var(--text-sm); font-weight: 700; }
+  .funktion-schalter input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .funktion-schalter .schalter { width: 40px; height: 24px; border-radius: 12px; }
+  .funktion-schalter .schalter::after { width: 20px; height: 20px; }
+  .funktion-schalter input:checked + .schalter { background: var(--status-success); }
+  .funktion-schalter input:checked + .schalter::after { transform: translateX(16px); }
+  .funktion-schalter input:focus-visible + .schalter { outline: 2px solid var(--brand-gold-accent); outline-offset: 2px; }
+  .funktion-schalter input:disabled ~ * { opacity: 0.55; cursor: not-allowed; }
+  .funktion-status { min-width: 22px; color: var(--text-secondary); }
+  .funktion-schalter input:checked ~ .funktion-status { color: var(--status-success); }
+}

@@ -360,7 +360,7 @@ function mehrMenue(a) {
         ${menuePunkt("akte-link", a.id, "link", "Link kopieren")}
         ${darf("ki_assistent") ? menuePunkt("nw-mit-akte", a.id, "arbeitsbereich", "Im Nigel-Arbeitsbereich öffnen") : ""}
         ${darf("ki_assistent") ? menuePunkt("plaedoyer-nigel", a.id, "nigel", "Abschlussplädoyer mit Nigel") : ""}
-        ${typeof laufendeVerhandlung === "function" && (darf("akten_schreiben") || laufendeVerhandlung(a.id))
+        ${typeof laufendeVerhandlung === "function" && saalAktiv() && (darf("akten_schreiben") || laufendeVerhandlung(a.id))
           ? menuePunkt("saal-starten", a.id, "saal", laufendeVerhandlung(a.id) ? "Gerichtssaal betreten (Verhandlung läuft)" : "Gerichtssaal-Modus starten") : ""}
         ${darf("akten_loeschen") ? html`<hr>${menuePunkt("akte-loeschen", a.id, "loeschen", "Akte löschen", "danger")}` : ""}
       </div>
@@ -702,7 +702,7 @@ function verhandlungHeute(a) {
 }
 
 function verhandlungHinweis(a, t) {
-  const saal = typeof laufendeVerhandlung === "function" && saalBereit();
+  const saal = typeof laufendeVerhandlung === "function" && saalAktiv();
   const laeuft = saal && laufendeVerhandlung(a.id);
   if (laeuft) return ""; // dann steht oben an der Akte schon „Verhandlung läuft“
   // Heute schon mit Urteil beendet: kein neuer Gerichtssaal mehr anbieten
