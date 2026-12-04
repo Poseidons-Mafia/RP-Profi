@@ -14,8 +14,11 @@ permissions:
 jobs:
   anmelden:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Befehle an Discord senden
         env:
           DISCORD_APP_ID: ${{ secrets.DISCORD_APP_ID }}
@@ -26,7 +29,7 @@ jobs:
             echo "::error::Secrets DISCORD_APP_ID und DISCORD_BOT_TOKEN fehlen."
             exit 1
           fi
-          status=$(curl -sS -o antwort.json -w '%{http_code}' -X PUT \
+          status=$(curl -sS --max-time 20 -o antwort.json -w '%{http_code}' -X PUT \
             "https://discord.com/api/v10/applications/$DISCORD_APP_ID/guilds/$DISCORD_SERVER_ID/commands" \
             -H "Authorization: Bot $DISCORD_BOT_TOKEN" \
             -H "Content-Type: application/json" \
@@ -37,4 +40,4 @@ jobs:
             exit 1
           fi
           echo "Angemeldete Befehle:"
-          grep -o '"name": *"[^"]*"' antwort.json
+          grep -o '"name": *"[^"]*"' antwort.json || true
