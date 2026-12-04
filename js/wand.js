@@ -1353,7 +1353,7 @@ const WAND_SVG = {
     <path d="M14 69 L146 69" stroke="#fff4c8" stroke-width="3" opacity=".95"/>
     <path d="M28 33 C48 24 66 21 80 21" stroke="#b6f0cf" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/>
     <path d="M124 69 L124 98" stroke="#d9b45a" stroke-width="1.6" stroke-dasharray="1.6 1.6"/><circle cx="124" cy="100" r="3.4" fill="url(#buMessing)"/></svg>`,
-  garderobe: `<svg viewBox="0 0 130 380" aria-hidden="true"><defs>
+  garderobe: `<svg viewBox="0 0 130 380" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>
     <linearGradient id="buMantel" x1="0" x2="1"><stop offset="0" stop-color="#1e1912"/><stop offset=".3" stop-color="#4a3d2b"/><stop offset=".62" stop-color="#7a6646"/><stop offset=".8" stop-color="#4b3d2a"/><stop offset="1" stop-color="#17120d"/></linearGradient>
     <linearGradient id="buStange" x1="0" x2="1"><stop offset="0" stop-color="#180f08"/><stop offset=".5" stop-color="#5e3f25"/><stop offset="1" stop-color="#150d07"/></linearGradient>
     <linearGradient id="buSchal" x1="0" x2="1"><stop offset="0" stop-color="#3d0b0b"/><stop offset=".5" stop-color="#8a1c1c"/><stop offset="1" stop-color="#3a0a0a"/></linearGradient></defs>

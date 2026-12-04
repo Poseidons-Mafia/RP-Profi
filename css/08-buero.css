@@ -67,7 +67,7 @@
   .bu-tuer-glas {
     position: absolute; left: 13%; right: 13%; top: 5%; height: 40%; overflow: hidden;
     box-shadow: 0 0 0 7px #24160b, inset 0 0 30px rgba(0, 0, 0, 0.35);
-    background: #c79a5e;
+    background: #c79a5e; container-type: size;
   }
   .bu-flur {
     position: absolute; inset: 0;
@@ -88,12 +88,12 @@
   }
   @keyframes bu-schemen { 0%, 62% { transform: translateX(0); opacity: 0; } 63% { opacity: 1; } 78% { transform: translateX(480%); opacity: 1; } 79%, 100% { transform: translateX(480%); opacity: 0; } }
   .bu-schrift {
-    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; transform: scaleX(-1);
+    position: absolute; inset: 0 6%; display: grid; place-content: center; justify-items: center; gap: 1.5cqh; transform: scaleX(-1);
     font-family: var(--font-serif); color: rgba(60, 35, 10, 0.88); text-align: center; text-transform: uppercase;
   }
-  .bu-schrift b { font-size: 30px; letter-spacing: 0.14em; text-shadow: 0 1px 0 rgba(255, 236, 190, 0.6); }
-  .bu-schrift small { font-size: 16px; letter-spacing: 0.3em; }
-  .bu-schrift em { margin-top: 8px; font-size: 12px; font-style: italic; letter-spacing: 0.1em; text-transform: none; }
+  .bu-schrift b { font-size: 8.5cqw; line-height: 1.1; letter-spacing: 0.12em; text-shadow: 0 1px 0 rgba(255, 236, 190, 0.6); overflow-wrap: anywhere; }
+  .bu-schrift small { font-size: 4.2cqw; letter-spacing: 0.22em; }
+  .bu-schrift em { margin-top: 2cqh; font-size: 3.6cqw; font-style: italic; letter-spacing: 0.08em; text-transform: none; }
   .bu-tuer-feld {
     position: absolute; left: 14%; right: 14%; height: 20%; border-radius: 2px;
     box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.45), inset -3px -3px 0 rgba(255, 210, 150, 0.08);
@@ -109,7 +109,8 @@
   }
   .bu-schalter::after { content: ""; position: absolute; left: 35%; top: 30%; width: 30%; height: 40%; border-radius: 2px; background: #5a5040; }
 
-  .bu-garderobe { left: 25%; top: 31.4%; height: 44.4%; aspect-ratio: 130 / 380; filter: drop-shadow(22px 26px 20px rgba(0, 0, 0, 0.65)); }
+  /* An der rechten Unterkante verankert: auf schmalen Bildschirmen wird sie kleiner statt ins Brett zu ragen */
+  .bu-garderobe { right: 68.3%; bottom: 21.2%; height: 47.5%; max-width: 9.6%; aspect-ratio: 130 / 380; filter: drop-shadow(22px 26px 20px rgba(0, 0, 0, 0.65)); }
   .bu-garderobe svg, .bu-uhr svg, .bu-lampe svg, .bu-ascher svg, .bu-flasche svg, .bu-glas svg, .bu-telefon svg, .bu-schreibmaschine svg, .bu-lupe svg { display: block; width: 100%; height: 100%; overflow: visible; }
   .bu-uhr { left: 28.6%; top: 24.4%; height: 6.4%; aspect-ratio: 1; filter: drop-shadow(10px 14px 12px rgba(0, 0, 0, 0.6)); }
 
@@ -124,7 +125,7 @@
 
   /* ---------- Fenster: Himmel, Stadt, Neon, Regen, Tropfen, Jalousie ---------- */
   .bu-fenster {
-    left: 70.6%; top: 27.8%; width: 14%; height: 32.3%; overflow: hidden; background: #050913;
+    left: 70.6%; top: 27.8%; width: 14%; height: 32.3%; overflow: hidden; background: #050913; container-type: size;
     box-shadow: 0 0 0 20px #24160c, 0 0 0 24px #3a2716, 0 0 180px 30px rgba(90, 130, 255, 0.18), inset 0 0 40px rgba(0, 0, 0, 0.7);
   }
   .bu-fenster > * { position: absolute; }
@@ -148,8 +149,8 @@
   .bu-flugzeug { animation: bu-flugzeug 1.6s steps(1) infinite; }
   @keyframes bu-flugzeug { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.1; } }
   .bu-neonschild {
-    right: 6%; top: 30%; display: grid; gap: 2px; padding: 4px 3px;
-    font-family: var(--font-display); font-weight: 900; font-size: 20px; line-height: 1; text-align: center;
+    right: 14%; top: 62%; display: grid; gap: 0.6cqw; padding: 1cqw;
+    font-family: var(--font-display); font-weight: 900; font-size: 6cqw; line-height: 1; text-align: center;
     color: #ffd1ec; text-shadow: 0 0 4px #ff4fb0, 0 0 10px #ff2a9a, 0 0 22px #ff2a9a;
     animation: bu-neon 8s steps(1) infinite;
   }
@@ -184,13 +185,13 @@
   @keyframes bu-tropfen { 0% { transform: translateY(0); } 30% { transform: translateY(30%); } 35% { transform: translateY(32%); } 100% { transform: translateY(1500%); } }
   .bu-fensterkreuz { inset: 0; z-index: 4; background: linear-gradient(90deg, transparent calc(50% - 5px), #1d1209 calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)), linear-gradient(180deg, transparent calc(46% - 5px), #1d1209 calc(46% - 5px) calc(46% + 5px), transparent calc(46% + 5px)); }
   .bu-jalousie {
-    inset: 0 0 18% 0; z-index: 5;
+    inset: 0 0 42% 0; z-index: 5;
     background:
       repeating-linear-gradient(180deg, rgba(160, 150, 125, 0.96) 0 2px, rgba(108, 98, 80, 0.97) 2px 11px, rgba(45, 40, 32, 0.98) 11px 13px, transparent 13px 30px);
     box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
   }
   .bu-jalousie::after { /* Unterleiste */ content: ""; position: absolute; left: -2%; right: -2%; bottom: -10px; height: 10px; background: linear-gradient(180deg, #b9ad92, #6c6250); }
-  .bu-lamelle-schief { position: absolute; left: 30%; top: 52%; width: 26%; height: 9px; background: linear-gradient(180deg, #a99c80, #6c6250); transform: rotate(-7deg); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.5); }
+  .bu-lamelle-schief { position: absolute; left: 30%; top: 64%; width: 26%; height: 9px; background: linear-gradient(180deg, #a99c80, #6c6250); transform: rotate(-7deg); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.5); }
   .bu-kordel { position: absolute; left: 12%; top: 0; bottom: -40%; width: 2px; background: rgba(210, 200, 170, 0.6); box-shadow: 2px 0 0 rgba(0, 0, 0, 0.4); }
   .bu-kordel::after { content: ""; position: absolute; left: -3px; bottom: 0; width: 8px; height: 12px; border-radius: 3px 3px 5px 5px; background: #8a7f68; }
   .bu-fensterbank {
@@ -218,7 +219,7 @@
       linear-gradient(180deg, #2c1a0d, #5a3a20 55%, #7a4f2d 92%, #a7744a 98%, #3a2414);
   }
   .bu-unterlage { /* grüne Lederauflage mit Papieren – „flach“ durch Stauchen */
-    position: absolute; left: 39%; width: 25%; bottom: 8%; height: 250%; transform: scaleY(0.36); transform-origin: bottom;
+    position: absolute; left: 39%; width: 25%; bottom: 8%; height: 250%; transform: scaleY(0.36); transform-origin: bottom; container-type: inline-size;
     border-radius: 4px; background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E"),
       linear-gradient(180deg, #0e2a1b, #1d4a32);
@@ -232,8 +233,8 @@
   .bu-blatt.b1 { left: 8%; top: 18%; transform: rotate(-9deg); }
   .bu-blatt.b2 { left: 30%; top: 10%; transform: rotate(4deg); }
   .bu-blatt.b2 i {
-    position: absolute; left: 12%; top: 38%; padding: 2px 8px; border: 3px solid #b3121b; border-radius: 4px;
-    color: #b3121b; font-style: normal; font-weight: 900; font-size: 26px; letter-spacing: 0.12em; text-transform: uppercase; transform: rotate(-16deg); opacity: 0.85;
+    position: absolute; left: 8%; top: 38%; padding: 0.3cqw 1cqw; border: 0.4cqw solid #b3121b; border-radius: 0.5cqw;
+    color: #b3121b; font-style: normal; font-weight: 900; font-size: 2.3cqw; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; transform: rotate(-16deg); opacity: 0.85;
   }
   .bu-blatt.b3 { left: 58%; top: 26%; transform: rotate(13deg); }
   .bu-foto {
@@ -291,7 +292,7 @@
   .bu-glas { left: 27%; bottom: 76.5%; height: 11.5%; aspect-ratio: 50 / 46; filter: drop-shadow(6px 8px 6px rgba(0, 0, 0, 0.5)); }
   .bu-telefon { left: 31.2%; bottom: 79%; height: 19%; aspect-ratio: 120 / 92; filter: drop-shadow(10px 14px 12px rgba(0, 0, 0, 0.6)); }
   .bu-schreibmaschine { left: 65%; bottom: 79%; height: 27%; aspect-ratio: 170 / 120; filter: drop-shadow(14px 18px 16px rgba(0, 0, 0, 0.65)); }
-  .bu-karton { left: 79%; bottom: 82%; width: 10.5%; height: 31%; }
+  .bu-karton { left: 75.5%; bottom: 82%; width: 10.5%; height: 31%; container-type: inline-size; }
   .bu-karton::before {
     content: ""; position: absolute; inset: 14% 0 0;
     background:
@@ -304,17 +305,17 @@
     position: absolute; left: 16%; right: 16%; top: 40%; display: grid; place-items: center; padding: 6px 4px;
     background: #ece5d3; color: #2a2016; text-align: center; line-height: 1.1; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
   }
-  .bu-karton-schild b { font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; }
-  .bu-karton-schild small { font-size: 12px; color: #6d5a3d; }
+  .bu-karton-schild b { font-family: var(--font-mono); font-size: 4.2cqw; letter-spacing: 0.14em; text-transform: uppercase; }
+  .bu-karton-schild small { font-size: 3.6cqw; color: #6d5a3d; }
   .bu-karton-band { position: absolute; left: 0; right: 0; top: 74%; height: 6%; background: repeating-linear-gradient(45deg, #f2c418 0 10px, #1d1b18 10px 20px); opacity: 0.9; }
-  .bu-akten { left: 90.5%; bottom: 80%; width: 8.5%; height: 16%; }
+  .bu-akten { left: 87.5%; bottom: 80%; width: 8.5%; height: 16%; container-type: inline-size; }
   .bu-akten span { position: absolute; left: 0; right: 0; height: 22%; border-radius: 3px; background: linear-gradient(180deg, #e0c48a, #b8975a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5); }
   .bu-akten span:nth-child(1) { bottom: 0; transform: rotate(-1deg); }
   .bu-akten span:nth-child(2) { bottom: 20%; transform: rotate(2deg); background: linear-gradient(180deg, #b9875a, #8a5f3a); }
   .bu-akten span:nth-child(3) { bottom: 40%; transform: rotate(-2deg); }
   .bu-akten span.oben { bottom: 60%; transform: rotate(3deg); }
   .bu-akten span.oben::before { content: ""; position: absolute; left: 12%; top: -30%; width: 30%; height: 34%; border-radius: 4px 4px 0 0; background: var(--rg, #5b3a8e); }
-  .bu-akten b { position: absolute; left: 10%; top: 18%; font-size: 13px; color: #3b2a14; }
+  .bu-akten b { position: absolute; left: 10%; top: 14%; font-size: 7cqw; color: #3b2a14; white-space: nowrap; }
 
   /* =============================================================
      Licht über Raum und Brett
