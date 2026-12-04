@@ -23,29 +23,30 @@
   <meta name="apple-mobile-web-app-title" content="Wiwang Law">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
-  <meta name="app-version" content="87">
+  <meta name="app-version" content="89">
   <!-- Verbindungen zu Datenbank und CDN schon aufbauen, während die Seite noch lädt -->
   <link rel="preconnect" href="https://btpgnraeumxortphkpgz.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <!-- Designsystem „Registratur“: Cascade Layers (Reihenfolge in 00-layers.css).
        style.css ist die bisherige Gestaltung (Layer legacy) und wird schrittweise abgelöst. -->
   <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/00-layers.css?v=87">
-  <link rel="stylesheet" href="css/01-tokens.css?v=87">
-  <link rel="stylesheet" href="css/02-base.css?v=87">
-  <link rel="stylesheet" href="style.css?v=87">
-  <link rel="stylesheet" href="css/03-layout.css?v=87">
-  <link rel="stylesheet" href="css/04-components.css?v=87">
-  <link rel="stylesheet" href="css/05-views.css?v=87">
-  <link rel="stylesheet" href="css/06-gerichtssaal.css?v=87">
-  <link rel="stylesheet" href="css/07-wand.css?v=87">
+  <link rel="stylesheet" href="css/00-layers.css?v=89">
+  <link rel="stylesheet" href="css/01-tokens.css?v=89">
+  <link rel="stylesheet" href="css/02-base.css?v=89">
+  <link rel="stylesheet" href="style.css?v=89">
+  <link rel="stylesheet" href="css/03-layout.css?v=89">
+  <link rel="stylesheet" href="css/04-components.css?v=89">
+  <link rel="stylesheet" href="css/05-views.css?v=89">
+  <link rel="stylesheet" href="css/06-gerichtssaal.css?v=89">
+  <link rel="stylesheet" href="css/07-wand.css?v=89">
+  <link rel="stylesheet" href="css/08-buero.css?v=89">
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
   <!-- Kopfzeile: links Kontext (Handy: Logo), Mitte Such-/Befehlsleiste, rechts Online, Neue Akte, Glocke, Hell/Dunkel -->
   <header id="topbar" class="topbar">
     <a class="brand" href="#/" aria-label="Wiwang Law – zur Übersicht">
-      <img class="brand-mark" src="assets/icon.png?v=87" alt="" width="32" height="32">
+      <img class="brand-mark" src="assets/icon.png?v=89" alt="" width="32" height="32">
       <span class="brand-text"><span class="brand-name">Wiwang Law</span><span id="brand-sub" class="brand-sub">Aktensystem</span></span>
     </a>
     <nav id="kopf-kontext" class="kopf-kontext" aria-label="Brotkrumen" hidden></nav>
@@ -136,7 +137,7 @@
   <section id="login-screen" class="center-screen anmelde-buehne" hidden>
     <div class="anmelde-spalte">
       <div class="anmelde-marke">
-        <img src="assets/icon.png?v=87" alt="" width="60" height="60">
+        <img src="assets/icon.png?v=89" alt="" width="60" height="60">
         <div><strong>Wiwang Law</strong><span>Aktensystem der Kanzlei</span></div>
       </div>
       <form id="login-form" class="anmelde-mappe" data-reiter="kanzlei">
@@ -176,7 +177,7 @@
           <button class="btn primary full ohne-mandant" type="submit">Anmelden</button>
         </div>
       </form>
-      <a class="anmelde-leitfaden" href="leitfaden/straftat.html?v=87">Öffentlicher Leitfaden: Abhandlung einer Straftat</a>
+      <a class="anmelde-leitfaden" href="leitfaden/straftat.html?v=89">Öffentlicher Leitfaden: Abhandlung einer Straftat</a>
     </div>
   </section>
 
@@ -184,7 +185,7 @@
   <section id="konto-screen" class="center-screen anmelde-buehne" hidden>
     <div class="anmelde-spalte breit">
       <div class="anmelde-marke">
-        <img src="assets/icon.png?v=87" alt="" width="60" height="60">
+        <img src="assets/icon.png?v=89" alt="" width="60" height="60">
         <div><strong>Wiwang Law</strong><span>Dein Zugang</span></div>
       </div>
       <div class="anmelde-mappe konto-card">
@@ -211,39 +212,39 @@
   <!-- KI-Antworten: Markdown → HTML (Showdown) und Bereinigung (DOMPurify) -->
   <script src="https://cdn.jsdelivr.net/npm/showdown@2.1.0/dist/showdown.min.js" integrity="sha384-GP2+CwBlakZSDJUr+E4JvbxpM75i1i8+RKkieQxzuyDZLG+5105E1OfHIjzcXyWH" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
-  <script src="config.js?v=87"></script>
-  <script src="update-check.js?v=87"></script>
-  <script src="js/util.js?v=87"></script>
-  <script src="js/data.js?v=87"></script>
-  <script src="js/forms.js?v=87"></script>
-  <script src="js/app.js?v=87"></script>
-  <script src="js/theme.js?v=87"></script>
-  <script src="js/shell.js?v=87"></script>
-  <script src="js/konto.js?v=87"></script>
-  <script src="js/dokumente.js?v=87"></script>
-  <script src="js/akten.js?v=87"></script>
-  <script src="js/aufnahme.js?v=87"></script>
-  <script src="js/uebersicht.js?v=87"></script>
-  <script src="js/mandanten.js?v=87"></script>
-  <script src="js/kalender.js?v=87"></script>
-  <script src="js/rechnungen.js?v=87"></script>
-  <script src="js/gesetzbuch.js?v=87"></script>
-  <script src="js/gesetze.js?v=87"></script>
-  <script src="js/team.js?v=87"></script>
-  <script src="js/buchhaltung.js?v=87"></script>
-  <script src="js/finanzen.js?v=87"></script>
-  <script src="js/zusammenarbeit.js?v=87"></script>
-  <script src="js/pinnwand.js?v=87"></script>
-  <script src="js/ablaeufe.js?v=87"></script>
-  <script src="js/assistent.js?v=87"></script>
-  <script src="js/nigel.js?v=87"></script>
-  <script src="js/gerichtssaal.js?v=87"></script>
-  <script src="js/wand.js?v=87"></script>
-  <script src="js/portal-verwaltung.js?v=87"></script>
-  <script src="js/portal.js?v=87"></script>
-  <script src="js/sta-verwaltung.js?v=87"></script>
-  <script src="js/sta-portal.js?v=87"></script>
-  <script src="js/zugaenge.js?v=87"></script>
-  <script src="js/stand.js?v=87"></script>
+  <script src="config.js?v=89"></script>
+  <script src="update-check.js?v=89"></script>
+  <script src="js/util.js?v=89"></script>
+  <script src="js/data.js?v=89"></script>
+  <script src="js/forms.js?v=89"></script>
+  <script src="js/app.js?v=89"></script>
+  <script src="js/theme.js?v=89"></script>
+  <script src="js/shell.js?v=89"></script>
+  <script src="js/konto.js?v=89"></script>
+  <script src="js/dokumente.js?v=89"></script>
+  <script src="js/akten.js?v=89"></script>
+  <script src="js/aufnahme.js?v=89"></script>
+  <script src="js/uebersicht.js?v=89"></script>
+  <script src="js/mandanten.js?v=89"></script>
+  <script src="js/kalender.js?v=89"></script>
+  <script src="js/rechnungen.js?v=89"></script>
+  <script src="js/gesetzbuch.js?v=89"></script>
+  <script src="js/gesetze.js?v=89"></script>
+  <script src="js/team.js?v=89"></script>
+  <script src="js/buchhaltung.js?v=89"></script>
+  <script src="js/finanzen.js?v=89"></script>
+  <script src="js/zusammenarbeit.js?v=89"></script>
+  <script src="js/pinnwand.js?v=89"></script>
+  <script src="js/ablaeufe.js?v=89"></script>
+  <script src="js/assistent.js?v=89"></script>
+  <script src="js/nigel.js?v=89"></script>
+  <script src="js/gerichtssaal.js?v=89"></script>
+  <script src="js/wand.js?v=89"></script>
+  <script src="js/portal-verwaltung.js?v=89"></script>
+  <script src="js/portal.js?v=89"></script>
+  <script src="js/sta-verwaltung.js?v=89"></script>
+  <script src="js/sta-portal.js?v=89"></script>
+  <script src="js/zugaenge.js?v=89"></script>
+  <script src="js/stand.js?v=89"></script>
 </body>
 </html>

@@ -301,9 +301,13 @@ und Änderungen erscheinen bei allen sofort.
 - **Ermittlungswand (Update 25):** Korkwand je Akte im Vollbild (`#/wand/<akte>`), Einstieg über den Reiter **„Ermittlungswand“**
   der Akte (Vorschau der Wand mit Kennzahlen und Nigels Lagebild) oder **⋯ → „Ermittlungswand öffnen“**. An- und ausschalten unter
   **Personal → Kanzlei & Daten → Funktionen** (`ermittlungswand` in den Kanzlei-Einstellungen, **Standard: an**).
-  - **Ermittlungsraum:** Die Wand hängt in einem Detektivbüro bei Nacht (alles mit CSS/SVG gezeichnet, keine Bilddateien): Tapete,
-    Fenster mit Regen, Stadt und Jalousie, deren Lichtstreifen über Wand und Brett fallen, Garderobe mit Hut und Trenchcoat, Wanduhr mit
-    echter Uhrzeit, Schreibtisch mit grüner Bankerlampe, Tee, Akten und Beweiskarton. Beim ersten Öffnen einer Akte je Sitzung steht man
+  - **Ermittlungsraum:** Die Wand hängt in einem Detektivbüro bei Nacht (alles mit CSS/SVG gezeichnet, keine Bilddateien,
+    `css/08-buero.css`): Damast-Tapete mit Flecken und Rissen, Kassetten-Vertäfelung, Tür mit Milchglas und gespiegelter Kanzlei-Schrift
+    (Flurlicht, ab und zu geht ein Schatten vorbei), Garderobe mit Hut, Trenchcoat und Schal, Wanduhr mit echter Uhrzeit, Bilderleuchte über
+    dem Brett, Fenster mit Mond, Wolken, Stadt in zwei Ebenen, flackerndem Neonschild, Regen, Tropfen und Jalousie, Heizkörper.
+    Schreibtisch mit Bankerlampe (Lichtkegel), Aschenbecher mit qualmender Zigarette, Whisky, Bakelit-Telefon, Lederauflage mit Akten,
+    Fotos und Lupe, Schreibmaschine, Beweiskarton und Aktenstapel. Licht: Mondstrahlen mit Staub, Jalousie-Streifen, Neonschein,
+    Schatten eines Deckenventilators, Dunst, seltene Blitze, Filmkorn und Vignette. Am Brett ruhen die Animationen. Beim ersten Öffnen einer Akte je Sitzung steht man
     kurz im Büro, dann fährt die Ansicht an das Brett heran (Klick aufs Brett oder `Enter` sofort). **„Büro“** tritt zurück, **„Zur Akte“**
     fährt erst zurück. Die Bühne wird dafür nur per CSS verkleinert (`.im-raum .wand-buehne`), das Brett bleibt die lebendige Wand. Auf
     kleinen Bildschirmen (unter 900 × 560 px) und mit „Bewegung reduzieren“ entfallen Büro und Fahrt. Der Stapel sieht aus wie ein
