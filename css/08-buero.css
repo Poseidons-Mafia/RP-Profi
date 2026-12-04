@@ -1,0 +1,432 @@
+/* =============================================================
+   Wiwang Law – Ermittlungsraum: Detektivbüro bei Nacht
+   Gehört zur Ermittlungswand (js/wand.js, wandRaumHtml / wandRaumLichtHtml).
+   Alle Positionen in Prozent des Raums (.wand-raum, dreimal so groß wie das Brett):
+   das Brett liegt bei x 33–67 %, y 33–67 %; im Büro sichtbar ist etwa x 12–88 %, y 24–99 %.
+   Schichten: Raum (hinter dem Brett) → Brett → Licht (.wand-raum-licht, darüber) → Filmkorn/Vignette.
+   ============================================================= */
+@layer views {
+  .wand-raum > *, .wand-raum-licht > * { position: absolute; }
+
+  /* ---------- Wand: dunkle Damast-Tapete, Flecken, Risse ---------- */
+  .bu-wand {
+    inset: 0; overflow: hidden;
+    background:
+      radial-gradient(ellipse 30% 22% at 76% 30%, rgba(60, 90, 140, 0.16), transparent 70%),
+      linear-gradient(180deg, #0b110f 0%, #16211d 30%, #1b2924 55%, #141e1a 70%);
+  }
+  .bu-tapete { position: absolute; inset: 0; mix-blend-mode: soft-light; opacity: 0.9; }
+  .bu-flecken {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 5% 9% at 86% 26%, rgba(60, 45, 20, 0.35), transparent 70%),
+      radial-gradient(ellipse 4% 6% at 67% 25.5%, rgba(50, 40, 20, 0.3), transparent 70%),
+      radial-gradient(ellipse 7% 4% at 31% 26%, rgba(40, 30, 15, 0.3), transparent 70%),
+      radial-gradient(ellipse 3% 10% at 19% 50%, rgba(0, 0, 0, 0.25), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .04 0 0 0 0 .02 0 0 0 1.2 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+    opacity: 0.9;
+  }
+  .bu-riss { position: absolute; height: 1px; background: rgba(0, 0, 0, 0.55); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04); transform-origin: left; }
+  .bu-riss-1 { left: 84.6%; top: 24.5%; width: 2.6%; transform: rotate(62deg); }
+  .bu-riss-1::after, .bu-riss-2::after { content: ""; position: absolute; left: 55%; top: 0; width: 60%; height: 1px; background: inherit; transform: rotate(-38deg); transform-origin: left; }
+  .bu-riss-2 { left: 31%; top: 61%; width: 1.6%; transform: rotate(-70deg); }
+
+  .bu-leiste {
+    left: 0; right: 0; top: 27.1%; height: 0.45%;
+    background: linear-gradient(180deg, #4a311c, #2a1a0e 60%, #120b05);
+    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Vertäfelung mit Kassetten */
+  .bu-sockel {
+    left: 0; right: 0; top: 70%; bottom: 0; display: flex; gap: 1.1%; padding: 1.3% 1.4% 0;
+    background:
+      linear-gradient(180deg, #6b4627 0 0.9%, #2b190c 0.9% 1.5%, transparent 1.5%),
+      repeating-linear-gradient(91deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 15px),
+      linear-gradient(180deg, #3a2414, #1c1008);
+    box-shadow: inset 0 18px 30px rgba(0, 0, 0, 0.5);
+  }
+  .bu-sockel i {
+    flex: 1; height: 15%; border-radius: 2px;
+    background: linear-gradient(180deg, rgba(255, 220, 170, 0.04), rgba(0, 0, 0, 0.2));
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.45), inset -2px -2px 0 rgba(255, 220, 170, 0.07), 0 0 0 4px rgba(0, 0, 0, 0.12);
+  }
+
+  /* ---------- Tür mit Milchglas (Schrift von innen gespiegelt) ---------- */
+  .bu-tuer {
+    left: 13%; top: 27.8%; width: 9.4%; height: 50%; border-radius: 2px;
+    background:
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 11px),
+      linear-gradient(90deg, #2d1c10, #4a2f1a 30%, #3a2414 70%, #221409);
+    box-shadow: 0 0 0 18px #1e130a, 0 0 0 21px #3a2716, 14px 20px 40px rgba(0, 0, 0, 0.6), inset -6px 0 0 rgba(255, 190, 110, 0.08);
+  }
+  .bu-tuer::after { /* Lichtspalt aus dem Flur */
+    content: ""; position: absolute; right: -3px; top: 2%; bottom: 0; width: 3px;
+    background: linear-gradient(180deg, rgba(255, 200, 120, 0.1), rgba(255, 200, 120, 0.55)); filter: blur(1px);
+  }
+  .bu-tuer-glas {
+    position: absolute; left: 13%; right: 13%; top: 5%; height: 40%; overflow: hidden;
+    box-shadow: 0 0 0 7px #24160b, inset 0 0 30px rgba(0, 0, 0, 0.35);
+    background: #c79a5e;
+  }
+  .bu-flur {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 40% 30%, rgba(255, 228, 170, 0.95), rgba(214, 160, 90, 0.8) 55%, rgba(120, 80, 40, 0.9)),
+      #b88a50;
+    animation: bu-flur 11s infinite;
+  }
+  @keyframes bu-flur { 0%, 100% { filter: brightness(1); } 47% { filter: brightness(1); } 48% { filter: brightness(0.7); } 49% { filter: brightness(1.05); } 51% { filter: brightness(0.8); } 52% { filter: brightness(1); } }
+  .bu-tuer-glas::after { /* Milchglas-Struktur */
+    content: ""; position: absolute; inset: 0; mix-blend-mode: overlay; opacity: 0.55;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .bu-schemen { /* jemand geht draußen vorbei */
+    position: absolute; top: 18%; left: -40%; width: 34%; height: 110%;
+    background: radial-gradient(ellipse 30% 14% at 50% 14%, rgba(20, 12, 6, 0.75), transparent 80%), radial-gradient(ellipse 50% 50% at 50% 70%, rgba(20, 12, 6, 0.7), transparent 75%);
+    filter: blur(6px); animation: bu-schemen 26s linear infinite;
+  }
+  @keyframes bu-schemen { 0%, 62% { transform: translateX(0); opacity: 0; } 63% { opacity: 1; } 78% { transform: translateX(480%); opacity: 1; } 79%, 100% { transform: translateX(480%); opacity: 0; } }
+  .bu-schrift {
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; transform: scaleX(-1);
+    font-family: var(--font-serif); color: rgba(60, 35, 10, 0.88); text-align: center; text-transform: uppercase;
+  }
+  .bu-schrift b { font-size: 30px; letter-spacing: 0.14em; text-shadow: 0 1px 0 rgba(255, 236, 190, 0.6); }
+  .bu-schrift small { font-size: 16px; letter-spacing: 0.3em; }
+  .bu-schrift em { margin-top: 8px; font-size: 12px; font-style: italic; letter-spacing: 0.1em; text-transform: none; }
+  .bu-tuer-feld {
+    position: absolute; left: 14%; right: 14%; height: 20%; border-radius: 2px;
+    box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.45), inset -3px -3px 0 rgba(255, 210, 150, 0.08);
+  }
+  .bu-tuer-feld:nth-of-type(1) { top: 52%; } .bu-tuer-feld:nth-of-type(2) { top: 76%; }
+  .bu-klinke {
+    position: absolute; right: 8%; top: 54%; width: 12%; aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff1c0, #c99a3c 45%, #5a3d0e); box-shadow: 4px 6px 8px rgba(0, 0, 0, 0.6);
+  }
+  .bu-schalter {
+    left: 23.9%; top: 49.5%; width: 0.7%; height: 2.1%; border-radius: 2px;
+    background: linear-gradient(135deg, #d9cfb8, #9c9079); box-shadow: 3px 5px 8px rgba(0, 0, 0, 0.5);
+  }
+  .bu-schalter::after { content: ""; position: absolute; left: 35%; top: 30%; width: 30%; height: 40%; border-radius: 2px; background: #5a5040; }
+
+  .bu-garderobe { left: 25%; top: 31.4%; height: 44.4%; aspect-ratio: 130 / 380; filter: drop-shadow(22px 26px 20px rgba(0, 0, 0, 0.65)); }
+  .bu-garderobe svg, .bu-uhr svg, .bu-lampe svg, .bu-ascher svg, .bu-flasche svg, .bu-glas svg, .bu-telefon svg, .bu-schreibmaschine svg, .bu-lupe svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .bu-uhr { left: 28.6%; top: 24.4%; height: 6.4%; aspect-ratio: 1; filter: drop-shadow(10px 14px 12px rgba(0, 0, 0, 0.6)); }
+
+  /* Bilderleuchte über dem Brett */
+  .bu-bildlampe { left: 44%; top: 30.6%; width: 12%; height: 1.4%; }
+  .bu-bildlampe::before { content: ""; position: absolute; left: 48%; top: -60%; width: 4%; height: 120%; background: linear-gradient(90deg, #5a3d0e, #e9c46a, #5a3d0e); }
+  .bu-bildlampe span {
+    position: absolute; inset: 40% 0 0; border-radius: 40% 40% 6px 6px;
+    background: linear-gradient(180deg, #f3d27c, #8a6420 70%, #4a3208); box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5);
+  }
+  .bu-bildlampe span::after { content: ""; position: absolute; left: 4%; right: 4%; bottom: -2px; height: 3px; background: #fff3cf; filter: blur(1px); }
+
+  /* ---------- Fenster: Himmel, Stadt, Neon, Regen, Tropfen, Jalousie ---------- */
+  .bu-fenster {
+    left: 70.6%; top: 27.8%; width: 14%; height: 32.3%; overflow: hidden; background: #050913;
+    box-shadow: 0 0 0 20px #24160c, 0 0 0 24px #3a2716, 0 0 180px 30px rgba(90, 130, 255, 0.18), inset 0 0 40px rgba(0, 0, 0, 0.7);
+  }
+  .bu-fenster > * { position: absolute; }
+  .bu-himmel { inset: 0; background: linear-gradient(180deg, #03060f 0%, #0b1530 50%, #2a1d44 82%, #4a2448 100%); }
+  .bu-himmel::after { content: ""; position: absolute; inset: 0; background: #cfe0ff; opacity: 0; animation: bu-blitz 19s infinite; }
+  .bu-wolken {
+    position: absolute; inset: -20% 0 30%; opacity: 0.5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .38 0 0 0 0 .5 0 0 0 1.6 -.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+    animation: bu-wolken 90s linear infinite;
+  }
+  @keyframes bu-wolken { to { background-position: 300px 0; } }
+  .bu-mond {
+    position: absolute; right: 16%; top: 9%; width: 16%; aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, #fffbe8, #e5e2cf 60%, #b9b6a4); box-shadow: 0 0 40px 14px rgba(210, 225, 255, 0.35);
+  }
+  .bu-stadt-fern { left: 0; right: 0; bottom: 0; height: 74%; opacity: 0.75; filter: blur(0.6px); }
+  .bu-stadt-nah { left: 0; right: 0; bottom: 0; height: 60%; }
+  .bu-stadt-fern svg, .bu-stadt-nah svg { width: 100%; height: 100%; display: block; }
+  .bu-fensterlicht { animation: bu-fensterlicht 13s steps(1) infinite; }
+  @keyframes bu-fensterlicht { 0%, 40% { opacity: 0.9; } 41%, 70% { opacity: 0; } 71% { opacity: 0.9; } }
+  .bu-flugzeug { animation: bu-flugzeug 1.6s steps(1) infinite; }
+  @keyframes bu-flugzeug { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.1; } }
+  .bu-neonschild {
+    right: 6%; top: 30%; display: grid; gap: 2px; padding: 4px 3px;
+    font-family: var(--font-display); font-weight: 900; font-size: 20px; line-height: 1; text-align: center;
+    color: #ffd1ec; text-shadow: 0 0 4px #ff4fb0, 0 0 10px #ff2a9a, 0 0 22px #ff2a9a;
+    animation: bu-neon 8s steps(1) infinite;
+  }
+  .bu-neonschild b:nth-child(3) { animation: bu-neon-buchstabe 5s steps(1) infinite; }
+  @keyframes bu-neon { 0%, 100% { opacity: 1; } 71% { opacity: 0.3; } 72% { opacity: 1; } 74% { opacity: 0.2; } 75% { opacity: 1; } }
+  @keyframes bu-neon-buchstabe { 0%, 30% { opacity: 1; } 31%, 36% { opacity: 0.15; } 37% { opacity: 1; } }
+  .bu-regen {
+    inset: 0; opacity: 0.85;
+    background:
+      repeating-linear-gradient(102deg, transparent 0 11px, rgba(190, 215, 255, 0.24) 11px 12px, transparent 12px 27px),
+      repeating-linear-gradient(97deg, transparent 0 19px, rgba(190, 215, 255, 0.15) 19px 20px, transparent 20px 43px);
+    background-size: 100% 160px, 100% 220px;
+    animation: bu-regen 0.75s linear infinite;
+  }
+  @keyframes bu-regen { to { background-position: -34px 160px, -38px 220px; } }
+  .bu-tropfen { inset: 0; }
+  .bu-tropfen::before { /* stehende Tropfen auf der Scheibe */
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.55) 0 1px, rgba(170, 200, 255, 0.18) 1.5px 3px, transparent 3.5px) 0 0 / 37px 41px,
+      radial-gradient(circle at 60% 70%, rgba(255, 255, 255, 0.45) 0 1px, rgba(170, 200, 255, 0.14) 1.5px 2.5px, transparent 3px) 13px 7px / 29px 33px;
+  }
+  .bu-tropfen i {
+    position: absolute; top: -10%; width: 4px; height: 7px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: radial-gradient(circle at 40% 35%, #fff, rgba(170, 200, 255, 0.4) 60%, transparent);
+    animation: bu-tropfen 6s ease-in infinite;
+  }
+  .bu-tropfen i::after { content: ""; position: absolute; left: 1px; bottom: 100%; width: 2px; height: 40px; background: linear-gradient(transparent, rgba(190, 215, 255, 0.25)); }
+  .bu-tropfen i:nth-child(1) { left: 14%; animation-delay: -1s; } .bu-tropfen i:nth-child(2) { left: 33%; animation-delay: -3.4s; animation-duration: 7.5s; }
+  .bu-tropfen i:nth-child(3) { left: 52%; animation-delay: -5s; } .bu-tropfen i:nth-child(4) { left: 71%; animation-delay: -2.2s; animation-duration: 8s; }
+  .bu-tropfen i:nth-child(5) { left: 88%; animation-delay: -4.4s; }
+  @keyframes bu-tropfen { 0% { transform: translateY(0); } 30% { transform: translateY(30%); } 35% { transform: translateY(32%); } 100% { transform: translateY(1500%); } }
+  .bu-fensterkreuz { inset: 0; z-index: 4; background: linear-gradient(90deg, transparent calc(50% - 5px), #1d1209 calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)), linear-gradient(180deg, transparent calc(46% - 5px), #1d1209 calc(46% - 5px) calc(46% + 5px), transparent calc(46% + 5px)); }
+  .bu-jalousie {
+    inset: 0 0 18% 0; z-index: 5;
+    background:
+      repeating-linear-gradient(180deg, rgba(160, 150, 125, 0.96) 0 2px, rgba(108, 98, 80, 0.97) 2px 11px, rgba(45, 40, 32, 0.98) 11px 13px, transparent 13px 30px);
+    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
+  }
+  .bu-jalousie::after { /* Unterleiste */ content: ""; position: absolute; left: -2%; right: -2%; bottom: -10px; height: 10px; background: linear-gradient(180deg, #b9ad92, #6c6250); }
+  .bu-lamelle-schief { position: absolute; left: 30%; top: 52%; width: 26%; height: 9px; background: linear-gradient(180deg, #a99c80, #6c6250); transform: rotate(-7deg); box-shadow: 0 3px 5px rgba(0, 0, 0, 0.5); }
+  .bu-kordel { position: absolute; left: 12%; top: 0; bottom: -40%; width: 2px; background: rgba(210, 200, 170, 0.6); box-shadow: 2px 0 0 rgba(0, 0, 0, 0.4); }
+  .bu-kordel::after { content: ""; position: absolute; left: -3px; bottom: 0; width: 8px; height: 12px; border-radius: 3px 3px 5px 5px; background: #8a7f68; }
+  .bu-fensterbank {
+    left: 69.6%; top: 60.1%; width: 16%; height: 1%;
+    background: linear-gradient(180deg, #6b4627, #2a1a0e); box-shadow: 0 10px 16px rgba(0, 0, 0, 0.55);
+  }
+  .bu-heizung {
+    left: 71.6%; top: 62.3%; width: 12%; height: 7.2%; border-radius: 6px 6px 2px 2px;
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0 4px, rgba(255, 255, 255, 0.04) 4px 7px, transparent 7px 24px),
+      linear-gradient(180deg, #8f8a7c, #5a564c 50%, #36332d);
+    box-shadow: 10px 14px 20px rgba(0, 0, 0, 0.55), inset 0 6px 0 rgba(255, 255, 255, 0.06);
+  }
+  .bu-rohr { position: absolute; left: -6%; bottom: 10%; width: 6%; height: 10px; background: linear-gradient(180deg, #8f8a7c, #36332d); }
+
+  /* ---------- Schreibtisch ---------- */
+  .bu-tisch { left: 10%; top: 75%; width: 80%; height: 25%; }
+  .bu-tisch > * { position: absolute; }
+  .bu-platte {
+    left: 0; right: 0; top: 0; height: 26%;
+    clip-path: polygon(1.8% 0, 98.2% 0, 100% 100%, 0 100%);
+    background:
+      linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.45)),
+      repeating-linear-gradient(178.5deg, rgba(255, 220, 170, 0.035) 0 2px, transparent 2px 13px),
+      linear-gradient(180deg, #2c1a0d, #5a3a20 55%, #7a4f2d 92%, #a7744a 98%, #3a2414);
+  }
+  .bu-unterlage { /* grüne Lederauflage mit Papieren – „flach“ durch Stauchen */
+    position: absolute; left: 39%; width: 25%; bottom: 8%; height: 250%; transform: scaleY(0.36); transform-origin: bottom;
+    border-radius: 4px; background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 .05 0 0 0 0 .02 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E"),
+      linear-gradient(180deg, #0e2a1b, #1d4a32);
+    box-shadow: 0 0 0 5px #3a2412, 0 0 0 7px #c9a24c;
+  }
+  .bu-blatt {
+    position: absolute; width: 30%; height: 64%; background: linear-gradient(180deg, #f3ecda, #ddd3bb);
+    box-shadow: 3px 5px 10px rgba(0, 0, 0, 0.45);
+    background-image: repeating-linear-gradient(180deg, transparent 0 9%, rgba(60, 50, 35, 0.35) 9% 10%), linear-gradient(180deg, #f3ecda, #ddd3bb);
+  }
+  .bu-blatt.b1 { left: 8%; top: 18%; transform: rotate(-9deg); }
+  .bu-blatt.b2 { left: 30%; top: 10%; transform: rotate(4deg); }
+  .bu-blatt.b2 i {
+    position: absolute; left: 12%; top: 38%; padding: 2px 8px; border: 3px solid #b3121b; border-radius: 4px;
+    color: #b3121b; font-style: normal; font-weight: 900; font-size: 26px; letter-spacing: 0.12em; text-transform: uppercase; transform: rotate(-16deg); opacity: 0.85;
+  }
+  .bu-blatt.b3 { left: 58%; top: 26%; transform: rotate(13deg); }
+  .bu-foto {
+    position: absolute; width: 16%; height: 40%; padding: 2% 2% 6%; background: #fbf8f0; box-shadow: 3px 5px 8px rgba(0, 0, 0, 0.5);
+  }
+  .bu-foto::before { content: ""; display: block; width: 100%; height: 100%; background: radial-gradient(circle at 50% 40%, #6b6f78 0 14%, #2b2f38 15% 30%, #1a1d24 60%), linear-gradient(#3a3f4a, #15171d); }
+  .bu-foto.f1 { left: 50%; top: 48%; transform: rotate(-14deg); }
+  .bu-foto.f2 { left: 66%; top: 40%; transform: rotate(8deg); }
+  .bu-lupe { position: absolute; left: 4%; top: 58%; width: 32%; height: 34%; transform: rotate(-6deg); }
+  .bu-stift { position: absolute; left: 80%; top: 10%; width: 4%; height: 70%; border-radius: 4px; background: linear-gradient(90deg, #111, #3a3a3a, #111); transform: rotate(24deg); box-shadow: 3px 4px 6px rgba(0, 0, 0, 0.5); }
+  .bu-stift::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14%; background: #c9a24c; }
+
+  .bu-front {
+    left: 0; right: 0; top: 26%; bottom: 0;
+    background:
+      linear-gradient(180deg, #a3714a 0 0.9%, #3a2414 0.9% 2.6%, transparent 2.6%),
+      repeating-linear-gradient(179deg, rgba(255, 220, 170, 0.025) 0 2px, transparent 2px 17px),
+      linear-gradient(180deg, #2a180b, #170d05 70%, #0d0703);
+  }
+  .bu-schublade, .bu-mitte {
+    position: absolute; top: 9%; height: 17%;
+    box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5), inset -3px -3px 0 rgba(255, 210, 150, 0.06), 0 0 0 6px rgba(0, 0, 0, 0.15);
+  }
+  .bu-schublade:nth-child(1) { left: 4%; width: 24%; } .bu-schublade:nth-child(2) { right: 4%; width: 24%; }
+  .bu-mitte { left: 34%; width: 32%; }
+  .bu-schublade::after, .bu-mitte::after {
+    content: ""; position: absolute; left: 40%; top: 38%; width: 20%; height: 22%; border-radius: 6px;
+    background: linear-gradient(90deg, #5a3d0e, #f3d27c, #5a3d0e); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.6);
+  }
+  .bu-mitte::before { content: ""; position: absolute; left: 49%; top: 72%; width: 2%; height: 16%; border-radius: 40% 40% 2px 2px; background: #c99a3c; }
+
+  .bu-tischlicht {
+    left: 0; top: -16%; width: 36%; height: 56%; mix-blend-mode: screen; pointer-events: none;
+    background: radial-gradient(ellipse 50% 46% at 48% 52%, rgba(255, 214, 140, 0.55), rgba(255, 190, 100, 0.14) 55%, transparent 74%);
+  }
+  .bu-lampe { left: 6%; bottom: 82%; height: 57%; aspect-ratio: 160 / 170; filter: drop-shadow(14px 18px 16px rgba(0, 0, 0, 0.65)); }
+  .bu-ascher { left: 18%; bottom: 77%; height: 9%; aspect-ratio: 90 / 34; filter: drop-shadow(6px 8px 6px rgba(0, 0, 0, 0.5)); }
+  .bu-glut { animation: bu-glut 3s ease-in-out infinite; }
+  @keyframes bu-glut { 0%, 100% { fill: #ff7a1a; } 50% { fill: #ffb15a; } }
+  .bu-rauch { position: absolute; left: 70%; bottom: 80%; width: 120%; height: 520%; pointer-events: none; }
+  .bu-rauch i {
+    position: absolute; left: 20%; bottom: 0; width: 26%; height: 34%; border-radius: 50%;
+    background: radial-gradient(ellipse 40% 50%, rgba(220, 225, 235, 0.32), transparent 70%); filter: blur(5px);
+    animation: bu-rauch 7s ease-in infinite;
+  }
+  .bu-rauch i:nth-child(2) { animation-delay: -1.8s; } .bu-rauch i:nth-child(3) { animation-delay: -3.6s; } .bu-rauch i:nth-child(4) { animation-delay: -5.4s; }
+  @keyframes bu-rauch {
+    0% { transform: translate(0, 0) scale(0.4, 0.6); opacity: 0; }
+    15% { opacity: 0.9; }
+    40% { transform: translate(20%, -90%) scale(0.8, 1.2) rotate(12deg); }
+    70% { transform: translate(-30%, -190%) scale(1.3, 1.5) rotate(-10deg); opacity: 0.5; }
+    100% { transform: translate(10%, -280%) scale(2, 1.8) rotate(8deg); opacity: 0; }
+  }
+  .bu-flasche { left: 22.6%; bottom: 79%; height: 36%; aspect-ratio: 60 / 140; filter: drop-shadow(10px 14px 12px rgba(0, 0, 0, 0.6)); }
+  .bu-glas { left: 27%; bottom: 76.5%; height: 11.5%; aspect-ratio: 50 / 46; filter: drop-shadow(6px 8px 6px rgba(0, 0, 0, 0.5)); }
+  .bu-telefon { left: 31.2%; bottom: 79%; height: 19%; aspect-ratio: 120 / 92; filter: drop-shadow(10px 14px 12px rgba(0, 0, 0, 0.6)); }
+  .bu-schreibmaschine { left: 65%; bottom: 79%; height: 27%; aspect-ratio: 170 / 120; filter: drop-shadow(14px 18px 16px rgba(0, 0, 0, 0.65)); }
+  .bu-karton { left: 79%; bottom: 82%; width: 10.5%; height: 31%; }
+  .bu-karton::before {
+    content: ""; position: absolute; inset: 14% 0 0;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .08 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      linear-gradient(90deg, #6e4d2a, #a77d4a 30%, #96703f 80%, #5e421f);
+    box-shadow: 16px 20px 24px rgba(0, 0, 0, 0.6);
+  }
+  .bu-karton-deckel { position: absolute; left: -3%; right: -3%; top: 0; height: 20%; background: linear-gradient(180deg, #b48a56, #7e5a30); box-shadow: 0 5px 8px rgba(0, 0, 0, 0.45); }
+  .bu-karton-schild {
+    position: absolute; left: 16%; right: 16%; top: 40%; display: grid; place-items: center; padding: 6px 4px;
+    background: #ece5d3; color: #2a2016; text-align: center; line-height: 1.1; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+  }
+  .bu-karton-schild b { font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; }
+  .bu-karton-schild small { font-size: 12px; color: #6d5a3d; }
+  .bu-karton-band { position: absolute; left: 0; right: 0; top: 74%; height: 6%; background: repeating-linear-gradient(45deg, #f2c418 0 10px, #1d1b18 10px 20px); opacity: 0.9; }
+  .bu-akten { left: 90.5%; bottom: 80%; width: 8.5%; height: 16%; }
+  .bu-akten span { position: absolute; left: 0; right: 0; height: 22%; border-radius: 3px; background: linear-gradient(180deg, #e0c48a, #b8975a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5); }
+  .bu-akten span:nth-child(1) { bottom: 0; transform: rotate(-1deg); }
+  .bu-akten span:nth-child(2) { bottom: 20%; transform: rotate(2deg); background: linear-gradient(180deg, #b9875a, #8a5f3a); }
+  .bu-akten span:nth-child(3) { bottom: 40%; transform: rotate(-2deg); }
+  .bu-akten span.oben { bottom: 60%; transform: rotate(3deg); }
+  .bu-akten span.oben::before { content: ""; position: absolute; left: 12%; top: -30%; width: 30%; height: 34%; border-radius: 4px 4px 0 0; background: var(--rg, #5b3a8e); }
+  .bu-akten b { position: absolute; left: 10%; top: 18%; font-size: 13px; color: #3b2a14; }
+
+  /* =============================================================
+     Licht über Raum und Brett
+     ============================================================= */
+  .wand-raum-licht > * { pointer-events: none; }
+  /* Mondlicht durch die Jalousie: Strahlen mit Staub */
+  .bl-strahlen { left: 14%; top: 26%; width: 60%; height: 60%; mix-blend-mode: screen; }
+  .bl-strahlen i {
+    position: absolute; right: 0; height: 9%; width: 115%; transform-origin: 100% 50%;
+    background: linear-gradient(to left, rgba(170, 200, 255, 0.2), rgba(170, 200, 255, 0.07) 45%, transparent 85%);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(180deg, transparent, #000 35%, #000 65%, transparent);
+    animation: bu-strahl 9s ease-in-out infinite alternate;
+  }
+  .bl-strahlen i:nth-child(1) { top: 4%; transform: rotate(-11deg); }
+  .bl-strahlen i:nth-child(2) { top: 14%; transform: rotate(-15deg); animation-delay: -2s; height: 6%; }
+  .bl-strahlen i:nth-child(3) { top: 22%; transform: rotate(-19deg); animation-delay: -4s; }
+  .bl-strahlen i:nth-child(4) { top: 32%; transform: rotate(-23deg); animation-delay: -6s; height: 7%; }
+  .bl-strahlen i:nth-child(5) { top: 40%; transform: rotate(-27deg); animation-delay: -1s; height: 5%; }
+  @keyframes bu-strahl { from { opacity: 0.6; } to { opacity: 1; } }
+  .bl-staub { left: 34%; top: 32%; width: 40%; height: 40%; }
+  .bl-staub i {
+    position: absolute; border-radius: 50%; background: rgba(225, 235, 255, 0.75); box-shadow: 0 0 6px rgba(225, 235, 255, 0.6);
+    animation: bu-staub 12s ease-in-out infinite;
+  }
+  @keyframes bu-staub {
+    0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 0.9; }
+    50% { transform: translate(-60px, 40px); } 80% { opacity: 0.7; }
+    100% { transform: translate(-130px, 20px); opacity: 0; }
+  }
+  .wl-jalousie {
+    left: 18%; top: 24%; width: 60%; height: 52%;
+    background: repeating-linear-gradient(180deg, rgba(175, 205, 255, 0.075) 0 2.2%, transparent 2.2% 4.4%);
+    transform: skewY(-9deg); mix-blend-mode: screen;
+    -webkit-mask-image: linear-gradient(to left, #000 10%, rgba(0, 0, 0, 0.75) 55%, transparent 100%);
+    mask-image: linear-gradient(to left, #000 10%, rgba(0, 0, 0, 0.75) 55%, transparent 100%);
+  }
+  /* Neonschein von draußen */
+  .bl-neon {
+    left: 60%; top: 24%; width: 34%; height: 50%; mix-blend-mode: screen;
+    background: radial-gradient(ellipse 45% 55% at 72% 40%, rgba(255, 50, 160, 0.2), rgba(255, 50, 160, 0.06) 50%, transparent 72%);
+    animation: bu-neon 8s steps(1) infinite;
+  }
+  /* Bankerlampe: Lichtkegel und Schein an der Wand */
+  .bl-kegel {
+    left: 14.6%; top: 69.6%; width: 10%; height: 9.8%; mix-blend-mode: screen;
+    clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%);
+    background: linear-gradient(180deg, rgba(255, 230, 165, 0.42), rgba(255, 214, 140, 0.12) 70%, rgba(255, 214, 140, 0.04));
+  }
+  .wl-lampe {
+    left: 6%; top: 54%; width: 26%; height: 26%; mix-blend-mode: screen;
+    background: radial-gradient(ellipse 50% 55% at 42% 100%, rgba(255, 200, 120, 0.26), rgba(255, 190, 100, 0.08) 55%, transparent 75%);
+  }
+  /* Bilderleuchte auf das Brett */
+  .bl-bildlicht {
+    left: 34%; top: 32%; width: 32%; height: 22%; mix-blend-mode: screen;
+    background: radial-gradient(ellipse 50% 60% at 50% 0, rgba(255, 225, 165, 0.3), rgba(255, 210, 140, 0.08) 55%, transparent 80%);
+  }
+  /* Schatten des Deckenventilators */
+  .bl-ventilator { left: 30%; top: -10%; width: 40%; aspect-ratio: 1; mix-blend-mode: multiply; opacity: 0.4; animation: bu-ventilator 7s linear infinite; }
+  .bl-ventilator i {
+    position: absolute; left: 50%; top: 46%; width: 50%; height: 8%; transform-origin: 0 50%;
+    background: radial-gradient(ellipse 50% 50% at 55% 50%, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.25) 60%, transparent 75%);
+  }
+  .bl-ventilator i:nth-child(2) { transform: rotate(90deg); } .bl-ventilator i:nth-child(3) { transform: rotate(180deg); } .bl-ventilator i:nth-child(4) { transform: rotate(270deg); }
+  @keyframes bu-ventilator { to { transform: rotate(360deg); } }
+  /* Rauch und Dunst im Raum */
+  .bl-dunst { inset: 20% 10% 10%; mix-blend-mode: screen; }
+  .bl-dunst i {
+    position: absolute; width: 60%; height: 30%; border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(200, 210, 230, 0.07), transparent 70%);
+    animation: bu-dunst 40s ease-in-out infinite alternate;
+  }
+  .bl-dunst i:nth-child(1) { left: 0; top: 20%; } .bl-dunst i:nth-child(2) { left: 40%; top: 45%; animation-duration: 55s; animation-delay: -20s; }
+  @keyframes bu-dunst { from { transform: translateX(-10%); } to { transform: translateX(20%); } }
+  /* Blitz – sehr selten, ganz kurz */
+  .bl-blitz { left: 12%; top: 23%; width: 76%; height: 77%; background: #c8d8ff; mix-blend-mode: screen; opacity: 0; animation: bu-blitz 19s infinite; }
+  @keyframes bu-blitz { 0%, 91% { opacity: 0; } 91.4% { opacity: 0.28; } 91.9% { opacity: 0.02; } 92.4% { opacity: 0.18; } 93.4%, 100% { opacity: 0; } }
+
+  /* Am Brett: nur Jalousie-Streifen und ein Hauch Neon bleiben */
+  .bl-strahlen, .bl-staub, .bl-kegel, .wl-lampe, .bl-bildlicht, .bl-ventilator, .bl-dunst, .bl-blitz { transition: opacity 1s ease; }
+  .wand-seite:not(.im-raum) :is(.bl-strahlen, .bl-staub, .bl-kegel, .wl-lampe, .bl-bildlicht, .bl-ventilator, .bl-dunst) { opacity: 0; }
+  .wand-seite:not(.im-raum) .bl-blitz { display: none; }
+  .wand-seite:not(.im-raum) .bl-neon { opacity: 0.45; }
+
+  /* Filmkorn und Farbstimmung (über dem ganzen Bild, nicht mitskaliert) */
+  .wand-korn {
+    position: absolute; inset: -40px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 1s ease;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay; animation: bu-korn 0.9s steps(5) infinite;
+  }
+  @keyframes bu-korn { 0% { transform: translate(0, 0); } 20% { transform: translate(-22px, 14px); } 40% { transform: translate(18px, -26px); } 60% { transform: translate(-10px, 30px); } 80% { transform: translate(26px, 8px); } 100% { transform: translate(0, 0); } }
+  .im-raum .wand-korn { opacity: 0.16; }
+  .wand-rahmen::after {
+    background:
+      radial-gradient(ellipse 70% 74% at 50% 42%, transparent 46%, rgba(3, 2, 1, 0.82) 100%),
+      linear-gradient(180deg, rgba(10, 25, 35, 0.22), transparent 40%, rgba(30, 15, 0, 0.18));
+  }
+
+  /* Tiefe: Hintergrund folgt der Maus wenig, Schreibtisch mehr */
+  .bu-tuer, .bu-garderobe, .bu-uhr, .bu-schalter, .bu-fenster, .bu-fensterbank, .bu-heizung, .bu-tisch { transition: translate 0.4s ease-out; }
+  .im-raum :is(.bu-tuer, .bu-garderobe, .bu-uhr, .bu-schalter, .bu-fenster, .bu-fensterbank, .bu-heizung) { translate: calc(var(--mx, 0) * -16px) calc(var(--my, 0) * -9px); }
+  .im-raum .bu-tisch { translate: calc(var(--mx, 0) * 30px) calc(var(--my, 0) * 14px); }
+
+  /* Am Brett ruht das Büro (keine Animationen im Hintergrund) */
+  .wand-seite:not(.im-raum):not(.raum-faehrt) :is(.wand-raum, .wand-raum-licht) *,
+  .wand-seite:not(.im-raum):not(.raum-faehrt) .wand-korn { animation-play-state: paused; }
+
+  /* Ohne Büro (Handy, schmale Fenster, „Bewegung reduzieren“) */
+  @media (max-width: 899px), (max-height: 559px), (prefers-reduced-motion: reduce) {
+    .wand-raum-licht > :not(.wl-jalousie), .wand-korn { display: none !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.wand-raum, .wand-raum-licht) * { animation: none !important; }
+  }
+}

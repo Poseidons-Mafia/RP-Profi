@@ -394,8 +394,9 @@ function wandGeruest(route) {
             </div>
             <div class="wand-leer" data-wand="leer"></div>
           </div>
-          <div class="wand-raum-licht" aria-hidden="true"><span class="wl-jalousie"></span><span class="wl-lampe"></span></div>
+          ${wandRaumLichtHtml()}
         </div>
+        <div class="wand-korn" aria-hidden="true"></div>
         <button type="button" class="wand-hingehen" data-action="wand-hingehen" aria-label="Ans Brett treten">
           <span class="wand-hingehen-schild">${wandIcon("lupe")}<span>Ans Brett treten</span><kbd>Enter</kbd></span>
         </button>
@@ -1324,7 +1325,7 @@ function wandUhrStellen() {
 setInterval(() => { if (document.querySelector("[data-raum-uhr]")) wandUhrStellen(); }, 20000);
 RENDER_HOOKS.push((route) => { if (route.page === "wand") wandUhrStellen(); });
 
-// Leichte Tiefe im Büro: Fenster, Garderobe und Schreibtisch folgen der Maus ein wenig
+// Leichte Tiefe im Büro: Tür, Garderobe, Fenster und Schreibtisch folgen der Maus ein wenig
 document.addEventListener("pointermove", (e) => {
   if (ui.wand.raum !== "raum" || e.pointerType !== "mouse") return;
   const r = wandEl("rahmen");
@@ -1334,68 +1335,200 @@ document.addEventListener("pointermove", (e) => {
   r.style.setProperty("--my", ((e.clientY - b.top) / b.height - 0.5).toFixed(3));
 });
 
+// ---------- Das Büro (gezeichnet mit SVG und CSS, css/08-buero.css) ----------
+// Raum-Koordinaten in Prozent: das Brett liegt bei x 33–67 %, y 33–67 %; sichtbar im Büro ist etwa x 12–88 %, y 24–99 %.
 const WAND_SVG = {
-  garderobe: `<svg class="wr-garderobe" viewBox="0 0 120 360" aria-hidden="true"><defs>
-    <linearGradient id="wrMantel" x1="0" x2="1"><stop offset="0" stop-color="#2b241b"/><stop offset=".58" stop-color="#6d5b40"/><stop offset="1" stop-color="#231c15"/></linearGradient>
-    <linearGradient id="wrStange" x1="0" x2="1"><stop offset="0" stop-color="#1f150d"/><stop offset=".5" stop-color="#5c3e26"/><stop offset="1" stop-color="#1b120b"/></linearGradient></defs>
-    <rect x="56" y="16" width="8" height="324" rx="3" fill="url(#wrStange)"/>
-    <path d="M60 336 L20 356 M60 336 L100 356 M60 336 L60 358" stroke="#24170e" stroke-width="7" stroke-linecap="round"/>
-    <path d="M60 34 C44 38 34 54 30 78 L16 232 C30 243 46 247 60 247 C74 247 90 243 104 232 L90 78 C86 54 76 38 60 34Z" fill="url(#wrMantel)"/>
-    <path d="M60 36 L44 98 L60 126 L76 98Z" fill="#1d1812" opacity=".75"/>
-    <path d="M24 150 L96 150 L97 159 L23 159Z" fill="#1d1812" opacity=".55"/>
-    <path d="M60 126 L60 246" stroke="#1d1812" stroke-width="2" opacity=".5"/>
-    <ellipse cx="60" cy="24" rx="36" ry="7" fill="#17140f"/>
-    <path d="M37 24 C37 6 48 1 60 1 C72 1 83 6 83 24Z" fill="#221e19"/>
-    <path d="M37 17 L83 17 L83 22 L37 22Z" fill="#5a1717"/></svg>`,
-  uhr: `<svg class="wr-uhr" data-raum-uhr viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="50" r="48" fill="#3b2a17"/><circle cx="50" cy="50" r="44" fill="#c9a24c"/><circle cx="50" cy="50" r="40" fill="#efe6cf"/>
-    ${Array.from({ length: 12 }, (_, i) => `<line x1="50" y1="13" x2="50" y2="${i % 3 ? 17 : 20}" stroke="#2a2219" stroke-width="${i % 3 ? 1.4 : 2.6}" transform="rotate(${i * 30} 50 50)"/>`).join("")}
-    <line class="wr-zeiger-h" x1="50" y1="53" x2="50" y2="29" stroke="#1b1612" stroke-width="3.4" stroke-linecap="round"/>
-    <line class="wr-zeiger-m" x1="50" y1="55" x2="50" y2="18" stroke="#1b1612" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="50" cy="50" r="2.8" fill="#8e1414"/></svg>`,
-  lampe: `<svg class="wr-lampe" viewBox="0 0 160 170" aria-hidden="true"><defs>
-    <linearGradient id="wrSchirm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b8f62"/><stop offset=".55" stop-color="#176036"/><stop offset="1" stop-color="#0b3a20"/></linearGradient>
-    <linearGradient id="wrMessing" x1="0" x2="1"><stop offset="0" stop-color="#6b4a14"/><stop offset=".45" stop-color="#ecc96f"/><stop offset="1" stop-color="#6e4b12"/></linearGradient></defs>
-    <ellipse cx="80" cy="160" rx="48" ry="9" fill="url(#wrMessing)"/><rect x="75" y="68" width="10" height="92" rx="3" fill="url(#wrMessing)"/>
-    <path d="M8 64 C12 30 40 18 80 18 C120 18 148 30 152 64Z" fill="url(#wrSchirm)"/>
-    <path d="M10 64 L150 64" stroke="#ffe9a8" stroke-width="4"/>
-    <path d="M30 32 C50 24 68 22 80 22" stroke="#9fe0bd" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>
-    <path d="M122 64 L122 94" stroke="#d9b45a" stroke-width="1.6" stroke-dasharray="2 2"/><circle cx="122" cy="96" r="3.2" fill="#d9b45a"/></svg>`,
-  tasse: `<svg class="wr-tasse" viewBox="0 0 90 60" aria-hidden="true">
-    <ellipse cx="45" cy="52" rx="42" ry="7" fill="#e9e3d6"/><ellipse cx="45" cy="50" rx="30" ry="4" fill="#cfc6b3"/>
-    <path d="M20 18 L70 18 C70 40 60 50 45 50 C30 50 20 40 20 18Z" fill="#f4efe4"/>
-    <path d="M70 24 C84 24 84 40 68 40" stroke="#f4efe4" stroke-width="5" fill="none"/>
-    <ellipse cx="45" cy="18" rx="25" ry="4.5" fill="#7a4a20"/><path d="M22 26 L68 26" stroke="#b9963f" stroke-width="2"/></svg>`,
-  stadt: `<svg class="wr-stadt" viewBox="0 0 200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path d="M0 120 V78 h14 V60 h10 V70 h12 V44 h6 V36 h4 V44 h6 V86 h16 V56 h18 V30 h8 V22 h3 V30 h8 V66 h14 V50 h20 V74 h12 V58 h14 V40 h10 V82 h24 V120Z" fill="#0d1424"/>
-    ${Array.from({ length: 46 }, (_, i) => { const x = (i * 37) % 196 + 2, y = 46 + ((i * 53) % 62); return `<rect x="${x}" y="${y}" width="2" height="2.4" fill="${i % 7 ? "#f6c96b" : "#8fd3ff"}" opacity="${i % 3 ? 0.85 : 0.45}"/>`; }).join("")}
-  </svg>`,
+  // Grüne Bankerlampe (auch in der Vorschau im Reiter)
+  lampe: `<svg viewBox="0 0 160 170" aria-hidden="true"><defs>
+    <linearGradient id="buSchirm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa877"/><stop offset=".45" stop-color="#1b6b3f"/><stop offset="1" stop-color="#0a3520"/></linearGradient>
+    <linearGradient id="buSchirmQuer" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+    <linearGradient id="buMessing" x1="0" x2="1"><stop offset="0" stop-color="#5a3d0e"/><stop offset=".4" stop-color="#f3d27c"/><stop offset=".6" stop-color="#c99a3c"/><stop offset="1" stop-color="#5a3d0e"/></linearGradient></defs>
+    <ellipse cx="80" cy="161" rx="50" ry="8" fill="#000" opacity=".5"/>
+    <path d="M32 160 C32 150 50 146 80 146 C110 146 128 150 128 160 C128 166 110 168 80 168 C50 168 32 166 32 160Z" fill="url(#buMessing)"/>
+    <rect x="75" y="66" width="10" height="84" rx="3" fill="url(#buMessing)"/>
+    <rect x="70" y="100" width="20" height="6" rx="3" fill="url(#buMessing)"/>
+    <path d="M6 64 C10 28 40 16 80 16 C120 16 150 28 154 64Z" fill="url(#buSchirm)"/>
+    <path d="M6 64 C10 28 40 16 80 16 C120 16 150 28 154 64Z" fill="url(#buSchirmQuer)"/>
+    <path d="M6 64 L154 64 L150 69 L10 69Z" fill="url(#buMessing)"/>
+    <path d="M14 69 L146 69" stroke="#fff4c8" stroke-width="3" opacity=".95"/>
+    <path d="M28 33 C48 24 66 21 80 21" stroke="#b6f0cf" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/>
+    <path d="M124 69 L124 98" stroke="#d9b45a" stroke-width="1.6" stroke-dasharray="1.6 1.6"/><circle cx="124" cy="100" r="3.4" fill="url(#buMessing)"/></svg>`,
+  garderobe: `<svg viewBox="0 0 130 380" aria-hidden="true"><defs>
+    <linearGradient id="buMantel" x1="0" x2="1"><stop offset="0" stop-color="#1e1912"/><stop offset=".3" stop-color="#4a3d2b"/><stop offset=".62" stop-color="#7a6646"/><stop offset=".8" stop-color="#4b3d2a"/><stop offset="1" stop-color="#17120d"/></linearGradient>
+    <linearGradient id="buStange" x1="0" x2="1"><stop offset="0" stop-color="#180f08"/><stop offset=".5" stop-color="#5e3f25"/><stop offset="1" stop-color="#150d07"/></linearGradient>
+    <linearGradient id="buSchal" x1="0" x2="1"><stop offset="0" stop-color="#3d0b0b"/><stop offset=".5" stop-color="#8a1c1c"/><stop offset="1" stop-color="#3a0a0a"/></linearGradient></defs>
+    <rect x="61" y="18" width="8" height="340" rx="3" fill="url(#buStange)"/>
+    <path d="M65 352 L22 376 M65 352 L108 376 M65 352 L65 378" stroke="#1d130b" stroke-width="7" stroke-linecap="round"/>
+    <path d="M65 40 C47 44 36 62 32 88 L18 250 C30 262 48 267 65 267 C82 267 100 262 112 250 L98 88 C94 62 83 44 65 40Z" fill="url(#buMantel)"/>
+    <path d="M65 42 L46 108 L65 140 L84 108Z" fill="#14100b" opacity=".8"/>
+    <path d="M44 104 L32 92 M86 104 L98 92" stroke="#2b2218" stroke-width="3"/>
+    <path d="M24 168 L106 168 L107 178 L23 178Z" fill="#17120c" opacity=".7"/>
+    <rect x="58" y="166" width="14" height="14" rx="2" fill="none" stroke="#9b7d45" stroke-width="2.5"/>
+    <path d="M65 140 L65 266" stroke="#14100b" stroke-width="2" opacity=".55"/>
+    <circle cx="57" cy="150" r="2.4" fill="#2a2016"/><circle cx="57" cy="196" r="2.4" fill="#2a2016"/><circle cx="57" cy="222" r="2.4" fill="#2a2016"/>
+    <path d="M52 44 C50 70 54 120 50 170 L58 172 C62 120 60 74 62 46Z" fill="url(#buSchal)"/>
+    <path d="M50 170 l-2 10 M53 171 l-1 10 M56 172 l0 9" stroke="#6b1414" stroke-width="2"/>
+    <ellipse cx="65" cy="27" rx="40" ry="8" fill="#110e0b"/>
+    <path d="M40 27 C40 8 52 2 65 2 C78 2 90 8 90 27Z" fill="#1d1915"/>
+    <path d="M58 4 C62 10 68 10 72 4" stroke="#0c0a08" stroke-width="3" fill="none"/>
+    <path d="M40 19 L90 19 L90 25 L40 25Z" fill="#4a1010"/>
+    <path d="M44 9 C52 5 60 4 66 4" stroke="#fff" stroke-width="2" opacity=".08" fill="none"/></svg>`,
+  uhr: `<svg data-raum-uhr viewBox="0 0 100 100" aria-hidden="true"><defs>
+    <radialGradient id="buZiffer" cx=".45" cy=".4"><stop offset="0" stop-color="#f6efdc"/><stop offset="1" stop-color="#cbbd98"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="49" fill="#2a1d10"/><circle cx="50" cy="50" r="45" fill="#b8913c"/><circle cx="50" cy="50" r="41" fill="url(#buZiffer)"/>
+    ${Array.from({ length: 60 }, (_, i) => `<line x1="50" y1="11" x2="50" y2="${i % 5 ? 13 : 17}" stroke="#2a2219" stroke-width="${i % 5 ? 0.6 : 2.2}" transform="rotate(${i * 6} 50 50)"/>`).join("")}
+    <text x="50" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="6" fill="#3b2f1d" letter-spacing=".5">WIWANG</text>
+    <line class="wr-zeiger-h" x1="50" y1="54" x2="50" y2="29" stroke="#15110d" stroke-width="3.4" stroke-linecap="round"/>
+    <line class="wr-zeiger-m" x1="50" y1="56" x2="50" y2="16" stroke="#15110d" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="50" cy="50" r="2.6" fill="#8e1414"/>
+    <path d="M18 30 A38 38 0 0 1 50 10" stroke="#fff" stroke-width="3" opacity=".25" fill="none"/></svg>`,
+  telefon: `<svg viewBox="0 0 120 92" aria-hidden="true"><defs>
+    <linearGradient id="buBakelit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a342e"/><stop offset=".35" stop-color="#151311"/><stop offset="1" stop-color="#050404"/></linearGradient></defs>
+    <ellipse cx="60" cy="88" rx="50" ry="5" fill="#000" opacity=".55"/>
+    <path d="M12 86 C12 60 30 44 60 44 C90 44 108 60 108 86Z" fill="url(#buBakelit)"/>
+    <circle cx="60" cy="68" r="17" fill="#0f0d0b" stroke="#3a332c" stroke-width="1.5"/>
+    ${Array.from({ length: 10 }, (_, i) => { const w = (i * 28 - 40) * Math.PI / 180; return `<circle cx="${(60 + Math.cos(w) * 11.5).toFixed(1)}" cy="${(68 + Math.sin(w) * 11.5).toFixed(1)}" r="2.6" fill="#050404" stroke="#4a423a" stroke-width=".6"/>`; }).join("")}
+    <circle cx="60" cy="68" r="5" fill="#e7dcc0"/>
+    <path d="M8 40 C8 30 18 27 28 29 L92 29 C102 27 112 30 112 40 L106 47 C101 41 95 41 91 43 L29 43 C25 41 19 41 14 47Z" fill="url(#buBakelit)"/>
+    <path d="M28 31 L92 31" stroke="#fff" stroke-width="1.4" opacity=".22"/>
+    <path d="M108 70 C118 68 116 78 110 78 C104 78 112 86 118 84" stroke="#151311" stroke-width="3" fill="none"/></svg>`,
+  schreibmaschine: `<svg viewBox="0 0 170 120" aria-hidden="true"><defs>
+    <linearGradient id="buKoerper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3d3c"/><stop offset=".4" stop-color="#1c1d1d"/><stop offset="1" stop-color="#080808"/></linearGradient>
+    <linearGradient id="buChrom" x1="0" x2="1"><stop offset="0" stop-color="#5e5e5e"/><stop offset=".5" stop-color="#e6e6e6"/><stop offset="1" stop-color="#4a4a4a"/></linearGradient></defs>
+    <ellipse cx="85" cy="114" rx="80" ry="6" fill="#000" opacity=".55"/>
+    <rect x="52" y="2" width="66" height="50" fill="#efe7d3"/>
+    ${Array.from({ length: 7 }, (_, i) => `<rect x="58" y="${10 + i * 5}" width="${30 + ((i * 17) % 24)}" height="1.6" fill="#3b3326" opacity=".55"/>`).join("")}
+    <rect x="12" y="44" width="146" height="14" rx="6" fill="url(#buKoerper)"/>
+    <rect x="12" y="49" width="146" height="3" fill="url(#buChrom)" opacity=".6"/>
+    <circle cx="10" cy="51" r="8" fill="#111"/><circle cx="160" cy="51" r="8" fill="#111"/>
+    <path d="M2 40 L-4 30" stroke="url(#buChrom)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M14 112 L26 58 L144 58 L156 112Z" fill="url(#buKoerper)"/>
+    <ellipse cx="62" cy="66" rx="11" ry="4" fill="#0b0b0b"/><ellipse cx="108" cy="66" rx="11" ry="4" fill="#0b0b0b"/>
+    <text x="85" y="78" text-anchor="middle" font-family="Georgia, serif" font-size="7" fill="#c9a24c" letter-spacing="2">ROYAL</text>
+    ${[0, 1, 2, 3].map((r) => Array.from({ length: 11 - (r % 2) }, (_, i) => `<circle cx="${(36 + i * 9.8 + (r % 2) * 4.9 - r * 2).toFixed(1)}" cy="${84 + r * 7}" r="3.1" fill="#ebe3cf" stroke="#222" stroke-width="1.2"/>`).join("")).join("")}
+    <rect x="52" y="108" width="66" height="4" rx="2" fill="url(#buChrom)"/></svg>`,
+  flasche: `<svg viewBox="0 0 60 140" aria-hidden="true"><defs>
+    <linearGradient id="buWhisky" x1="0" x2="1"><stop offset="0" stop-color="#4d1d04"/><stop offset=".35" stop-color="#c46a12"/><stop offset=".6" stop-color="#8a3f08"/><stop offset="1" stop-color="#3a1503"/></linearGradient>
+    <linearGradient id="buGlas" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".25" stop-color="#fff" stop-opacity=".35"/><stop offset=".32" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient></defs>
+    <rect x="24" y="2" width="12" height="10" rx="2" fill="#2b1608"/>
+    <path d="M25 12 L35 12 L35 34 C35 42 50 44 50 56 L50 132 C50 136 46 138 42 138 L18 138 C14 138 10 136 10 132 L10 56 C10 44 25 42 25 34Z" fill="#20160c" opacity=".35"/>
+    <path d="M10 74 L50 74 L50 132 C50 136 46 138 42 138 L18 138 C14 138 10 136 10 132Z" fill="url(#buWhisky)"/>
+    <rect x="12" y="82" width="36" height="30" fill="#e8dcc0"/><rect x="12" y="86" width="36" height="2" fill="#8e1414"/>
+    <text x="30" y="100" text-anchor="middle" font-family="Georgia, serif" font-size="6.5" fill="#2b1608">SCOTCH</text>
+    <text x="30" y="107" text-anchor="middle" font-family="Georgia, serif" font-size="4" fill="#5a4a2c">12 YEARS</text>
+    <path d="M25 12 L35 12 L35 34 C35 42 50 44 50 56 L50 132 C50 136 46 138 42 138 L18 138 C14 138 10 136 10 132 L10 56 C10 44 25 42 25 34Z" fill="url(#buGlas)" stroke="#fff" stroke-opacity=".18"/></svg>`,
+  glas: `<svg viewBox="0 0 50 46" aria-hidden="true"><defs>
+    <linearGradient id="buGlas2" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".2" stop-color="#fff" stop-opacity=".4"/><stop offset=".3" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".14"/></linearGradient></defs>
+    <path d="M6 22 L44 22 L41 42 C41 44 39 45 37 45 L13 45 C11 45 9 44 9 42Z" fill="#b8600f" opacity=".85"/>
+    <rect x="16" y="15" width="12" height="11" rx="2" transform="rotate(14 22 20)" fill="#e9f3ff" opacity=".45"/>
+    <path d="M4 4 L46 4 L41 42 C41 44 39 45 37 45 L13 45 C11 45 9 44 9 42Z" fill="url(#buGlas2)" stroke="#fff" stroke-opacity=".35"/></svg>`,
+  aschenbecher: `<svg viewBox="0 0 90 34" aria-hidden="true">
+    <ellipse cx="45" cy="26" rx="40" ry="7" fill="#000" opacity=".5"/>
+    <path d="M6 18 C6 26 24 30 45 30 C66 30 84 26 84 18 L80 12 C80 18 64 21 45 21 C26 21 10 18 10 12Z" fill="#2d3a3a"/>
+    <ellipse cx="45" cy="12" rx="35" ry="8" fill="#3d4e4e"/><ellipse cx="45" cy="13" rx="28" ry="5.5" fill="#1a2222"/>
+    <ellipse cx="40" cy="14" rx="12" ry="2.6" fill="#7d7a72" opacity=".7"/>
+    <rect x="44" y="4" width="34" height="4.4" rx="2" transform="rotate(-8 44 6)" fill="#f2ede2"/>
+    <rect x="44" y="4" width="8" height="4.4" rx="1" transform="rotate(-8 44 6)" fill="#c98b4a"/>
+    <circle class="bu-glut" cx="79" cy="1.4" r="2.6" fill="#ff7a1a"/></svg>`,
+  lupe: `<svg viewBox="0 0 110 50" aria-hidden="true">
+    <ellipse cx="38" cy="30" rx="30" ry="14" fill="#000" opacity=".35"/>
+    <ellipse cx="36" cy="24" rx="28" ry="12" fill="#9fc4d8" opacity=".22" stroke="#c9a24c" stroke-width="4"/>
+    <path d="M18 20 C24 15 34 14 42 15" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/>
+    <path d="M62 28 L104 40" stroke="#2b1608" stroke-width="8" stroke-linecap="round"/><path d="M62 28 L70 30" stroke="#c9a24c" stroke-width="9"/></svg>`,
+  stadtFern: `<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 120 V70 h8 V62 h10 V74 h9 V50 h7 V58 h12 V66 h8 V40 h4 V32 h2 V40 h4 V72 h14 V60 h10 V54 h12 V68 h9 V46 h11 V64 h12 V56 h10 V72 h14 V58 h12 V120Z" fill="#1a2742"/>
+    ${Array.from({ length: 34 }, (_, i) => `<rect x="${(i * 41) % 196 + 2}" y="${52 + ((i * 29) % 56)}" width="1.6" height="1.8" fill="#f2c46a" opacity=".45"/>`).join("")}</svg>`,
+  stadtNah: `<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 120 V84 h16 V66 h12 V76 h10 V52 h8 V44 h4 V52 h8 V92 h18 V62 h20 V36 h8 V26 h3 V36 h8 V72 h16 V56 h22 V80 h12 V64 h16 V46 h12 V88 h10 V120Z" fill="#070b15"/>
+    ${Array.from({ length: 58 }, (_, i) => { const x = (i * 37) % 194 + 3, y = 50 + ((i * 53) % 64); return `<rect class="${i % 11 === 0 ? "bu-fensterlicht" : ""}" x="${x}" y="${y}" width="2.2" height="2.6" fill="${i % 7 ? "#ffd27a" : "#9ad8ff"}" opacity="${i % 3 ? 0.9 : 0.5}"/>`; }).join("")}
+    <circle class="bu-flugzeug" cx="83" cy="25" r="1.4" fill="#ff3b3b"/></svg>`,
 };
 
 function wandRaumHtml(a) {
+  const kanzlei = state.settings.kanzlei || "Wiwang Law";
   return html`<div class="wand-raum" aria-hidden="true">
-    <div class="wr-wand"></div>
-    <div class="wr-sockel"></div>
-    <div class="wr-fenster">
-      <div class="wr-nacht">${new SafeHtml(WAND_SVG.stadt)}<span class="wr-neon"></span></div>
-      <div class="wr-regen"></div>
-      <div class="wr-jalousie"></div>
+    <div class="bu-wand">
+      <svg class="bu-tapete" width="100%" height="100%" preserveAspectRatio="none"><defs>
+        <pattern id="buDamast" width="90" height="120" patternUnits="userSpaceOnUse">
+          <path d="M45 8 C52 22 66 26 66 42 C66 56 54 60 48 70 C46 74 45 80 45 86 C45 80 44 74 42 70 C36 60 24 56 24 42 C24 26 38 22 45 8Z" fill="#26372f" opacity=".55"/>
+          <path d="M45 30 C49 38 56 40 56 48 C56 54 50 56 45 62 C40 56 34 54 34 48 C34 40 41 38 45 30Z" fill="#0f1814" opacity=".55"/>
+          <circle cx="45" cy="98" r="3" fill="#2a3b33" opacity=".5"/><circle cx="0" cy="60" r="2.4" fill="#2a3b33" opacity=".5"/><circle cx="90" cy="60" r="2.4" fill="#2a3b33" opacity=".5"/>
+          <path d="M0 0 C10 14 20 18 20 30 M90 0 C80 14 70 18 70 30" stroke="#22322a" stroke-width="1.5" fill="none" opacity=".5"/>
+        </pattern></defs>
+        <rect width="100%" height="100%" fill="url(#buDamast)"/></svg>
+      <span class="bu-flecken"></span>
+      <span class="bu-riss bu-riss-1"></span><span class="bu-riss bu-riss-2"></span>
     </div>
-    <div class="wr-garderobe-platz">${new SafeHtml(WAND_SVG.garderobe)}</div>
-    <div class="wr-uhr-platz">${new SafeHtml(WAND_SVG.uhr)}</div>
-    <div class="wr-urkunde"><span>Zulassung</span><i></i><i></i><i></i><b>${state.settings.kanzlei || "Wiwang Law"}</b></div>
-    <div class="wr-lichtkegel"></div>
-    <div class="wr-tisch">
-      <div class="wr-platte"></div>
-      <div class="wr-front"><span></span><span></span></div>
-      <div class="wr-tischlicht"></div>
-      <div class="wr-lampe-platz">${new SafeHtml(WAND_SVG.lampe)}</div>
-      <div class="wr-tasse-platz">${new SafeHtml(WAND_SVG.tasse)}<span class="wr-dampf"><i></i><i></i><i></i></span></div>
-      <div class="wr-akten ${rgKlasse(a.area)}"><span></span><span></span><span class="oben"><b class="mono">${a.number}</b></span></div>
-      <div class="wr-karton"><span class="wr-karton-deckel"></span><span class="wr-karton-schild"><b>Beweismittel</b><small class="mono">${a.number}</small></span></div>
-      <div class="wr-notizbuch"><span></span></div>
+    <div class="bu-leiste"></div>
+    <div class="bu-sockel"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <div class="bu-tuer">
+      <div class="bu-tuer-glas">
+        <span class="bu-flur"></span><span class="bu-schemen"></span>
+        <span class="bu-schrift"><b>${kanzlei}</b><small>Privatermittlungen</small><em>Bitte eintreten</em></span>
+      </div>
+      <span class="bu-tuer-feld"></span><span class="bu-tuer-feld"></span>
+      <span class="bu-klinke"></span>
+    </div>
+    <span class="bu-schalter"></span>
+    <div class="bu-garderobe">${new SafeHtml(WAND_SVG.garderobe)}</div>
+    <div class="bu-uhr">${new SafeHtml(WAND_SVG.uhr)}</div>
+    <div class="bu-bildlampe"><span></span></div>
+
+    <div class="bu-fenster">
+      <div class="bu-himmel"><span class="bu-wolken"></span><span class="bu-mond"></span></div>
+      <div class="bu-stadt-fern">${new SafeHtml(WAND_SVG.stadtFern)}</div>
+      <div class="bu-stadt-nah">${new SafeHtml(WAND_SVG.stadtNah)}</div>
+      <div class="bu-neonschild"><b>H</b><b>O</b><b>T</b><b>E</b><b>L</b></div>
+      <div class="bu-regen"></div>
+      <div class="bu-tropfen"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="bu-jalousie"><span class="bu-lamelle-schief"></span><span class="bu-kordel"></span></div>
+      <div class="bu-fensterkreuz"></div>
+    </div>
+    <div class="bu-fensterbank"></div>
+    <div class="bu-heizung"><span class="bu-rohr"></span></div>
+
+    <div class="bu-tisch">
+      <div class="bu-platte">
+        <div class="bu-unterlage">
+          <span class="bu-blatt b1"></span><span class="bu-blatt b2"><i>Vertraulich</i></span><span class="bu-blatt b3"></span>
+          <span class="bu-foto f1"></span><span class="bu-foto f2"></span>
+          <span class="bu-lupe">${new SafeHtml(WAND_SVG.lupe)}</span>
+          <span class="bu-stift"></span>
+        </div>
+      </div>
+      <div class="bu-front"><span class="bu-schublade"></span><span class="bu-schublade"></span><span class="bu-mitte"></span></div>
+      <div class="bu-tischlicht"></div>
+      <div class="bu-lampe">${new SafeHtml(WAND_SVG.lampe)}</div>
+      <div class="bu-ascher">${new SafeHtml(WAND_SVG.aschenbecher)}<span class="bu-rauch"><i></i><i></i><i></i><i></i></span></div>
+      <div class="bu-flasche">${new SafeHtml(WAND_SVG.flasche)}</div>
+      <div class="bu-glas">${new SafeHtml(WAND_SVG.glas)}</div>
+      <div class="bu-telefon">${new SafeHtml(WAND_SVG.telefon)}</div>
+      <div class="bu-schreibmaschine">${new SafeHtml(WAND_SVG.schreibmaschine)}</div>
+      <div class="bu-karton"><span class="bu-karton-deckel"></span><span class="bu-karton-schild"><b>Beweismittel</b><small class="mono">${a.number}</small></span><span class="bu-karton-band"></span></div>
+      <div class="bu-akten ${rgKlasse(a.area)}"><span></span><span></span><span></span><span class="oben"><b class="mono">${a.number}</b></span></div>
     </div>
   </div>`;
+}
+
+// Licht über Raum und Brett: Mondstrahlen mit Staub, Jalousie-Streifen, Neon, Lampe, Ventilatorschatten, Dunst, Blitz
+function wandRaumLichtHtml() {
+  const staub = Array.from({ length: 30 }, (_, i) => {
+    const x = (i * 37) % 100, y = (i * 61) % 100, d = 10 + (i * 7) % 12, v = -((i * 13) % 19), s = 2 + (i % 3) * 1.5;
+    return `<i style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;animation-duration:${d}s;animation-delay:${v}s"></i>`;
+  }).join("");
+  return new SafeHtml(`<div class="wand-raum-licht" aria-hidden="true">
+    <span class="bl-strahlen"><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="bl-staub">${staub}</span>
+    <span class="wl-jalousie"></span>
+    <span class="bl-neon"></span>
+    <span class="bl-kegel"></span>
+    <span class="wl-lampe"></span>
+    <span class="bl-bildlicht"></span>
+    <span class="bl-ventilator"><i></i><i></i><i></i><i></i></span>
+    <span class="bl-dunst"><i></i><i></i></span>
+    <span class="bl-blitz"></span>
+  </div>`);
 }
 
 // =============================================================
