@@ -63,7 +63,7 @@ async function signaturGueltig(signatur: string, zeitstempel: string, body: stri
 
 // ---------- Daten ----------
 type Person = { user_id: string; status: string; server_mitglied: boolean };
-type Charakter = { id: string; user_id: string | null; name: string; status: string };
+type Charakter = { id: string; user_id: string | null; name: string; status: string; art?: string };
 
 const STATUS_TEXT: Record<string, string> = {
   wartet: "⏳ wartet auf Freigabe",
@@ -74,11 +74,11 @@ const STATUS_TEXT: Record<string, string> = {
 
 async function personLaden(discordId: string) {
   const { data: person, error } = await admin.from("personen")
-    .select("user_id, status, server_mitglied").eq("discord_id", discordId).maybeSingle<Person>();
+    .select("user_id, status, server_mitglied, ist_admin").eq("discord_id", discordId).maybeSingle<Person & { ist_admin?: boolean }>();
   if (error) throw error;
   if (!person) return { person: null, charaktere: [] as Charakter[] };
   const { data: charaktere, error: fehler } = await admin.from("charaktere")
-    .select("id, user_id, name, status").eq("person_id", person.user_id).order("created_at");
+    .select("id, user_id, name, status, art").eq("person_id", person.user_id).order("created_at");
   if (fehler) throw fehler;
   return { person, charaktere: (charaktere || []) as Charakter[] };
 }
@@ -106,15 +106,34 @@ async function befehlTermine(discordId: string) {
   if (person.status !== "frei") return nachricht(`Dein Konto ist ${STATUS_TEXT[person.status] || person.status}.`);
   if (!person.server_mitglied) return nachricht(`Bitte melde dich einmal neu auf ${WEBSITE} an, damit die Server-Mitgliedschaft geprüft wird.`);
 
-  // Nur freigegebene Charaktere, die nicht ausgeschieden sind
-  const kandidaten = charaktere.filter((c) => c.status === "frei" && c.user_id);
+  // Nur freigegebene Mitarbeiter-Charaktere, die nicht ausgeschieden oder gesperrt sind und Termine lesen dürfen
+  const kandidaten = charaktere.filter((c) => c.status === "frei" && c.user_id && (!c.art || c.art === "mitarbeiter"));
   const ids = kandidaten.map((c) => c.user_id!);
-  if (!ids.length) return nachricht("Du hast noch keinen freigegebenen Charakter.");
-  const { data: profile, error: pFehler } = await admin.from("profiles").select("user_id, status").in("user_id", ids);
+  if (!ids.length) return nachricht("Du hast noch keinen freigegebenen Mitarbeiter-Charakter.");
+  const [{ data: profile, error: pFehler }, { data: raenge, error: rFehler }, { data: admins }] = await Promise.all([
+    admin.from("profiles").select("user_id, status, rang_id").in("user_id", ids),
+    admin.from("raenge").select("id, berechtigungen"),
+    admin.from("admins").select("user_id").in("user_id", ids),
+  ]);
   if (pFehler) throw pFehler;
-  const ausgeschieden = new Set((profile || []).filter((p) => p.status === "Ausgeschieden").map((p) => p.user_id));
-  const aktiv = kandidaten.filter((c) => !ausgeschieden.has(c.user_id!));
-  if (!aktiv.length) return nachricht("Du hast keinen aktiven Charakter.");
+  if (rFehler) throw rFehler;
+  const adminIds = new Set((admins || []).map((a) => a.user_id));
+  const rangRechte = new Map((raenge || []).map((r) => [r.id, Array.isArray(r.berechtigungen) ? r.berechtigungen as string[] : []]));
+  const darfTermine = new Set<string>();
+  for (const p of profile || []) {
+    if (p.status === "Ausgeschieden") continue;
+    if (person.ist_admin || adminIds.has(p.user_id)) { darfTermine.add(p.user_id); continue; }
+    const rechte = rangRechte.get(p.rang_id) || [];
+    if (rechte.includes("termine_lesen") || rechte.includes("termine_schreiben")) darfTermine.add(p.user_id);
+  }
+  const aktiv: Charakter[] = [];
+  for (const c of kandidaten) {
+    if (!darfTermine.has(c.user_id!)) continue;
+    const { data: u } = await admin.auth.admin.getUserById(c.user_id!).catch(() => ({ data: null }));
+    const gebannt = u?.user?.banned_until && new Date(u.user.banned_until).getTime() > Date.now();
+    if (!gebannt) aktiv.push(c);
+  }
+  if (!aktiv.length) return nachricht("Du hast keinen aktiven Mitarbeiter-Charakter mit Kalender-Recht.");
   const nameVon = new Map(aktiv.map((c) => [c.user_id!, c.name]));
   const aktivIds = [...nameVon.keys()];
   const mitName = aktiv.length > 1; // Charaktername nur anzeigen, wenn es mehrere gibt
@@ -149,8 +168,10 @@ async function befehlTermine(discordId: string) {
 // ---------- Eingang ----------
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ fehler: "Nur POST" }, 405);
+  if (Number(req.headers.get("content-length") || 0) > 256 * 1024) return json({ fehler: "Anfrage zu groß" }, 413);
 
   const body = await req.text();
+  if (body.length > 256 * 1024) return json({ fehler: "Anfrage zu groß" }, 413);
   const gueltig = await signaturGueltig(
     req.headers.get("X-Signature-Ed25519") || "",
     req.headers.get("X-Signature-Timestamp") || "",

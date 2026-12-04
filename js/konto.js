@@ -82,11 +82,22 @@ function anmeldeFehlerAusAdresse() {
 
 // ---------- Charakter wechseln ----------
 async function charakterWechseln(charakterId) {
-  const { data, error } = await db.rpc("charakter_zugang", { p_charakter: charakterId });
-  if (error) throw error;
+  if (ui.charakterWechsel) return false;
   ui.charakterWechsel = true;
+  let data;
+  try {
+    const res = await db.rpc("charakter_zugang", { p_charakter: charakterId });
+    if (res.error) throw res.error;
+    data = res.data;
+  } catch (e) {
+    ui.charakterWechsel = false;
+    throw e;
+  }
   closeDialogs();
+  if (typeof erledigenSchliessen === "function") erledigenSchliessen();
   stopLive();
+  if (typeof portalStoppen === "function") portalStoppen();
+  if (typeof staStoppen === "function") staStoppen();
   showScreen("loading");
   $("loading-text").textContent = "Charakter wird gewechselt …";
   try {
@@ -94,14 +105,14 @@ async function charakterWechseln(charakterId) {
     await db.auth.signOut({ scope: "local" }).catch(() => {});
     const { error: e2 } = await db.auth.signInWithPassword({ email: data.email, password: data.passwort });
     if (e2) throw e2;
-    await db.rpc("zugang_abschliessen");
+    const { error: e3 } = await db.rpc("zugang_abschliessen");
+    if (e3) console.warn("zugang_abschliessen", e3);
   } catch (e) {
     ui.charakterWechsel = false;
     console.error(e);
     toast("Wechsel fehlgeschlagen: " + errorText(e), "error");
     const { data: s } = await db.auth.getSession();
-    if (!s.session) showScreen("login");
-    else onSession(s.session);
+    await onSession(s.session || null);
     return false;
   }
   // Frisch laden, damit nichts vom vorigen Charakter im Speicher bleibt
@@ -114,7 +125,9 @@ async function charakterWechseln(charakterId) {
 async function automatischWechseln(konto) {
   const p = konto.person;
   if (!p || p.status !== "frei") return false;
-  if (sessionStorage.getItem("wiwang-auswahl")) { sessionStorage.removeItem("wiwang-auswahl"); return false; }
+  try {
+    if (sessionStorage.getItem("wiwang-auswahl")) { sessionStorage.removeItem("wiwang-auswahl"); return false; }
+  } catch {}
   const liste = konto.charaktere.filter((c) => erreichbar(c, p));
   const zuletzt = liste.filter((c) => c.zuletzt_aktiv).sort((a, b) => new Date(b.zuletzt_aktiv) - new Date(a.zuletzt_aktiv))[0];
   const ziel = zuletzt || (liste.length === 1 ? liste[0] : null);

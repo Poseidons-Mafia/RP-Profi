@@ -289,7 +289,7 @@
     border: 1px solid var(--n-linie); border-radius: 5px; background-color: transparent; color: var(--n-text);
     font-size: 0.72rem; background-position: right 4px center; background-size: 10px;
   }
-  .saal-bremse select option { color: #1e2229; }
+  .saal-bremse select option { background-color: var(--bg-surface); color: var(--text-primary); }
   .saal-bremse-balken { flex: 1; height: 4px; border-radius: 2px; background: var(--n-linie); overflow: hidden; }
   .saal-bremse-balken span { display: block; height: 100%; border-radius: 2px; background: var(--nigel-accent); transition: width 0.3s; }
   .saal-bremse-kosten { font-variant-numeric: tabular-nums; }

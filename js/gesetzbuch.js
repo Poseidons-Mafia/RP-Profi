@@ -127,7 +127,8 @@ VIEWS.gesetzbuch = () => {
     </div>`;
 };
 
-INPUTS["gesetze-q"] = (el) => { ui.gesetze.q = el.value; scheduleRender(); };
+const gesetzeRenderDebounced = debounce(() => scheduleRender(), 140);
+INPUTS["gesetze-q"] = (el) => { ui.gesetze.q = el.value; gesetzeRenderDebounced(); };
 CHANGES["gesetze-kat"] = (el) => { ui.gesetze.kategorie = el.value; render(); };
 CHANGES["schwer-fall"] = (el) => { ui.gesetze.schwer = el.checked; render(); };
 CHANGES["gesetz-wahl"] = (el) => {
@@ -252,9 +253,16 @@ Object.assign(ACTIONS, {
     let neue = [];
     ta.addEventListener("input", () => {
       const rows = parseGesetze(ta.value);
-      neue = rows.filter((r) => !vorhanden.has(norm(`${r.paragraph}|${r.titel}`)));
+      const gesehen = new Set(vorhanden);
+      neue = [];
+      for (const r of rows) {
+        const key = norm(`${r.paragraph}|${r.titel}`);
+        if (gesehen.has(key)) continue;
+        gesehen.add(key);
+        neue.push(r);
+      }
       info.textContent = rows.length
-        ? `${rows.length} Zeilen erkannt, davon ${neue.length} neu${rows.length - neue.length ? ` (${rows.length - neue.length} schon vorhanden)` : ""}. Erste Zeile: ${rows[0].paragraph || ""} ${rows[0].titel} · Haft ${deliktStrafeText(deliktRahmen(rows[0]), "haft")} · Geldstrafe ${deliktStrafeText(deliktRahmen(rows[0]), "geld")}`
+        ? `${rows.length} Zeilen erkannt, davon ${neue.length} neu${rows.length - neue.length ? ` (${rows.length - neue.length} schon vorhanden/doppelt)` : ""}. Erste Zeile: ${rows[0].paragraph || ""} ${rows[0].titel} · Haft ${deliktStrafeText(deliktRahmen(rows[0]), "haft")} · Geldstrafe ${deliktStrafeText(deliktRahmen(rows[0]), "geld")}`
         : "";
       go_.disabled = !neue.length;
     });

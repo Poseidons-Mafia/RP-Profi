@@ -245,7 +245,11 @@ def parse(pfad, kuerzel):
 
 
 def q(s):
-    return "null" if s is None else "'" + s.replace("'", "''") + "'"
+    if s is None:
+        return "null"
+    if "\x00" in s:
+        raise ValueError("NUL-Byte in Gesetzestext gefunden")
+    return "'" + s.replace("'", "''") + "'"
 
 
 def main():
@@ -273,15 +277,18 @@ def main():
             "insert into public.gesetzbuecher (kuerzel, titel, beschreibung, farbe, sortierung)",
             f"select {q(kuerzel)}, {q(titel)}, {q(beschreibung)}, {q(farbe)}, {sortierung}",
             f"where not exists (select 1 from public.gesetzbuecher where lower(kuerzel) = lower({q(kuerzel)}));",
-            f"update public.gesetzbuecher set titel = {q(titel)}, beschreibung = {q(beschreibung)}",
+            f"update public.gesetzbuecher set titel = {q(titel)}, beschreibung = {q(beschreibung)}, farbe = {q(farbe)}, sortierung = {sortierung}",
             f"  where lower(kuerzel) = lower({q(kuerzel)});",
             f"delete from public.paragraphen where gesetzbuch_id = (select id from public.gesetzbuecher where lower(kuerzel) = lower({q(kuerzel)}));",
-            "insert into public.paragraphen (gesetzbuch_id, nummer, titel, abschnitt, text)",
-            "select g.id, v.nummer, v.titel, v.abschnitt, v.text from public.gesetzbuecher g, (values",
         ]
-        werte = [f"  ({q(p['nummer'])}, {q(p['titel'])}, {q(p['abschnitt'])}, {q(p['text'])})" for p in paras]
-        teile.append(",\n".join(werte))
-        teile.append(f") as v(nummer, titel, abschnitt, text) where lower(g.kuerzel) = lower({q(kuerzel)});")
+        if paras:
+            teile += [
+                "insert into public.paragraphen (gesetzbuch_id, nummer, titel, abschnitt, text)",
+                "select g.id, v.nummer, v.titel, v.abschnitt, v.text from public.gesetzbuecher g, (values",
+            ]
+            werte = [f"  ({q(p['nummer'])}, {q(p['titel'])}, {q(p['abschnitt'])}, {q(p['text'])})" for p in paras]
+            teile.append(",\n".join(werte))
+            teile.append(f") as v(nummer, titel, abschnitt, text) where lower(g.kuerzel) = lower({q(kuerzel)});")
     teile += ["", "commit;", ""]
     (ROOT / "supabase-gesetze.sql").write_text("\n".join(teile), encoding="utf-8")
     print(f"supabase-gesetze.sql geschrieben ({gesamt} Einträge)", file=sys.stderr)

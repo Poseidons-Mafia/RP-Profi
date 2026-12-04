@@ -301,15 +301,18 @@ function saalAktualisieren(route) {
   saalListeZeichnen(a, v);
   saalNigelZeichnen(a, v);
   saalReiterZeichnen(v);
+  if (!saalUhrTimer) saalUhrTimer = setInterval(saalUhrenStellen, 1000);
   saalUhrenStellen();
   saalNigelPlanen(v);
 }
 
-// Nach jedem Neuzeichnen: Saal verlassen → Vollbild beenden, geplante Runde verwerfen
+// Nach jedem Neuzeichnen: Saal verlassen → Vollbild beenden, Timer & laufende Runde stoppen
 RENDER_HOOKS.push((route) => {
   if (route.page === "gerichtssaal") return;
   document.body.classList.remove("im-saal");
   clearTimeout(ui.saal.timer);
+  if (saalUhrTimer) { clearInterval(saalUhrTimer); saalUhrTimer = null; }
+  saalNigelAbbrechen();
 });
 
 const saalTouch = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches;
@@ -525,9 +528,9 @@ function saalNigelZeichnen(a, v) {
     </div>
     <div class="saal-nigel-status st-${st.art}" role="status">
       <span class="saal-status-zeichen" aria-hidden="true">${st.art === "denkt" ? html`<span class="saal-punkte"><i></i><i></i><i></i></span>` : ""}</span>
-      <span class="saal-status-text"><strong>${st.text}${st.art === "denkt" && ui.saal.laeuft ? html` <span class="mono" data-uhr="dauer" data-seit="${new Date(ui.saal.laeuft.start).toISOString()}"></span>` : ""}</strong>${st.sub ? html`<small>${st.sub}</small>` : ""}</span>
+      <span class="saal-status-text"><strong>${st.text}${st.art === "denkt" && ui.saal.laeuft && ui.saal.laeuft.id === v.id ? html` <span class="mono" data-uhr="dauer" data-seit="${new Date(ui.saal.laeuft.start).toISOString()}"></span>` : ""}</strong>${st.sub ? html`<small>${st.sub}</small>` : ""}</span>
       ${darfNigel && st.art !== "denkt" ? html`<button type="button" class="btn small saal-jetzt" data-action="saal-nigel-jetzt" data-id="${v.id}" title="Nigel sofort das Protokoll prüfen lassen">Jetzt prüfen</button>` : ""}
-      ${st.art === "denkt" && ui.saal.laeuft ? html`<button type="button" class="btn small saal-jetzt" data-action="saal-nigel-stopp">Abbrechen</button>` : ""}
+      ${st.art === "denkt" && ui.saal.laeuft && ui.saal.laeuft.id === v.id ? html`<button type="button" class="btn small saal-jetzt" data-action="saal-nigel-stopp">Abbrechen</button>` : ""}
     </div>
     <div class="saal-bremse">
       <span>Runde ${v.nigel_runden} von ${saalDarfSchreiben() ? html`<select data-change="saal-max" data-id="${v.id}" aria-label="Kostenbremse: höchstens so viele automatische Runden">
@@ -610,6 +613,7 @@ function saalReiterZeichnen(v) {
 }
 
 // ---------- Uhren (ohne Neuzeichnen) ----------
+let saalUhrTimer = null;
 function saalUhrenStellen() {
   const jetzt = Date.now();
   document.querySelectorAll("[data-uhr]").forEach((el) => {
@@ -618,7 +622,6 @@ function saalUhrenStellen() {
     if (!isNaN(seit)) el.textContent = el.closest(".saal-nigel-status") ? `${Math.max(0, Math.round((jetzt - seit) / 1000))} s` : saalDauer(jetzt - seit);
   });
 }
-setInterval(() => { if (document.querySelector("[data-uhr]")) saalUhrenStellen(); }, 1000);
 
 // =============================================================
 //  Nigel liest mit
@@ -849,6 +852,15 @@ function openSaalBeenden(v) {
         ergebnis: w.ergebnis, haft: w.haft || null, geldstrafe: w.geldstrafe || null, details: (w.details || "").trim(),
         strafe: [w.haft ? `${fmt.haft(w.haft)} Haft` : "", w.geldstrafe ? `${fmt.geld(w.geldstrafe)} Geldstrafe` : ""].filter(Boolean).join(", "),
       } : null;
+      // Atomar auf „beendet“ umstellen – nur ein Browser gewinnt bei gleichzeitigem Klick
+      const { data: beendet, error: eBeend } = await db.from("verhandlungen").update({
+        status: "beendet", beendet_am: ende, beendet_von: state.me.id, ausgang: w.ausgang,
+        nigel_sperre_bis: null, ...(urteil ? { phase: "urteil" } : {}),
+      }).eq("id", aktuell.id).eq("status", "laeuft").select().maybeSingle();
+      if (eBeend) throw eBeend;
+      if (!beendet) throw new Error("Die Verhandlung wurde gerade von jemand anderem beendet.");
+      upsertLocal("verhandlungen", beendet);
+
       let eintrag = null;
       if (w.protokoll) {
         const notizen = saalProtokollNotizen(aktuell.id);
@@ -862,6 +874,7 @@ function openSaalBeenden(v) {
             ausgang: w.ausgang, urteil, nigel_runden: aktuell.nigel_runden, nigel_kosten: Number(aktuell.nigel_kosten) || 0,
           },
         });
+        await updateRow("verhandlungen", aktuell.id, { eintrag_id: eintrag.id }).catch((err) => console.warn(err));
       }
       if (urteil) {
         const row = {
@@ -871,10 +884,6 @@ function openSaalBeenden(v) {
         if (w.schliessen) { row.status = "Geschlossen"; row.in_haft = false; }
         await updateRow("akten", a.id, row);
       }
-      await updateRow("verhandlungen", aktuell.id, {
-        status: "beendet", beendet_am: ende, beendet_von: state.me.id, ausgang: w.ausgang,
-        eintrag_id: eintrag ? eintrag.id : null, nigel_sperre_bis: null, ...(urteil ? { phase: "urteil" } : {}),
-      });
       toast(w.ausgang === "vertagt" ? "Verhandlung unterbrochen – das Protokoll steht in der Akte." : "Verhandlung beendet – das Protokoll steht in der Akte.");
       go(`akten/${a.id}/verlauf`);
       // Erst nach dem Schließen dieses Formulars und dem Seitenwechsel öffnen (beide nutzen dasselbe Dialogfenster)
@@ -971,7 +980,7 @@ function saalProtokollOeffnen(e) {
   const d = e.daten || {};
   openDocument({
     title: `${e.titel || "Sitzungsprotokoll"} – ${a.number}`,
-    content: new SafeHtml(d.html && window.DOMPurify ? DOMPurify.sanitize(d.html) : kiFormat(e.text || "")),
+    content: new SafeHtml(d.html && window.DOMPurify ? kiSanitizeHtml(d.html) : kiFormat(e.text || "")),
     onSpeichern: darf("akten_schreiben") ? async (el) => {
       const neu = byId("eintraege", e.id) || e;
       await updateRow("eintraege", e.id, { text: el.innerText.trim(), daten: { ...(neu.daten || {}), html: el.innerHTML } });

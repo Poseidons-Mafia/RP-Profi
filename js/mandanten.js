@@ -276,11 +276,12 @@ function mandantDetail(m) {
     </div>`;
 }
 
-INPUTS["mandanten-q"] = (el) => { ui.mandanten.q = el.value; scheduleRender(); };
+const mandantenRenderDebounced = debounce(() => scheduleRender(), 140);
+INPUTS["mandanten-q"] = (el) => { ui.mandanten.q = el.value; mandantenRenderDebounced(); };
 
 Object.assign(ACTIONS, {
   "mandant-neu": () => openMandantForm(null),
-  "mandant-bearbeiten": (d) => openMandantForm(byId("mandanten", d.id)),
+  "mandant-bearbeiten": (d) => { const m = byId("mandanten", d.id); if (m) openMandantForm(m); },
   goto: (d) => go(d.to),
   "mandanten-filter": (d) => { ui.mandanten.filter = d.filter; render(); },
   "wert-kopieren": async (d) => { toast((await copyText(d.wert)) ? `„${d.wert}“ kopiert` : d.wert); },

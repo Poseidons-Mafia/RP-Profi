@@ -251,15 +251,25 @@ async function nwSpeichernLeise(chat, felder) {
   scheduleRender();
 }
 
-// Entwurf und Notizen beim Tippen verzögert speichern
-const nwTimer = {};
+// Entwurf und Notizen beim Tippen verzögert speichern (Timer je Chat-Objekt, nicht String-Key)
+const nwTimer = new WeakMap();
+function nwTimerLoeschen(chat) {
+  const map = nwTimer.get(chat);
+  if (!map) return;
+  for (const t of Object.values(map)) clearTimeout(t);
+  nwTimer.delete(chat);
+}
 function nwSpaeter(chat, feld, wert) {
   chat[feld] = wert;
-  const key = nwSchluessel(chat) + feld;
-  clearTimeout(nwTimer[key]);
-  nwTimer[key] = setTimeout(() => {
-    if (!chat.id && !String(wert).trim()) return;
-    nwSpeichernLeise(chat, { [feld]: wert });
+  let map = nwTimer.get(chat);
+  if (!map) { map = {}; nwTimer.set(chat, map); }
+  clearTimeout(map[feld]);
+  map[feld] = setTimeout(() => {
+    delete map[feld];
+    if (chat._geloescht) return;
+    const aktuell = chat[feld];
+    if (!chat.id && !String(aktuell || "").trim()) return;
+    nwSpeichernLeise(chat, { [feld]: aktuell });
   }, 900);
 }
 
@@ -328,7 +338,8 @@ async function nwAnfrage(chat, modus, frageText) {
     ui.assistent.info = { ...(ui.assistent.info || {}), budget: kiBudgetStand(ergebnis.budget) || (ui.assistent.info || {}).budget || null, modell: ergebnis.modell };
     if (ergebnis.vorschlag && modus === "schriftsatz" && !String(chat.entwurf || "").trim()) {
       // Erster Schriftsatz landet direkt im (leeren) Entwurf
-      nwEntwurfSetzen(chat, nwTeile(ergebnis.antwort).find((t) => t.entwurf).md, "Schriftsatz in den Entwurf übernommen");
+      const entwurfTeil = nwTeile(ergebnis.antwort).find((t) => t.entwurf);
+      if (entwurfTeil && entwurfTeil.md) nwEntwurfSetzen(chat, entwurfTeil.md, "Schriftsatz in den Entwurf übernommen");
     }
     if (document.hidden && "Notification" in window && Notification.permission === "granted") {
       try { new Notification("Nigel ist fertig", { body: chat.titel, icon: "assets/nigel.svg" }); } catch {}
@@ -336,10 +347,11 @@ async function nwAnfrage(chat, modus, frageText) {
   } catch (e) {
     const abgebrochen = e.name === "AbortError";
     if (!abgebrochen) console.error(e);
-    // Frage zurücknehmen und ins Eingabefeld legen, damit nichts verloren geht
+    if (lauf.aktionen.length) nwNachAktionen(lauf.aktionen);
+    // Frage zurücknehmen und ins Eingabefeld legen, sofern noch keine Orga-Aktionen gelaufen sind
     const liste = n.nachrichten[chat.id] || [];
     const letzte = liste[liste.length - 1];
-    if (!ergebnis && frageText && letzte && letzte.rolle === "nutzer" && letzte.text === frageText) {
+    if (!ergebnis && !lauf.aktionen.length && frageText && letzte && letzte.rolle === "nutzer" && letzte.text === frageText) {
       liste.pop();
       db.from("ki_nachrichten").delete().eq("id", letzte.id).then(() => {}, () => {});
       const feld = nwFeld("nw-text");
@@ -373,25 +385,42 @@ async function nwStream(body, lauf) {
   const leser = res.body.getReader();
   const dec = new TextDecoder();
   let puffer = "";
-  for (;;) {
-    const { value, done } = await leser.read();
-    if (done) break;
-    puffer += dec.decode(value, { stream: true });
-    let i;
-    while ((i = puffer.indexOf("\n\n")) >= 0) {
-      const block = puffer.slice(0, i);
-      puffer = puffer.slice(i + 2);
-      const zeile = block.split("\n").filter((z) => z.startsWith("data:")).map((z) => z.slice(5).trim()).join("");
-      if (!zeile) continue;
-      let e;
-      try { e = JSON.parse(zeile); } catch { continue; }
-      if (e.typ === "schritt") lauf.schritte.push(e);
-      else if (e.typ === "aktion" && e.aktion) lauf.aktionen.push(e.aktion);
-      else if (e.typ === "runde") { lauf.runde = e.runde; lauf.schreibt = !!e.schreibt; }
-      else if (e.typ === "fertig") return e;
-      else if (e.typ === "fehler") throw new Error(e.text);
-      nwLaufendZeichnen();
+  const verarbeiten = (block) => {
+    const zeile = block.split("\n").filter((z) => z.startsWith("data:")).map((z) => z.slice(5).trim()).join("");
+    if (!zeile) return null;
+    let e;
+    try { e = JSON.parse(zeile); } catch { return null; }
+    if (e.typ === "schritt") lauf.schritte.push(e);
+    else if (e.typ === "aktion" && e.aktion) lauf.aktionen.push(e.aktion);
+    else if (e.typ === "runde") { lauf.runde = e.runde; lauf.schreibt = !!e.schreibt; }
+    else if (e.typ === "fertig") return e;
+    else if (e.typ === "fehler") throw new Error(e.text);
+    nwLaufendZeichnen();
+    return null;
+  };
+  try {
+    for (;;) {
+      const { value, done } = await leser.read();
+      if (done) {
+        puffer += dec.decode().replace(/\r\n/g, "\n");
+        if (puffer.trim()) {
+          const erg = verarbeiten(puffer);
+          if (erg) return erg;
+        }
+        break;
+      }
+      puffer += dec.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let i;
+      while ((i = puffer.indexOf("\n\n")) >= 0) {
+        const block = puffer.slice(0, i);
+        puffer = puffer.slice(i + 2);
+        const erg = verarbeiten(block);
+        if (erg) return erg;
+      }
     }
+  } finally {
+    try { await leser.cancel(); } catch {}
+    try { leser.releaseLock(); } catch {}
   }
   throw new Error("Die Verbindung zu Nigel wurde unterbrochen. Bitte erneut versuchen.");
 }
@@ -1562,25 +1591,29 @@ Object.assign(ACTIONS, {
   },
   "nw-modus": (d) => {
     const chat = nwAktiverChat();
-    if (!nwModusErlaubt(d.modus) || chat.modus === d.modus) return;
+    if (!chat || !nwModusErlaubt(d.modus) || chat.modus === d.modus) return;
     chat.modus = d.modus;
     if (chat.id) nwSpeichernLeise(chat, { modus: d.modus });
     scheduleRender();
     // Auf Touch-Geräten würde das Fokussieren die Bildschirmtastatur öffnen – dort nur am Desktop fokussieren
-    if (!nwTouch()) nwFeld("nw-text").focus({ preventScroll: true });
+    const feld = !nwTouch() && nwFeld("nw-text");
+    if (feld) feld.focus({ preventScroll: true });
   },
   "nw-umbenennen": () => {
     const chat = nwAktiverChat();
+    if (!chat) return;
     openForm({ title: "Chat umbenennen", fields: [{ name: "titel", label: "Titel", required: true }], values: { titel: chat.titel },
       onSubmit: async (v) => { await nwSpeichern(chat, { titel: truncate(v.titel, 120) }); scheduleRender(); } });
   },
-  "nw-anheften": () => { const chat = nwAktiverChat(); nwSpeichernLeise(chat, { angeheftet: !chat.angeheftet }); },
+  "nw-anheften": () => { const chat = nwAktiverChat(); if (chat) nwSpeichernLeise(chat, { angeheftet: !chat.angeheftet }); },
   "nw-loeschen": async () => {
     const chat = nwAktiverChat();
-    if (!chat.id || !confirm(`Chat „${chat.titel}“ mit allen Nachrichten und dem Entwurf löschen?`)) return;
+    if (!chat || !chat.id || !confirm(`Chat „${chat.titel}“ mit allen Nachrichten und dem Entwurf löschen?`)) return;
+    chat._geloescht = true;
+    nwTimerLoeschen(chat);
     if (ui.nigel.laeuft[chat.id]) ui.nigel.laeuft[chat.id].abbruch.abort(); // laufende Anfrage nicht ins Leere schreiben lassen
     const { error } = await db.from("ki_chats").delete().eq("id", chat.id);
-    if (error) return toast(errorText(error), "error");
+    if (error) { chat._geloescht = false; return toast(errorText(error), "error"); }
     ui.nigel.chats = ui.nigel.chats.filter((c) => c.id !== chat.id);
     delete ui.nigel.nachrichten[chat.id];
     toast("Chat gelöscht");

@@ -283,6 +283,9 @@
   .bar-row .bar span.tinte { background: var(--text-primary); }
   .bar-row .bar span.rg { background: var(--rg); }
   .bar-row .n { color: var(--text-secondary); font-weight: 650; }
+  @media (max-width: 700px) {
+    .bar-row { grid-template-columns: 100px 1fr 56px; }
+  }
 
   @media (max-width: 1180px) {
     .heute-raster, .heute-raster.kanzlei { grid-template-columns: minmax(0, 1fr); }
@@ -1038,6 +1041,17 @@
   .cal-item.frist, .cal-item.wiedervorlage { background: var(--status-warning-soft); border-left-color: var(--status-warning); color: var(--status-warning-text); }
   .cal-item.verhandlung, .cal-item.haftprufung { background: var(--bg-subtle); border-left-color: var(--text-primary); color: var(--text-primary); }
   .cal-item.termin-mit-sta { background: var(--brand-gold-soft); border-left-color: var(--brand-gold-accent); }
+  @media (max-width: 700px) {
+    .day-cell { min-height: 64px; padding: 3px; }
+    .cal-item { font-size: 0.65rem; padding: 0 3px; }
+  }
+  @media (max-width: 480px) {
+    .day-cell { min-height: 54px; }
+    .day-cell .cal-item { height: 6px; padding: 0; margin-top: 3px; font-size: 0; border-left: 0; border-radius: 3px; background: var(--brand-gold-accent); }
+    .day-cell .cal-item.frist, .day-cell .cal-item.wiedervorlage { background: var(--status-warning); }
+    .day-cell .cal-item.verhandlung, .day-cell .cal-item.haftprufung { background: var(--text-primary); }
+    .day-cell .cal-item.termin-mit-sta { background: var(--brand-gold-accent); }
+  }
 
   /* Tablet: der Kalender zuerst in voller Breite, darunter Monatsübersicht, Filter und Aufgaben */
   @media (max-width: 1100px) {
@@ -1527,6 +1541,10 @@
   /* Rechnungen: Status und „Ich habe bezahlt“ deutlich */
   [data-portal="mandant"] .btn.gold[data-action="portal-zahlung"] { background: var(--status-success); border-color: var(--status-success); color: #fff; }
   [data-portal="mandant"] .badge.bezahlt, [data-portal="mandant"] .badge.offen, [data-portal="mandant"] .badge.ok { font-size: var(--text-xs); padding: 2px 10px; }
+  @media (max-width: 700px) {
+    .portal-kopf h1 { font-size: 1.5rem; }
+    .portal-chat li { max-width: 94%; }
+  }
 }
 
 /* =============================================================
@@ -1839,7 +1857,7 @@
 /* Reiterleisten scrollen nur seitwärts: overflow-x: auto macht sonst auch die Höhe scrollbar
    (1 px Unterstrich/Zähler ragen heraus) – auf Touch-Geräten rutschte die Leiste dann hoch und runter. */
 @layer views {
-  .tabs, .seg-tabs, .portal-nav, .nw-tabs, .ki-chips {
+  .tabs, .seg-tabs, .nw-tabs, .ki-chips {
     overflow-y: hidden;
   }
   /* Linie unter den Reitern als Schatten statt Rahmen: der aktive Unterstrich liegt darüber, ohne herauszuragen */

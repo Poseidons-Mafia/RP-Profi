@@ -215,6 +215,17 @@ function tabSalden() {
     if (saldo > 0) tSS += saldo; else tSH -= saldo;
     return { k, ab, soll: j.soll, haben: j.haben, saldo };
   }).filter(Boolean);
+  // Vorjahresergebnis (analog zu bilanzDaten) als Ergebnisvortrag im Eigenkapital einbeziehen
+  const vortrag = ergebnis(sVor);
+  if (Math.abs(vortrag) >= 0.005) {
+    const ab = r2(-vortrag); // Gewinn = Haben (negativ), Verlust = Soll (positiv)
+    tAB += ab;
+    if (ab > 0) tSS += ab; else tSH -= ab;
+    rows.push({
+      k: { id: null, nummer: "—", name: vortrag >= 0 ? "Gewinnvortrag Vorjahre" : "Verlustvortrag Vorjahre", typ: "Eigenkapital" },
+      ab, soll: 0, haben: 0, saldo: ab, virtuell: true,
+    });
+  }
   const ok = Math.abs(tS - tH) < 0.005 && Math.abs(tSS - tSH) < 0.005;
   return html`
     <div class="card">
@@ -222,8 +233,8 @@ function tabSalden() {
         <span class="badge ${ok ? "ok" : "alert"}">${ok ? "✓ Soll = Haben" : "Differenz!"}</span></div>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Konto</th><th>Art</th><th class="num">AB</th><th class="num">Soll ${ui.buch.jahr}</th><th class="num">Haben ${ui.buch.jahr}</th><th class="num">Saldo Soll</th><th class="num">Saldo Haben</th></tr></thead>
-        <tbody>${rows.map((x) => html`<tr class="clickable" data-action="hauptbuch-konto" data-id="${x.k.id}">
-          <td>${kontoText(x.k)}</td><td class="small muted">${x.k.typ}</td>
+        <tbody>${rows.map((x) => html`<tr class="${x.virtuell ? "" : "clickable"}" ${x.virtuell ? "" : html`data-action="hauptbuch-konto" data-id="${x.k.id}"`}>
+          <td>${x.virtuell ? x.k.name : kontoText(x.k)}</td><td class="small muted">${x.k.typ}</td>
           <td class="num">${x.ab ? fmt.geld(x.ab) : "–"}</td>
           <td class="num">${fmt.geld(x.soll)}</td><td class="num">${fmt.geld(x.haben)}</td>
           <td class="num">${x.saldo > 0 ? fmt.geld(x.saldo) : ""}</td><td class="num">${x.saldo < 0 ? fmt.geld(-x.saldo) : ""}</td>
@@ -334,29 +345,45 @@ function bilanzDokument() {
 }
 
 // ---------- Aktionen ----------
-INPUTS["buch-q"] = (el) => { ui.buch.q = el.value; scheduleRender(); };
+const buchRenderDebounced = debounce(() => scheduleRender(), 140);
+INPUTS["buch-q"] = (el) => { ui.buch.q = el.value; buchRenderDebounced(); };
 CHANGES["buch-jahr"] = (el) => { ui.buch.jahr = el.value; render(); };
 CHANGES["buch-konto"] = (el) => { ui.buch.konto = el.value; render(); };
 
 Object.assign(ACTIONS, {
   "hauptbuch-konto": (d) => { ui.buch.konto = d.id; go("finanzen/hauptbuch"); },
   "buchung-neu": () => openBuchungForm(),
-  "buchung-storno": async (d) => {
+  "buchung-storno": async (d, el) => {
     const b = byId("buchungen", d.id);
-    if (!confirm(`Buchung ${b.nummer} „${b.text}“ über ${fmt.geld(b.betrag)} stornieren?\n\nEs wird eine Gegenbuchung angelegt. Die Originalbuchung bleibt sichtbar.`)) return;
-    attempt(() => insertRow("buchungen", {
-      datum: ymd(new Date()), beleg: b.nummer, text: `Storno ${b.nummer}: ${b.text}`,
-      soll: b.haben, haben: b.soll, betrag: b.betrag, storno_von: b.id,
-    }), `${b.nummer} storniert`);
+    if (!b) return;
+    const { von, bis } = periode();
+    const stornoDatum = b.datum >= von && b.datum <= bis ? ymd(new Date()) : b.datum;
+    if (!confirm(`Buchung ${b.nummer} „${b.text}“ über ${fmt.geld(b.betrag)} stornieren?\n\nEs wird eine Gegenbuchung zum ${fmt.datum(stornoDatum)} angelegt. Die Originalbuchung bleibt sichtbar.`)) return;
+    if (el) el.disabled = true;
+    try {
+      await attempt(() => insertRow("buchungen", {
+        datum: stornoDatum, beleg: b.nummer, text: `Storno ${b.nummer}: ${b.text}`,
+        soll: b.haben, haben: b.soll, betrag: b.betrag, storno_von: b.id,
+      }), `${b.nummer} storniert`);
+    } finally {
+      if (el) el.disabled = false;
+    }
   },
   "grundbuch-export": () => {
     const { von, bis } = periode();
-    const clean = (v) => String(v ?? "").replace(/[;\r\n]+/g, " ");
-    const lines = state.buchungen.filter((b) => b.datum >= von && b.datum <= bis)
-      .sort((a, b) => String(a.nummer).localeCompare(String(b.nummer)))
+    const clean = (v) => {
+      let s = String(v ?? "").replace(/[\r\n]+/g, " ");
+      if (/^[=+\-@\t]/.test(s)) s = "'" + s;
+      return /[;"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const q = ui.buch.q;
+    const lines = state.buchungen
+      .filter((b) => b.datum >= von && b.datum <= bis)
+      .filter((b) => !q || matches(q, b.nummer, b.beleg, b.text, kontoText(byId("konten", b.soll)), kontoText(byId("konten", b.haben))))
+      .sort((a, b) => (a.datum || "").localeCompare(b.datum || "") || String(a.nummer).localeCompare(String(b.nummer)))
       .map((b) => [b.nummer, fmt.datum(b.datum), b.beleg, b.text, kontoText(byId("konten", b.soll)), kontoText(byId("konten", b.haben)),
         fmt.zahl(b.betrag), personName(b.created_by)].map(clean).join(";"));
-    downloadFile(`wiwang-grundbuch-${ui.buch.jahr}.csv`, "﻿" + ["Nr;Datum;Beleg;Buchungstext;Soll;Haben;Betrag;Gebucht von", ...lines].join("\r\n"), "text/csv");
+    downloadFile(`wiwang-grundbuch-${ui.buch.jahr}.csv`, "\uFEFF" + ["Nr;Datum;Beleg;Buchungstext;Soll;Haben;Betrag;Gebucht von", ...lines].join("\r\n"), "text/csv");
   },
   "bilanz-drucken": () => openDocument({ title: `Jahresabschluss ${ui.buch.jahr}`, content: bilanzDokument() }),
   "konto-neu": () => openForm({
@@ -376,6 +403,7 @@ Object.assign(ACTIONS, {
   }),
   "konto-bearbeiten": (d) => {
     const k = byId("konten", d.id);
+    if (!k) return;
     openForm({
       title: `Konto ${k.nummer} umbenennen`,
       fields: [{ name: "name", label: "Bezeichnung", required: true }],

@@ -252,17 +252,26 @@ if (window.DOMPurify) {
   });
 }
 
+const KI_PURIFY_CFG = {
+  ALLOWED_TAGS: ["p", "br", "strong", "b", "em", "i", "u", "del", "s", "code", "pre", "blockquote", "ul", "ol", "li",
+    "h1", "h2", "h3", "h4", "h5", "h6", "hr", "table", "thead", "tbody", "tr", "th", "td", "a", "div", "span"],
+  ALLOWED_ATTR: ["href", "target", "rel", "align", "start"],
+  ALLOW_DATA_ATTR: false,
+  ALLOW_ARIA_ATTR: false,
+  ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|#)/i,
+};
+
+function kiSanitizeHtml(rohHtml) {
+  if (!window.DOMPurify) return esc(rohHtml);
+  return window.DOMPurify.sanitize(String(rohHtml || ""), KI_PURIFY_CFG);
+}
+
 function kiFormat(text) {
   if (kiMarkdown && window.DOMPurify) {
     const roh = kiMarkdown.makeHtml(String(text || ""));
-    const sauber = window.DOMPurify.sanitize(roh, {
-      ALLOWED_TAGS: ["p", "br", "strong", "b", "em", "i", "del", "s", "code", "pre", "blockquote", "ul", "ol", "li",
-        "h1", "h2", "h3", "h4", "h5", "h6", "hr", "table", "thead", "tbody", "tr", "th", "td", "a"],
-      ALLOWED_ATTR: ["href", "target", "rel", "align", "start"],
-      ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|#)/i,
-    });
+    const sauber = kiSanitizeHtml(roh);
     // breite Tabellen im Handy-Display seitlich scrollbar machen
-    return sauber.replace(/<table>/g, '<div class="ki-tabelle"><table>').replace(/<\/table>/g, "</table></div>");
+    return sauber.replace(/<table(?:\s[^>]*)?>/g, '<div class="ki-tabelle">$&').replace(/<\/table>/g, "</table></div>");
   }
   return kiFormatEinfach(text);
 }
@@ -815,10 +824,21 @@ function kiTextareaHoehe() {
   kiTextarea.style.height = Math.min(kiTextarea.scrollHeight, 120) + "px";
 }
 
+let kiAnfrageLauf = 0;
+function kiAbbrechen() {
+  kiAnfrageLauf++;
+  const s = ui.assistent;
+  if (s.abbruch) { try { s.abbruch.abort(); } catch {} s.abbruch = null; }
+  s.laedt = false;
+}
+
 async function kiFragen(text) {
   const s = ui.assistent;
   text = String(text || "").trim();
   if (!text || s.laedt || kiGesperrt()) return;
+  const lauf = ++kiAnfrageLauf;
+  const akteBeiStart = s.akteId;
+  s.abbruch = new AbortController();
   s.verlauf.push({ rolle: "nutzer", text, zeit: new Date().toISOString() });
   s.laedt = true;
   kiTextarea.value = "";
@@ -830,27 +850,34 @@ async function kiFragen(text) {
     const nachrichten = s.verlauf.filter((n) => !n.erschoepft).map(({ rolle, text }) => ({ rolle, text }));
     const { data, error } = await db.functions.invoke("ki-assistent", {
       body: imSta
-        ? { sta: true, nachrichten, akte_id: s.akteId || null }
-        : { nachrichten, akte_id: s.akteId || null },
+        ? { sta: true, nachrichten, akte_id: akteBeiStart || null }
+        : { nachrichten, akte_id: akteBeiStart || null },
     });
+    if (lauf !== kiAnfrageLauf) return;
     if (error) {
       let msg = error.message;
       try { const j = await error.context.json(); if (j && j.fehler) msg = j.fehler; } catch {}
       throw new Error(msg);
     }
-    s.verlauf.push({ rolle: "ki", text: data.antwort, zeit: new Date().toISOString(), quellen: data.nachgeschlagen || [], gekuerzt: !!data.gekuerzt,
+    const antwortText = data && typeof data.antwort === "string" ? data.antwort : "";
+    if (!antwortText) throw new Error("Nigel hat keine Antwort geliefert. Bitte erneut versuchen.");
+    s.verlauf.push({ rolle: "ki", text: antwortText, zeit: new Date().toISOString(), quellen: data.nachgeschlagen || [], gekuerzt: !!data.gekuerzt,
       ...(data.erschoepft ? { erschoepft: true } : {}) });
     if (!imSta) s.info = { ...(s.info || {}), budget: kiBudgetStand(data.budget) || (s.info && s.info.budget) || null, modell: data.modell };
   } catch (e) {
+    if (lauf !== kiAnfrageLauf) return;
     console.error(e);
     s.verlauf.pop(); // Frage zurück ins Eingabefeld, damit nichts verloren geht
     if (!kiTextarea.value) kiTextarea.value = text;
     kiTextareaHoehe();
     toast(/Failed to send|fetch/i.test(e.message) ? `Verzeihung${kiKomma()} – Nigel ist gerade nicht erreichbar.` : e.message, "error");
   } finally {
-    s.laedt = false;
-    kiSpeichern();
-    kiAktualisieren();
+    if (lauf === kiAnfrageLauf) {
+      s.laedt = false;
+      s.abbruch = null;
+      kiSpeichern();
+      kiAktualisieren();
+    }
   }
 }
 
@@ -886,6 +913,7 @@ document.addEventListener("keydown", (e) => {
 CHANGES["ki-akte"] = (el) => {
   const s = ui.assistent;
   if (el.value === s.akteId) return;
+  kiAbbrechen();
   s.akteId = el.value;
   s.verlauf = []; // neuer Kontext → neuer Chat
   kiSpeichern();
@@ -900,6 +928,7 @@ Object.assign(ACTIONS, {
   "ki-ansehen": async () => { await kiSchliessen(); go("nigel"); },
   "ki-klappen": () => kiKlappen(),
   "ki-neu": () => {
+    kiAbbrechen();
     ui.assistent.verlauf = [];
     kiSpeichern();
     kiAktualisieren();
@@ -907,6 +936,7 @@ Object.assign(ACTIONS, {
   },
   "ki-akte-setzen": (d) => {
     if ((d.id || "") === ui.assistent.akteId) return;
+    kiAbbrechen();
     ui.assistent.akteId = d.id || "";
     ui.assistent.verlauf = [];
     kiSpeichern();
