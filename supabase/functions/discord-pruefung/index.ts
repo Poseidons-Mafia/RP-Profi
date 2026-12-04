@@ -31,8 +31,15 @@ function antwort(body: unknown, status = 200) {
 }
 const fehler = (text: string, status = 400) => antwort({ fehler: text }, status);
 
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
 async function discord(pfad: string, token: string) {
-  const res = await fetch(DISCORD_API + pfad, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetch(DISCORD_API + pfad, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(15000),
+  });
   if (res.status === 401) throw new Error("Discord-Anmeldung abgelaufen. Bitte erneut mit Discord anmelden.");
   if (!res.ok) throw new Error(`Discord antwortet nicht (${res.status}). Bitte später erneut versuchen.`);
   return await res.json();
@@ -41,13 +48,11 @@ async function discord(pfad: string, token: string) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return fehler("Nur POST", 405);
+  if (Number(req.headers.get("content-length") || 0) > 16 * 1024) return fehler("Anfrage zu groß.", 413);
 
   // ---------- Anmeldung prüfen ----------
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return fehler("Nicht angemeldet", 401);
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const { data: userData, error: userError } = await admin.auth.getUser(token);
   const user = userData?.user;
   if (userError || !user) return fehler("Anmeldung abgelaufen. Bitte neu anmelden.", 401);
@@ -60,7 +65,13 @@ Deno.serve(async (req) => {
   );
 
   let body: { provider_token?: string };
-  try { body = await req.json(); } catch { return fehler("Ungültige Anfrage"); }
+  try {
+    const roh = await req.text();
+    if (roh.length > 16 * 1024) return fehler("Anfrage zu groß.", 413);
+    const parsed = JSON.parse(roh);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return fehler("Ungültige Anfrage");
+    body = parsed;
+  } catch { return fehler("Ungültige Anfrage"); }
   const providerToken = String(body.provider_token || "");
   if (!providerToken) return fehler("Discord-Anmeldung fehlt. Bitte erneut mit Discord anmelden.", 400);
 
@@ -95,7 +106,10 @@ Deno.serve(async (req) => {
     server_mitglied: mitglied,
     server_geprueft_am: new Date().toISOString(),
   }, { onConflict: "user_id" });
-  if (error) return fehler("Speichern fehlgeschlagen: " + error.message, 500);
+  if (error) {
+    console.error("discord-pruefung upsert", error);
+    return fehler("Anmeldedaten konnten nicht gespeichert werden. Bitte erneut versuchen.", 500);
+  }
 
   return antwort({ mitglied, name });
 });
