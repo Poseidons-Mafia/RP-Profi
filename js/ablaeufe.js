@@ -148,11 +148,14 @@ function openAblaufStarten(akteId, ablaufId = null) {
   };
 
   const dlg = auswahl();
-  // Klicks auf die Vorlagen (der Dialog wird beim Zurückgehen neu befüllt)
-  dlg.onclick = (e) => {
+  // Klicks auf die Vorlagen (der Dialog wird beim Zurückgehen neu befüllt); beim Schließen aufräumen
+  const onClick = (e) => {
     const b = e.target.closest("button[data-ablauf]");
-    if (b) details(byId("ablaeufe", b.dataset.ablauf));
+    const ziel = b && byId("ablaeufe", b.dataset.ablauf);
+    if (ziel) details(ziel);
   };
+  dlg.addEventListener("click", onClick);
+  dlg.addEventListener("close", () => dlg.removeEventListener("click", onClick), { once: true });
   if (ablaufId && byId("ablaeufe", ablaufId)) details(byId("ablaeufe", ablaufId));
 }
 

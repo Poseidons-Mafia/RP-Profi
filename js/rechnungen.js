@@ -44,11 +44,15 @@ function posRow(p) {
   </tr>`;
 }
 
+const MENGE_ZAHL_RE = /^\d+(?:\.\d{3})*(?:,\d+)?$|^\d+(?:[.,]\d+)?$/;
+function leseMenge(mengeText) {
+  return MENGE_ZAHL_RE.test(mengeText) ? parseNumber(mengeText) : mengeText || 1;
+}
+
 function readPositionen(root) {
   return [...root.querySelectorAll("#pos-body tr")].map((tr) => {
     const get = (k) => tr.querySelector(`[data-p="${k}"]`).value.trim();
-    const mengeText = get("menge");
-    const menge = /^\d+([.,]\d+)?$/.test(mengeText) ? parseNumber(mengeText) : mengeText || 1;
+    const menge = leseMenge(get("menge"));
     return { text: get("text"), menge, einzel: parseNumber(get("einzel")) };
   }).filter((p) => p.text || p.einzel);
 }
@@ -78,12 +82,12 @@ function positionenField() {
         let total = 0;
         body.querySelectorAll("tr").forEach((tr) => {
           const mengeText = tr.querySelector('[data-p="menge"]').value.trim();
-          const p = { menge: /^\d+([.,]\d+)?$/.test(mengeText) ? parseNumber(mengeText) : mengeText || 1, einzel: parseNumber(tr.querySelector('[data-p="einzel"]').value) };
-          const sum = posGesamt(p);
+          const p = { menge: leseMenge(mengeText), einzel: parseNumber(tr.querySelector('[data-p="einzel"]').value) };
+          const sum = Math.round(posGesamt(p) * 100) / 100;
           total += sum;
           tr.querySelector('[data-p="sum"]').textContent = fmt.geld(sum);
         });
-        root.querySelector("#pos-total").textContent = fmt.geld(total);
+        root.querySelector("#pos-total").textContent = fmt.geld(Math.round(total * 100) / 100);
       };
       const addRow = (p) => {
         const tmp = document.createElement("tbody");
@@ -162,11 +166,13 @@ function openRechnungForm(r, preset = {}) {
     },
     onSubmit: async (v) => {
       if (!v.positionen.length) throw new Error("Bitte mindestens eine Leistung eintragen.");
+      const summe = Math.round(v.positionen.reduce((t, p) => t + posGesamt(p), 0) * 100) / 100;
+      if (summe < 0) throw new Error("Die Gesamtsumme darf nicht negativ sein.");
       const a = byId("akten", v.akte_id);
       const mandant = (a && byId("mandanten", a.mandant_id)) || findMandantByName(v.empfaenger);
       const row = {
         ...v,
-        summe: v.positionen.reduce((t, p) => t + posGesamt(p), 0),
+        summe,
         mandant_id: mandant ? mandant.id : null,
         bezahlt_am: v.status === "Bezahlt" ? v.bezahlt_am || ymd(new Date()) : null,
       };
@@ -227,7 +233,8 @@ function tabGebuehren() {
     </div>`;
 }
 
-INPUTS["rechnungen-q"] = (el) => { ui.rechnungen.q = el.value; scheduleRender(); };
+const rechnungenRenderDebounced = debounce(() => scheduleRender(), 140);
+INPUTS["rechnungen-q"] = (el) => { ui.rechnungen.q = el.value; rechnungenRenderDebounced(); };
 
 function gebuehrFields() {
   return [
@@ -239,9 +246,10 @@ function gebuehrFields() {
 Object.assign(ACTIONS, {
   "rechnungen-filter": (d) => { ui.rechnungen.status = d.status; go("finanzen/rechnungen"); },
   "rechnung-neu": (d) => openRechnungForm(null, { akte_id: d.akte || null, mandant_id: d.mandant || null }),
-  "rechnung-bearbeiten": (d) => openRechnungForm(byId("rechnungen", d.id)),
+  "rechnung-bearbeiten": (d) => { const r = byId("rechnungen", d.id); if (r) openRechnungForm(r); },
   "rechnung-bezahlt": (d) => {
     const r = byId("rechnungen", d.id);
+    if (!r) return;
     attempt(() => updateRow("rechnungen", r.id, { status: "Bezahlt", bezahlt_am: ymd(new Date()) }), `${r.nummer} als bezahlt markiert`);
   },
   "gebuehr-neu": () => openForm({
@@ -251,6 +259,7 @@ Object.assign(ACTIONS, {
   }),
   "gebuehr-bearbeiten": (d) => {
     const g = byId("gebuehren", d.id);
+    if (!g) return;
     openForm({
       title: "Gebühr bearbeiten",
       fields: gebuehrFields(),

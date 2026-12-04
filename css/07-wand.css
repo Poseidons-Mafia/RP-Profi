@@ -747,7 +747,6 @@
   .wand-stapel-tipp { color: #3b2a16; border-top-color: rgba(60, 40, 15, 0.25); }
 
   .wand-befund {
-    position: relative;
     border: 12px solid #1c3529; border-right-width: 9px;
     outline: 1px dashed rgba(220, 190, 120, 0.45); outline-offset: -7px;
     background:
@@ -755,6 +754,9 @@
       repeating-linear-gradient(180deg, transparent 0 25px, rgba(70, 105, 160, 0.13) 25px 26px),
       #f6efdc;
     color: #2b2419; box-shadow: -6px 0 18px rgba(0, 0, 0, 0.4);
+  }
+  @media (min-width: 1100px) {
+    .wand-befund { position: relative; }
   }
   .wand-befund::after {
     content: ""; position: absolute; top: -12px; right: 46px; width: 14px; height: 64px; z-index: 2;

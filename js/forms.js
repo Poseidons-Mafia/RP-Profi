@@ -91,14 +91,17 @@ function readForm(form, fields) {
 // ---------- Allgemeiner Dialog ----------
 function openDialog({ title, body, wide = false, id = "form-dialog", footer = "" }) {
   const dlg = $(id);
+  const titleId = `${id}-titel`;
   dlg.className = wide ? "app-modal wide" : "app-modal";
+  dlg.setAttribute("aria-labelledby", titleId);
   dlg.innerHTML = String(html`
     <div class="dialog-head">
-      <h2>${title}</h2>
+      <h2 id="${titleId}">${title}</h2>
       <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
     </div>
     <div class="dialog-body">${body}</div>
     ${footer}`);
+  if (typeof rechteAnwenden === "function") rechteAnwenden(dlg);
   dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
@@ -110,11 +113,13 @@ function openDialog({ title, body, wide = false, id = "form-dialog", footer = ""
 function openForm({ title, fields, values = {}, submitLabel = "Speichern", onSubmit, onDelete,
                     deleteLabel = "Löschen", wide = false, intro, onChange, onMount }) {
   const dlg = $("form-dialog");
+  const titleId = "form-dialog-titel";
   dlg.className = wide ? "app-modal wide" : "app-modal";
+  dlg.setAttribute("aria-labelledby", titleId);
   dlg.innerHTML = String(html`
     <form class="form">
       <div class="dialog-head">
-        <h2>${title}</h2>
+        <h2 id="${titleId}">${title}</h2>
         <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
       </div>
       ${intro ? html`<p class="intro">${intro}</p>` : ""}
@@ -134,6 +139,7 @@ function openForm({ title, fields, values = {}, submitLabel = "Speichern", onSub
   const errorEl = form.querySelector(".form-error");
   fields.forEach((f) => f.mount && f.mount(form));
   if (onMount) onMount(form);
+  if (typeof rechteAnwenden === "function") rechteAnwenden(dlg);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -156,12 +162,18 @@ function openForm({ title, fields, values = {}, submitLabel = "Speichern", onSub
   }
   dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
   if (onDelete) {
-    form.querySelector("[data-delete]").addEventListener("click", async () => {
+    const delBtn = form.querySelector("[data-delete]");
+    delBtn.addEventListener("click", async () => {
+      if (delBtn.disabled) return;
+      errorEl.hidden = true;
+      delBtn.disabled = true;
       try {
         if ((await onDelete()) !== false) dlg.close();
       } catch (err) {
         errorEl.textContent = errorText(err);
         errorEl.hidden = false;
+      } finally {
+        delBtn.disabled = false;
       }
     });
   }

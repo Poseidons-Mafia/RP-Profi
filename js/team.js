@@ -299,7 +299,8 @@ function kiBudgetVon(p) {
 }
 function kiDeckel() {
   const e = state.einstellungen[0] || {};
-  return Number.isFinite(Number(e.ki_budget_monat)) ? Number(e.ki_budget_monat) : 10;
+  const v = e.ki_budget_monat;
+  return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : 10;
 }
 function darfKiNutzer(p) {
   if (istAdminUser(p.user_id)) return true;
@@ -312,12 +313,19 @@ const kiCent = (n) => Math.round(Number(n) * 100) / 100;
 // Verbrauch im laufenden Monat (nur der Admin darf alle Zeilen lesen) und Ø-Kosten je Modus (letzte 30 Tage)
 ui.kiNutzungMonat = null;
 async function ladeKiNutzungMonat() {
+  if (ui.kiNutzungMonat && ui.kiNutzungMonat.laedt) return;
   ui.kiNutzungMonat = { laedt: true, kosten: {}, anfragen: {}, gesamt: 0, schnitt: {} };
   const jetzt = new Date();
   const monat = new Date(Date.UTC(jetzt.getUTCFullYear(), jetzt.getUTCMonth(), 1));
   const ab = new Date(Math.min(monat.getTime(), jetzt.getTime() - 30 * 86400000));
-  const { data, error } = await db.from("ki_nutzung").select("user_id,kosten,modus,zeit").gte("zeit", ab.toISOString()).limit(20000);
-  if (error) { console.warn(error); ui.kiNutzungMonat = { fehler: true }; scheduleRender(); return; }
+  const data = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data: seite, error } = await db.from("ki_nutzung").select("user_id,kosten,modus,zeit")
+      .gte("zeit", ab.toISOString()).order("zeit", { ascending: false }).range(from, from + 999);
+    if (error) { console.warn(error); ui.kiNutzungMonat = { fehler: true }; scheduleRender(); return; }
+    data.push(...seite);
+    if (seite.length < 1000) break;
+  }
   const n = { kosten: {}, anfragen: {}, gesamt: 0, schnitt: {} };
   const proModus = {};
   for (const z of data) {
@@ -994,12 +1002,12 @@ Object.assign(ACTIONS, {
     attempt(() => deleteRow("personal_vermerke", d.id), "Vermerk gelöscht");
   },
   "rang-neu": () => openRangForm(null),
-  "rang-bearbeiten": (d) => openRangForm(byId("raenge", d.id)),
+  "rang-bearbeiten": (d) => { const r = byId("raenge", d.id); if (r) openRangForm(r); },
   "rang-sort": async (d) => {
     const list = rangeSortiert();
     const i = list.findIndex((r) => r.id === d.id);
     const j = i + Number(d.delta);
-    if (j < 0 || j >= list.length) return;
+    if (i < 0 || j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]];
     await attempt(async () => {
       for (let k = 0; k < list.length; k++) {
@@ -1018,7 +1026,9 @@ Object.assign(ACTIONS, {
 
 CHANGES["rang-recht"] = async (el) => {
   const r = byId("raenge", el.dataset.id);
+  if (!r) return;
   const key = el.dataset.key;
+  const ziel = el.checked;
   // alte Namen übersetzen, dann ändern
   const set = new Set((r.berechtigungen || []).map((b) => ALTE_RECHTE[b] || b));
   // Stufen schließen die vorherigen ein (Löschen → Bearbeiten → Lesen): anhaken setzt alle darunter,
@@ -1026,11 +1036,14 @@ CHANGES["rang-recht"] = async (el) => {
   const bereich = BEREICHE.find((b) => rechtStufen(b).some((x) => x.key === key));
   const stufen = bereich ? rechtStufen(bereich).map((x) => x.key) : [key];
   const i = stufen.indexOf(key);
-  if (el.checked) stufen.slice(0, i + 1).forEach((k) => set.add(k));
+  if (ziel) stufen.slice(0, i + 1).forEach((k) => set.add(k));
   else stufen.slice(i).forEach((k) => set.delete(k));
   const liste = RECHTE.map((x) => x.key).filter((k) => set.has(k));
   const label = (RECHTE.find((x) => x.key === key) || { label: key }).label;
-  await attempt(() => updateRow("raenge", r.id, { berechtigungen: liste }), `${r.name}: „${label}“ ${el.checked ? "erlaubt" : "entzogen"}`);
+  el.disabled = true;
+  const ok = await attempt(() => updateRow("raenge", r.id, { berechtigungen: liste }), `${r.name}: „${label}“ ${ziel ? "erlaubt" : "entzogen"}`);
+  el.disabled = false;
+  if (ok === undefined) el.checked = !ziel;
 };
 
 function openRangForm(r) {

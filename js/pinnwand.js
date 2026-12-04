@@ -40,9 +40,17 @@ function bestaetigungStand(b) {
 
 // Text sicher ausgeben, Links anklickbar machen
 function textMitLinks(text) {
-  const s = esc(text).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)"'\]]/g,
-    (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
-  return new SafeHtml(s.replace(/\n/g, "<br>"));
+  const roh = String(text ?? "");
+  const re = /https?:\/\/[^\s<>"'][^\s<>.,;:!?)"'\]]*/g;
+  let out = "", pos = 0;
+  for (const m of roh.matchAll(re)) {
+    out += esc(roh.slice(pos, m.index));
+    const url = esc(m[0]);
+    out += `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`;
+    pos = m.index + m[0].length;
+  }
+  out += esc(roh.slice(pos));
+  return new SafeHtml(out.replace(/\n/g, "<br>"));
 }
 
 // „Al Abadi Al Majdoub“ → „Al Abadi“ (kurz für die Signatur)

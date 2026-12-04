@@ -68,19 +68,22 @@ const LADER = {
   // Mandantenportal (Update 12): fehlt die Tabelle noch, läuft der Rest trotzdem
   akten_mandanten: async () => {
     const { data, error } = await db.from("akten_mandanten").select("*");
-    if (error) { if (isMissingSchema(error)) return []; throw error; }
+    if (error) { if (isMissingSchema(error)) { FEHLENDE_TABELLEN.add("akten_mandanten"); return []; } throw error; }
+    FEHLENDE_TABELLEN.delete("akten_mandanten");
     return data;
   },
   // Mandantenportal 2.0 (Update 20): Anliegen und Bewertungen aus dem Portal
   portal_anliegen: async () => {
     const { data, error } = await db.from("portal_anliegen").select("*")
       .order("created_at", { ascending: false }).limit(300);
-    if (error) { if (isMissingSchema(error)) return []; throw error; }
+    if (error) { if (isMissingSchema(error)) { FEHLENDE_TABELLEN.add("portal_anliegen"); return []; } throw error; }
+    FEHLENDE_TABELLEN.delete("portal_anliegen");
     return data;
   },
   portal_bewertungen: async () => {
     const { data, error } = await db.from("portal_bewertungen").select("*").order("updated_at", { ascending: false });
-    if (error) { if (isMissingSchema(error)) return []; throw error; }
+    if (error) { if (isMissingSchema(error)) { FEHLENDE_TABELLEN.add("portal_bewertungen"); return []; } throw error; }
+    FEHLENDE_TABELLEN.delete("portal_bewertungen");
     return data;
   },
   ...Object.fromEntries(STA_TABELLEN.map((t) => [t, async () => {
@@ -154,6 +157,20 @@ for (const t of TABLES) state[t] = [];
 
 let db = null;
 let liveChannel = null;
+let liveVerbunden = false;
+let loadAllLauf = null;
+
+function resetDataState() {
+  clearTimeout(state.reloadTimer);
+  state.reloadTimer = null;
+  for (const t of TABLES) state[t] = [];
+  state.protokoll = [];
+  state.settings = { ...DEFAULT_SETTINGS };
+  state.rechteSig = undefined;
+  aktivCache = null;
+  liveFrisch.clear();
+  for (const k of Object.keys(INDEX)) delete INDEX[k];
+}
 
 // ---------- Laden ----------
 async function fetchAll(table) {
@@ -168,20 +185,24 @@ async function fetchAll(table) {
 }
 
 async function loadAll() {
-  // Alle Tabellen und das Protokoll gleichzeitig laden (nicht nacheinander)
-  const protokoll = db.from("protokoll").select("*")
-    .order("id", { ascending: false }).limit(PROTOKOLL_LIMIT);
-  const [results, { data, error }] = await Promise.all([
-    Promise.all(TABLES.map((t) => (LADER[t] || fetchAll)(t))),
-    protokoll,
-  ]);
-  if (error) throw error;
-  TABLES.forEach((t, i) => (state[t] = results[i]));
-  aktivCache = null;
-  state.protokoll = data;
-  applySettings();
-  state.loaded = true;
-  state.rechteSig = RECHTE.map((r) => (darf(r.key) ? 1 : 0)).join("");
+  if (loadAllLauf) return loadAllLauf;
+  loadAllLauf = (async () => {
+    // Alle Tabellen und das Protokoll gleichzeitig laden (nicht nacheinander)
+    const protokoll = db.from("protokoll").select("*")
+      .order("id", { ascending: false }).limit(PROTOKOLL_LIMIT);
+    const [results, { data, error }] = await Promise.all([
+      Promise.all(TABLES.map((t) => (LADER[t] || fetchAll)(t))),
+      protokoll,
+    ]);
+    if (error) throw error;
+    TABLES.forEach((t, i) => (state[t] = results[i]));
+    aktivCache = null;
+    state.protokoll = data;
+    applySettings();
+    state.loaded = true;
+    state.rechteSig = RECHTE.map((r) => (darf(r.key) ? 1 : 0)).join("");
+  })();
+  try { return await loadAllLauf; } finally { loadAllLauf = null; }
 }
 
 // Einzelne Tabellen frisch laden (z. B. nach einer Übergabe, die viele Zeilen ändert)
@@ -204,6 +225,7 @@ function applySettings() {
 }
 
 // ---------- Live-Updates ----------
+let liveReconnectTimer = null;
 function startLive() {
   stopLive();
   liveChannel = db.channel("wiwang-live");
@@ -211,11 +233,23 @@ function startLive() {
   for (const table of [...TABLES, "protokoll"].filter((t) => !FEHLENDE_TABELLEN.has(t))) {
     liveChannel.on("postgres_changes", { event: "*", schema: "public", table }, (p) => applyChange(table, p));
   }
-  liveChannel.subscribe();
+  liveChannel.subscribe((status) => {
+    liveVerbunden = status === "SUBSCRIBED";
+    if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && state.loaded && state.session) {
+      clearTimeout(liveReconnectTimer);
+      liveReconnectTimer = setTimeout(async () => {
+        if (!state.loaded || !state.session) return;
+        try { await loadAll(); startLive(); scheduleRender(); } catch (e) { console.warn(e); }
+      }, 4000);
+    }
+  });
   if (typeof startZusammenarbeit === "function") startZusammenarbeit();
 }
 
 function stopLive() {
+  clearTimeout(liveReconnectTimer);
+  liveReconnectTimer = null;
+  liveVerbunden = false;
   if (liveChannel && db) db.removeChannel(liveChannel);
   liveChannel = null;
   if (typeof stopZusammenarbeit === "function") stopZusammenarbeit();
@@ -237,12 +271,19 @@ function applyChange(table, payload) {
   if (table === "einstellungen") applySettings();
   // Haben sich meine Rechte geändert (Rang, Status, Rang-Rechte)? Dann alles neu laden,
   // damit z. B. die Buchhaltung sofort sichtbar wird.
-  if (table === "raenge" || (table === "profiles" && payload.new && state.me && payload.new.user_id === state.me.id)) {
+  const meinProfil = table === "profiles" && state.me &&
+    ((payload.new && payload.new.user_id === state.me.id) || (payload.old && payload.old.user_id === state.me.id));
+  if (table === "raenge" || meinProfil) {
     const sig = RECHTE.map((r) => (darf(r.key) ? 1 : 0)).join("");
     if (state.rechteSig !== undefined && sig !== state.rechteSig) {
       clearTimeout(state.reloadTimer);
       state.reloadTimer = setTimeout(async () => {
-        try { await loadAll(); toast("Deine Berechtigungen wurden geändert."); } catch (e) { console.warn(e); }
+        if (!state.session) return;
+        try {
+          const [, adm] = await Promise.all([loadAll(), db.rpc("is_admin")]);
+          if (adm && !adm.error) state.isAdmin = adm.data === true;
+          toast("Deine Berechtigungen wurden geändert.");
+        } catch (e) { console.warn(e); }
         scheduleRender();
       }, 300);
     }
@@ -277,6 +318,14 @@ function liveHervorheben() {
   }
 }
 
+const TABELLEN_LIMIT = {
+  benachrichtigungen: BENACHRICHTIGUNG_LIMIT,
+  portal_anliegen: 300,
+  sta_anfragen: 500,
+  wand_analysen: 150,
+  verhandlungen: 200,
+};
+
 function upsertLocal(table, row) {
   aktivCache = null;
   indexVergessen(table);
@@ -284,26 +333,38 @@ function upsertLocal(table, row) {
   const list = state[table];
   const i = list.findIndex((r) => r[key] === row[key]);
   if (i >= 0) list[i] = row;
-  else list.push(row);
+  else {
+    list.push(row);
+    const lim = TABELLEN_LIMIT[table];
+    if (lim && list.length > lim + 50) list.splice(0, list.length - lim);
+  }
 }
 
 function removeLocal(table, id) {
   if (!id) return;
   aktivCache = null;
+  indexVergessen(table);
   const key = PK[table] || "id";
   state[table] = state[table].filter((r) => r[key] !== id);
   if (table === "akten") {
-    for (const t of [...AKTE_KINDER, ...STA_TABELLEN, ...SAAL_TABELLEN, ...WAND_TABELLEN]) state[t] = state[t].filter((r) => r.akte_id !== id);
+    const kaskade = [...AKTE_KINDER, "akten_mandanten", "portal_bewertungen", "benachrichtigungen",
+      ...STA_TABELLEN.filter((t) => t !== "sta_anfragen"), ...SAAL_TABELLEN, ...WAND_TABELLEN];
+    for (const t of kaskade) {
+      indexVergessen(t);
+      state[t] = state[t].filter((r) => r.akte_id !== id);
+    }
+    // sta_anfragen hat ON DELETE SET NULL – behalten, nur Verknüpfung lösen
+    for (const q of state.sta_anfragen) if (q.akte_id === id) q.akte_id = null;
+    indexVergessen("sta_anfragen");
   }
 }
 
-// Nach längerer Abwesenheit (z. B. Handy gesperrt) alles frisch laden,
-// falls Live-Updates verpasst wurden
+// Nach längerer Abwesenheit (z. B. Handy gesperrt) frisch laden, falls Live-Updates verpasst wurden
 let hiddenSince = null;
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "hidden") { hiddenSince = Date.now(); return; }
-  if (state.loaded && hiddenSince && Date.now() - hiddenSince > 120000) {
-    try { await loadAll(); scheduleRender(); } catch (e) { console.warn(e); }
+  if (state.loaded && hiddenSince && (!liveVerbunden || Date.now() - hiddenSince > 120000)) {
+    try { await loadAll(); if (!liveVerbunden) startLive(); scheduleRender(); } catch (e) { console.warn(e); }
   }
   hiddenSince = null;
 });
@@ -402,7 +463,8 @@ function personName(idOrEmail, fallback = "–") {
 }
 
 function myName() {
-  return personName(state.me && state.me.id, state.me ? state.me.email.split("@")[0] : "");
+  const email = state.me && state.me.email ? String(state.me.email) : "";
+  return personName(state.me && state.me.id, email ? email.split("@")[0] : "");
 }
 
 function myProfile() {
@@ -505,7 +567,7 @@ const nigelNurAnsehen = () => darf("ki_sehen") && !darf("ki_assistent");
 
 function isMe(idOrEmail) {
   if (!state.me || !idOrEmail) return false;
-  return idOrEmail === state.me.id || String(idOrEmail).toLowerCase() === state.me.email.toLowerCase();
+  return idOrEmail === state.me.id || (!!state.me.email && String(idOrEmail).toLowerCase() === state.me.email.toLowerCase());
 }
 
 function mandantName(akte) {
@@ -542,11 +604,13 @@ function zuletztAktiv(akte) {
     for (const table of AKTE_KINDER) {
       for (const r of state[table]) {
         const t = new Date(r.created_at).getTime();
-        if (r.akte_id && !(aktivCache.get(r.akte_id) >= t)) aktivCache.set(r.akte_id, t);
+        if (r.akte_id && Number.isFinite(t) && t > (aktivCache.get(r.akte_id) || 0)) aktivCache.set(r.akte_id, t);
       }
     }
   }
-  const eigen = Math.max(new Date(akte.updated_at || akte.created_at).getTime(), new Date(akte.created_at).getTime());
+  const u = new Date(akte.updated_at || akte.created_at).getTime();
+  const c = new Date(akte.created_at).getTime();
+  const eigen = Math.max(Number.isFinite(u) ? u : 0, Number.isFinite(c) ? c : 0);
   return new Date(Math.max(eigen, aktivCache.get(akte.id) || 0));
 }
 
@@ -784,8 +848,10 @@ function offeneRechnungSumme(list) {
 
 function rechnungUeberfaellig(r) {
   if (r.status !== "Offen") return false;
+  const d = parseDate(r.datum);
+  if (!d) return false;
   const tage = Number(state.settings.zahlungsziel_tage) || 7;
-  return addDays(parseDate(r.datum), tage) < startOfDay();
+  return addDays(d, tage) < startOfDay();
 }
 
 function terminUeberfaellig(t) {
@@ -793,5 +859,7 @@ function terminUeberfaellig(t) {
 }
 
 function aufgabeUeberfaellig(a) {
-  return !a.erledigt && a.faellig && parseDate(a.faellig) < startOfDay();
+  if (a.erledigt || !a.faellig) return false;
+  const d = parseDate(a.faellig);
+  return !!d && d < startOfDay();
 }

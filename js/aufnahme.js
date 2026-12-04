@@ -49,10 +49,14 @@ function dcDatumText(teile) {
   return `${j}-${p(mo)}-${p(t)} ${p(h)}:${p(mi)}`;
 }
 
+const DC_KOPF_RE = DC_DATUM.map((d) => ({ re: new RegExp(String.raw`^(.*?)\s*[—–]\s*` + d.re + String.raw`\s*$`, "i"), f: d.f }));
+const DC_EMBED_RE = DC_DATUM.map((d) => new RegExp("•\\s*" + d.re + "\\s*$", "i"));
+const DC_ZEIT_PREFIX_RE = new RegExp("^\\s*\\[" + DC_ZEIT + "\\]\\s*");
+
 // „Name — Datum“ → { name, datum } oder null
 function dcKopfzeile(zeile) {
-  for (const d of DC_DATUM) {
-    const m = zeile.match(new RegExp(String.raw`^(.*?)\s*[—–]\s*` + d.re + String.raw`\s*$`, "i"));
+  for (const d of DC_KOPF_RE) {
+    const m = zeile.match(d.re);
     if (!m) continue;
     const name = m[1];
     const datum = dcDatumText(d.f(m.slice(1)));
@@ -105,7 +109,7 @@ function discordAufraeumen(roh) {
     const t = zeile.trim();
     if (DC_RAUSCHEN.some((re) => re.test(t))) continue;
     // Embed-Fußzeile „Department of Justice – Ticket Zugriff•10/21/26, 12:39 AM“ – die Zeit steht schon im Kopf
-    if (/•/.test(t) && DC_DATUM.some((d) => new RegExp("•\\s*" + d.re + "\\s*$", "i").test(t))) continue;
+    if (t.includes("•") && DC_EMBED_RE.some((re) => re.test(t))) continue;
     let sauber = zeile
       .replace(/\s*\((edited|bearbeitet)\)\s*$/i, "")
       .replace(/<@&\d+>/g, "@Rolle")
@@ -113,7 +117,7 @@ function discordAufraeumen(roh) {
       .replace(/<#\d+>/g, "#Kanal")
       .replace(/\s*\(\d{17,20}\)/g, "");               // Discord-IDs in Klammern
     // Zeitstempel fortgesetzter Nachrichten: „[2:27 PM] Text“
-    sauber = sauber.replace(new RegExp("^\\s*\\[" + DC_ZEIT + "\\]\\s*"), (m) => `(${m.replace(/[[\]\s]/g, "")}) `);
+    sauber = sauber.replace(DC_ZEIT_PREFIX_RE, (m) => `(${m.replace(/[[\]\s]/g, "")}) `);
     ziel().push(sauber);
   }
 
@@ -151,7 +155,10 @@ function transkriptZuText(htmlText) {
     const c = el.cloneNode(true);
     c.querySelectorAll("br").forEach((b) => b.replaceWith("\n"));
     c.querySelectorAll("p,div,li,tr,h1,h2,h3,h4,h5,h6,blockquote,pre").forEach((b) => b.append("\n"));
-    c.querySelectorAll("a[href]").forEach((a) => { if (/^https?:/i.test(a.href) && !a.textContent.includes(a.href)) a.append(` ${a.href}`); });
+    c.querySelectorAll("a[href]").forEach((a) => {
+      const href = (a.getAttribute("href") || "").trim();
+      if (/^https?:\/\//i.test(href) && !a.textContent.includes(href)) a.append(` ${href}`);
+    });
     return c.textContent.replace(/\n{3,}/g, "\n\n").trim();
   };
   const zeit = (s) => {
@@ -406,21 +413,38 @@ async function aufAnfrage(body, lauf) {
   const leser = res.body.getReader();
   const dec = new TextDecoder();
   let puffer = "";
-  for (;;) {
-    const { value, done } = await leser.read();
-    if (done) break;
-    puffer += dec.decode(value, { stream: true });
-    let i;
-    while ((i = puffer.indexOf("\n\n")) >= 0) {
-      const block = puffer.slice(0, i);
-      puffer = puffer.slice(i + 2);
-      const zeile = block.split("\n").filter((z) => z.startsWith("data:")).map((z) => z.slice(5).trim()).join("");
-      if (!zeile) continue;
-      let e;
-      try { e = JSON.parse(zeile); } catch { continue; }
-      if (e.typ === "fertig") return e;
-      if (e.typ === "fehler") throw new Error(e.text);
+  const verarbeiten = (block) => {
+    const zeile = block.split("\n").filter((z) => z.startsWith("data:")).map((z) => z.slice(5).trim()).join("");
+    if (!zeile) return null;
+    let e;
+    try { e = JSON.parse(zeile); } catch { return null; }
+    if (e.typ === "fertig") return e;
+    if (e.typ === "fehler") throw new Error(e.text);
+    return null;
+  };
+  try {
+    for (;;) {
+      const { value, done } = await leser.read();
+      if (done) {
+        puffer += dec.decode().replace(/\r\n/g, "\n");
+        if (puffer.trim()) {
+          const erg = verarbeiten(puffer);
+          if (erg) return erg;
+        }
+        break;
+      }
+      puffer += dec.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let i;
+      while ((i = puffer.indexOf("\n\n")) >= 0) {
+        const block = puffer.slice(0, i);
+        puffer = puffer.slice(i + 2);
+        const erg = verarbeiten(block);
+        if (erg) return erg;
+      }
     }
+  } finally {
+    try { await leser.cancel(); } catch {}
+    try { leser.releaseLock(); } catch {}
   }
   throw new Error("Die Verbindung zu Nigel wurde unterbrochen. Bitte erneut versuchen.");
 }
@@ -651,10 +675,14 @@ async function aufSpeichern(dlg) {
   if (neu) {
     const titel = stamm("title");
     if (!titel) throw new Error("Bitte einen Titel für die Akte angeben.");
-    const mandant = await mandantFuerName(stamm("mandant"));
+    const mandantNameText = stamm("mandant");
+    let mandant = null;
+    if (mandantNameText) {
+      mandant = darf("mandanten_schreiben") ? await mandantFuerName(mandantNameText) : findMandantByName(mandantNameText);
+    }
     zustaendigZiel = stamm("zustaendig_id") || state.me.id;
     akte = await insertRow("akten", {
-      title: titel, client: mandant ? mandant.name : null, mandant_id: mandant ? mandant.id : null,
+      title: titel, client: mandant ? mandant.name : (mandantNameText || null), mandant_id: mandant ? mandant.id : null,
       opponent: stamm("opponent") || null, area: stamm("area") || "Strafrecht", typ: stamm("typ") || null,
       status: stamm("status") || "In Bearbeitung", prioritaet: stamm("prioritaet") || "Normal",
       // Erst selbst zuständig, damit die vielen Verlaufseinträge niemanden mit Hinweisen überschütten;
@@ -663,6 +691,8 @@ async function aufSpeichern(dlg) {
       az_extern: stamm("az_extern") || null, in_haft: !!stamm("in_haft"),
       summary: an("sachverhalt", 0) ? (dlg.querySelector("#auf-sachverhalt").value.trim() || null) : null,
     });
+    // Sofort merken, damit ein erneuter Versuch bei späterem Teilfehler keine zweite Akte anlegt
+    auf.akteId = akte.id;
   } else {
     const aenderung = {};
     for (const name of ["title", "opponent", "az_extern"]) if (an("stamm", name)) aenderung[name] = stamm(name) || null;
@@ -692,9 +722,9 @@ async function aufSpeichern(dlg) {
 
   const eintraege = r.verlauf.map((_, i) => {
     if (!an("verlauf", i) || !wert("verlauf", i, "text")) return null;
-    const d = wert("verlauf", i, "datum");
+    const iso = fromLocalInput(wert("verlauf", i, "datum"));
     return { akte_id: akte.id, art: wert("verlauf", i, "art") || "Notiz", text: wert("verlauf", i, "text"), wichtig: !!wert("verlauf", i, "wichtig"),
-      ...(d ? { created_at: fromLocalInput(d) } : {}) };
+      ...(iso ? { created_at: iso } : {}) };
   }).filter(Boolean);
   if (r.offene_fragen.length && an("fragen", 0)) {
     eintraege.push({ akte_id: akte.id, art: "Intern", wichtig: false,
@@ -713,9 +743,9 @@ async function aufSpeichern(dlg) {
   }
 
   const termine = darf("termine_schreiben") ? r.termine.map((_, i) => {
-    const beginn = wert("termine", i, "beginn");
-    return an("termine", i) && beginn && wert("termine", i, "titel")
-      ? { akte_id: akte.id, titel: wert("termine", i, "titel"), art: wert("termine", i, "art") || "Termin", beginn: fromLocalInput(beginn), verantwortlich: zustaendigZiel || akte.zustaendig_id || state.me.id }
+    const beginnIso = fromLocalInput(wert("termine", i, "beginn"));
+    return an("termine", i) && beginnIso && wert("termine", i, "titel")
+      ? { akte_id: akte.id, titel: wert("termine", i, "titel"), art: wert("termine", i, "art") || "Termin", beginn: beginnIso, verantwortlich: zustaendigZiel || akte.zustaendig_id || state.me.id }
       : null;
   }).filter(Boolean) : [];
   const aufgaben = darf("termine_schreiben") ? r.aufgaben.map((_, i) => an("aufgaben", i) && wert("aufgaben", i, "text")

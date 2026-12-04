@@ -13,15 +13,21 @@
   const current = meta ? meta.content : null;
   if (!current || location.protocol === "file:") return;
 
-  async function check() {
+  async function check(beimStart) {
     try {
+      const params = new URLSearchParams(location.search);
+      // Laufenden Discord-OAuth-Rücksprung (?code=…) niemals mit location.replace unterbrechen
+      if (params.has("code") || params.has("error")) return;
+      // Bei Tab-Rückkehr nicht mitten in einem offenen Formular/Dialog neu laden
+      if (!beimStart && (document.querySelector("dialog[open]") || document.activeElement?.matches("input, textarea, select, [contenteditable]"))) return;
+
       const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) return;
-      const latest = String((await res.json()).version);
-      if (latest === current) return;
+      const body = await res.json();
+      const latest = body && body.version != null ? String(body.version).trim() : "";
+      if (!latest || latest === current) return;
 
       // Schutz vor Endlosschleife: pro Version nur einmal neu laden
-      const params = new URLSearchParams(location.search);
       if (params.get("v") === latest) return;
       params.set("v", latest);
       location.replace(location.pathname + "?" + params.toString() + location.hash);
@@ -30,8 +36,8 @@
     }
   }
 
-  check();
+  check(true);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") check();
+    if (document.visibilityState === "visible") check(false);
   });
 })();

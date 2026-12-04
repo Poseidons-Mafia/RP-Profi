@@ -357,7 +357,7 @@ function wochenAnsicht(termine) {
   };
   const spalte = (d) => {
     const liste = raster.filter((t) => sameDay(t.beginn, d)).map(zeile).sort((x, y) => x.start - y.start);
-    // Überschneidungen: nebeneinander in Bahnen (Dauer je Termin: 1 Stunde)
+    // Überschneidungen: nebeneinander in Bahnen (Dauer je Termin: 1 Stunde), Cluster-Breite gemeinsam berechnen
     const bahnen = [];
     for (const e of liste) {
       let b = bahnen.findIndex((ende) => ende <= e.start);
@@ -365,21 +365,33 @@ function wochenAnsicht(termine) {
       bahnen[b] = e.start + 60;
       e.bahn = b;
     }
+    let cluster = [], clusterEnde = -1;
+    const clusterFertig = () => {
+      if (!cluster.length) return;
+      const breite = cluster.reduce((m, x) => Math.max(m, x.bahn + 1), 1);
+      for (const x of cluster) x.breite = breite;
+      cluster = [];
+    };
     for (const e of liste) {
-      e.breite = liste.filter((x) => Math.abs(x.start - e.start) < 60).reduce((m, x) => Math.max(m, x.bahn + 1), e.bahn + 1);
+      if (cluster.length && e.start >= clusterEnde) clusterFertig();
+      cluster.push(e);
+      clusterEnde = Math.max(clusterEnde, e.start + 60);
     }
+    clusterFertig();
     const heute = sameDay(d, jetzt);
+    const maxH = (bis - von) * H;
     const slots = [];
     for (let h = von; h < bis; h++) {
       slots.push(html`<button type="button" class="kal-slot" style="top:${(h - von) * H}px;height:${H}px" data-action="termin-neu" data-datum="${ymd(d)}" data-zeit="${pad2(h)}:00" tabindex="-1" aria-label="Neuer Termin am ${fmt.datum(d)} um ${h}:00"></button>`);
     }
-    return html`<div class="kal-tag ${heute ? "heute" : ""}" style="height:${(bis - von) * H}px">
+    return html`<div class="kal-tag ${heute ? "heute" : ""}" style="height:${maxH}px">
       ${slots}
       ${liste.map((e) => {
         const top = Math.max(0, (e.start - von * 60) / 60 * H);
+        const hoehe = Math.max(22, Math.min(H - 4, maxH - top - 4));
         const vorbei = new Date(e.t.beginn).getTime() + 3600000 < jetzt.getTime() || e.t.erledigt;
         return html`<button type="button" class="kal-ev ${e.a ? rgKlasse(e.a.area) : "rg-keine"} ${vorbei ? "vorbei" : ""} ${e.t.art === "Termin mit StA" ? "sta" : ""} ${!e.t.verantwortlich ? "alle" : ""}"
-          style="top:${top + 2}px;height:${H - 4}px;left:calc(${(e.bahn / e.breite) * 100}% + 3px);width:calc(${100 / e.breite}% - 6px)"
+          style="top:${top + 2}px;height:${hoehe}px;left:calc(${(e.bahn / e.breite) * 100}% + 3px);width:calc(${100 / e.breite}% - 6px)"
           data-action="termin-bearbeiten" data-id="${e.t.id}" data-live="termine:${e.t.id}" title="${fmt.zeit(e.t.beginn)} ${e.t.titel}${e.t.ort ? ` – ${e.t.ort}` : ""}">
           <strong>${e.t.titel}</strong><small>${fmt.zeit(e.t.beginn)}${e.t.ort ? ` · ${e.t.ort}` : ""}</small></button>`;
       })}
@@ -530,9 +542,10 @@ Object.assign(ACTIONS, {
     }
     openTerminForm(null, preset);
   },
-  "termin-bearbeiten": (d) => openTerminForm(byId("termine", d.id)),
+  "termin-bearbeiten": (d) => { const t = byId("termine", d.id); if (t) openTerminForm(t); },
   "termin-ics": (d) => {
     const t = byId("termine", d.id);
+    if (!t) return;
     downloadFile(`termin-${ymd(t.beginn)}.ics`, icsFile([t]), "text/calendar");
   },
   "termine-export": () => {
@@ -543,6 +556,7 @@ Object.assign(ACTIONS, {
   },
   "aufgabe-bearbeiten": (d) => {
     const t = byId("aufgaben", d.id);
+    if (!t) return;
     openForm({
       title: "Aufgabe bearbeiten",
       fields: aufgabeFields(),
@@ -568,10 +582,18 @@ CHANGES["kalender-art"] = (el) => {
 };
 // Handy ↔ Rechner: Wochenraster bzw. Tagesliste
 window.matchMedia("(max-width: 767px)").addEventListener("change", () => { if (state.loaded && parseRoute().page === "kalender") render(); });
-CHANGES["termin-erledigt"] = (el) => {
-  attempt(() => updateRow("termine", el.dataset.id, { erledigt: el.checked }), el.checked ? "Termin erledigt" : null);
+CHANGES["termin-erledigt"] = async (el) => {
+  const ziel = el.checked;
+  el.disabled = true;
+  const ok = await attempt(() => updateRow("termine", el.dataset.id, { erledigt: ziel }), ziel ? "Termin erledigt" : null);
+  el.disabled = false;
+  if (ok === undefined) el.checked = !ziel;
 };
-CHANGES["aufgabe-erledigt"] = (el) => {
-  attempt(() => updateRow("aufgaben", el.dataset.id, { erledigt: el.checked, erledigt_am: el.checked ? new Date().toISOString() : null }),
-    el.checked ? "Aufgabe erledigt ✓" : null);
+CHANGES["aufgabe-erledigt"] = async (el) => {
+  const ziel = el.checked;
+  el.disabled = true;
+  const ok = await attempt(() => updateRow("aufgaben", el.dataset.id, { erledigt: ziel, erledigt_am: ziel ? new Date().toISOString() : null }),
+    ziel ? "Aufgabe erledigt ✓" : null);
+  el.disabled = false;
+  if (ok === undefined) el.checked = !ziel;
 };
