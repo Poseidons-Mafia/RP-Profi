@@ -1,9 +1,9 @@
 -- =============================================================
---  Update 28: Nigel auf Discord ansprechen
---  Wer Nigel auf dem Discord-Server mit @ erwähnt (gern als Antwort auf
---  eine Nachricht), gibt ihm einen Auftrag. Die Edge Function
---  "discord-nigel" sucht alle 20 Sekunden neue Erwähnungen und lässt
---  Nigel sie im Modus „Organisatorisch“ erledigen.
+--  Update 28: Wünsche an Nigel über Discord (nur Admin)
+--  Pingt der Admin Nigel auf dem Discord-Server (gern als Antwort auf
+--  eine Nachricht), gibt die Edge Function "discord-nigel" den Wunsch an
+--  GitHub weiter (Workflow „Nigel-Auftrag“). Erwähnungen von allen anderen
+--  werden ignoriert. Die Funktion sieht alle 20 Sekunden nach.
 --
 --  Dieses Update legt an:
 --    * discord_nigel_kanaele   – bis zu welcher Nachricht je Kanal gelesen wurde
@@ -27,9 +27,7 @@ create table if not exists public.discord_nigel_auftraege (
   discord_id      text not null,             -- wer Nigel angesprochen hat
   auftrag         text,
   status          text not null default 'neu' check (status in ('neu', 'fertig', 'fehler', 'abgelehnt')),
-  antwort_id      text,                      -- Nigels Antwort (für Rückfragen per Antwort)
-  charakter_user  uuid,                      -- in wessen Namen Nigel gearbeitet hat
-  kosten          numeric,
+  antwort_id      text,                      -- Nigels Bestätigung auf Discord
   fehler          text,
   created_at      timestamptz not null default now(),
   erledigt_am     timestamptz

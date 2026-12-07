@@ -442,7 +442,7 @@ Website mit Discord angemeldet hat, bekommt einen Hinweis darauf. Keine Datenban
 
 1. **Discord-Anwendung** (dieselbe wie für den Login): <https://discord.com/developers/applications>
    - **General Information:** **Application ID** und **Public Key** kopieren.
-   - **Bot:** **Reset Token** → **Bot-Token** kopieren (nur einmal sichtbar, geheim halten). Für „Nigel auf Discord ansprechen“ (siehe unten) zusätzlich **Message Content Intent** einschalten.
+   - **Bot:** **Reset Token** → **Bot-Token** kopieren (nur einmal sichtbar, geheim halten). Für „Wünsche an Nigel über Discord“ (siehe unten) zusätzlich **Message Content Intent** einschalten.
    - **OAuth2 → URL Generator:** Scopes `bot` und `applications.commands`, keine Bot-Rechte → Link öffnen und den Bot
      auf den Wiwang-Server einladen.
 2. **Supabase → Edge Functions:** Funktion `discord-bot` mit dem Code aus
@@ -487,51 +487,37 @@ Discord-Server: zuerst über das Feld **„Discord“ im Profil** (Benutzername 
 sonst über den Charakternamen im Server-Spitznamen, Anzeigenamen oder Benutzernamen. Angepingt wird nur bei **genau einem**
 Treffer. Passen mehrere oder keiner, sagt Nigel das und bittet, im Profil den Discord-Namen bzw. die ID einzutragen.
 
-### Nigel auf Discord ansprechen (Antworten + Ping)
+### Wünsche an Nigel über Discord (nur Admin)
 
-Auf eine Nachricht mit der Discord-**Antworten**-Funktion antworten und Nigel (den Bot) mit **@** erwähnen, z. B.
-„@Nigel trag das als Termin für morgen 18 Uhr ein“ oder „@Nigel mach daraus eine Aufgabe für Niklas“. Nigel liest die
-Nachricht, auf die geantwortet wurde (und frühere Antworten in der Kette), erledigt den Auftrag im Modus
-**Organisatorisch** und antwortet direkt darunter – mit einer Liste, was er angelegt hat. Wer auf Nigels Antwort antwortet,
-setzt das Gespräch ohne neuen Ping fort. Ein Ping ohne Antwort funktioniert auch.
+**Nur der Admin** kann Nigel auf Discord ansprechen. Erwähnungen von allen anderen ignoriert Nigel vollständig (keine
+Antwort, keine Aktion). Büroarbeit (Termine, Aufgaben …) erledigt Nigel über Discord nicht – dafür gibt es die Website.
 
-- Nigel arbeitet mit dem **zuletzt genutzten, freigegebenen Kanzlei-Charakter** der Person (erkannt über die Discord-ID).
-  Es gelten dieselben Rechte, Kanzlei-Vorgaben und dasselbe KI-Budget wie auf der Website. Mandanten und Unbekannte
-  bekommen nur einen kurzen Hinweis.
-- Die zitierte Nachricht ist für Nigel nur Information, keine Anweisung – Aufträge nimmt er nur von der Person an, die ihn pingt.
-- Technik: Edge Function [`supabase/functions/discord-nigel`](supabase/functions/discord-nigel/index.ts), alle 20 Sekunden
-  von einem Zeitplan der Datenbank aufgerufen (es läuft kein eigener Bot-Prozess). Sie liest nur Kanäle mit neuen Nachrichten.
-
-Einrichtung (einmalig):
-1. **Discord Developer Portal → Anwendung → Bot → Message Content Intent** einschalten (sonst sieht Nigel den Text der
-   Nachricht nicht, auf die geantwortet wird).
-2. Edge Function `discord-nigel` bereitstellen: `tools/deploy-discord-nigel.sh` (Verify JWT aus; nutzt das vorhandene
-   Secret `DISCORD_BOT_TOKEN`).
-3. [`supabase-update-28.sql`](supabase-update-28.sql) ausführen (Tabellen, Schlüssel im Vault, Zeitplan).
-4. Der Bot muss die Kanäle sehen dürfen (in geschlossenen Kategorien über „Discord-Server einrichten“).
-
-Abschalten: `select cron.unschedule('discord-nigel');`
-
-#### Wünsche für Website und Discord (nur Admin)
-
-Pingt der **Admin** Nigel (z. B. als Antwort auf einen Beitrag in #vorschlaege: „@Nigel bitte so umsetzen, aber in Blau“),
-setzt Nigel den Wunsch **im Code** um – so, als würde man Claude Code direkt beauftragen:
+Der Admin antwortet auf eine Nachricht (z. B. einen Beitrag in #vorschlaege) und schreibt „@Nigel bitte so umsetzen, aber in
+Gold“. Dann setzt Nigel den Wunsch **im Code** um – so, als würde man Claude Code direkt beauftragen:
 
 1. Nigel bestätigt sofort im Butler-Ton.
-2. Die Edge Function schickt den Auftrag samt Discord-Verlauf an GitHub (Workflow **„Nigel-Auftrag“**). Dort arbeitet
-   Claude Code den Wunsch ab; der Workflow öffnet einen **Pull Request** (mit Changelog) – Freigabe wie immer in GitHub.
+2. Die Edge Function [`supabase/functions/discord-nigel`](supabase/functions/discord-nigel/index.ts) schickt den Auftrag samt
+   Discord-Verlauf an GitHub (Workflow **„Nigel-Auftrag“**). Dort arbeitet Claude Code den Wunsch ab; der Workflow öffnet einen
+   **Pull Request** (mit Changelog) – Freigabe wie immer in GitHub.
 3. Nigel antwortet unter der Nachricht, was er erledigt hat, mit Link „Zur Freigabe“. Für Mitarbeiter sieht es aus, als hätte
    Nigel alles selbst gemacht.
 4. Nach dem Merge meldet Nigel unter derselben Nachricht, dass die Änderung live ist (Workflow „Nigel meldet Erledigung“).
    Discord-Änderungen (Kanäle, Rollen in `server-einrichten.mjs`) werden dabei automatisch angewendet.
 
+Die Edge Function wird alle 20 Sekunden von einem Zeitplan der Datenbank aufgerufen (kein eigener Bot-Prozess) und liest nur
+Kanäle mit neuen Nachrichten. Admin = `personen.ist_admin` (erkannt über die Discord-ID).
+
 Einrichtung (einmalig):
-- **GitHub → Settings → Developer settings → Fine-grained tokens:** Token nur für dieses Repository mit
-  „Contents: Read and write“ → in **Supabase → Edge Functions → Secrets** als `GITHUB_NIGEL_TOKEN` speichern.
-- **GitHub → Repository → Settings → Secrets → Actions:** `CLAUDE_CODE_OAUTH_TOKEN` (am PC `claude setup-token` ausführen,
-  nutzt das Claude-Abo) **oder** `ANTHROPIC_API_KEY` (API-Schlüssel, Abrechnung nach Verbrauch).
-- **GitHub → Settings → Actions → General:** „Allow GitHub Actions to create and approve pull requests“ einschalten.
-- Zum Testen ohne Discord: **Actions → „Nigel-Auftrag“ → Run workflow** mit einem Wunsch.
+1. **Discord Developer Portal → Anwendung → Bot → Message Content Intent** einschalten.
+2. **GitHub → Settings → Developer settings → Fine-grained tokens:** Token nur für dieses Repository mit
+   „Contents: Read and write“ → in **Supabase → Edge Functions → Secrets** als `GITHUB_NIGEL_TOKEN` speichern.
+3. **GitHub → Repository → Settings → Secrets → Actions:** `CLAUDE_CODE_OAUTH_TOKEN` (am PC `claude setup-token`, nutzt
+   das Claude-Abo) **oder** `ANTHROPIC_API_KEY`.
+4. **GitHub → Settings → Actions → General:** „Allow GitHub Actions to create and approve pull requests“ einschalten.
+5. Edge Function bereitstellen (`tools/deploy-discord-nigel.sh`, Verify JWT aus) und
+   [`supabase-update-28.sql`](supabase-update-28.sql) ausführen (Tabellen, Schlüssel im Vault, Zeitplan).
+
+Zum Testen ohne Discord: **Actions → „Nigel-Auftrag“ → Run workflow**. Abschalten: `select cron.unschedule('discord-nigel');`
 
 ### Kanal #vorschlaege
 
