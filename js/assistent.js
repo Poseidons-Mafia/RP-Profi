@@ -98,7 +98,6 @@ kiPhone.innerHTML = `
         <div class="ki-home"></div>
       </div>
     </div>
-    <div class="ki-scharnier"><span class="ki-glanz"></span></div>
     <div class="ki-klappe">
       <div class="ki-seite ki-seite-innen ki-haelfte">
         <div class="ki-screen ki-innen-links">
@@ -180,13 +179,20 @@ function kiLayout(modus) {
   const fokus = document.activeElement === kiTextarea;
   kiSlot(zu ? "chat-cover" : "chat-innen").append(kiChatBlock);
   kiPhone.dataset.layout = zu ? "zu" : "auf";
-  const btn = kiEl("klapp-btn");
-  btn.innerHTML = zu ? KI_ICON.aufklappen : KI_ICON.zuklappen;
-  btn.setAttribute("aria-label", zu ? "Aufklappen" : "Zuklappen");
   chat.scrollTop = unten ? chat.scrollHeight : scroll;
   if (fokus) kiTextarea.focus({ preventScroll: true });
 }
 kiLayout("zu");
+
+// Symbol des Klapp-Knopfs passend zur Ruhelage – erst wechseln, wenn eine Faltung fertig ist
+// (während des Aufklappens zeigt er also noch „Aufklappen“, während des Zuklappens „Zuklappen“)
+function kiKlappSymbol() {
+  const auf = kiPhone.classList.contains("auf");
+  const btn = kiEl("klapp-btn");
+  btn.innerHTML = auf ? KI_ICON.zuklappen : KI_ICON.aufklappen;
+  btn.setAttribute("aria-label", auf ? "Zuklappen" : "Aufklappen");
+}
+kiKlappSymbol();
 
 // ---------- Chat merken (nur in diesem Tab, bis er geschlossen wird) ----------
 function kiSpeichern() {
@@ -666,6 +672,7 @@ function kiNeueBewegung() {
   kiPhone.classList.remove("faltet", "glas");
   kiAbbilderWeg();
   kiLayout(kiPhone.classList.contains("auf") ? "auf" : "zu");
+  kiKlappSymbol();
   return lauf;
 }
 
@@ -681,6 +688,7 @@ function kiZustandSofort() {
   kiPhone.classList.toggle("offen", s.offen);
   kiPhone.classList.toggle("auf", auf);
   kiLayout(auf ? "auf" : "zu");
+  kiKlappSymbol();
   void kiPhone.offsetWidth;
   requestAnimationFrame(() => kiPhone.classList.remove("ohne-anim"));
 }
@@ -725,10 +733,10 @@ async function kiFalten(auf, lauf) {
     kiPhone.classList.remove("glas", "faltet");
     kiPhone.classList.toggle("auf", auf);
     kiLayout(auf ? "auf" : "zu");
+    kiKlappSymbol();
     return;
   }
-  const fertig = () => { kiPhone.classList.remove("faltet", "glas"); kiAbbilderWeg(); };
-  kiEffekt("fx-falten", KI_ZEIT.falten + 200);
+  const fertig = () => { kiPhone.classList.remove("faltet", "glas"); kiAbbilderWeg(); kiKlappSymbol(); };
 
   if (auf) {
     kiAbbild(kiPhone.querySelector(".ki-cover"));   // Außendisplay einfrieren …
@@ -816,7 +824,7 @@ const kiKlappeEl = kiPhone.querySelector(".ki-klappe");
 const kiCover = kiPhone.querySelector(".ki-cover");
 const kiInnenRechts = kiPhone.querySelector(".ki-innen-rechts");
 const KI_PERSPEKTIVE = 2400; // wie perspective von .ki-geraet
-const KI_NICHT_GREIFEN = "button, a, input, textarea, select, label, summary, details, [data-action], [data-change], [contenteditable], .ki-bubble, .ki-quellen, .ki-scharnier";
+const KI_NICHT_GREIFEN = "button, a, input, textarea, select, label, summary, details, [data-action], [data-change], [contenteditable], .ki-bubble, .ki-quellen";
 const kiBegrenzt = (x, min, max) => Math.min(max, Math.max(min, x));
 let kiGriff = null;       // laufender Griff (Maus gedrückt)
 let kiNachZiehen = false; // Klick direkt nach dem Ziehen verschlucken
@@ -893,6 +901,7 @@ function kiFaltGriffFertig(auf) {
   for (const v of ["--ki-deck", "--ki-naht", "--ki-p"]) kiPhone.style.removeProperty(v);
   kiAbbilderWeg();
   kiLayout(auf ? "auf" : "zu");
+  kiKlappSymbol();
   void kiPhone.offsetWidth;
   requestAnimationFrame(() => kiPhone.classList.remove("ohne-anim"));
 }
@@ -946,6 +955,7 @@ function kiWegLoslassen(weg) {
     kiPhone.classList.add("ohne-anim");
     kiPhone.classList.remove("auf");
     kiLayout("zu");
+    kiKlappSymbol();
     void kiPhone.offsetWidth;
     kiPhone.classList.remove("ohne-anim");
   }, 450);
@@ -1090,8 +1100,6 @@ kiPhone.addEventListener("click", (e) => {
   e.stopPropagation();
   kiOeffnen();
 });
-// Ein Klick aufs Scharnier klappt auf bzw. zu
-kiPhone.querySelector(".ki-scharnier").addEventListener("click", () => kiKlappen());
 
 kiTextarea.addEventListener("input", kiTextareaHoehe);
 kiTextarea.addEventListener("keydown", (e) => {
