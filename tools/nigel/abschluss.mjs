@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { nigelAntwortet } from "./discord.mjs";
 
-const { KANAL_ID, NACHRICHT_ID, AUFTRAG = "", VON = "", LAUF_URL, GITHUB_TOKEN, GITHUB_REPOSITORY, CLAUDE_ERGEBNIS } = process.env;
+const { KANAL_ID, NACHRICHT_ID, AUFTRAG = "", VON = "", VORSCHLAG_VON = "", VORSCHLAG_VON_ID = "", LAUF_URL, GITHUB_TOKEN, GITHUB_REPOSITORY, CLAUDE_ERGEBNIS } = process.env;
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const FEHLER = 0xb3261e;
 
@@ -37,7 +37,9 @@ if (geaendert) {
   const teile = [];
   if (c && c.ueberschrift) {
     teile.push("## Changelog", `**${c.ueberschrift}**`, `Art: ${c.art || "Kleine Änderung"}`,
-      ...(Array.isArray(c.stichpunkte) ? c.stichpunkte : []).map((p) => `- ${p}`), "");
+      ...(Array.isArray(c.stichpunkte) ? c.stichpunkte : []).map((p) => `- ${p}`),
+      // Wird in der Changelog-Karte zu „💡 Auf Wunsch von @Name“
+      ...(VORSCHLAG_VON ? [`Wunsch von: ${VORSCHLAG_VON}${/^\d+$/.test(VORSCHLAG_VON_ID) ? ` (Discord ${VORSCHLAG_VON_ID})` : ""}`] : []), "");
   }
   teile.push("## Was wurde geändert", String(ergebnis.technik || "–"), "",
     "## Worauf beim Prüfen achten", String(ergebnis.pruefen || "–"), "",

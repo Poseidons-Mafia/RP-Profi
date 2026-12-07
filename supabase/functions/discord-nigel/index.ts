@@ -227,6 +227,8 @@ async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
     return await fertig(id, { status: "fehler", fehler: text, antwort_id: antwortId });
   }
   const kette = await ketteLesen(kanalId, m);
+  const bezug = m.referenced_message;
+  const vorschlag = bezug && !bezug.author?.bot && String(bezug.author?.id) !== String(m.author.id) ? bezug : null;
   const auftrag = textAus(m, b) || "Bitte kümmere dich um die Nachricht, auf die ich geantwortet habe.";
   const bestaetigung = await antworten(kanalId, id, BESTAETIGUNGEN[Math.floor(Math.random() * BESTAETIGUNGEN.length)]);
   const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/dispatches`, {
@@ -239,6 +241,8 @@ async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
         nachricht_id: id,
         kanal: kanal.name ? `#${kanal.name}` : "Discord",
         von: wer(m),
+        // Wessen Vorschlag wird umgesetzt? (Verfasser der Nachricht, auf die geantwortet wurde – nicht der Admin selbst)
+        ...(vorschlag ? { vorschlag_von: wer(vorschlag), vorschlag_von_id: String(vorschlag.author.id) } : {}),
         auftrag: auftrag.slice(0, 8000),
         verlauf: kette.length ? verlaufText(kette, b).slice(0, 40000) : "",
       },

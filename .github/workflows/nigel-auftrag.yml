@@ -36,6 +36,8 @@ jobs:
       VERLAUF: ${{ github.event.client_payload.verlauf }}
       VON: ${{ github.event.client_payload.von || github.actor }}
       KANAL: ${{ github.event.client_payload.kanal || 'GitHub' }}
+      VORSCHLAG_VON: ${{ github.event.client_payload.vorschlag_von }}
+      VORSCHLAG_VON_ID: ${{ github.event.client_payload.vorschlag_von_id }}
       LAUF_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
