@@ -58,6 +58,9 @@ const ROLLEN = [
 // Frühere Rollen, die es auf der Website nicht gibt (nur löschen, wenn niemand sie trägt)
 const VERALTET = ["Referendar", "Praktikant", "Sekretariat"];
 
+// Kanäle, die entfernt werden sollen: [Name, Typ] (2 = Sprachkanal, 0 = Textkanal)
+const VERALTETE_KANAELE = [["General", 2]];
+
 const KANZLEI = ["Chairman", "Vice Chairman", "Partner", "Rechtsanwalt", "Fraktionsverwaltung", "Sonstiges"];
 const LEITUNG = ["Chairman", "Vice Chairman", "Partner"];
 
@@ -234,6 +237,15 @@ for (const k of KATEGORIEN) {
       });
     }
   }
+}
+
+// ----- Nicht mehr gewünschte Kanäle entfernen -----
+console.log("\nNicht mehr gewünschte Kanäle:");
+for (const [name, typ] of VERALTETE_KANAELE) {
+  const k = kanaele.find((c) => c.type === typ && gleich(c.name, name));
+  if (!k) { console.log(`  = ${typ === 2 ? "🔊" : "#"}${name} (gibt es nicht)`); continue; }
+  console.log(`  - ${typ === 2 ? "🔊" : "#"}${name} (wird gelöscht)`); geloescht++;
+  if (AUSFUEHREN) await discord("DELETE", `/channels/${k.id}`);
 }
 
 // ----- Veraltete Rollen entfernen (nur wenn leer) -----
