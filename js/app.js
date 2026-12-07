@@ -103,7 +103,7 @@ const AKTIONS_RECHTE = {
   "gesetz-bearbeiten": "gesetzbuch_schreiben", "gesetze-import": "gesetzbuch_schreiben",
   "gesetzbuch-neu": "gesetzbuch_schreiben", "gesetzbuch-bearbeiten": "gesetzbuch_schreiben", "paragraph-neu": "gesetzbuch_schreiben",
   "paragraph-bearbeiten": "gesetzbuch_schreiben", "paragraphen-import": "gesetzbuch_schreiben", "gb-ki": "ki_assistent",
-  "ki-nutzung-neu": "admin",
+  "ki-nutzung-neu": "ki_verwalten", "ki-budget-verteilen": "ki_verwalten",
   "buchung-neu": "buchhaltung_schreiben", "buchung-storno": "buchhaltung_schreiben",
   "konto-neu": "buchhaltung_schreiben", "konto-bearbeiten": "buchhaltung_schreiben",
   "nutzer-neu": "personal_schreiben", "nutzer-passwort": "personal_schreiben", "nutzer-sperren": "personal_schreiben",
@@ -113,7 +113,7 @@ const AKTIONS_RECHTE = {
   "ki-in-verlauf": "akten_schreiben", "ki-arbeitsbereich": "ki_assistent", "nw-mit-akte": "ki_assistent", "plaedoyer-nigel": "ki_assistent",
   "ki-ansehen": "ki_sehen", "nw-neu": "ki_assistent", "nw-vom-handy": "ki_assistent",
   "nw-in-akte": "akten_schreiben", "nw-entwurf-in-akte": "akten_schreiben", "nw-aufgaben": "termine_schreiben",
-  "nw-vorgaben": "einstellungen_schreiben",
+  "nw-vorgaben": "ki_verwalten",
   "rang-neu": "admin", "rang-bearbeiten": "admin", "rang-sort": "admin", "nutzer-loeschen": "admin",
   "ablauf-starten": "termine_schreiben", "wiedervorlage": "termine_schreiben",
   "ablauf-neu": "einstellungen_schreiben", "ablauf-bearbeiten": "einstellungen_schreiben",
@@ -139,7 +139,7 @@ const AKTIONS_RECHTE = {
 };
 const AENDERUNGS_RECHTE = {
   "akte-status": "akten_schreiben", "ki-akte": "ki_assistent", "termin-erledigt": "termine_schreiben", "aufgabe-erledigt": "termine_schreiben", "rang-recht": "admin",
-  "rang-ki-budget": "admin", "ki-budget-offset": "admin", "ki-deckel": "admin", "ki-budget-verteilen": "admin",
+  "rang-ki-budget": "ki_verwalten", "ki-budget-offset": "ki_verwalten", "ki-deckel": "ki_verwalten",
   "saal-auto": "akten_schreiben", "saal-max": "akten_schreiben", "gerichtssaal-schalter": "einstellungen_schreiben", "wand-schalter": "einstellungen_schreiben",
   "wand-faden-text": "akten_schreiben", "wand-zettel-text": "akten_schreiben",
 };

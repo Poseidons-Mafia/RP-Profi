@@ -1275,7 +1275,7 @@ function plaedoyerMeta(d) {
   const kosten = Number(d.kosten);
   const budget = Number(d.budget) || 0;
   const modus = kiAnzeige("antwort");
-  const zeigeKosten = Number.isFinite(kosten) && d.kosten !== null && d.kosten !== undefined && (modus === "dollar" || budget > 0 || state.isAdmin);
+  const zeigeKosten = Number.isFinite(kosten) && d.kosten !== null && d.kosten !== undefined && (modus === "dollar" || budget > 0 || darf("ki_verwalten"));
   return html`<span class="plaedoyer-meta">
     ${d.modell ? html`<span class="nw-modell" title="Erstellt mit diesem KI-Modell">${d.modell}</span>` : ""}
     ${zeigeKosten ? html`<span class="nw-kosten" title="${modus === "dollar" ? "Kosten dieser Anfrage" : "Verbrauch dieser Anfrage (Anteil am Monatsbudget)"}">${kiBetragText(kosten, budget, modus)}</span>` : ""}
