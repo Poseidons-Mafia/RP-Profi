@@ -59,7 +59,7 @@ const ROLLEN = [
 const VERALTET = ["Referendar", "Praktikant", "Sekretariat"];
 
 // Kanäle, die entfernt werden sollen: [Name, Typ] (2 = Sprachkanal, 0 = Textkanal)
-const VERALTETE_KANAELE = [["General", 2]];
+const VERALTETE_KANAELE = [["General", 2], ["anfragen", 0]];
 
 const KANZLEI = ["Chairman", "Vice Chairman", "Partner", "Rechtsanwalt", "Fraktionsverwaltung", "Sonstiges"];
 const LEITUNG = ["Chairman", "Vice Chairman", "Partner"];
@@ -98,7 +98,6 @@ const KATEGORIEN = [
     name: "🤝 MANDANTEN", zugang: [...KANZLEI, "Mandant"],
     kanaele: [
       ["mandanten-lounge", "Treffpunkt für Mandanten und Kanzlei."],
-      ["anfragen", "Neue Anfragen und Terminwünsche."],
     ],
   },
   {
