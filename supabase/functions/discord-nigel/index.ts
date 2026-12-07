@@ -16,7 +16,13 @@
 //  Erwähnungen von Nigel. Jeder Auftrag wird genau einmal bearbeitet
 //  (Tabelle discord_nigel_auftraege). Es läuft kein eigener Bot-Prozess.
 //
-//  Rechte: Nigel arbeitet mit dem Login des zuletzt genutzten, freigegebenen
+//  Der ADMIN (personen.ist_admin) gibt Nigel stattdessen Wünsche für die
+//  Website oder den Discord-Server: Nigel bestätigt sofort, der Auftrag geht
+//  an GitHub (Workflow „Nigel-Auftrag“, Claude Code setzt ihn um und öffnet
+//  einen Pull Request), danach antwortet Nigel mit dem Ergebnis; nach dem
+//  Merge meldet er, dass die Änderung live ist. Secret: GITHUB_NIGEL_TOKEN.
+//
+//  Rechte (alle anderen): Nigel arbeitet mit dem Login des zuletzt genutzten, freigegebenen
 //  Kanzlei-Charakters der Person (erkannt über die Discord-ID, gespeichert beim
 //  Login mit Discord). Es gelten also dieselben Rechte, Kanzlei-Vorgaben und
 //  dasselbe KI-Budget wie auf der Website. Mandanten und Unbekannte bekommen
@@ -25,7 +31,8 @@
 //  Einrichtung: siehe README, „Nigel auf Discord ansprechen“.
 //  Edge Function mit "Verify JWT" AUS (der Zeitplan schickt einen eigenen
 //  Schlüssel aus dem Supabase-Vault mit, den die Funktion prüft).
-//  Secrets: DISCORD_BOT_TOKEN (wie für ki-assistent), optional DISCORD_SERVER_ID.
+//  Secrets: DISCORD_BOT_TOKEN (wie für ki-assistent), optional DISCORD_SERVER_ID,
+//  GITHUB_NIGEL_TOKEN (Fine-grained Token, nur dieses Repository, „Contents: Read and write“).
 //  Discord Developer Portal → Bot → „Message Content Intent“ einschalten,
 //  sonst kann Nigel die Nachricht, auf die geantwortet wird, nicht lesen.
 // =============================================================
@@ -44,6 +51,8 @@ const FARBE_HINWEIS = 0x8a8f98;
 const TEXTKANAELE = new Set([0, 2, 5, 10, 11, 12]); // Text, Sprach-Chat, Ankündigung, Threads
 const MAX_VERLAUF = 6;             // so viele Nachrichten der Antwortkette liest Nigel mit
 const MAX_ZEICHEN = 4000;          // Länge einer zitierten Nachricht
+const GITHUB_TOKEN = Deno.env.get("GITHUB_NIGEL_TOKEN") || "";
+const GITHUB_REPO = Deno.env.get("GITHUB_NIGEL_REPO") || "Poseidons-Mafia/RP-Profi";
 
 const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -198,6 +207,76 @@ async function fertig(nachrichtId: string, werte: Zeile) {
   if (error) console.error("Auftrag abschließen", error);
 }
 
+// ---------- Antwortkette (worauf geantwortet wurde, frühere Antworten von Nigel) ----------
+async function ketteLesen(kanalId: string, m: Zeile) {
+  const kette: Zeile[] = [];
+  let ref: Zeile | null = m.referenced_message || null;
+  while (ref && kette.length < MAX_VERLAUF) {
+    kette.unshift(ref);
+    const weiter = ref.message_reference?.message_id;
+    if (!weiter) break;
+    const r = await discord("GET", `/channels/${kanalId}/messages/${weiter}`);
+    ref = r.ok ? r.daten : null;
+  }
+  return kette;
+}
+function verlaufText(kette: Zeile[], b: { id: string; rolle: string | null }) {
+  const teile = ["Bisheriger Verlauf auf Discord (die letzte Nachricht ist die, auf die geantwortet wurde):"];
+  for (const k of kette) {
+    const vonNigel = k.author?.id === b.id;
+    const t = textAus(k, b) || "(Inhalt nicht lesbar – im Discord Developer Portal muss beim Bot „Message Content Intent“ eingeschaltet sein)";
+    teile.push(`--- ${vonNigel ? "Nigel (du)" : wer(k)}, ${new Date(k.timestamp).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}:\n${t}`);
+  }
+  return teile.join("\n\n");
+}
+
+// ---------- Entwicklungsauftrag (nur Admin): Änderung an Website oder Discord ----------
+// Nigel bestätigt sofort und gibt den Auftrag an GitHub weiter (Workflow „Nigel-Auftrag“). Dort setzt
+// Claude Code die Änderung um und öffnet einen Pull Request; der Workflow antwortet danach als Nigel.
+async function entwicklung(kanal: Zeile, m: Zeile, b: { id: string; rolle: string | null }) {
+  const kanalId = String(kanal.id), id = String(m.id);
+  if (!GITHUB_TOKEN) {
+    const text = "Verzeihung, Sir – mir fehlt noch der Schlüssel zur Werkstatt (Secret GITHUB_NIGEL_TOKEN in Supabase).";
+    const antwortId = await antworten(kanalId, id, hinweis(text));
+    return await fertig(id, { status: "fehler", fehler: text, antwort_id: antwortId });
+  }
+  const kette = await ketteLesen(kanalId, m);
+  const auftrag = textAus(m, b) || "Bitte kümmere dich um die Nachricht, auf die ich geantwortet habe.";
+  const bestaetigung = await antworten(kanalId, id, {
+    author: { name: "Nigel", icon_url: NIGEL_BILD },
+    description: BESTAETIGUNGEN[Math.floor(Math.random() * BESTAETIGUNGEN.length)],
+    color: FARBE,
+  });
+  const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/dispatches`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "wiwang-nigel" },
+    body: JSON.stringify({
+      event_type: "nigel-auftrag",
+      client_payload: {
+        kanal_id: kanalId,
+        nachricht_id: id,
+        bestaetigung_id: bestaetigung,
+        kanal: kanal.name ? `#${kanal.name}` : "Discord",
+        von: wer(m),
+        auftrag: auftrag.slice(0, 8000),
+        verlauf: kette.length ? verlaufText(kette, b).slice(0, 40000) : "",
+      },
+    }),
+  });
+  if (!res.ok) {
+    console.error("GitHub", res.status, (await res.text()).slice(0, 300));
+    const text = `Most irregular, Sir – die Werkstatt hat den Auftrag nicht angenommen (GitHub ${res.status}). Ist der Schlüssel GITHUB_NIGEL_TOKEN noch gültig?`;
+    const antwortId = await antworten(kanalId, id, hinweis(text));
+    return await fertig(id, { status: "fehler", fehler: text, antwort_id: antwortId });
+  }
+  await fertig(id, { status: "fertig", antwort_id: bestaetigung });
+}
+const BESTAETIGUNGEN = [
+  "Sehr wohl, Sir. Ich nehme mich der Angelegenheit umgehend an und melde mich, sobald alles bereitsteht.",
+  "Selbstverständlich, Sir. Ich kümmere mich darum – einen Augenblick Geduld, wenn ich bitten darf.",
+  "Wie Sie wünschen, Sir. Ich mache mich sogleich an die Arbeit.",
+];
+
 // ---------- Einen Auftrag bearbeiten ----------
 async function bearbeiten(kanal: Zeile, m: Zeile, b: { id: string; rolle: string | null }) {
   const kanalId = String(kanal.id), id = String(m.id);
@@ -207,10 +286,12 @@ async function bearbeiten(kanal: Zeile, m: Zeile, b: { id: string; rolle: string
   };
 
   // 1. Wer ist das? (Person über die Discord-ID, dann der zuletzt genutzte Kanzlei-Charakter)
-  const { data: person } = await admin.from("personen").select("user_id, status, server_mitglied")
+  const { data: person } = await admin.from("personen").select("user_id, status, server_mitglied, ist_admin")
     .eq("discord_id", String(m.author.id)).maybeSingle();
   if (!person) return await ablehnen(`Verzeihung – ich kenne Sie noch nicht. Bitte melden Sie sich einmal auf ${WEBSITE} mit Discord an.`);
   if (person.status !== "frei") return await ablehnen("Verzeihung – Ihr Konto auf der Website ist noch nicht freigegeben.");
+  // Der Admin gibt Nigel Wünsche für Website und Discord – die setzt Nigel in der Werkstatt (GitHub) um
+  if (person.ist_admin) return await entwicklung(kanal, m, b);
   const { data: charaktere } = await admin.from("charaktere").select("user_id, name, zuletzt_aktiv")
     .eq("person_id", person.user_id).eq("status", "frei").eq("art", "mitarbeiter").not("user_id", "is", null)
     .order("zuletzt_aktiv", { ascending: false, nullsFirst: false });
@@ -241,29 +322,14 @@ async function bearbeiten(kanal: Zeile, m: Zeile, b: { id: string; rolle: string
     zugang = sitzung.session.access_token;
 
     // 3. Antwortkette lesen (worauf wurde geantwortet, frühere Antworten von Nigel)
-    const kette: Zeile[] = [];
-    let ref: Zeile | null = m.referenced_message || null;
-    while (ref && kette.length < MAX_VERLAUF) {
-      kette.unshift(ref);
-      const weiter = ref.message_reference?.message_id;
-      if (!weiter) break;
-      const r = await discord("GET", `/channels/${kanalId}/messages/${weiter}`);
-      ref = r.ok ? r.daten : null;
-    }
+    const kette = await ketteLesen(kanalId, m);
     const kanalName = kanal.name ? `#${kanal.name}` : "Discord";
     const auftrag = textAus(m, b);
     const teile = [
       `Dieser Auftrag kommt über Discord (Kanal ${kanalName}) von ${wer(m)} (Charakter ${charakter.name}). ` +
       `Deine Antwort erscheint dort als Antwort unter der Nachricht – fasse dich kurz und schreibe in Discord-Markdown (keine Tabellen).`,
     ];
-    if (kette.length) {
-      teile.push("Bisheriger Verlauf auf Discord (die letzte Nachricht ist die, auf die geantwortet wurde):");
-      for (const k of kette) {
-        const vonNigel = k.author?.id === b.id;
-        const t = textAus(k, b) || "(Inhalt nicht lesbar – im Discord Developer Portal muss beim Bot „Message Content Intent“ eingeschaltet sein)";
-        teile.push(`--- ${vonNigel ? "Nigel (du)" : wer(k)}, ${new Date(k.timestamp).toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}:\n${t}`);
-      }
-    }
+    if (kette.length) teile.push(verlaufText(kette, b));
     const frage = auftrag || (kette.length
       ? "Bitte kümmere dich um die Nachricht, auf die ich geantwortet habe."
       : "Guten Tag, Nigel.");

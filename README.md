@@ -512,6 +512,27 @@ Einrichtung (einmalig):
 
 Abschalten: `select cron.unschedule('discord-nigel');`
 
+#### Wünsche für Website und Discord (nur Admin)
+
+Pingt der **Admin** Nigel (z. B. als Antwort auf einen Beitrag in #vorschlaege: „@Nigel bitte so umsetzen, aber in Blau“),
+setzt Nigel den Wunsch **im Code** um – so, als würde man Claude Code direkt beauftragen:
+
+1. Nigel bestätigt sofort im Butler-Ton.
+2. Die Edge Function schickt den Auftrag samt Discord-Verlauf an GitHub (Workflow **„Nigel-Auftrag“**). Dort arbeitet
+   Claude Code den Wunsch ab; der Workflow öffnet einen **Pull Request** (mit Changelog) – Freigabe wie immer in GitHub.
+3. Nigel antwortet unter der Nachricht, was er erledigt hat, mit Link „Zur Freigabe“. Für Mitarbeiter sieht es aus, als hätte
+   Nigel alles selbst gemacht.
+4. Nach dem Merge meldet Nigel unter derselben Nachricht, dass die Änderung live ist (Workflow „Nigel meldet Erledigung“).
+   Discord-Änderungen (Kanäle, Rollen in `server-einrichten.mjs`) werden dabei automatisch angewendet.
+
+Einrichtung (einmalig):
+- **GitHub → Settings → Developer settings → Fine-grained tokens:** Token nur für dieses Repository mit
+  „Contents: Read and write“ → in **Supabase → Edge Functions → Secrets** als `GITHUB_NIGEL_TOKEN` speichern.
+- **GitHub → Repository → Settings → Secrets → Actions:** `CLAUDE_CODE_OAUTH_TOKEN` (am PC `claude setup-token` ausführen,
+  nutzt das Claude-Abo) **oder** `ANTHROPIC_API_KEY` (API-Schlüssel, Abrechnung nach Verbrauch).
+- **GitHub → Settings → Actions → General:** „Allow GitHub Actions to create and approve pull requests“ einschalten.
+- Zum Testen ohne Discord: **Actions → „Nigel-Auftrag“ → Run workflow** mit einem Wunsch.
+
 ### Kanal #vorschlaege
 
 In der Kategorie 🏛️ KANZLEI (nur für Kanzlei-Mitglieder) gibt es den Kanal **#vorschlaege** für Ideen und Wünsche zur

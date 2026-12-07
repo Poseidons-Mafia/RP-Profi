@@ -1,0 +1,29 @@
+# Wird ein Pull Request gemergt, den Nigel auf einen Discord-Wunsch hin geöffnet hat,
+# meldet Nigel unter der ursprünglichen Discord-Nachricht, dass die Änderung jetzt live ist.
+# Nötig: Repository-Secret DISCORD_BOT_TOKEN.
+name: Nigel meldet Erledigung
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  melden:
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.body, 'nigel-discord:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Auf Discord melden
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_DATEIEN_URL: ${{ github.event.pull_request.url }}/files?per_page=100
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/nigel/erledigt.mjs
