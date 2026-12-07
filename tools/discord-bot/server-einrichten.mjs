@@ -79,6 +79,7 @@ const KATEGORIEN = [
       ["kanzlei-chat", "Austausch im Team."],
       ["aktenbesprechung", "Fälle und Akten besprechen."],
       ["termine-und-fristen", "Anstehende Termine und Fristen."],
+      ["vorschlaege", "Ideen und Wünsche für die Website und den Discord-Server – bitte mit [Website] oder [Discord] beginnen."],
       ["besprechungsraum", null, "voice"],
     ],
   },

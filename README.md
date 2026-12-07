@@ -442,7 +442,7 @@ Website mit Discord angemeldet hat, bekommt einen Hinweis darauf. Keine Datenban
 
 1. **Discord-Anwendung** (dieselbe wie für den Login): <https://discord.com/developers/applications>
    - **General Information:** **Application ID** und **Public Key** kopieren.
-   - **Bot:** **Reset Token** → **Bot-Token** kopieren (nur einmal sichtbar, geheim halten). Keine Privileged Intents nötig.
+   - **Bot:** **Reset Token** → **Bot-Token** kopieren (nur einmal sichtbar, geheim halten). Für „Wünsche an Nigel über Discord“ (siehe unten) zusätzlich **Message Content Intent** einschalten.
    - **OAuth2 → URL Generator:** Scopes `bot` und `applications.commands`, keine Bot-Rechte → Link öffnen und den Bot
      auf den Wiwang-Server einladen.
 2. **Supabase → Edge Functions:** Funktion `discord-bot` mit dem Code aus
@@ -486,6 +486,44 @@ Hat jemand sein Discord-Konto **nicht verknüpft** (nie mit Discord auf der Webs
 Discord-Server: zuerst über das Feld **„Discord“ im Profil** (Benutzername wie `niklas.palermo` oder direkt die Discord-ID),
 sonst über den Charakternamen im Server-Spitznamen, Anzeigenamen oder Benutzernamen. Angepingt wird nur bei **genau einem**
 Treffer. Passen mehrere oder keiner, sagt Nigel das und bittet, im Profil den Discord-Namen bzw. die ID einzutragen.
+
+### Wünsche an Nigel über Discord (nur Admin)
+
+**Nur der Admin** kann Nigel auf Discord ansprechen. Erwähnungen von allen anderen ignoriert Nigel vollständig (keine
+Antwort, keine Aktion). Büroarbeit (Termine, Aufgaben …) erledigt Nigel über Discord nicht – dafür gibt es die Website.
+
+Der Admin antwortet auf eine Nachricht (z. B. einen Beitrag in #vorschlaege) und schreibt „@Nigel bitte so umsetzen, aber in
+Gold“. Dann setzt Nigel den Wunsch **im Code** um – so, als würde man Claude Code direkt beauftragen:
+
+1. Nigel bestätigt sofort im Butler-Ton.
+2. Die Edge Function [`supabase/functions/discord-nigel`](supabase/functions/discord-nigel/index.ts) schickt den Auftrag samt
+   Discord-Verlauf an GitHub (Workflow **„Nigel-Auftrag“**). Dort arbeitet Claude Code den Wunsch ab; der Workflow öffnet einen
+   **Pull Request** (mit Changelog) – Freigabe wie immer in GitHub.
+3. Nigel antwortet unter der Nachricht, was er erledigt hat, mit Link „Zur Freigabe“. Für Mitarbeiter sieht es aus, als hätte
+   Nigel alles selbst gemacht.
+4. Nach dem Merge meldet Nigel unter derselben Nachricht, dass die Änderung live ist (Workflow „Nigel meldet Erledigung“).
+   Discord-Änderungen (Kanäle, Rollen in `server-einrichten.mjs`) werden dabei automatisch angewendet.
+
+Die Edge Function wird alle 20 Sekunden von einem Zeitplan der Datenbank aufgerufen (kein eigener Bot-Prozess) und liest nur
+Kanäle mit neuen Nachrichten. Admin = `personen.ist_admin` (erkannt über die Discord-ID).
+
+Einrichtung (einmalig):
+1. **Discord Developer Portal → Anwendung → Bot → Message Content Intent** einschalten.
+2. **GitHub → Settings → Developer settings → Fine-grained tokens:** Token nur für dieses Repository mit
+   „Contents: Read and write“ → in **Supabase → Edge Functions → Secrets** als `GITHUB_NIGEL_TOKEN` speichern.
+3. **GitHub → Repository → Settings → Secrets → Actions:** `CLAUDE_CODE_OAUTH_TOKEN` – nutzt das normale Claude-Abo
+   (Pro/Max), kein Guthaben. Erzeugen am PC: Claude Code installieren (Windows PowerShell: `irm https://claude.ai/install.ps1 | iex`,
+   Mac-Terminal: `curl -fsSL https://claude.ai/install.sh | bash`), dann `claude setup-token` ausführen und im Browser anmelden.
+4. **GitHub → Settings → Actions → General:** „Allow GitHub Actions to create and approve pull requests“ einschalten.
+5. Edge Function bereitstellen (`tools/deploy-discord-nigel.sh`, Verify JWT aus) und
+   [`supabase-update-28.sql`](supabase-update-28.sql) ausführen (Tabellen, Schlüssel im Vault, Zeitplan).
+
+Zum Testen ohne Discord: **Actions → „Nigel-Auftrag“ → Run workflow**. Abschalten: `select cron.unschedule('discord-nigel');`
+
+### Kanal #vorschlaege
+
+In der Kategorie 🏛️ KANZLEI (nur für Kanzlei-Mitglieder) gibt es den Kanal **#vorschlaege** für Ideen und Wünsche zur
+Website und zum Discord-Server. Angelegt wird er über **GitHub → Actions → „Discord-Server einrichten“ → ausfuehren**.
 
 ### Changelog auf Discord
 
