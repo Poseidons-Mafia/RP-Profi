@@ -1,7 +1,7 @@
 # Nigel setzt Wünsche für Website und Discord um.
 # Auslöser: Der Admin antwortet auf Discord auf eine Nachricht und pingt Nigel (Edge Function
 # "discord-nigel" schickt den Auftrag hierher). Claude Code arbeitet den Wunsch ab, dieser Workflow
-# öffnet einen Pull Request (Freigabe wie immer in GitHub) und Nigel antwortet auf Discord im Butler-Ton.
+# öffnet einen Pull Request, mergt ihn sofort selbst (ausdrücklicher Wunsch des Admins) und Nigel antwortet auf Discord im Butler-Ton.
 # Zum Testen ohne Discord: Actions → "Nigel-Auftrag" → Run workflow (Antwort steht dann nur im Log).
 # Nötig: Repository-Secrets DISCORD_BOT_TOKEN und CLAUDE_CODE_OAUTH_TOKEN (Claude-Abo, am PC: claude setup-token).
 name: Nigel-Auftrag
@@ -32,12 +32,14 @@ jobs:
       DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
       KANAL_ID: ${{ github.event.client_payload.kanal_id }}
       NACHRICHT_ID: ${{ github.event.client_payload.nachricht_id }}
+      BESTAETIGUNG_ID: ${{ github.event.client_payload.bestaetigung_id }}
       AUFTRAG: ${{ github.event.client_payload.auftrag || inputs.auftrag }}
       VERLAUF: ${{ github.event.client_payload.verlauf }}
       VON: ${{ github.event.client_payload.von || github.actor }}
       KANAL: ${{ github.event.client_payload.kanal || 'GitHub' }}
       VORSCHLAG_VON: ${{ github.event.client_payload.vorschlag_von }}
       VORSCHLAG_VON_ID: ${{ github.event.client_payload.vorschlag_von_id }}
+      DISCORD_SERVER_ID: "1572531594227355739"
       LAUF_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
@@ -78,11 +80,13 @@ jobs:
             }
             „changelog“: Beschreibe nur, was sich für Nutzer ändert – erwähne NICHT Nigel, Discord-Wünsche, den Admin,
             KI oder wie die Änderung zustande kam. Es soll wie eine ganz normale Neuerung der Kanzlei klingen.
-            „antwort“: Du bist Nigel, der britische Butler der Kanzlei – höflich, gewählt, ein Hauch trockener britischer
+            „antwort“ ist eine normale Discord-Nachricht (höchstens 1500 Zeichen, Discord-Markdown, keine Überschriften).
+            Du bist Nigel, der britische Butler der Kanzlei – höflich, gewählt, ein Hauch trockener britischer
             Humor, gelegentlich ein englisches Wort („Sir“, „indeed“, „most splendid“). Sprich den Admin mit „Sir“ an und
             sieze ihn. Erkläre in 2–5 Sätzen und einfacher Sprache, was du erledigt hast (oder beantworte die Frage) –
             Mitarbeiter lesen mit, also keine Dateinamen, kein Code, nicht erwähnen, dass eine andere KI oder GitHub im Spiel ist.
-            Wenn du etwas geändert hast: Erwähne, dass die Änderung bereitliegt und nur noch auf seine Freigabe wartet.
+            Wenn du etwas geändert hast: Die Änderung wird direkt nach deiner Arbeit übernommen und ist dann sofort live –
+            formuliere so, als sei bereits alles erledigt (z. B. „ist erledigt“, „steht ab sofort bereit“).
           claude_args: >-
             --permission-mode acceptEdits
             --max-turns 120
