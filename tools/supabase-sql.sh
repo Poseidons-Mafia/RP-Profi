@@ -11,13 +11,14 @@
 set -euo pipefail
 REF="btpgnraeumxortphkpgz"   # Projekt "Wiwang Law Akten"
 if [ $# -ne 1 ]; then echo "Aufruf: $0 <datei.sql | \"SQL\">" >&2; exit 1; fi
-if [ -f "$1" ]; then
-  payload() { python3 -c 'import json,sys; print(json.dumps({"query": open(sys.argv[1], encoding="utf-8").read()}))' "$1"; }
+ARG="$1"   # in den Funktionen unten ist $1 nicht das Skript-Argument
+if [ -f "$ARG" ]; then
+  payload() { python3 -c 'import json,sys; print(json.dumps({"query": open(sys.argv[1], encoding="utf-8").read()}))' "$ARG"; }
 elif [[ "$1" == *.sql ]]; then
   echo "Datei nicht gefunden: $1" >&2
   exit 1
 else
-  payload() { python3 -c 'import json,sys; print(json.dumps({"query": sys.argv[1]}))' "$1"; }
+  payload() { python3 -c 'import json,sys; print(json.dumps({"query": sys.argv[1]}))' "$ARG"; }
 fi
 TOKEN="${SUPABASE_ACCESS_TOKEN:-proxy-injected}"
 payload |
