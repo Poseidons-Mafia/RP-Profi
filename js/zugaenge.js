@@ -54,14 +54,16 @@ function fremdzugaenge() {
       });
     }
   }
-  for (const z of ui.staZugaenge || []) {
-    zeilen.push({
-      art: "sta", name: z.name, gesperrt: z.gesperrt, zuletzt: z.zuletzt_aktiv, seit: z.created_at,
-      gehoert: html`<span>Behörde · gemeinsamer Zugang</span>`,
-      anmeldung: z.email ? html`<span class="mono small">${z.email}</span>` : html`<span class="small muted">E-Mail und Passwort</span>`,
-      status: z.gesperrt ? html`<span class="badge alert">gesperrt</span>` : html`<span class="badge ok">aktiv</span>`,
-      href: "#/zugaenge/sta", suche: [z.name, z.email, "Staatsanwaltschaft"],
-    });
+  if (darf("sta_lesen") || darf("personal_verwalten")) {
+    for (const z of ui.staZugaenge || []) {
+      zeilen.push({
+        art: "sta", name: z.name, gesperrt: z.gesperrt, zuletzt: z.zuletzt_aktiv, seit: z.created_at,
+        gehoert: html`<span>Behörde · gemeinsamer Zugang</span>`,
+        anmeldung: z.email ? html`<span class="mono small">${z.email}</span>` : html`<span class="small muted">E-Mail und Passwort</span>`,
+        status: z.gesperrt ? html`<span class="badge alert">gesperrt</span>` : html`<span class="badge ok">aktiv</span>`,
+        href: "#/zugaenge/sta", suche: [z.name, z.email, "Staatsanwaltschaft"],
+      });
+    }
   }
   return zeilen.sort((a, b) => new Date(b.zuletzt || 0) - new Date(a.zuletzt || 0));
 }

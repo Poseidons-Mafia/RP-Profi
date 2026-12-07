@@ -86,13 +86,17 @@ const NEU_QUELLEN = {
   finanzen: () => (darf("rechnungen_lesen") ? state.rechnungen.filter((r) => r.zahlung_gemeldet_am).map((r) => r.zahlung_gemeldet_am) : []),
 };
 
-// Zahlen für das Menü; der gerade offene Bereich gilt als gesehen
+let zuletztGesehenSeite = null;
 function neuZahlen(route) {
   if (!state.me) return {};
   const seite = route && (VIEWS[route.page] ? route.page : "uebersicht");
   // Die Pinnwand steht auf der Übersicht im Reiter „Mein Arbeitstag“
   const sichtbar = seite !== "uebersicht" || !ui.dash || ui.dash.reiter === "arbeitstag";
-  if (seite && NEU_QUELLEN[seite] && sichtbar) gesehenMarkieren(seite);
+  const key = `${state.me.id}:${seite}:${sichtbar ? 1 : 0}`;
+  if (seite && NEU_QUELLEN[seite] && sichtbar && key !== zuletztGesehenSeite) {
+    zuletztGesehenSeite = key;
+    gesehenMarkieren(seite);
+  }
   const out = {};
   for (const [bereich, quelle] of Object.entries(NEU_QUELLEN)) {
     let n = 0;

@@ -86,10 +86,10 @@ const SEITEN_RECHTE = {
   wand: "akten_lesen",         // Ermittlungswand einer Akte (js/wand.js) – Vollbild ohne Menüpunkt
   gerichtssaal: "akten_lesen", // Gerichtssaal-Modus einer Akte (js/gerichtssaal.js) – Vollbild ohne Menüpunkt
   // Zentrale Kontoverwaltung (js/zugaenge.js): jeder Reiter prüft sein eigenes Recht
-  zugaenge: ["mandanten_lesen", "sta_lesen", "personal_lesen"],
+  zugaenge: ["mandanten_lesen", "sta_lesen", "personal_schreiben", "admin"],
 };
 const AKTIONS_RECHTE = {
-  "akte-neu": "akten_schreiben", "aufgabe-neu": "termine_schreiben", "akte-bearbeiten": "akten_schreiben",
+  "akte-neu": "akten_schreiben", "aufgabe-neu": "termine_schreiben", "akte-bearbeiten": "akten_schreiben", "akte-status-setzen": "akten_schreiben",
   "akte-aus-material": "akten_schreiben", "material-nachtragen": "akten_schreiben", // dazu Nigel verwenden (prüft die Edge Function)
   "sv-bearbeiten": "akten_schreiben", "sv-speichern": "akten_schreiben", "sv-abbrechen": "akten_schreiben", "akte-abschluss": "akten_schreiben",
   "haft-ende": "akten_schreiben", "vorwurf-hinzufuegen": "akten_schreiben", "vorwurf-anzahl": "akten_schreiben",
@@ -108,6 +108,8 @@ const AKTIONS_RECHTE = {
   "konto-neu": "buchhaltung_schreiben", "konto-bearbeiten": "buchhaltung_schreiben",
   "nutzer-neu": "personal_schreiben", "nutzer-passwort": "personal_schreiben", "nutzer-sperren": "personal_schreiben",
   "personalakte-bearbeiten": "personal_schreiben", "vermerk-neu": "personal_schreiben", "vermerk-loeschen": "personal_schreiben",
+  "uebergabe": ["akten_schreiben", "termine_schreiben"],
+  "anliegen-status": ["akten_schreiben", "mandanten_schreiben"], "anliegen-antworten": ["akten_schreiben", "mandanten_schreiben"],
   "einstellungen-bearbeiten": "einstellungen_schreiben",
   "ki-oeffnen": "ki_assistent", "ki-klappen": "ki_sehen", "ki-neu": "ki_assistent", "ki-vorlage": "ki_assistent", "ki-akte-setzen": "ki_assistent",
   "ki-in-verlauf": "akten_schreiben", "ki-arbeitsbereich": "ki_assistent", "nw-mit-akte": "ki_assistent", "plaedoyer-nigel": "ki_assistent",
@@ -184,7 +186,7 @@ const ALTE_SEITEN = {
   team: (id) => (id === "konten" ? { ziel: "zugaenge/kanzlei" } : null),
 };
 function parseRoute() {
-  let parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  let parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(safeDecode);
   // Nur im Aktensystem – das Mandantenportal hat eigene Adressen (u. a. #/rechnungen)
   const alt = state.loaded && !document.body.classList.contains("im-portal") && ALTE_SEITEN[parts[0]];
   const umleitung = alt && alt(parts[1]);
@@ -295,7 +297,7 @@ function renderNav(route) {
 
   // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
   $("nav").innerHTML = String(html`
-    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=81" alt="" width="46" height="46"></a>
+    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=93" alt="" width="46" height="46"></a>
     <div class="sb-gruppen">
       ${gruppen.map((g) => html`
       <div class="nav-group" role="group" aria-label="${g.name}">
@@ -304,7 +306,7 @@ function renderNav(route) {
       </div>`)}
     </div>
     <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=81" title="Leitfaden „Abhandlung einer Straftat“">
+      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=93" title="Leitfaden „Abhandlung einer Straftat“">
         ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
       <div class="sb-kopf">${charakterSwitcher()}</div>
     </div>`);
@@ -337,7 +339,7 @@ function renderNav(route) {
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=81">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=93">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
 
@@ -424,12 +426,15 @@ function showScreen(name, variant = "mandant") {
   $("portal").hidden = !imPortal;
   $("portal-nav").hidden = !imPortal;
   $("portal-actions").hidden = !imPortal;
+  const skip = document.querySelector(".skip-link");
+  if (skip) skip.setAttribute("href", imPortal ? "#portal" : "#main");
   document.body.classList.toggle("auf-buehne", name === "login" || name === "konto");
   if (typeof themeFarbeSetzen === "function") themeFarbeSetzen();
   document.body.classList.toggle("in-app", inApp);
   document.body.classList.toggle("im-portal", imPortal);
   if (imPortal) document.body.setAttribute("data-portal", variant); else document.body.removeAttribute("data-portal");
   const sta = imPortal && variant === "sta";
+  $("portal-nav").setAttribute("aria-label", sta ? "Portal der Staatsanwaltschaft" : "Mandantenportal");
   $("brand-sub").textContent = sta ? "Portal der Staatsanwaltschaft" : imPortal ? "Mandantenportal" : "Aktensystem";
   // StA: gemeinsamer Zugang ohne Charaktere – kein „Meine Daten“, Absender ist immer „Staatsanwaltschaft“
   document.querySelectorAll("#portal-actions .portal-wechseln, #portal-name").forEach((el) => { el.hidden = sta; });
@@ -471,36 +476,66 @@ $("login-form").addEventListener("submit", async (e) => {
   const button = e.target.querySelector('button[type="submit"]');
   errorEl.hidden = true;
   button.disabled = true;
-  const { error } = await db.auth.signInWithPassword({ email, password });
-  button.disabled = false;
-  if (error) {
-    errorEl.textContent = /fetch|network/i.test(error.message) ? "Keine Verbindung zur Datenbank."
-      : /banned/i.test(error.message) ? "Dieser Zugang ist gesperrt. Bitte wende dich an die Kanzlei."
-      : "Anmeldung fehlgeschlagen. E-Mail oder Passwort falsch?";
+  try {
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      errorEl.textContent = /fetch|network/i.test(error.message) ? "Keine Verbindung zur Datenbank."
+        : /banned/i.test(error.message) ? "Dieser Zugang ist gesperrt. Bitte wende dich an die Kanzlei."
+        : "Anmeldung fehlgeschlagen. E-Mail oder Passwort falsch?";
+      errorEl.hidden = false;
+    }
+  } catch (err) {
+    console.error(err);
+    errorEl.textContent = "Keine Verbindung zur Datenbank.";
     errorEl.hidden = false;
+  } finally {
+    button.disabled = false;
   }
 });
 
+let sessionLauf = 0;
 async function onSession(session) {
   // Beim Charakter-Wechsel lädt die Seite gleich neu – Zwischenstände ignorieren
   if (ui.charakterWechsel) return;
+  const lauf = ++sessionLauf;
   if (!session) {
     stopLive();
     if (typeof portalStoppen === "function") portalStoppen();
-    if (typeof portal !== "undefined") { portal.aktiv = false; portal.daten = null; }
+    if (typeof portal !== "undefined") { portal.aktiv = false; portal.daten = null; portal.hinweise = []; portal.entwurf = {}; }
     if (typeof staStoppen === "function") staStoppen();
+    if (typeof erledigenSchliessen === "function") erledigenSchliessen();
+    if (typeof saalNigelAbbrechen === "function") saalNigelAbbrechen();
+    if (typeof resetDataState === "function") resetDataState();
     state.session = null;
     state.me = null;
     state.loaded = false;
     state.isAdmin = false;
     state.konto = null;
     ui.adminUsers = null;
+    ui.portalZugaenge = null;
+    ui.staZugaenge = null;
+    ui.konten = null;
+    ui.historie = {};
+    ui.drafts = {};
+    ui.kontoFrisch = false;
+    if (ui.assistent) {
+      if (ui.assistent.abbruch) { try { ui.assistent.abbruch.abort(); } catch {} ui.assistent.abbruch = null; }
+      ui.assistent.verlauf = [];
+      ui.assistent.laedt = false;
+    }
+    if (ui.nigel) {
+      for (const l of Object.values(ui.nigel.laeuft || {})) { try { l.abbruch && l.abbruch.abort(); } catch {} }
+      ui.nigel.laeuft = {};
+      ui.nigel.userId = null;
+      ui.nigel.profil = {};
+      document.body.classList.remove("nigel-crazy");
+    }
     closeDialogs();
     showScreen("login");
     return;
   }
   state.session = session;
-  state.me = { id: session.user.id, email: session.user.email };
+  state.me = { id: session.user.id, email: session.user.email || "" };
   showScreen("loading");
   $("loading-text").textContent = "Anmeldung wird geprüft …";
 
@@ -509,10 +544,12 @@ async function onSession(session) {
   try {
     konto = await kontoPruefen(session);
   } catch (e) {
+    if (lauf !== sessionLauf) return;
     console.error(e);
     $("loading-text").textContent = "Die Anmeldung konnte nicht geprüft werden: " + errorText(e);
     return;
   }
+  if (lauf !== sessionLauf) return;
   state.konto = konto;
   // Mandanten-Charakter: nur das Mandantenportal
   if (konto && konto.art === "mandant") {
@@ -526,6 +563,7 @@ async function onSession(session) {
   }
   if (konto && ["person", "neu", "unbekannt"].includes(konto.art)) {
     if (konto.art === "person" && await automatischWechseln(konto)) return;
+    if (lauf !== sessionLauf) return;
     kontoBildschirm();
     return;
   }
@@ -533,7 +571,13 @@ async function onSession(session) {
   $("loading-text").textContent = "Akten werden geladen …";
   try {
     await loadAll();
+    if (lauf !== sessionLauf) return;
+    const { data: admin, error: adminErr } = await db.rpc("is_admin");
+    if (lauf !== sessionLauf) return;
+    if (adminErr) throw adminErr;
+    state.isAdmin = admin === true;
   } catch (e) {
+    if (lauf !== sessionLauf) return;
     console.error(e);
     if (isMissingSchema(e)) {
       showScreen("update");
@@ -542,8 +586,6 @@ async function onSession(session) {
     }
     return;
   }
-  const { data: admin } = await db.rpc("is_admin");
-  state.isAdmin = admin === true;
   state.rechteSig = RECHTE.map((r) => (darf(r.key) ? 1 : 0)).join("");
   // Profile legt nur noch die Datenbank an (Mitglied einstellen bzw. Charakter freigeben)
   if (!profileOf(state.me.id) && !state.isAdmin) {
@@ -555,7 +597,6 @@ async function onSession(session) {
   startLive();
   showScreen("app");
   render();
-  if (typeof ladePortalZugaenge === "function") ladePortalZugaenge();
   if (typeof zugaengeLaden === "function") zugaengeLaden();
 }
 

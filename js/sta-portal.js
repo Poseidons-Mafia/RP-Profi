@@ -55,9 +55,9 @@ try { localStorage.removeItem("wiwang-sta-name"); } catch {} // früher gespeich
 
 // ---------- Start / Laden ----------
 async function staPortalStarten(konto) {
-  sta.aktiv = true;
   showScreen("loading");
   if (konto && konto.sta && konto.sta.aktiv === false) {
+    sta.aktiv = false;
     $("loading-text").textContent = "Dieser Zugang der Staatsanwaltschaft ist gesperrt. Bitte wenden Sie sich an die Kanzlei.";
     setTimeout(() => db.auth.signOut(), 5000);
     return;
@@ -69,11 +69,13 @@ async function staPortalStarten(konto) {
     sta.gesehen = vorher;
     await stapLaden();
   } catch (e) {
+    sta.aktiv = false;
     console.error(e);
     if (isMissingSchema(e)) { showScreen("update"); return; }
     $("loading-text").textContent = "Das Portal der Staatsanwaltschaft konnte nicht geladen werden: " + errorText(e);
     return;
   }
+  sta.aktiv = true;
   stapLive();
   showScreen("portal", "sta");
   stapRender();
@@ -113,7 +115,7 @@ function stapLive() {
   staStoppen(true);
   sta.kanal = db.channel("wiwang-sta")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "benachrichtigungen" }, (p) => {
-      if (!p.new || p.new.user_id !== state.me.id) return;
+      if (!p.new || !state.me || p.new.user_id !== state.me.id) return;
       toast(truncate(p.new.text, 160));
       stapNeuLaden();
     })
@@ -148,7 +150,7 @@ window.addEventListener("hashchange", () => {
 
 // ---------- Hilfen ----------
 function stapRoute() {
-  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(safeDecode);
   return { page: parts[0] || "", id: parts[1] || null, sub: parts[2] || "" };
 }
 const stapAkten = () => (sta.daten && sta.daten.akten) || [];
@@ -247,7 +249,7 @@ function stapNavRender() {
   const badge = (n) => (badges[n.page] ? html`<span class="nav-badge ${rot[n.page] ? "dringend" : ""}">${badges[n.page]}</span>` : "");
   const link = (n) => html`<a href="#/${n.page}" title="${n.label}" class="nav-item ${seite === n.page ? "active" : ""}"${seite === n.page ? html` aria-current="page"` : ""}>
     ${navIcon(n.icon)}<span class="nav-label">${n.label}</span>${badge(n)}</a>`;
-  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Portal der Staatsanwaltschaft – Übersicht" aria-label="Portal der Staatsanwaltschaft – Übersicht"><img src="assets/icon.png?v=81" alt="" width="46" height="46"></a>
+  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Portal der Staatsanwaltschaft – Übersicht" aria-label="Portal der Staatsanwaltschaft – Übersicht"><img src="assets/icon.png?v=93" alt="" width="46" height="46"></a>
     <div class="nav-group">${STAP_NAV.map(link)}</div>`);
   const sheetOffen = document.body.classList.contains("nav-sheet-offen");
   $("tabbar").innerHTML = String(html`${STAP_NAV.map(link)}
@@ -259,7 +261,7 @@ function stapNavRender() {
     <h3 class="nav-sheet-titel">Konto & Darstellung</h3>
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=81">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=93">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
   if (typeof themeKnoepfe === "function") themeKnoepfe();
@@ -331,7 +333,7 @@ function stapUebersicht() {
         </div>
       </div>
       <p class="small muted sta-fuss">Sie sehen nur Akten, die ${state.settings.kanzlei} für Sie freigegeben hat. ·
-        <a href="leitfaden/straftat.html?v=81">Leitfaden „Abhandlung einer Straftat“</a></p>
+        <a href="leitfaden/straftat.html?v=93">Leitfaden „Abhandlung einer Straftat“</a></p>
     </div>`;
 }
 
@@ -590,12 +592,18 @@ function stapAnfragenSeite() {
 
 // ---------- Eingaben ----------
 INPUTS["stap-entwurf"] = (el) => { sta.entwurf[el.dataset.id] = el.value; };
-INPUTS["stap-q"] = (el) => {
-  const pos = el.selectionStart;
-  sta.q = el.value;
+const stapRenderSuche = debounce(() => {
+  const aktiv = document.activeElement && document.activeElement.id === "stap-q";
+  const pos = aktiv ? document.activeElement.selectionStart : null;
   stapRender();
-  const neu = $("stap-q");
-  if (neu) { neu.focus(); try { neu.setSelectionRange(pos, pos); } catch {} }
+  if (aktiv) {
+    const neu = $("stap-q");
+    if (neu) { neu.focus(); if (pos !== null) try { neu.setSelectionRange(pos, pos); } catch {} }
+  }
+}, 140);
+INPUTS["stap-q"] = (el) => {
+  sta.q = el.value;
+  stapRenderSuche();
 };
 
 SUBMITS["stap-nachricht"] = (form) => {

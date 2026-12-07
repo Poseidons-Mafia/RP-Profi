@@ -164,13 +164,16 @@ function glockeZeichnen() {
       <button type="button" class="btn small" data-action="glocke-desktop">Aktivieren</button>
     </div>` : ""}
     <div class="gp-list">
-      ${list.length ? list.map((b) => html`
-        <a class="gp-item ${b.gelesen ? "" : "neu"}" href="${b.link || "#/"}" data-action="benachrichtigung-oeffnen" data-id="${b.id}">
+      ${list.length ? list.map((b) => {
+        const link = typeof b.link === "string" && /^#\//.test(b.link) ? b.link : "#/";
+        return html`
+        <a class="gp-item ${b.gelesen ? "" : "neu"}" href="${link}" data-action="benachrichtigung-oeffnen" data-id="${b.id}">
           ${b.von_nigel ? nigelAvatar() : avatar(b.von)}
           <span class="gp-text"><strong>${benachrichtigungAbsender(b)}</strong> ${b.text}
             <span class="gp-zeit">${fmt.relativ(b.zeit)}</span></span>
           ${b.gelesen ? "" : html`<span class="gp-punkt" title="ungelesen"></span>`}
-        </a>`)
+        </a>`;
+      })
       : html`<p class="empty center" style="padding:24px 12px">Noch keine Benachrichtigungen.<br>
           <span class="small">Hier landet, wenn dir jemand eine Akte, Aufgabe oder einen Termin gibt oder dich mit <strong>@Name</strong> erwähnt.</span></p>`}
     </div>`);
@@ -198,7 +201,7 @@ async function benachrichtigungOeffnen(id) {
   if (!b) return;
   glockeSchliessen();
   if (!b.gelesen) attempt(() => updateRow("benachrichtigungen", b.id, { gelesen: true }));
-  const ziel = b.link || "#/";
+  const ziel = typeof b.link === "string" && /^#\//.test(b.link) ? b.link : "#/";
   if (location.hash === ziel) render();
   else location.hash = ziel;
 }
@@ -305,14 +308,18 @@ function erwaehnteIn(text) {
 }
 
 // Text sicher ausgeben, @Namen hervorheben (mich selbst besonders)
+let erwCache = null;
 function mitErwaehnungen(text) {
   const s = esc(text);
-  const namen = new Map(erwaehnbare().map((p) => [esc("@" + p.name).toLowerCase(), p.id]));
-  if (!namen.size || !s.includes("@")) return new SafeHtml(s);
-  const muster = [...namen.keys()].sort((a, b) => b.length - a.length).map(reEsc).join("|");
-  const re = new RegExp(`(${muster})(?![\\p{L}\\p{N}_])`, "giu");
-  return new SafeHtml(s.replace(re, (m) => {
-    const ich = state.me && namen.get(m.toLowerCase()) === state.me.id;
+  if (!s.includes("@")) return new SafeHtml(s);
+  if (!erwCache || erwCache.src !== state.profiles || erwCache.len !== state.profiles.length) {
+    const namen = new Map(erwaehnbare().map((p) => [esc("@" + p.name).toLowerCase(), p.id]));
+    const muster = [...namen.keys()].sort((a, b) => b.length - a.length).map(reEsc).join("|");
+    erwCache = { src: state.profiles, len: state.profiles.length, namen, re: muster ? new RegExp(`(${muster})(?![\\p{L}\\p{N}_])`, "giu") : null };
+  }
+  if (!erwCache.re) return new SafeHtml(s);
+  return new SafeHtml(s.replace(erwCache.re, (m) => {
+    const ich = state.me && erwCache.namen.get(m.toLowerCase()) === state.me.id;
     return `<span class="mention${ich ? " ich" : ""}">${m}</span>`;
   }));
 }

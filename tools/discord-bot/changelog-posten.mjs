@@ -22,7 +22,7 @@
 import { readFileSync } from "node:fs";
 
 const { DISCORD_BOT_TOKEN: TOKEN, DISCORD_SERVER_ID: SERVER, PR_NUMMER: NR, GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env;
-const KANAL = process.env.CHANGELOG_KANAL || "changelog";
+const KANAL = (process.env.CHANGELOG_KANAL || "changelog").trim().toLowerCase();
 const API = "https://discord.com/api/v10";
 const FUSS = (nr) => `Wiwang Law · Änderung Nr. ${nr}`;
 
@@ -30,10 +30,15 @@ if (!TOKEN || !SERVER || !NR) {
   console.log("::warning::DISCORD_BOT_TOKEN, DISCORD_SERVER_ID oder PR_NUMMER fehlt – kein Changelog gepostet.");
   process.exit(0);
 }
+if (!/^\d+$/.test(String(NR).trim())) {
+  console.log(`::error::Ungültige PR_NUMMER: ${NR}`);
+  process.exit(1);
+}
 
 // Pull Request frisch von GitHub holen (so wirken nachträgliche Korrekturen der Beschreibung)
-const prRes = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls/${NR}`, {
+const prRes = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls/${String(NR).trim()}`, {
   headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: "application/vnd.github+json" },
+  signal: AbortSignal.timeout(15000),
 });
 if (!prRes.ok) { console.log(`::error::Pull Request #${NR} nicht lesbar: ${prRes.status}`); process.exit(1); }
 const pr = await prRes.json();
@@ -96,6 +101,7 @@ async function discord(methode, pfad, body) {
       method: methode,
       headers: { Authorization: `Bot ${TOKEN}`, "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(15000),
     });
     if (res.status === 429) {
       const w = (await res.json().catch(() => ({}))).retry_after ?? 2;

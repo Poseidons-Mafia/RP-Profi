@@ -262,7 +262,8 @@ function cmdOeffnen(start = "") {
   cmdZeichnen();
   const inp = $("cmd-q");
   inp.focus();
-  inp.addEventListener("input", () => { cmd.q = inp.value; cmd.i = 0; cmdZeichnen(); });
+  const cmdZeichnenDebounced = debounce(cmdZeichnen, 90);
+  inp.addEventListener("input", () => { cmd.q = inp.value; cmd.i = 0; cmdZeichnenDebounced(); });
   inp.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();

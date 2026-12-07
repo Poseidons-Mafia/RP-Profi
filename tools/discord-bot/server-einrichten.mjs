@@ -122,6 +122,7 @@ async function discord(methode, pfad, body) {
       method: methode,
       headers: { Authorization: `Bot ${TOKEN}`, "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(15000),
     });
     if (res.status === 429) {
       const warte = (await res.json().catch(() => ({}))).retry_after ?? 2;
@@ -175,8 +176,8 @@ console.log("");
 
 // ----- Rollen anlegen -----
 console.log("Rollen:");
-const rolleId = new Map(); // Name (klein) → ID
-for (const r of rollen) rolleId.set(r.name.toLowerCase(), r.id);
+const rolleId = new Map(); // Name (klein, getrimmt) → ID
+for (const r of rollen) rolleId.set(r.name.trim().toLowerCase(), r.id);
 for (const r of ROLLEN) {
   const bestehend = rollen.find((x) => gleich(x.name, r.name));
   if (bestehend) { console.log(`  = ${r.name} (gibt es schon)`); vorhanden++; continue; }
@@ -185,10 +186,10 @@ for (const r of ROLLEN) {
     const angelegt = await discord("POST", `/guilds/${SERVER}/roles`, {
       name: r.name, color: r.farbe, hoist: r.sichtbar, mentionable: false, permissions: "0",
     });
-    rolleId.set(r.name.toLowerCase(), angelegt.id);
-  } else rolleId.set(r.name.toLowerCase(), `(neu:${r.name})`);
+    rolleId.set(r.name.trim().toLowerCase(), angelegt.id);
+  } else rolleId.set(r.name.trim().toLowerCase(), `(neu:${r.name})`);
 }
-const idVon = (name) => rolleId.get(name.toLowerCase());
+const idVon = (name) => rolleId.get(name.trim().toLowerCase());
 const echt = (id) => id && !id.startsWith("(neu:");
 
 // ----- Kategorien und Kanäle -----
@@ -262,13 +263,16 @@ for (const name of VERALTET) {
 }
 
 // ----- Reihenfolge der Rollen: wie auf der Website -----
-// Die Rollen tauschen nur untereinander die Plätze, die sie schon belegen.
+// Frisch angelegte Rollen starten alle auf Position 1; dann eindeutige Positionen (n..1) vergeben.
 if (AUSFUEHREN) {
   rollen = await discord("GET", `/guilds/${SERVER}/roles`);
   const unsere = ROLLEN.map((r) => rollen.find((x) => gleich(x.name, r.name))).filter(Boolean);
   const plaetze = unsere.map((r) => r.position).sort((a, b) => b - a);
-  const gewuenscht = unsere.map((r, i) => ({ id: r.id, position: plaetze[i] }));
-  if (gewuenscht.some((g, i) => unsere[i].position !== g.position)) {
+  const hatDuplikate = new Set(plaetze).size < plaetze.length;
+  const basis = Math.max(1, plaetze[plaetze.length - 1] || 1);
+  const ziel = hatDuplikate ? unsere.map((_, i) => basis + (unsere.length - 1 - i)) : plaetze;
+  const gewuenscht = unsere.map((r, i) => ({ id: r.id, position: ziel[i] }));
+  if (hatDuplikate || gewuenscht.some((g, i) => unsere[i].position !== g.position)) {
     await discord("PATCH", `/guilds/${SERVER}/roles`, gewuenscht);
     console.log("\nReihenfolge der Rollen angepasst (Chairman oben).");
   }

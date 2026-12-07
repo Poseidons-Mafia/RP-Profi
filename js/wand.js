@@ -425,12 +425,34 @@ VIEWS.wand = (route) => wandGeruest(route);
 VIEWS.wand.dauerhaft = true;
 VIEWS.wand.aktualisieren = (route) => wandAktualisieren(route);
 
+let wandUhrTimer = null;
+function wandWheelHandler(e) {
+  const a = wandAkte();
+  if (!a) return;
+  e.preventDefault();
+  if (ui.wand.raum === "raum") return;
+  if (e.ctrlKey || e.metaKey) return wandZoomen(a.id, Math.exp(-e.deltaY * 0.0045), e.clientX, e.clientY);
+  const v = wandSicht(a.id);
+  v.x -= e.deltaX;
+  v.y -= e.deltaY;
+  wandAnsichtAnwenden(a.id);
+}
+
 function wandAktualisieren(route) {
   document.body.classList.add("im-wand");
+  if (!wandUhrTimer) {
+    wandUhrTimer = setInterval(() => {
+      document.querySelectorAll("[data-wand-uhr]").forEach((el) => { el.textContent = `${Math.round((Date.now() - Number(el.dataset.wandUhr)) / 1000)} s`; });
+    }, 1000);
+  }
   let wurzel = wandEl("wurzel");
   if (!wurzel || wurzel.dataset.schluessel !== wandSchluessel(route)) {
     $("main").innerHTML = String(wandGeruest(route));
     wurzel = wandEl("wurzel");
+    const sicht = wandEl("sicht");
+    if (sicht) sicht.addEventListener("wheel", wandWheelHandler, { passive: false });
+    const hin = wurzel && wurzel.querySelector(".wand-hingehen");
+    if (hin) hin.addEventListener("wheel", wandWheelHandler, { passive: false });
   }
   // Frisch aufgebaute Seite (Seitenwechsel oder neuer Schlüssel): Auswahl vergessen, ggf. erst ins Büro
   if (wurzel && wurzel.dataset.frisch) {
@@ -470,7 +492,9 @@ function wandAktualisieren(route) {
 RENDER_HOOKS.push((route) => {
   if (route.page === "wand") return;
   clearTimeout(ui.wand.raumTimer);
+  if (wandUhrTimer) { clearInterval(wandUhrTimer); wandUhrTimer = null; }
   document.body.classList.remove("im-wand");
+  ui.wand.raum = "wand";
   ui.wand.fadenModus = false;
   ui.wand.fadenStart = null;
 });
@@ -885,7 +909,7 @@ async function wandBefundAnwenden(a, b, lang, meta) {
       const von = id(w.a), nach = id(w.b);
       if (!von || !nach || von === nach || !kartenIds.has(von) || !kartenIds.has(nach)) continue;
       const da = vorhanden.get(wandPaar(von, nach));
-      if (da && (art === "verbindung" || da.art === "widerspruch")) continue;
+      if (da) continue;
       const zeile = { akte_id: a.id, von, nach, art, text: truncate(w.titel || "", 80), begruendung: w.text || null, von_nigel: true, status: "vorschlag" };
       vorhanden.set(wandPaar(von, nach), zeile);
       fadenZeilen.push(zeile);
@@ -1072,8 +1096,10 @@ function wandZugEnde(e) {
       zug.el.classList.remove("angehoben");
       const p = ui.wand.lokal.get(zug.id);
       if (p) {
+        const ver = (wandLokalVer.get(zug.id) || 0) + 1;
+        wandLokalVer.set(zug.id, ver);
         attempt(() => updateRow("wand_karten", zug.id, { x: Math.round(p.x), y: Math.round(p.y) })).finally(() => {
-          ui.wand.lokal.delete(zug.id);
+          if (wandLokalVer.get(zug.id) === ver) ui.wand.lokal.delete(zug.id);
           scheduleRender();
         });
       }
@@ -1105,21 +1131,9 @@ function wandZugEnde(e) {
     render();
   }
 }
+const wandLokalVer = new Map();
 document.addEventListener("pointerup", wandZugEnde);
 document.addEventListener("pointercancel", wandZugEnde);
-
-// Mausrad: Strg (oder Zwei-Finger-Zoom am Trackpad) zoomt, sonst verschieben
-document.addEventListener("wheel", (e) => {
-  const a = wandAkte();
-  if (!a || !e.target.closest || !e.target.closest(".wand-sicht, .wand-hingehen")) return;
-  e.preventDefault();
-  if (ui.wand.raum === "raum") return;
-  if (e.ctrlKey || e.metaKey) return wandZoomen(a.id, Math.exp(-e.deltaY * 0.0045), e.clientX, e.clientY);
-  const v = wandSicht(a.id);
-  v.x -= e.deltaX;
-  v.y -= e.deltaY;
-  wandAnsichtAnwenden(a.id);
-}, { passive: false });
 
 // Doppelklick auf freie Wand: neuer Zettel genau dort
 document.addEventListener("dblclick", (e) => {
@@ -1150,11 +1164,6 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "0") wandEinpassen(a.id);
 });
 
-// Uhr während Nigel untersucht
-setInterval(() => {
-  document.querySelectorAll("[data-wand-uhr]").forEach((el) => { el.textContent = `${Math.round((Date.now() - Number(el.dataset.wandUhr)) / 1000)} s`; });
-}, 1000);
-
 // ---------- Aktionen ----------
 Object.assign(ACTIONS, {
   "wand-oeffnen": (d) => go(`wand/${d.id}`),
@@ -1176,6 +1185,7 @@ Object.assign(ACTIONS, {
   "wand-faden-annehmen": (d) => attempt(() => updateRow("wand_faeden", d.id, { status: null })),
   "wand-alle-annehmen": async (d) => {
     const ids = wandFaeden(d.id).filter((f) => f.von_nigel && f.status === "vorschlag" && f.art === "verbindung").map((f) => f.id);
+    if (!ids.length) return;
     await attempt(async () => {
       const { error } = await db.from("wand_faeden").update({ status: null }).in("id", ids);
       if (error) throw error;

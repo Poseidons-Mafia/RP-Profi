@@ -304,7 +304,7 @@ function reiterFadePruefen() {
   });
 }
 RENDER_HOOKS.push((route) => { if (route.page === "akten" && route.id) reiterFadePruefen(); });
-window.addEventListener("resize", () => { if (parseRoute().page === "akten") reiterFadePruefen(); });
+window.addEventListener("resize", debounce(() => { if (parseRoute().page === "akten") reiterFadePruefen(); }, 120));
 
 // Höhe des klebenden Aktenkopfs merken: Die Aktendaten-Spalte klebt darunter
 function fallKopfMessen() {
@@ -312,9 +312,10 @@ function fallKopfMessen() {
   if (k) k.closest(".akte-detail").style.setProperty("--fall-kopf-h", `${k.offsetHeight}px`);
 }
 RENDER_HOOKS.push(fallKopfMessen);
-window.addEventListener("resize", fallKopfMessen);
+window.addEventListener("resize", debounce(fallKopfMessen, 120));
 
-INPUTS["akten-filter"] = (el) => { ui.akten[el.dataset.key] = el.value; scheduleRender(); };
+const aktenRenderDebounced = debounce(() => scheduleRender(), 140);
+INPUTS["akten-filter"] = (el) => { ui.akten[el.dataset.key] = el.value; aktenRenderDebounced(); };
 CHANGES["akten-filter"] = (el) => {
   ui.akten[el.dataset.key] = el.type === "checkbox" ? el.checked : el.value;
   scheduleRender();
@@ -458,7 +459,7 @@ function sachverhaltPruefen() {
   });
 }
 RENDER_HOOKS.push((route) => { if (route.page === "akten" && route.id) sachverhaltPruefen(); });
-window.addEventListener("resize", () => { if (parseRoute().page === "akten") sachverhaltPruefen(); });
+window.addEventListener("resize", debounce(() => { if (parseRoute().page === "akten") sachverhaltPruefen(); }, 120));
 
 function svBeenden(id) {
   ui.akten.svEdit = null;
@@ -1136,26 +1137,28 @@ function openVorwurfPicker(akteId) {
 // ---------- Aktionen ----------
 Object.assign(ACTIONS, {
   "akte-neu": (d) => openAkteForm(null, d.mandant ? { mandant: d.mandant } : {}),
-  "akte-bearbeiten": (d) => openAkteForm(byId("akten", d.id)),
-  "akte-abschluss": (d) => openAbschlussForm(byId("akten", d.id)),
+  "akte-bearbeiten": (d) => { const a = byId("akten", d.id); if (a) openAkteForm(a); },
+  "akte-abschluss": (d) => { const a = byId("akten", d.id); if (a) openAbschlussForm(a); },
   "akte-link": async (d) => {
     const url = `${location.origin}${location.pathname}#/akten/${d.id}`;
     toast((await copyText(url)) ? "Link kopiert – du kannst ihn im Team teilen." : url);
   },
   "akte-loeschen": async (d) => {
     const a = byId("akten", d.id);
+    if (!a) return;
     if (!confirm(`Akte ${a.number} „${a.title}“ wirklich für ALLE löschen?\n\nVerlauf, Beteiligte, Beweise, Termine und Aufgaben werden mitgelöscht. Rechnungen bleiben erhalten.`)) return;
     const ok = await attempt(() => deleteRow("akten", a.id), `Akte ${a.number} gelöscht`);
     if (ok !== undefined) go("akten");
   },
-  "plaedoyer-nigel": (d) => openPlaedoyerForm(byId("akten", d.id)),
+  "plaedoyer-nigel": (d) => { const a = byId("akten", d.id); if (a) openPlaedoyerForm(a); },
   "haft-ende": (d) => attempt(() => updateRow("akten", d.id, { in_haft: false }), "Haft beendet"),
   "az-kopieren": async (d) => { toast((await copyText(d.az)) ? `Aktenzeichen ${d.az} kopiert` : d.az); },
   "ta-filter": (d) => { ui.akten.taFilter = d.f; render(); },
-  "akte-status-setzen": (d) => akteStatusSetzen(byId("akten", d.id), d.status),
+  "akte-status-setzen": (d) => { const a = byId("akten", d.id); if (a) akteStatusSetzen(a, d.status); },
   "vorwurf-hinzufuegen": (d) => openVorwurfPicker(d.id),
   "vorwurf-anzahl": (d) => {
     const a = byId("akten", d.id);
+    if (!a) return;
     const list = [...(a.vorwuerfe || [])];
     const v = list[+d.i];
     if (!v) return;
@@ -1164,11 +1167,13 @@ Object.assign(ACTIONS, {
   },
   "vorwurf-entfernen": (d) => {
     const a = byId("akten", d.id);
+    if (!a) return;
     const list = (a.vorwuerfe || []).filter((_, i) => i !== +d.i);
     attempt(() => updateRow("akten", a.id, { vorwuerfe: list }));
   },
   "eintrag-bearbeiten": (d) => {
     const e = byId("eintraege", d.id);
+    if (!e) return;
     openForm({
       title: "Eintrag bearbeiten",
       fields: [
@@ -1297,7 +1302,7 @@ function plaedoyerOeffnen(e) {
   const a = byId("akten", e.akte_id);
   if (!a) return;
   const d = e.daten || {};
-  const inhalt = d.html && window.DOMPurify ? DOMPurify.sanitize(d.html) : kiFormat(e.text || "");
+  const inhalt = d.html && window.DOMPurify ? kiSanitizeHtml(d.html) : kiFormat(e.text || "");
   openDocument({
     title: `${e.titel || "Abschlussplädoyer"} – ${a.number}`,
     content: new SafeHtml(inhalt),

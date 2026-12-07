@@ -223,8 +223,9 @@ RENDER_HOOKS.push((route) => {
   }, 30);
 });
 
-INPUTS["gb-q"] = (el) => { ui.gesetzeTexte.q = el.value; scheduleRender(); };
-INPUTS["gb-buch-q"] = (el) => { ui.gesetzeTexte.buchQ = el.value; scheduleRender(); };
+const gbRenderDebounced = debounce(() => scheduleRender(), 140);
+INPUTS["gb-q"] = (el) => { ui.gesetzeTexte.q = el.value; gbRenderDebounced(); };
+INPUTS["gb-buch-q"] = (el) => { ui.gesetzeTexte.buchQ = el.value; gbRenderDebounced(); };
 window.addEventListener("hashchange", () => {
   // Beim Wechsel des Gesetzbuchs (oder Sprung zu einem Paragraphen) die Suche darin zurücksetzen
   const r = parseRoute();
@@ -278,7 +279,8 @@ function parseParagraphen(text) {
     const p = kurz ? RE_PARAGRAPH.exec(zeile) : null;
     // "§ 5 gilt entsprechend." ist Text, keine Überschrift
     if (p && !/[.;,]$/.test(p[2].trim())) {
-      aktuell = { nummer: p[1].replace(/\s+/g, " ").replace(/^§(?=\d)/, "§ ").trim(), titel: p[2].trim().replace(/^[\[(]|[\])]$/g, "") || null, abschnitt, zeilen: [] };
+      const titelRoh = p[2].trim().replace(/^\((.*)\)$|^\[(.*)\]$/, "$1$2").trim();
+      aktuell = { nummer: p[1].replace(/\s+/g, " ").replace(/^§(?=\d)/, "§ ").trim(), titel: titelRoh || null, abschnitt, zeilen: [] };
       out.push(aktuell);
       continue;
     }

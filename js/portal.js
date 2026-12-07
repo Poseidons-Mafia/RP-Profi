@@ -40,7 +40,6 @@ const PORTAL_TABBAR = ["", "akten", "termine", "anliegen"];
 
 // ---------- Start / Laden ----------
 async function portalStarten() {
-  portal.aktiv = true;
   showScreen("loading");
   $("loading-text").textContent = "Mandantenportal wird geladen …";
   try {
@@ -49,11 +48,13 @@ async function portalStarten() {
     portal.gesehen = vorher;
     await portalLaden();
   } catch (e) {
+    portal.aktiv = false;
     console.error(e);
     if (isMissingSchema(e)) { showScreen("update"); return; }
     $("loading-text").textContent = "Das Mandantenportal konnte nicht geladen werden: " + errorText(e);
     return;
   }
+  portal.aktiv = true;
   portalLive();
   showScreen("portal");
   portalRender();
@@ -82,7 +83,7 @@ function portalLive() {
   portalStoppen();
   portal.kanal = db.channel("wiwang-portal")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "benachrichtigungen" }, (p) => {
-      if (!p.new || p.new.user_id !== state.me.id) return;
+      if (!p.new || !state.me || p.new.user_id !== state.me.id) return;
       toast(truncate(p.new.text, 160));
       portalNeuLaden();
     })
@@ -107,7 +108,7 @@ window.addEventListener("hashchange", () => {
 
 // ---------- Hilfen ----------
 function portalRoute() {
-  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(safeDecode);
   return { page: parts[0] || "", id: parts[1] || null, sub: parts[2] || "" };
 }
 
@@ -180,7 +181,7 @@ function portalNavRender() {
   const badge = (n) => (badges[n.page] ? html`<span class="nav-badge">${badges[n.page]}</span>` : "");
   const link = (n, kurz) => html`<a href="#/${n.page}" title="${n.label}" class="nav-item ${seite === n.page ? "active" : ""}"${seite === n.page ? html` aria-current="page"` : ""}>
     ${navIcon(n.icon)}<span class="nav-label">${kurz && n.kurz ? n.kurz : n.label}</span>${badge(n)}</a>`;
-  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Wiwang Law – Übersicht" aria-label="Wiwang Law – Übersicht"><img src="assets/icon.png?v=81" alt="" width="46" height="46"></a>
+  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Wiwang Law – Übersicht" aria-label="Wiwang Law – Übersicht"><img src="assets/icon.png?v=93" alt="" width="46" height="46"></a>
     <div class="nav-group">${PORTAL_NAV.map((n) => link(n, true))}</div>`);
 
   const direkt = PORTAL_TABBAR.map((p) => PORTAL_NAV.find((n) => n.page === p));
@@ -693,7 +694,7 @@ function portalTermineSeite() {
     </div>`;
 }
 
-const icsText = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const icsText = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const icsZeit = (d) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 function portalIcs(termine) {
@@ -733,12 +734,15 @@ function portalDokumenteSeite() {
         : html`<div class="card empty-state"><p>${q ? "Keine Dokumente gefunden." : "Noch keine Dokumente für Sie freigegeben."}</p></div>`}
     </div>`;
 }
+const portalDokRender = debounce((pos) => {
+  portalRender();
+  const neu = document.getElementById("portal-dok-q");
+  if (neu) { neu.focus(); try { neu.setSelectionRange(pos, pos); } catch {} }
+}, 140);
 INPUTS["portal-dok-q"] = (el) => {
   const pos = el.selectionStart;
   portal.dokQ = el.value;
-  portalRender();
-  const neu = document.getElementById("portal-dok-q");
-  if (neu) try { neu.setSelectionRange(pos, pos); } catch {}
+  portalDokRender(pos);
 };
 
 // ---------- Anliegen ----------

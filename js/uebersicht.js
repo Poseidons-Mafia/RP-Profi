@@ -54,31 +54,43 @@ function protokollZeile(p, { akte = true } = {}) {
 function globaleSuche(q) {
   const gruppen = [];
   const add = (titel, items) => items.length && gruppen.push({ titel, items: items.slice(0, 8), mehr: Math.max(0, items.length - 8) });
-  add("Akten", state.akten.filter((a) => matches(q, a.number, a.title, mandantName(a), a.opponent, a.az_extern, a.summary,
-    (a.vorwuerfe || []).map((v) => `${v.paragraph || ""} ${v.titel}`))).map((a) => ({
-    href: `#/akten/${a.id}`, titel: `${a.number} · ${a.title}`, sub: `${mandantName(a)} · ${a.status}` })));
-  add("Mandanten", state.mandanten.filter((m) => matches(q, m.name, m.telefon, m.discord, m.notizen)).map((m) => ({
-    href: `#/mandanten/${m.id}`, titel: m.name, sub: [m.telefon, m.discord].filter(Boolean).join(" · ") })));
-  add("Beteiligte", state.beteiligte.filter((b) => matches(q, b.name, b.kontakt, b.notiz)).map((b) => {
-    const a = byId("akten", b.akte_id);
-    return { href: `#/akten/${b.akte_id}/beteiligte`, titel: `${b.name} (${b.rolle})`, sub: a ? `${a.number} · ${a.title}` : "" };
-  }));
-  add("Verlauf", state.eintraege.filter((e) => matches(q, e.text)).map((e) => {
-    const a = byId("akten", e.akte_id);
-    return { href: `#/akten/${e.akte_id}/verlauf`, titel: truncate(e.text, 90), sub: `${a ? a.number : ""} · ${fmt.datum(e.created_at)} · ${eintragAutor(e)}` };
-  }));
-  add("Beweismittel", state.beweise.filter((b) => matches(q, b.titel, b.beschreibung, b.art)).map((b) => {
-    const a = byId("akten", b.akte_id);
-    return { href: `#/akten/${b.akte_id}/beweise`, titel: `${b.art}: ${b.titel}`, sub: a ? `${a.number} · ${a.title}` : "" };
-  }));
-  add("Termine", state.termine.filter((t) => matches(q, t.titel, t.ort, t.notiz, t.art)).map((t) => ({
-    href: t.akte_id ? `#/akten/${t.akte_id}/termine` : "#/kalender", titel: `${t.titel} (${t.art})`, sub: fmt.datumZeit(t.beginn) })));
-  add("Rechnungen", state.rechnungen.filter((r) => matches(q, r.nummer, r.empfaenger, r.betreff)).map((r) => ({
-    href: r.akte_id ? `#/akten/${r.akte_id}/rechnungen` : "#/finanzen/rechnungen", titel: `${r.nummer} · ${r.empfaenger}`, sub: `${fmt.geld(r.summe)} · ${r.status}` })));
-  add("Gesetze", state.paragraphen.filter((p) => matches(q, p.nummer, p.titel, p.text, (byId("gesetzbuecher", p.gesetzbuch_id) || {}).kuerzel)).map((p) => ({
-    href: `#/gesetze/${p.gesetzbuch_id}/${p.id}`, titel: `${paragraphZitat(p)} ${p.titel || ""}`, sub: truncate(String(p.text || "").replace(/\s+/g, " "), 90) })));
-  add("Strafkatalog", state.gesetze.filter((g) => matches(q, g.paragraph, g.titel, g.kategorie)).map((g) => ({
-    href: "#/gesetzbuch", titel: `${g.paragraph || ""} ${g.titel}`, sub: ["haft", "geld"].map((e) => deliktStrafeText(deliktRahmen(g), e)).filter((t) => t !== "–").join(" · ") })));
+  if (darf("akten_lesen")) {
+    add("Akten", state.akten.filter((a) => matches(q, a.number, a.title, mandantName(a), a.opponent, a.az_extern, a.summary,
+      (a.vorwuerfe || []).map((v) => `${v.paragraph || ""} ${v.titel}`))).map((a) => ({
+      href: `#/akten/${a.id}`, titel: `${a.number} · ${a.title}`, sub: `${mandantName(a)} · ${a.status}` })));
+  }
+  if (darf("mandanten_lesen")) {
+    add("Mandanten", state.mandanten.filter((m) => matches(q, m.name, m.telefon, m.discord, m.notizen)).map((m) => ({
+      href: `#/mandanten/${m.id}`, titel: m.name, sub: [m.telefon, m.discord].filter(Boolean).join(" · ") })));
+  }
+  if (darf("akten_lesen")) {
+    add("Beteiligte", state.beteiligte.filter((b) => matches(q, b.name, b.kontakt, b.notiz)).map((b) => {
+      const a = byId("akten", b.akte_id);
+      return { href: `#/akten/${b.akte_id}/beteiligte`, titel: `${b.name} (${b.rolle})`, sub: a ? `${a.number} · ${a.title}` : "" };
+    }));
+    add("Verlauf", state.eintraege.filter((e) => matches(q, e.text)).map((e) => {
+      const a = byId("akten", e.akte_id);
+      return { href: `#/akten/${e.akte_id}/verlauf`, titel: truncate(e.text, 90), sub: `${a ? a.number : ""} · ${fmt.datum(e.created_at)} · ${eintragAutor(e)}` };
+    }));
+    add("Beweismittel", state.beweise.filter((b) => matches(q, b.titel, b.beschreibung, b.art)).map((b) => {
+      const a = byId("akten", b.akte_id);
+      return { href: `#/akten/${b.akte_id}/beweise`, titel: `${b.art}: ${b.titel}`, sub: a ? `${a.number} · ${a.title}` : "" };
+    }));
+  }
+  if (darf("termine_lesen")) {
+    add("Termine", state.termine.filter((t) => matches(q, t.titel, t.ort, t.notiz, t.art)).map((t) => ({
+      href: t.akte_id ? `#/akten/${t.akte_id}/termine` : "#/kalender", titel: `${t.titel} (${t.art})`, sub: fmt.datumZeit(t.beginn) })));
+  }
+  if (darf("rechnungen_lesen")) {
+    add("Rechnungen", state.rechnungen.filter((r) => matches(q, r.nummer, r.empfaenger, r.betreff)).map((r) => ({
+      href: r.akte_id ? `#/akten/${r.akte_id}/rechnungen` : "#/finanzen/rechnungen", titel: `${r.nummer} · ${r.empfaenger}`, sub: `${fmt.geld(r.summe)} · ${r.status}` })));
+  }
+  if (darf("gesetzbuch_lesen")) {
+    add("Gesetze", state.paragraphen.filter((p) => matches(q, p.nummer, p.titel, p.text, (byId("gesetzbuecher", p.gesetzbuch_id) || {}).kuerzel)).map((p) => ({
+      href: `#/gesetze/${p.gesetzbuch_id}/${p.id}`, titel: `${paragraphZitat(p)} ${p.titel || ""}`, sub: truncate(String(p.text || "").replace(/\s+/g, " "), 90) })));
+    add("Strafkatalog", state.gesetze.filter((g) => matches(q, g.paragraph, g.titel, g.kategorie)).map((g) => ({
+      href: "#/gesetzbuch", titel: `${g.paragraph || ""} ${g.titel}`, sub: ["haft", "geld"].map((e) => deliktStrafeText(deliktRahmen(g), e)).filter((t) => t !== "–").join(" · ") })));
+  }
   return gruppen;
 }
 
@@ -225,19 +237,25 @@ function brauchtDichPunkte(d) {
   }
   if (T) {
     const morgen = addDays(d.today, 1), inSieben = addDays(d.today, 8);
-    const aufgaben = state.aufgaben.filter((t) => !t.erledigt && t.faellig && !aufgabeUeberfaellig(t)
-      && (team || t.zustaendig === state.me.id || (!t.zustaendig && isMe(t.created_by))))
-      .filter((t) => parseDate(t.faellig) < inSieben).sort(sortAufgaben);
+    const aufgaben = state.aufgaben.filter((t) => {
+      if (t.erledigt || !t.faellig) return false;
+      const meine = t.zustaendig === state.me.id || (!t.zustaendig && isMe(t.created_by));
+      if (!team && !meine) return false;
+      if (meine && aufgabeUeberfaellig(t)) return false; // eigene Überfällige stehen bereits über erledigenPunkte() oben
+      const dF = parseDate(t.faellig);
+      return dF && dF < inSieben;
+    }).sort(sortAufgaben);
     for (const t of aufgaben) {
       const a = byId("akten", t.akte_id);
-      const istHeute = parseDate(t.faellig) < morgen;
-      (istHeute ? heute : woche).push({
-        ton: "neutral", icon: "aufgabe", akte: a,
+      const ueber = aufgabeUeberfaellig(t);
+      const istHeute = ueber || parseDate(t.faellig) < morgen;
+      (ueber ? jetzt : istHeute ? heute : woche).push({
+        ton: ueber ? "danger" : "neutral", icon: "aufgabe", akte: a, wannRot: ueber,
         titel: html`${t.text}`,
         tun: joinHtml([a ? html`<span class="az">${a.number}</span> ${mandantName(a)}` : null,
-          team && t.zustaendig && t.zustaendig !== state.me.id ? personName(t.zustaendig) : null, "Aufgabe"].filter(Boolean)),
+          team && t.zustaendig && t.zustaendig !== state.me.id ? personName(t.zustaendig) : null, ueber ? "Überfällige Aufgabe" : "Aufgabe"].filter(Boolean)),
         href: a ? `#/akten/${a.id}/termine` : "#/kalender",
-        wann: istHeute ? "heute" : fmt.tag(t.faellig),
+        wann: ueber ? fmt.tag(t.faellig) : istHeute ? "heute" : fmt.tag(t.faellig),
         haken: html`<label class="check-hit" title="Erledigt"><input type="checkbox" aria-label="Erledigt: ${t.text}" data-change="aufgabe-erledigt" data-id="${t.id}"></label>`,
       });
     }
