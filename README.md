@@ -511,8 +511,9 @@ Einrichtung (einmalig):
 1. **Discord Developer Portal → Anwendung → Bot → Message Content Intent** einschalten.
 2. **GitHub → Settings → Developer settings → Fine-grained tokens:** Token nur für dieses Repository mit
    „Contents: Read and write“ → in **Supabase → Edge Functions → Secrets** als `GITHUB_NIGEL_TOKEN` speichern.
-3. **GitHub → Repository → Settings → Secrets → Actions:** `CLAUDE_CODE_OAUTH_TOKEN` (am PC `claude setup-token`, nutzt
-   das Claude-Abo) **oder** `ANTHROPIC_API_KEY`.
+3. **GitHub → Repository → Settings → Secrets → Actions:** `CLAUDE_CODE_OAUTH_TOKEN` – nutzt das normale Claude-Abo
+   (Pro/Max), kein Guthaben. Erzeugen am PC: Claude Code installieren (Windows PowerShell: `irm https://claude.ai/install.ps1 | iex`,
+   Mac-Terminal: `curl -fsSL https://claude.ai/install.sh | bash`), dann `claude setup-token` ausführen und im Browser anmelden.
 4. **GitHub → Settings → Actions → General:** „Allow GitHub Actions to create and approve pull requests“ einschalten.
 5. Edge Function bereitstellen (`tools/deploy-discord-nigel.sh`, Verify JWT aus) und
    [`supabase-update-28.sql`](supabase-update-28.sql) ausführen (Tabellen, Schlüssel im Vault, Zeitplan).

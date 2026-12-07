@@ -3,7 +3,7 @@
 # "discord-nigel" schickt den Auftrag hierher). Claude Code arbeitet den Wunsch ab, dieser Workflow
 # öffnet einen Pull Request (Freigabe wie immer in GitHub) und Nigel antwortet auf Discord im Butler-Ton.
 # Zum Testen ohne Discord: Actions → "Nigel-Auftrag" → Run workflow (Antwort steht dann nur im Log).
-# Nötig: Repository-Secrets DISCORD_BOT_TOKEN und CLAUDE_CODE_OAUTH_TOKEN (oder ANTHROPIC_API_KEY).
+# Nötig: Repository-Secrets DISCORD_BOT_TOKEN und CLAUDE_CODE_OAUTH_TOKEN (Claude-Abo, am PC: claude setup-token).
 name: Nigel-Auftrag
 
 on:
@@ -52,7 +52,6 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
             Lies zuerst CLAUDE.md und dann die Datei .nigel-auftrag.md im Repository: Darin steht ein Wunsch des
             Website-Admins für die Website oder den Discord-Server der Kanzlei, so wie er ihn auf Discord an
