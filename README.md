@@ -512,7 +512,7 @@ gelöscht, umbenannt oder verschoben, und bestehende Rechte bleiben unverändert
   Vice Chairman, Partner), 🤝 Mandanten (Team und Mandanten), 🤖 Website & Bot, 💬 Allgemein (alle). „Team“ sind alle Ränge
   der Website.
 
-Voraussetzung: Der Bot braucht die Rechte **Rollen verwalten, Kanäle verwalten, Kanäle ansehen, Nachrichten senden,
+Voraussetzung: Der Bot braucht die Rechte **Rollen verwalten, Kanäle verwalten, Server verwalten (nur für das Logo), Kanäle ansehen, Nachrichten senden,
 Nachrichtenverlauf anzeigen**. Im Discord-Portal unter **OAuth2 → URL Generator** Scopes `bot` und `applications.commands`
 anhaken, diese Rechte wählen und den Link öffnen (der Bot ist schon auf dem Server, die Rechte werden dabei erweitert).
 In den Servereinstellungen die **Bot-Rolle ganz nach oben** ziehen (über die neuen Rollen).
