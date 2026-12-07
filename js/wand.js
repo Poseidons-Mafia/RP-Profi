@@ -777,7 +777,7 @@ function wandBefundListen(a, d, vorschlaege, karteName, an, kosten, modus) {
       <p class="wb-klein">${anzahl((d.fragen || []).length, "offene Frage", "offene Fragen")} und ${anzahl((d.ansaetze || []).length, "Ansatzpunkt", "Ansatzpunkte")} hängen als Zettel an der Wand. Was ihr behalten wollt, mit „Behalten“ markieren – der Rest wird bei der nächsten Untersuchung ersetzt.</p>
     </section>` : ""}
     <p class="wb-fuss">${d.fokus ? html`Schwerpunkt: „${d.fokus}“ · ` : ""}${an.modell ? html`<span class="nw-modell">${an.modell}</span>` : ""}
-      ${kosten && (modus !== "prozent" || state.isAdmin) ? html` · ${kiDollar(kosten)}` : ""}</p>`;
+      ${kosten && (modus !== "prozent" || darf("ki_verwalten")) ? html` · ${kiDollar(kosten)}` : ""}</p>`;
 }
 
 // =============================================================

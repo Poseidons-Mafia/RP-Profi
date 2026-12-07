@@ -14,7 +14,7 @@
 //  Rechte: "ki_assistent" (= Nigel verwenden) bzw. "ki_sehen" (= nur sehen): Wer Nigel nur
 //  sehen darf, bekommt dasselbe Handy, aber gesperrt (kein Chat, nichts wird geladen).
 //  Budget: US-Dollar pro Monat (Grundwert des Rangs + Abweichung) des Mitglieds
-//  (Personal → Ränge & Berechtigungen); die Beträge sieht nur der Admin.
+//  (Personal → Ränge & Berechtigungen); die Beträge sieht nur, wer „Nigel verwalten“ darf (Personal → Nigel).
 //  Für größere Aufgaben gibt es Nigels Arbeitsbereich (js/nigel.js, #/nigel);
 //  das Handy bleibt das schnelle Nachschlage-Werkzeug.
 //

@@ -125,7 +125,7 @@ function nwKostenBadge(m) {
   if (m.kosten === null || m.kosten === undefined) return "";
   const budget = ((ui.assistent.info || {}).budget || {}).budget || 0;
   const modus = kiAnzeige("antwort");
-  if (modus !== "dollar" && !(budget > 0) && !state.isAdmin) return "";
+  if (modus !== "dollar" && !(budget > 0) && !darf("ki_verwalten")) return "";
   return html`<span class="nw-kosten" title="${modus === "dollar" ? "Kosten dieser Anfrage" : "Verbrauch dieser Anfrage (Anteil am Monatsbudget)"}">${kiBetragText(Number(m.kosten), budget, modus)}</span>`;
 }
 const nwModusErlaubt = (m) => m === "frage" || nwVorgaben().modi.includes(m === "ueberarbeiten" ? "schriftsatz" : m);
@@ -1366,7 +1366,7 @@ function nwAlleVorlagen() {
 
 function nwVorlagenZeichnen(chat) {
   const alle = nwAlleVorlagen();
-  const kanzleiDarf = darf("einstellungen_schreiben");
+  const kanzleiDarf = darf("ki_verwalten");
   const gruppe = (titel, art, liste, knopf) => html`<section class="nw-block">
     <div class="nw-block-kopf"><h3>${titel}</h3>${knopf || ""}</div>
     ${liste.length ? html`<div class="nw-vorlagen">${liste.map((v) => html`
@@ -1421,22 +1421,36 @@ function nwEinstellungenZeichnen() {
       <p class="nw-hilfe">Länge und Gründlichkeit gelten auch für das iFruit-Handy.</p>
     </section>
     <section class="nw-block">
-      <h3>${state.isAdmin ? "KI-Budget diesen Monat" : "Kontingent diesen Monat"}</h3>
+      <h3>${darf("ki_verwalten") ? "KI-Budget diesen Monat" : "Kontingent diesen Monat"}</h3>
       ${kiBudgetHtml((ui.assistent.info || {}).budget, kiAnzeige("kontingent"))}
-      ${state.isAdmin && v.kosten_max ? html`<p class="nw-hilfe">Eine Anfrage darf höchstens <strong>${nwDollar(v.kosten_max)}</strong> kosten. Reicht das nicht, schlägt Nigel weniger nach und antwortet kürzer.</p>` : ""}
-      <p class="nw-hilfe">Abgerechnet wird, was eine Anfrage tatsächlich kostet – aufwendige Modi verbrauchen also automatisch mehr. ${state.isAdmin ? "Das Budget legst du unter Personal → Ränge & Berechtigungen fest" : "Das Kontingent legt der Admin fest"}; es gilt pro Kalendermonat (UTC).</p>
+      ${darf("ki_verwalten") && v.kosten_max ? html`<p class="nw-hilfe">Eine Anfrage darf höchstens <strong>${nwDollar(v.kosten_max)}</strong> kosten. Reicht das nicht, schlägt Nigel weniger nach und antwortet kürzer.</p>` : ""}
+      <p class="nw-hilfe">Abgerechnet wird, was eine Anfrage tatsächlich kostet – aufwendige Modi verbrauchen also automatisch mehr. ${darf("ki_verwalten") ? "" : "Das Kontingent legt fest, wer „Nigel verwalten“ darf; "}es gilt pro Kalendermonat (UTC).</p>
     </section>
-    ${darf("einstellungen_schreiben") ? html`<section class="nw-block">
-      <div class="nw-block-kopf"><h3>Kanzlei-Vorgaben für Nigel</h3><button type="button" class="btn small" data-action="nw-vorgaben">Bearbeiten</button></div>
-      <dl class="nw-dl">
-        <dt>Freigegebene Modi</dt><dd>${["Rechtsfrage", ...NW_MODI.filter((m) => m.key !== "frage" && v.modi.includes(m.key)).map((m) => m.label)].join(", ")}</dd>
-        ${state.isAdmin ? html`<dt>Max. Kosten pro Anfrage</dt><dd>${v.kosten_max ? nwDollar(v.kosten_max) : "kein Limit"}</dd>` : ""}
-        <dt>Höchste Gründlichkeit</dt><dd>${stufen[v.reasoning_max]}</dd>
-        <dt>Akten durchsuchen</dt><dd>${v.akten_werkzeuge ? "erlaubt" : "aus"}</dd>
-        <dt>Discord (Organisatorisch)</dt><dd>${v.modi.includes("orga") && v.discord ? `erlaubt · #${v.discord_kanal}` : "aus"}</dd>
-        <dt>Hausregeln</dt><dd>${v.anweisungen ? truncate(v.anweisungen, 140) : "keine"}</dd>
-      </dl>
+    ${darf("ki_verwalten") ? html`<section class="nw-block">
+      <h3>Für die ganze Kanzlei</h3>
+      <p class="nw-hilfe">KI-Budget (Deckel, Grundwert je Rang, Budget je Mitglied) und Kanzlei-Vorgaben für Nigel stellen Sie an einem Ort ein.</p>
+      <a class="btn small" href="#/team" data-action="personal-tab" data-tab="nigel">Personal → Nigel öffnen</a>
     </section>` : ""}`);
+}
+
+// Kanzlei-Vorgaben für Nigel als Karte (Personal → Nigel; nur mit „Nigel verwalten“)
+function nwVorgabenKarte() {
+  const v = nwVorgaben();
+  const stufen = { low: "Schnell", medium: "Gründlich", high: "Sehr gründlich" };
+  return html`<div class="card">
+    <div class="card-head"><div><h2>Kanzlei-Vorgaben für Nigel</h2>
+      <p class="muted small" style="margin:0">Gilt für alle Mitglieder – im Arbeitsbereich und auf dem iFruit-Handy.</p></div>
+      <button type="button" class="btn small" data-action="nw-vorgaben">Bearbeiten</button></div>
+    <dl class="facts">
+      <div><dt>Max. Kosten pro Anfrage</dt><dd>${v.kosten_max ? nwDollar(v.kosten_max) : "kein Limit"}</dd></div>
+      <div><dt>Höchste Gründlichkeit</dt><dd>${stufen[v.reasoning_max]}</dd></div>
+      <div><dt>Freigegebene Modi</dt><dd>${["Rechtsfrage", ...NW_MODI.filter((m) => m.key !== "frage" && v.modi.includes(m.key)).map((m) => m.label)].join(", ")}</dd></div>
+      <div><dt>Akten durchsuchen</dt><dd>${v.akten_werkzeuge ? "erlaubt" : "aus"}</dd></div>
+      <div><dt>Discord (Organisatorisch)</dt><dd>${v.modi.includes("orga") && v.discord ? `erlaubt · #${v.discord_kanal}` : "aus"}</dd></div>
+      <div><dt>Hausregeln</dt><dd>${v.anweisungen ? truncate(v.anweisungen, 140) : "keine"}</dd></div>
+    </dl>
+    <p class="muted small" style="margin:0">Kanzlei-Vorlagen für Nigel legen Sie im Arbeitsbereich unter <a href="#/nigel">Nigel → Vorlagen</a> an.</p>
+  </div>`;
 }
 
 // =============================================================
@@ -1772,10 +1786,9 @@ Object.assign(ACTIONS, {
       wide: true,
       fields: [
         { name: "modi", label: "Freigegebene Modi (Rechtsfrage ist immer frei)", type: "checks", options: NW_MODI.filter((m) => m.key !== "frage").map((m) => ({ value: m.key, label: m.label })) },
-        // Dollar-Limits sieht und ändert nur der Admin
-        ...(state.isAdmin ? [{ type: "section", label: "Kosten" },
-          { name: "kosten_max", label: "Max. Kosten pro Anfrage (US-Dollar)", type: "number", half: true, placeholder: "z. B. 0,05 – leer = kein Limit",
-            help: "Gilt für Handy und Arbeitsbereich. Wird es knapp, schlägt Nigel weniger nach, denkt kürzer und antwortet knapper; reicht es gar nicht, lehnt er die Anfrage ab, statt Geld auszugeben." }] : []),
+        { type: "section", label: "Kosten" },
+        { name: "kosten_max", label: "Max. Kosten pro Anfrage (US-Dollar)", type: "number", half: true, placeholder: "z. B. 0,05 – leer = kein Limit",
+          help: "Gilt für Handy und Arbeitsbereich. Wird es knapp, schlägt Nigel weniger nach, denkt kürzer und antwortet knapper; reicht es gar nicht, lehnt er die Anfrage ab, statt Geld auszugeben." },
         { name: "reasoning_max", label: "Höchste Gründlichkeit", type: "select", required: true, half: true,
           options: [{ value: "low", label: "Schnell" }, { value: "medium", label: "Gründlich" }, { value: "high", label: "Sehr gründlich" }],
           help: "Begrenzt die Kosten: Mitglieder können nicht gründlicher einstellen." },
@@ -1792,8 +1805,7 @@ Object.assign(ACTIONS, {
       values: { modi: v.modi, reasoning_max: v.reasoning_max, kosten_max: v.kosten_max || "", akten_werkzeuge: v.akten_werkzeuge, anweisungen: v.anweisungen,
         discord: v.discord, discord_kanal: v.discord_kanal },
       onSubmit: async (w) => {
-        const kostenMax = !state.isAdmin ? v.kosten_max // unverändert lassen
-          : Number(w.kosten_max) > 0 ? Math.min(100, Math.round(Number(w.kosten_max) * 10000) / 10000) : 0;
+        const kostenMax = Number(w.kosten_max) > 0 ? Math.min(100, Math.round(Number(w.kosten_max) * 10000) / 10000) : 0;
         const modi = Array.isArray(w.modi) ? w.modi : [];
         const nigel = {
           kosten_max: kostenMax, modi: modi.filter((m) => m !== "orga"), orga: modi.includes("orga"), reasoning_max: w.reasoning_max,

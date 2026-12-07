@@ -167,7 +167,8 @@ VIEWS.team = (route) => {
       : html`<div class="card empty-state"><h2>Mitglied nicht gefunden</h2><a class="btn" href="#/team">Zur Übersicht</a></div>`}</div>`;
   }
   // Die Accounts (Discord-Konten & Charaktere) stehen jetzt unter Zugänge → Kanzlei-Konten (js/zugaenge.js)
-  const tabs = [["mitglieder", "Mitglieder"], ["raenge", "Ränge & Berechtigungen"], ["einstellungen", "Kanzlei & Daten"]];
+  const tabs = [["mitglieder", "Mitglieder"], ["raenge", "Ränge & Berechtigungen"], ["einstellungen", "Kanzlei & Daten"],
+    ...(darf("ki_verwalten") ? [["nigel", "Nigel"]] : [])];
   const tab = tabs.some(([k]) => k === ui.personal.tab) ? ui.personal.tab : "mitglieder";
   return html`
     <div class="page">
@@ -181,7 +182,7 @@ VIEWS.team = (route) => {
       <nav class="tabs" style="margin:0 0 16px;padding:0">
         ${tabs.map(([k, l]) => html`<a href="#/team" data-action="personal-tab" data-tab="${k}" class="${k === tab ? "active" : ""}">${l}</a>`)}
       </nav>
-      ${tab === "raenge" ? tabRaenge() : tab === "einstellungen" ? tabEinstellungen() : tabMitglieder()}
+      ${tab === "raenge" ? tabRaenge() : tab === "einstellungen" ? tabEinstellungen() : tab === "nigel" ? tabNigel() : tabMitglieder()}
     </div>`;
 };
 
@@ -249,7 +250,7 @@ function tabRaenge() {
     <div class="card">
       <div class="card-head">
         <div><h2>Ränge & Berechtigungen</h2>
-          <p class="muted small" style="margin:0">Für jeden Bereich gestuft: <strong>Lesen</strong> (ansehen) → <strong>Bearbeiten</strong> (anlegen, ändern) → bei Akten zusätzlich <strong>Löschen</strong>; bei Nigel <strong>Sehen</strong> → <strong>Verwenden</strong>. Jede Stufe schließt die vorherigen ein.
+          <p class="muted small" style="margin:0">Für jeden Bereich gestuft: <strong>Lesen</strong> (ansehen) → <strong>Bearbeiten</strong> (anlegen, ändern) → bei Akten zusätzlich <strong>Löschen</strong>; bei Nigel <strong>Sehen</strong> → <strong>Verwenden</strong> → <strong>Verwalten</strong> (KI-Budget und Kanzlei-Vorgaben, siehe Personal → Nigel). Jede Stufe schließt die vorherigen ein.
             Die Datenbank prüft jede Aktion selbst. Der Admin (Inhaber) hat immer alle Rechte. ${admin ? "" : "Ändern kann nur der Admin."}</p></div>
         ${admin ? html`<button class="btn small primary" data-action="rang-neu">+ Rang</button>` : ""}
       </div>
@@ -280,12 +281,17 @@ function tabRaenge() {
         ${BEREICHE.map((b) => html`<li><strong>${b.label}</strong>: ${b.text}</li>`)}
         <li><strong>Ohne eigenes Recht</strong>: Pinnwand lesen, Beiträge schreiben und bestätigen, „Team heute“ und das eigene Profil – das darf jedes Mitglied.</li>
         <li>Nigel beantwortet ausschließlich Rechtsfragen (KI-Modell über OpenRouter) und schlägt dafür in den Gesetzen nach. Er sieht nur Daten, die das Mitglied selbst lesen darf; die Inhalte gehen dafür an den KI-Anbieter.</li>
-        ${admin ? html`<li><strong>KI-Budget</strong>: US-Dollar pro Monat je Mitglied, darüber der Deckel der Kanzlei – siehe unten. Die Beträge sieht nur der Admin.</li>` : ""}
+        <li><strong>Nigel verwalten</strong>: KI-Budget in echtem Geld (US-Dollar pro Monat je Mitglied, darüber der Deckel der Kanzlei), Kanzlei-Vorgaben und Kanzlei-Vorlagen für Nigel – eingestellt unter Personal → Nigel. Die Dollarbeträge sieht nur, wer Nigel verwalten darf.</li>
         <li>Wer einen Bereich nicht lesen darf, sieht ihn auch nicht im Menü, auf der Übersicht oder in der Suche.</li>
         <li>Personal verwalten (= Personalakten bearbeiten): Man kann nur Ränge vergeben, deren Rechte man selbst hat, und nie den eigenen.</li>
       </ul>
-    </div>
-    ${admin ? kiBudgetKarte() : ""}`;
+    </div>`;
+}
+
+// Reiter „Nigel“: alles an Nigel, was die ganze Kanzlei betrifft (Recht „Nigel verwalten“)
+function tabNigel() {
+  if (!darf("ki_verwalten")) return html`<p class="empty">Dafür brauchst du das Recht „Nigel verwalten“.</p>`;
+  return html`${kiBudgetKarte()}${nwVorgabenKarte()}`;
 }
 
 // ---------- KI-Budget (US-Dollar pro Kalendermonat, UTC) ----------
@@ -309,7 +315,7 @@ function darfKiNutzer(p) {
 const kiMitglieder = () => team().filter((p) => p.status !== "Ausgeschieden" && darfKiNutzer(p));
 const kiCent = (n) => Math.round(Number(n) * 100) / 100;
 
-// Verbrauch im laufenden Monat (nur der Admin darf alle Zeilen lesen) und Ø-Kosten je Modus (letzte 30 Tage)
+// Verbrauch im laufenden Monat (alle Zeilen lesen darf nur, wer Nigel verwalten darf) und Ø-Kosten je Modus (letzte 30 Tage)
 ui.kiNutzungMonat = null;
 async function ladeKiNutzungMonat() {
   ui.kiNutzungMonat = { laedt: true, kosten: {}, anfragen: {}, gesamt: 0, schnitt: {} };
@@ -341,7 +347,7 @@ async function ladeKiNutzungMonat() {
 const KI_MODUS_NAMEN = { frage: "Rechtsfrage", gutachten: "Gutachten", schriftsatz: "Schriftsatz", strategie: "Fallanalyse", ueberarbeiten: "Überarbeiten" };
 
 function kiBudgetKarte() {
-  const admin = state.isAdmin;
+  const admin = darf("ki_verwalten");
   if (admin && ui.kiNutzungMonat === null) ladeKiNutzungMonat();
   const nutzung = ui.kiNutzungMonat && !ui.kiNutzungMonat.laedt && !ui.kiNutzungMonat.fehler ? ui.kiNutzungMonat : null;
   const deckel = kiDeckel();
@@ -371,7 +377,7 @@ function kiBudgetKarte() {
         <div><h2>KI-Budget pro Monat</h2>
           <p class="muted small" style="margin:0">Jedes Mitglied hat ein Budget in US-Dollar pro Kalendermonat: <strong>Grundwert des Rangs</strong> + <strong>Abweichung</strong>.
             Abgerechnet wird, was jede Anfrage bei OpenRouter tatsächlich kostet. Darüber liegt der <strong>Kanzlei-Deckel</strong>: Ist er erreicht, antwortet Nigel bis zum Monatsersten niemandem mehr.
-            ${admin ? "" : "Ändern kann nur der Admin."}</p></div>
+            ${admin ? "" : "Ändern darf nur, wer Nigel verwalten darf."}</p></div>
         ${admin ? html`<button class="btn small" data-action="ki-nutzung-neu" title="Verbrauch neu laden">Verbrauch aktualisieren</button>` : ""}
       </div>
 
@@ -452,6 +458,21 @@ function kiBudgetKarte() {
     </div>`;
 }
 
+// Grundwert je Rang und Abweichung je Mitglied über eigene Datenbank-Funktionen:
+// Ränge und fremde Profile darf „Nigel verwalten“ sonst nicht ändern (Update 27)
+async function kiRangBudgetSetzen(r, wert) {
+  const { error } = await db.rpc("ki_rang_budget_setzen", { p_rang_id: r.id, p_betrag: wert });
+  if (error) throw error;
+  r.ki_budget_monat = wert;
+  scheduleRender();
+}
+async function kiOffsetSetzen(p, wert) {
+  const { error } = await db.rpc("ki_budget_offset_setzen", { p_user_id: p.user_id, p_betrag: wert });
+  if (error) throw error;
+  p.ki_budget_offset = wert;
+  scheduleRender();
+}
+
 // Eingabe in US-Dollar (Komma oder Punkt), auf Cent gerundet; null bei ungültiger Eingabe
 function kiDollarEingabe(el, min, max) {
   const wert = el.value === "" ? 0 : kiCent(String(el.value).replace(",", "."));
@@ -479,7 +500,7 @@ CHANGES["rang-ki-budget"] = async (el) => {
     return;
   }
   if (wert === rangKiBudget(r)) return;
-  await attempt(() => updateRow("raenge", r.id, { ki_budget_monat: wert }), `${r.name}: KI-Budget ${kiDollar(wert)} pro Monat`);
+  await attempt(() => kiRangBudgetSetzen(r, wert), `${r.name}: KI-Budget ${kiDollar(wert)} pro Monat`);
 };
 
 CHANGES["ki-budget-offset"] = async (el) => {
@@ -492,7 +513,7 @@ CHANGES["ki-budget-offset"] = async (el) => {
     return;
   }
   if (wert === (Number(p.ki_budget_offset) || 0)) return;
-  await attempt(() => updateRow("profiles", p.user_id, { ki_budget_offset: wert }),
+  await attempt(() => kiOffsetSetzen(p, wert),
     `${personName(p.user_id)}: Abweichung ${wert > 0 ? "+" : wert < 0 ? "−" : ""}${kiDollar(Math.abs(wert))} → ${kiDollar(kiBudgetVon({ ...p, ki_budget_offset: wert }))} pro Monat`);
 };
 
@@ -507,13 +528,13 @@ ACTIONS["ki-budget-verteilen"] = async () => {
     + `Alle Ränge mit KI-Recht erhalten diesen Grundwert, alle Abweichungen werden auf $0 gesetzt${ohneRang.length ? " (Mitglieder ohne Rang erhalten den Betrag als Abweichung)" : ""}.`)) return;
   await attempt(async () => {
     for (const r of rangeSortiert().filter((r) => hatRangRecht(r, "ki_assistent") && rangKiBudget(r) !== je)) {
-      await updateRow("raenge", r.id, { ki_budget_monat: je });
+      await kiRangBudgetSetzen(r, je);
     }
     for (const p of team().filter((p) => p.status !== "Ausgeschieden")) {
       const soll = rangVon(p) ? 0 : mitglieder.includes(p) ? je : 0;
       // Mitglieder mit Rang ohne KI-Recht behalten ihre Abweichung (wirkt ohnehin nicht)
       if (rangVon(p) && !mitglieder.includes(p)) continue;
-      if ((Number(p.ki_budget_offset) || 0) !== soll) await updateRow("profiles", p.user_id, { ki_budget_offset: soll });
+      if ((Number(p.ki_budget_offset) || 0) !== soll) await kiOffsetSetzen(p, soll);
     }
   }, `Verteilt: ${kiDollar(je)} je Mitglied, zusammen ${kiDollar(kiCent(je * mitglieder.length))}`);
 };
