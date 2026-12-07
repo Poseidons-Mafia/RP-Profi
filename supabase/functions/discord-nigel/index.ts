@@ -33,9 +33,6 @@ import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 const TOKEN = Deno.env.get("DISCORD_BOT_TOKEN") || "";
 const SERVER = Deno.env.get("DISCORD_SERVER_ID") || "1572531594227355739";
 const API = "https://discord.com/api/v10";
-const NIGEL_BILD = "https://wiwang.de/assets/nigel.png";
-const FARBE = 0xc9a227;            // Gold der Kanzlei
-const FARBE_FEHLER = 0xb3261e;
 const TEXTKANAELE = new Set([0, 2, 5, 10, 11, 12]); // Text, Sprach-Chat, Ankündigung, Threads
 const MAX_VERLAUF = 6;             // so viele Nachrichten der Antwortkette liest Nigel mit
 const MAX_ZEICHEN = 4000;          // Länge einer zitierten Nachricht
@@ -176,14 +173,23 @@ async function abfragen() {
 }
 
 // ---------- Antworten ----------
-async function antworten(kanal: string, auf: string, text: string, farbe = FARBE) {
+async function antworten(kanal: string, auf: string, text: string) {
+  // Normale Nachricht (keine Karte) als Antwort auf die Nachricht, in der Nigel gepingt wurde
   const r = await discord("POST", `/channels/${kanal}/messages`, {
-    embeds: [{ author: { name: "Nigel", icon_url: NIGEL_BILD }, description: text, color: farbe }],
+    content: text.slice(0, 2000),
     message_reference: { message_id: auf, fail_if_not_exists: false },
     allowed_mentions: { parse: [], replied_user: true },
   });
   if (!r.ok) console.error("Antwort senden", r.status, JSON.stringify(r.daten).slice(0, 300));
   return r.ok ? String(r.daten.id) : null;
+}
+async function bearbeiten(kanal: string, nachricht: string | null, auf: string, text: string) {
+  // Nigels bisherige Antwort ersetzen statt eine neue zu schreiben
+  if (nachricht) {
+    const r = await discord("PATCH", `/channels/${kanal}/messages/${nachricht}`, { content: text.slice(0, 2000), allowed_mentions: { parse: [] } });
+    if (r.ok) return nachricht;
+  }
+  return await antworten(kanal, auf, text);
 }
 
 async function fertig(nachrichtId: string, werte: Zeile) {
@@ -225,7 +231,7 @@ async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
   const kanalId = String(kanal.id), id = String(m.id);
   if (!GITHUB_TOKEN) {
     const text = "Verzeihung, Sir – mir fehlt noch der Schlüssel zur Werkstatt (Secret GITHUB_NIGEL_TOKEN in Supabase).";
-    const antwortId = await antworten(kanalId, id, text, FARBE_FEHLER);
+    const antwortId = await antworten(kanalId, id, text);
     return await fertig(id, { status: "fehler", fehler: text, antwort_id: antwortId });
   }
   const kette = await ketteLesen(kanalId, m);
@@ -241,6 +247,7 @@ async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
       client_payload: {
         kanal_id: kanalId,
         nachricht_id: id,
+        bestaetigung_id: bestaetigung,
         kanal: kanal.name ? `#${kanal.name}` : "Discord",
         von: wer(m),
         // Wessen Vorschlag wird umgesetzt? (Verfasser der Nachricht, auf die geantwortet wurde – nicht der Admin selbst)
@@ -253,7 +260,7 @@ async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
   if (!res.ok) {
     console.error("GitHub", res.status, (await res.text()).slice(0, 300));
     const text = `Most irregular, Sir – die Werkstatt hat den Auftrag nicht angenommen (GitHub ${res.status}). Ist der Schlüssel GITHUB_NIGEL_TOKEN noch gültig?`;
-    await antworten(kanalId, id, text, FARBE_FEHLER);
+    await bearbeiten(kanalId, bestaetigung, id, text);
     return await fertig(id, { status: "fehler", fehler: text, antwort_id: bestaetigung });
   }
   await fertig(id, { status: "fertig", antwort_id: bestaetigung });

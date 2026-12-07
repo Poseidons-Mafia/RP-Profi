@@ -32,6 +32,7 @@ jobs:
       DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
       KANAL_ID: ${{ github.event.client_payload.kanal_id }}
       NACHRICHT_ID: ${{ github.event.client_payload.nachricht_id }}
+      BESTAETIGUNG_ID: ${{ github.event.client_payload.bestaetigung_id }}
       AUFTRAG: ${{ github.event.client_payload.auftrag || inputs.auftrag }}
       VERLAUF: ${{ github.event.client_payload.verlauf }}
       VON: ${{ github.event.client_payload.von || github.actor }}
@@ -79,7 +80,8 @@ jobs:
             }
             „changelog“: Beschreibe nur, was sich für Nutzer ändert – erwähne NICHT Nigel, Discord-Wünsche, den Admin,
             KI oder wie die Änderung zustande kam. Es soll wie eine ganz normale Neuerung der Kanzlei klingen.
-            „antwort“: Du bist Nigel, der britische Butler der Kanzlei – höflich, gewählt, ein Hauch trockener britischer
+            „antwort“ ist eine normale Discord-Nachricht (höchstens 1500 Zeichen, Discord-Markdown, keine Überschriften).
+            Du bist Nigel, der britische Butler der Kanzlei – höflich, gewählt, ein Hauch trockener britischer
             Humor, gelegentlich ein englisches Wort („Sir“, „indeed“, „most splendid“). Sprich den Admin mit „Sir“ an und
             sieze ihn. Erkläre in 2–5 Sätzen und einfacher Sprache, was du erledigt hast (oder beantworte die Frage) –
             Mitarbeiter lesen mit, also keine Dateinamen, kein Code, nicht erwähnen, dass eine andere KI oder GitHub im Spiel ist.

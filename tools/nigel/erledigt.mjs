@@ -2,7 +2,7 @@
 import { nigelAntwortet } from "./discord.mjs";
 
 const { PR_BODY = "", PR_DATEIEN_URL, GITHUB_TOKEN } = process.env;
-const treffer = PR_BODY.match(/nigel-discord:\s*(\d+)\/(\d+)/);
+const treffer = PR_BODY.match(/nigel-discord:\s*(\d+)\/(\d+)(?:\/(\d*))?/);
 if (!treffer) { console.log("Keine Discord-Nachricht hinterlegt."); process.exit(0); }
 
 // Braucht die Änderung noch einen Handgriff (Datenbank, Edge Function)?
@@ -20,4 +20,5 @@ const text = [
   nochOffen ? "Ein letzter Handgriff im Maschinenraum steht allerdings noch aus – die Datenbank bzw. eine Funktion muss noch eingespielt werden." : "",
   "Stets zu Diensten.",
 ].filter(Boolean).join(" ");
-await nigelAntwortet(treffer[1], treffer[2], text);
+// Unter Nigels bisherige Antwort setzen (dieselbe Nachricht bearbeiten)
+await nigelAntwortet(treffer[1], treffer[2], text, { bearbeiten: treffer[3] || "", anhaengen: true });

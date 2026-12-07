@@ -7,9 +7,8 @@ import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { nigelAntwortet } from "./discord.mjs";
 
-const { KANAL_ID, NACHRICHT_ID, AUFTRAG = "", VON = "", VORSCHLAG_VON = "", VORSCHLAG_VON_ID = "", LAUF_URL, GITHUB_TOKEN, GITHUB_REPOSITORY, CLAUDE_ERGEBNIS } = process.env;
+const { KANAL_ID, NACHRICHT_ID, BESTAETIGUNG_ID = "", AUFTRAG = "", VON = "", VORSCHLAG_VON = "", VORSCHLAG_VON_ID = "", LAUF_URL, GITHUB_TOKEN, GITHUB_REPOSITORY, CLAUDE_ERGEBNIS } = process.env;
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const FEHLER = 0xb3261e;
 
 let ergebnis = null;
 try { if (existsSync(".nigel-ergebnis.json")) ergebnis = JSON.parse(readFileSync(".nigel-ergebnis.json", "utf8")); }
@@ -22,7 +21,7 @@ if (!ergebnis?.antwort) {
   console.log(`::error::Kein Ergebnis von Claude Code (Schritt: ${CLAUDE_ERGEBNIS}).`);
   await nigelAntwortet(KANAL_ID, NACHRICHT_ID,
     "Most irregular, Sir – bei der Arbeit an Ihrem Wunsch ist mir leider ein Missgeschick unterlaufen. " +
-    `Ich bitte vielmals um Verzeihung. Die Einzelheiten finden sich [hier](${LAUF_URL}).`, { farbe: FEHLER });
+    `Ich bitte vielmals um Verzeihung. Die Einzelheiten finden sich [hier](${LAUF_URL}).`, { bearbeiten: BESTAETIGUNG_ID });
   process.exit(1);
 }
 
@@ -51,7 +50,7 @@ if (geaendert) {
   teile.push("## Was wurde geändert", String(ergebnis.technik || "–"), "",
     "## Worauf beim Prüfen achten", String(ergebnis.pruefen || "–"), "",
     "## Auftrag", `Über Discord von ${VON}:`, ...AUFTRAG.split("\n").map((z) => `> ${z}`), "",
-    `<!-- nigel-discord: ${KANAL_ID || ""}/${NACHRICHT_ID || ""} -->`);
+    `<!-- nigel-discord: ${KANAL_ID || ""}/${NACHRICHT_ID || ""}/${BESTAETIGUNG_ID || ""} -->`);
   const res = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls`, {
     method: "POST",
     headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: "application/vnd.github+json" },
@@ -61,7 +60,7 @@ if (geaendert) {
   if (!res.ok) {
     console.log(`::error::Pull Request nicht erstellt: ${res.status} ${JSON.stringify(pr)}`);
     await nigelAntwortet(KANAL_ID, NACHRICHT_ID,
-      `Ich habe Ihren Wunsch umgesetzt, Sir, konnte ihn aber nicht übernehmen. Verzeihung – [Einzelheiten](${LAUF_URL}).`, { farbe: FEHLER });
+      `Ich habe Ihren Wunsch umgesetzt, Sir, konnte ihn aber nicht übernehmen. Verzeihung – [Einzelheiten](${LAUF_URL}).`, { bearbeiten: BESTAETIGUNG_ID });
     process.exit(1);
   }
   prUrl = pr.html_url;
@@ -100,8 +99,8 @@ if (geaendert) {
   console.log(`::error::${e.message}`);
   await nigelAntwortet(KANAL_ID, NACHRICHT_ID,
     "Most irregular, Sir – ich hatte Ihren Wunsch bereits umgesetzt, doch beim Übernehmen ist mir ein Missgeschick unterlaufen. " +
-    `Ich bitte vielmals um Verzeihung. Die Einzelheiten finden sich [hier](${LAUF_URL})${prUrl ? `, die Änderung liegt [hier](${prUrl}) bereit` : ""}.`, { farbe: FEHLER });
+    `Ich bitte vielmals um Verzeihung. Die Einzelheiten finden sich [hier](${LAUF_URL})${prUrl ? `, die Änderung liegt [hier](${prUrl}) bereit` : ""}.`, { bearbeiten: BESTAETIGUNG_ID });
   process.exit(1);
 }
 
-await nigelAntwortet(KANAL_ID, NACHRICHT_ID, String(ergebnis.antwort));
+await nigelAntwortet(KANAL_ID, NACHRICHT_ID, String(ergebnis.antwort), { bearbeiten: BESTAETIGUNG_ID });
