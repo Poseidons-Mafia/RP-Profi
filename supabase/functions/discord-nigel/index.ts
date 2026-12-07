@@ -97,7 +97,7 @@ function erwaehnt(m: Zeile, b: Bot) {
 
 // Text lesbar machen: Erwähnungen von Nigel entfernen, andere Erwähnungen als @Name
 function textAus(m: Zeile, b: Bot) {
-  const namen = new Map<string, string>((m.mentions || []).map((u: Zeile) => [String(u.id), u.global_name || u.username]));
+  const namen = new Map<string, string>((m.mentions || []).map((u: Zeile) => [String(u.id), serverName(u)]));
   let t = String(m.content || "")
     .replace(new RegExp(`<@!?${b.id}>`, "g"), "")
     .replace(b.rolle ? new RegExp(`<@&${b.rolle}>`, "g") : /$^/, "")
@@ -108,7 +108,21 @@ function textAus(m: Zeile, b: Bot) {
   const anhaenge = (m.attachments || []).map((a: Zeile) => `[Anhang: ${a.filename} ${a.url}]`).join(" ");
   return [t, anhaenge].filter(Boolean).join("\n").slice(0, MAX_ZEICHEN);
 }
-const wer = (m: Zeile) => m.author?.global_name || m.author?.username || "Unbekannt";
+// Namen wie auf dem Server angezeigt (Server-Spitzname vor Anzeigename vor Benutzername).
+// Nachrichten von Discord enthalten den Spitznamen nicht – er wird je Person einmal nachgeladen.
+const servernamen = new Map<string, { name: string; zeit: number }>();
+const serverName = (u: Zeile) => servernamen.get(String(u?.id))?.name || u?.global_name || u?.username || "Unbekannt";
+async function namenLaden(nachrichten: Zeile[]) {
+  const personen = new Map<string, Zeile>();
+  for (const n of nachrichten) for (const u of [n.author, ...(n.mentions || [])]) if (u?.id && !u.bot) personen.set(String(u.id), u);
+  await Promise.all([...personen.keys()].map(async (id) => {
+    const alt = servernamen.get(id);
+    if (alt && Date.now() - alt.zeit < 10 * 60 * 1000) return;
+    const r = await discord("GET", `/guilds/${SERVER}/members/${id}`);
+    if (r.ok) servernamen.set(id, { name: r.daten.nick || r.daten.user?.global_name || r.daten.user?.username || "Unbekannt", zeit: Date.now() });
+  }));
+}
+const wer = (m: Zeile) => serverName(m.author);
 
 // ---------- Neue Nachrichten suchen ----------
 async function abfragen() {
@@ -235,6 +249,7 @@ async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
     return await fertig(id, { status: "fehler", fehler: text, antwort_id: antwortId });
   }
   const kette = await ketteLesen(kanalId, m);
+  await namenLaden([m, ...kette]).catch((e) => console.error("Namen", e));
   const bezug = m.referenced_message;
   const vorschlag = bezug && !bezug.author?.bot && String(bezug.author?.id) !== String(m.author.id) ? bezug : null;
   const auftrag = textAus(m, b) || "Bitte kümmere dich um die Nachricht, auf die ich geantwortet habe.";
