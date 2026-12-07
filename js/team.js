@@ -803,7 +803,7 @@ function tabKonten() {
         <tbody>${personen.map((p) => html`<tr>
           <td><span class="name-mit-avatar">${discordAvatar(p)}<span><strong>${p.discord_name || "–"}</strong>
             ${p.ich ? html` <span class="badge gold">Du</span>` : ""}${p.ist_admin ? html` <span class="badge alert">Admin</span>` : ""}
-            <div class="small muted">${p.discord_benutzer ? `@${p.discord_benutzer}` : ""}${p.email ? ` · ${p.email}` : ""}</div></span></span>
+            <div class="small muted">${p.discord_benutzer ? `@${p.discord_benutzer}` : ""}</div></span></span>
             ${p.server_mitglied || p.charaktere.every((c) => c.art === "mandant") ? "" : html`<div><span class="badge alert">nicht auf dem Server</span></div>`}</td>
           <td>${personStatusBadge(p.status)}</td>
           <td>${p.charaktere.length ? p.charaktere.map((c) => html`<div class="konto-char">
