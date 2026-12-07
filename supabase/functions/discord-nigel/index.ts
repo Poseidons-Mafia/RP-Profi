@@ -71,7 +71,7 @@ async function discord(methode: string, pfad: string, body?: unknown): Promise<{
 }
 
 const groesser = (a: string, b: string) => BigInt(a) > BigInt(b);
-const snowflakeZeit = (id: string) => Number((BigInt(id) >> 22n) + 1420070400000n);
+const snowflakeAus = (ms: number) => ((BigInt(Math.floor(ms)) - 1420070400000n) << 22n).toString();
 
 // Wer ist der Bot (Nigel), und welche Rolle hat Discord ihm gegeben?
 let bot: Bot | null = null;
@@ -137,9 +137,11 @@ async function abfragen() {
     const id = String(c.id), letzte = String(c.last_message_id);
     let ab = bisher.get(id);
     if (!ab) {
-      // Unbekannter Kanal: alte Nachrichten nicht nachträglich bearbeiten – außer bei ganz neuen Threads
-      if (Date.now() - snowflakeZeit(id) > 5 * 60 * 1000) { neuerStand.push({ kanal_id: id, letzte_nachricht: letzte }); continue; }
-      ab = (BigInt(id) - 1n).toString();
+      // Unbekannter Kanal (neu oder bisher leer): nur Nachrichten der letzten 3 Minuten lesen,
+      // ältere nicht nachträglich bearbeiten. So geht auch die allererste Nachricht eines Kanals nicht verloren.
+      const vor3Min = snowflakeAus(Date.now() - 3 * 60 * 1000);
+      if (!groesser(letzte, vor3Min)) { neuerStand.push({ kanal_id: id, letzte_nachricht: letzte }); continue; }
+      ab = groesser(id, vor3Min) ? (BigInt(id) - 1n).toString() : vor3Min;
     }
     if (!groesser(letzte, ab)) continue;
     const r = await discord("GET", `/channels/${id}/messages?after=${ab}&limit=50`);
