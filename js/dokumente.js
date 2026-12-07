@@ -178,8 +178,10 @@ function dokumentAlsText(inhalt) {
 }
 
 function openDocument({ title, content, autor, datum, onPrinted, verlaufAkte, verlaufText, hinweis = "",
-                        hinweisTitel = "Hinweise von Nigel", onSpeichern = null }) {
+                        hinweisTitel = "Hinweise von Nigel", onSpeichern = null, akte = null }) {
+  akte = akte || verlaufAkte || null; // zu welcher Akte gehört das Dokument? (Google Doc landet im Ordner der Akte)
   if (!darf("akten_schreiben")) verlaufAkte = null;
+  const google = gdocBereit();
   const dlg = openDialog({
     id: "doc-dialog",
     wide: true,
@@ -191,7 +193,8 @@ function openDocument({ title, content, autor, datum, onPrinted, verlaufAkte, ve
         ${verlaufAkte ? html`<label class="check small" title="Beim Drucken einen Eintrag „Schriftverkehr“ in der Akte anlegen"><input type="checkbox" id="doc-verlauf" checked> Im Verlauf vermerken</label>` : ""}
         <button class="btn" type="button" data-doc="kopieren" title="Als Text kopieren – z. B. für Discord oder ingame">Text kopieren</button>
         ${onSpeichern ? html`<button class="btn" type="button" data-doc="speichern">In der Akte speichern</button>` : ""}
-        <button class="btn primary" type="button" data-doc="print">Drucken / PDF</button>
+        <button class="btn ${google ? "" : "primary"}" type="button" data-doc="print">Drucken / PDF</button>
+        <button class="btn primary gdoc-knopf" type="button" data-doc="google" title="Als Google Doc anlegen und öffnen${akte && darf("akten_schreiben") ? " – der Link landet im Verlauf der Akte" : ""}" ${google ? "" : "hidden"}>${new SafeHtml(GDOC_ICON)} Als Google Doc</button>
       </div>
       <p class="doc-tipp">Alles im Blatt lässt sich direkt anklicken und ändern. Gelbe Lücken anklicken und lostippen, ☐ zum Ankreuzen anklicken.</p>
       ${hinweis ? html`<details class="doc-hinweis" open><summary>${hinweisTitel} (wird nicht gedruckt)</summary><div class="ki-md">${hinweis}</div></details>` : ""}
@@ -250,6 +253,39 @@ function openDocument({ title, content, autor, datum, onPrinted, verlaufAkte, ve
     });
   }
   let vermerkt = false;
+  // Google Doc: einmal anlegen, danach nur noch öffnen
+  const gKnopf = dlg.querySelector('[data-doc="google"]');
+  const pKnopf = dlg.querySelector('[data-doc="print"]');
+  if (!google) gdocPruefen().then((ok) => { if (ok && dlg.isConnected) { gKnopf.hidden = false; pKnopf.classList.remove("primary"); } });
+  let gUrl = null;
+  gKnopf.addEventListener("click", async () => {
+    if (gUrl) { window.open(gUrl, "_blank", "noopener"); return; }
+    const offen = luecken(page).length;
+    if (offen && !confirm(`Im Dokument ${offen === 1 ? "ist noch 1 gelbe Lücke" : `sind noch ${offen} gelbe Lücken`} offen – sie bleiben im Google Doc gelb markiert.\n\nTrotzdem anlegen?`)) {
+      naechste();
+      return;
+    }
+    const fenster = gdocFenster();
+    gKnopf.disabled = true;
+    const vorher = gKnopf.innerHTML;
+    gKnopf.innerHTML = '<span class="spinner"></span> Wird angelegt …';
+    try {
+      const d = await gdocAnlegen({ titel: title, html: gdocAusSeite(page), akte });
+      gUrl = d.url;
+      fenster.zeigen(gUrl);
+      const box = dlg.querySelector("#doc-verlauf");
+      if (akte && (!box || box.checked)) { await gdocInAkte(akte, title, gUrl); vermerkt = true; }
+      toast(akte && darf("akten_schreiben") ? "Google Doc angelegt – der Link steht im Verlauf der Akte." : "Google Doc angelegt.");
+      gKnopf.innerHTML = `${GDOC_ICON} Google Doc öffnen`;
+    } catch (e) {
+      fenster.schliessen();
+      console.error(e);
+      toast(e.message || "Google Doc konnte nicht angelegt werden.", "error");
+      gKnopf.innerHTML = vorher;
+    }
+    gKnopf.disabled = false;
+  });
+
   dlg.querySelector('[data-doc="print"]').addEventListener("click", async () => {
     const offen = luecken(page).length;
     if (offen && !confirm(`Im Dokument ${offen === 1 ? "ist noch 1 gelbe Lücke" : `sind noch ${offen} gelbe Lücken`} offen.\n\nTrotzdem drucken?`)) {
@@ -1255,7 +1291,7 @@ Object.assign(ACTIONS, {
   "dokument-waehlen": (d) => openVorlagenWahl(d.id),
   aktenblatt: (d) => {
     const a = byId("akten", d.id);
-    openDocument({ title: `Aktenblatt ${a.number}`, content: aktenblatt(a) });
+    openDocument({ title: `Aktenblatt ${a.number}`, content: aktenblatt(a), akte: a.id });
   },
   "rechnung-drucken": (d) => {
     const r = byId("rechnungen", d.id);

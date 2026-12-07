@@ -558,6 +558,33 @@ stattdessen Namen, Ränge und Anrede der aktiven Mitglieder, die gewählten Akte
 Lange Aufträge sind auf rund 105 Sekunden Arbeitszeit begrenzt (danach antwortet Nigel mit dem, was er hat), weil
 Edge Functions im kostenlosen Supabase-Tarif nach 150 Sekunden abbrechen.
 
+## Google Docs einrichten
+
+Dokumente aus den Akten (Vorlagen, Aktenblatt, Rechnungen, Plädoyers, Sitzungsprotokolle) und Nigels Entwürfe lassen sich
+als **Google Doc** anlegen. Die Docs gehören dem Google-Konto der Kanzlei und liegen dort im Ordner **„Wiwang Law – Dokumente“**
+(je Akte ein Unterordner mit dem Aktenzeichen). Freigegeben werden sie per Link (Standard: jeder mit dem Link darf bearbeiten,
+einstellbar oben im Skript unter `LINK_RECHT`). Der Link landet im **Verlauf der Akte**.
+
+Ablauf: Website → Edge Function `google-docs` (prüft Anmeldung und Recht) → **Google-Brücke** (ein Google-Skript im
+Kanzlei-Konto, [`tools/google-bruecke/Code.gs`](tools/google-bruecke/Code.gs)) → Google Doc. Solange die Brücke nicht
+eingerichtet ist, bleibt alles wie bisher (Drucken / PDF), die Knöpfe für Google Docs erscheinen dann gar nicht.
+
+1. Im Google-Konto der Kanzlei <https://script.google.com> öffnen → **Neues Projekt**.
+2. Den gesamten Inhalt von `tools/google-bruecke/Code.gs` in das Feld kopieren (vorhandenen Text ersetzen), speichern.
+3. Oben die Funktion **`einrichten`** wählen → **Ausführen** → Zugriff erlauben. Im **Ausführungsprotokoll** steht das Passwort.
+4. **Bereitstellen → Neue Bereitstellung → Web-App**: *Ausführen als* **Ich**, *Zugriff* **Jeder** → **Bereitstellen** → URL kopieren.
+5. In Supabase unter **Edge Functions → Secrets** eintragen:
+
+| Secret | Bedeutung |
+|---|---|
+| `GOOGLE_BRUECKE_URL` | die URL der Web-App aus Schritt 4 (endet auf `/exec`) |
+| `GOOGLE_BRUECKE_PASSWORT` | das Passwort aus Schritt 3 |
+
+Die Edge Function [`supabase/functions/google-docs`](supabase/functions/google-docs/index.ts) (**Verify JWT aus**) wird mit
+`tools/deploy-google-docs.sh` bereitgestellt. Google erlaubt einem privaten Konto rund 250 neue Docs am Tag.
+Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Version: Neue Version**
+(dann bleibt die URL gleich).
+
 ## Gut zu wissen
 
 - Im kostenlosen Supabase-Tarif wird ein Projekt nach einer Woche ohne Nutzung pausiert.
