@@ -82,7 +82,7 @@ ui.nigel = {
   chats: [], nachrichten: {}, laedtNachrichten: {},
   neu: null, angezeigt: undefined,
   q: "", paraQ: "", tab: "kontext", ansicht: "chat", panel: window.innerWidth >= NW_BREIT,
-  entwurfAnsicht: "bearbeiten", entwurfVorher: {}, mitEntwurf: {},
+  entwurfAnsicht: "bearbeiten", entwurfVorher: {}, mitEntwurf: {}, gdoc: {},
   laeuft: {}, profil: { ...NW_STANDARD }, vorlagen: [], nutzungAlle: null,
 };
 // Crazy-Modus: Nigels Bild überall auf der Website tauschen (siehe body.nigel-crazy in style.css)
@@ -326,7 +326,19 @@ async function nwAnfrage(chat, modus, frageText) {
     nwSpeichernLeise(chat, { modus: chat.modus }); // nach oben in der Liste
     nwNachAktionen(ergebnis.aktionen);
     ui.assistent.info = { ...(ui.assistent.info || {}), budget: kiBudgetStand(ergebnis.budget) || (ui.assistent.info || {}).budget || null, modell: ergebnis.modell };
-    if (ergebnis.vorschlag && modus === "schriftsatz" && !String(chat.entwurf || "").trim()) {
+    let alsGoogleDoc = false;
+    if (ergebnis.vorschlag && NW_GDOC_MODI.includes(modus) && gdocBereit() && nwGdocAn(chat)) {
+      // Haken „Als Google Doc“: Entwurf als Google Doc anlegen statt ins Entwurf-Feld
+      try {
+        await nwGdocAnlegen(chat, data);
+        alsGoogleDoc = true;
+        toast("Entwurf als Google Doc angelegt – der Link steht in Nigels Antwort.");
+      } catch (e) {
+        console.error(e);
+        toast(`Google Doc konnte nicht angelegt werden (${e.message}). Der Entwurf steht stattdessen hier im Arbeitsbereich.`, "error");
+      }
+    }
+    if (!alsGoogleDoc && ergebnis.vorschlag && modus === "schriftsatz" && !String(chat.entwurf || "").trim()) {
       // Erster Schriftsatz landet direkt im (leeren) Entwurf
       nwEntwurfSetzen(chat, nwTeile(ergebnis.antwort).find((t) => t.entwurf).md, "Schriftsatz in den Entwurf übernommen");
     }
@@ -1043,7 +1055,8 @@ function nwNachricht(chat, m, i, letzte) {
         ${teile.map((t, j) => t.entwurf ? html`
           <div class="nw-dokument">
             <div class="nw-dokument-kopf"><span>${new SafeHtml(NW_ICON.entwurf)} ${m.vorschlag && m.modus === "ueberarbeiten" ? "Überarbeiteter Entwurf" : "Entwurf"}</span>
-              <button type="button" class="btn small gold" data-action="nw-in-entwurf" data-id="${m.id}" data-teil="${j}">${m.modus === "ueberarbeiten" ? "Als Entwurf übernehmen" : "In Entwurf"}</button></div>
+              <span class="nw-zeile">${nwGdocKnopf(m, j)}
+              <button type="button" class="btn small gold" data-action="nw-in-entwurf" data-id="${m.id}" data-teil="${j}">${m.modus === "ueberarbeiten" ? "Als Entwurf übernehmen" : "In Entwurf"}</button></span></div>
             <div class="ki-md nw-dokument-text">${new SafeHtml(nwFormatiert(m.id + "/" + j, t.md))}</div>
           </div>` : html`<div class="ki-md nw-text">${new SafeHtml(nwFormatiert(m.id + "/" + j, t.md))}</div>`)}
       </div>
@@ -1143,7 +1156,8 @@ function nwLeisteZeichnen(chat) {
     </details>
     ${akten.map((a) => html`<span class="nw-kontext-chip" title="${a.number} · ${a.title}">${new SafeHtml(KI_ICON.akte)}<span>${a.number}</span><button type="button" data-action="nw-akte-weg" data-id="${a.id}" aria-label="Akte ${a.number} entfernen" title="Aus dem Kontext entfernen">×</button></span>`)}
     <button type="button" class="nw-kontext-plus" data-action="nw-tab" data-tab="kontext" title="Akten, Paragraphen und Notizen für Nigel">${akten.length ? "+ Kontext" : "+ Akte / Kontext"}</button>
-    ${hatEntwurf ? html`<label class="nw-schalter" title="Den aktuellen Entwurf bei der nächsten Frage mitschicken"><input type="checkbox" data-change="nw-mit-entwurf" ${nwMitEntwurf(chat) ? "checked" : ""}> Entwurf mitsenden</label>` : ""}`);
+    ${hatEntwurf ? html`<label class="nw-schalter" title="Den aktuellen Entwurf bei der nächsten Frage mitschicken"><input type="checkbox" data-change="nw-mit-entwurf" ${nwMitEntwurf(chat) ? "checked" : ""}> Entwurf mitsenden</label>` : ""}
+    ${NW_GDOC_MODI.includes(chat.modus) && gdocBereit() ? html`<label class="nw-schalter nw-gdoc-schalter" title="Haken gesetzt: Nigels Entwurf wird als Google Doc angelegt (Link in der Antwort) statt im Entwurf-Feld"><input type="checkbox" data-change="nw-gdoc" ${nwGdocAn(chat) ? "checked" : ""}> ${new SafeHtml(GDOC_ICON)} Als Google Doc</label>` : ""}`);
   nwSetzen(nwEl("hinweis"), chat.modus === "orga"
     ? html`<span class="nw-aktionsmodus">⚡ Aktionsmodus</span> Nigel legt Einträge, Termine und Aufgaben selbst an und schreibt auf Discord – mit Ihren Rechten.`
     : "");
@@ -1254,6 +1268,46 @@ function nwKontextZeichnen(chat) {
     </ul>
     <p class="nw-hilfe">Nigel sieht nur, was Sie selbst lesen dürfen. Inhalte gehen dafür an den KI-Anbieter.</p>
   </section>`);
+}
+
+// ---------- Google Docs ----------
+// In diesen Modi schreibt Nigel einen Entwurf; mit Haken landet er als Google Doc statt im Entwurf-Feld
+const NW_GDOC_MODI = ["schriftsatz", "ueberarbeiten"];
+const NW_GDOC_SPEICHER = "wiwang-nigel-google-doc";
+
+function nwGdocAn(chat) {
+  const k = nwSchluessel(chat);
+  if (ui.nigel.gdoc[k] !== undefined) return ui.nigel.gdoc[k];
+  try { return localStorage.getItem(NW_GDOC_SPEICHER) === "1"; } catch { return false; }
+}
+
+const nwGdocVon = (m, j) => ((m.quellen && m.quellen.google_docs) || []).find((x) => x.teil === j && /^https:\/\/(docs|drive)\.google\.com\//.test(x.url || ""));
+
+function nwGdocKnopf(m, j) {
+  const g = nwGdocVon(m, j);
+  if (g) return html`<a class="btn small gdoc-link" href="${g.url}" target="_blank" rel="noopener">${new SafeHtml(GDOC_ICON)} Google Doc öffnen</a>`;
+  return gdocBereit() ? html`<button type="button" class="btn small" data-action="nw-gdoc" data-id="${m.id}" data-teil="${j}" title="Diesen Entwurf als Google Doc anlegen">${new SafeHtml(GDOC_ICON)} Als Google Doc</button>` : "";
+}
+
+// Entwurfsblock einer Antwort als Google Doc anlegen (mit Briefkopf und Unterschrift) → Link
+async function nwGdocAnlegen(chat, m, teilNr) {
+  const teile = nwTeile(m.text);
+  const j = teilNr !== undefined ? teilNr : teile.findIndex((t) => t.entwurf);
+  const teil = teile[j];
+  if (!teil) throw new Error("In dieser Antwort steht kein Entwurf.");
+  const akte = chat.akte_ids.map((id) => byId("akten", id)).find(Boolean);
+  const anwalt = anwaltVon(akte);
+  const titel = `${akte ? `${akte.number} – ` : ""}${chat.titel || "Entwurf von Nigel"}`;
+  const div = document.createElement("div");
+  div.innerHTML = String(html`<div class="nw-druck">${new SafeHtml(nwPlatzhalter(kiFormat(teil.md)))}</div>${unterschrift(anwalt)}`);
+  const d = await gdocAnlegen({ titel, html: gdocBlatt(gdocInhalt(div), [fmt.datum(new Date()), anwalt.name]), akte: akte ? akte.id : null });
+  const quellen = m.quellen && !Array.isArray(m.quellen) ? m.quellen : {};
+  m.quellen = { ...quellen, google_docs: [...(quellen.google_docs || []).filter((x) => x.teil !== j), { teil: j, url: d.url, titel }] };
+  const { error } = await db.from("ki_nachrichten").update({ quellen: m.quellen }).eq("id", m.id);
+  if (error) console.warn(error);
+  if (akte) await gdocInAkte(akte.id, titel, d.url);
+  scheduleRender();
+  return d.url;
 }
 
 // ---------- Entwurf ----------
@@ -1619,6 +1673,14 @@ Object.assign(ACTIONS, {
     const { m } = nwNachrichtVon(d.id);
     if (m && await copyText(m.text.replace(/^:::(entwurf)?\s*$/gm, "").trim())) toast("Kopiert");
   },
+  "nw-gdoc": async (d) => {
+    const { chat, m } = nwNachrichtVon(d.id);
+    if (!m) return;
+    const fenster = gdocFenster();
+    toast("Google Doc wird angelegt …");
+    try { fenster.zeigen(await nwGdocAnlegen(chat, m, Number(d.teil))); toast("Google Doc angelegt."); }
+    catch (e) { fenster.schliessen(); console.error(e); toast(e.message || "Google Doc konnte nicht angelegt werden.", "error"); }
+  },
   "nw-in-entwurf": (d) => {
     const { chat, m } = nwNachrichtVon(d.id);
     if (!m) return;
@@ -1843,6 +1905,11 @@ Object.assign(CHANGES, {
     nwSpeichernLeise(chat, { akte_ids: [...chat.akte_ids, id] });
   },
   "nw-mit-entwurf": (el) => { ui.nigel.mitEntwurf[nwSchluessel(nwAktiverChat())] = el.checked; scheduleRender(); },
+  "nw-gdoc": (el) => {
+    ui.nigel.gdoc[nwSchluessel(nwAktiverChat())] = el.checked;
+    try { localStorage.setItem(NW_GDOC_SPEICHER, el.checked ? "1" : "0"); } catch {}
+    scheduleRender();
+  },
   "nw-einstellung-check": (el) => nwEinstellungSetzen(el.dataset.key, el.checked),
 });
 

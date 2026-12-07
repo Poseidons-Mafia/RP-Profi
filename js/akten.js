@@ -762,7 +762,7 @@ function tabVerlauf(a) {
           <span class="zeit">${fmt.datumZeit(e.created_at)}</span>
           ${(e.erwaehnt || []).length ? html`<span class="erw-an" title="Erwähnt und benachrichtigt">→ ${e.erwaehnt.map((id) => personName(id)).join(", ")}</span>` : ""}
         </div>
-        ${e.typ === "plaedoyer" ? plaedoyerEintrag(e) : e.typ === "verhandlung" && typeof saalProtokollEintrag === "function" ? saalProtokollEintrag(e) : html`<p>${mitErwaehnungen(e.text)}</p>`}
+        ${e.typ === "plaedoyer" ? plaedoyerEintrag(e) : e.typ === "google_doc" ? gdocEintrag(e) : e.typ === "verhandlung" && typeof saalProtokollEintrag === "function" ? saalProtokollEintrag(e) : html`<p>${mitErwaehnungen(e.text)}</p>`}
         <div class="tools">
           ${e.mandant_id ? "" : html`<button class="icon-btn ${e.fuer_mandant ? "an" : ""}" title="${e.fuer_mandant ? "Für den Mandanten wieder verbergen" : "Für den Mandanten sichtbar machen"}" aria-label="${e.fuer_mandant ? "Für den Mandanten verbergen" : "Für den Mandanten sichtbar machen"}" data-action="eintrag-fuer-mandant" data-id="${e.id}">${icon("auge")}</button>
           ${e.typ === "plaedoyer" || e.typ === "verhandlung" ? "" : html`<button class="icon-btn" title="Bearbeiten" aria-label="Eintrag bearbeiten" data-action="eintrag-bearbeiten" data-id="${e.id}">✎</button>`}`}
@@ -1301,6 +1301,7 @@ function plaedoyerOeffnen(e) {
   openDocument({
     title: `${e.titel || "Abschlussplädoyer"} – ${a.number}`,
     content: new SafeHtml(inhalt),
+    akte: a.id,
     hinweis: html`<div class="plaedoyer-kopf">${plaedoyerMeta(d)}</div>${d.hinweise ? new SafeHtml(kiFormat(d.hinweise)) : ""}`,
     onSpeichern: darf("akten_schreiben") ? async (el) => {
       const neu = byId("eintraege", e.id) || e;
