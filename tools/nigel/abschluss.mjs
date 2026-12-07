@@ -23,6 +23,7 @@ if (!ergebnis?.antwort) {
 }
 
 let prUrl = null;
+try {
 if (geaendert) {
   const branch = `nigel/${NACHRICHT_ID || Date.now()}`;
   git("config", "user.name", "Nigel");
@@ -31,7 +32,9 @@ if (geaendert) {
   git("add", "-A");
   const titel = String(ergebnis.titel || "Wunsch von Discord").slice(0, 120);
   git("commit", "-m", `${titel}\n\nAuftrag über Discord von ${VON}.`);
-  git("push", "-u", "origin", branch);
+  // Claude Code räumt seine Git-Anmeldung am Ende ab – deshalb ausdrücklich mit dem Token des Workflows pushen
+  try { git("config", "--local", "--unset-all", "http.https://github.com/.extraheader"); } catch { /* war nicht gesetzt */ }
+  git("push", `https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git`, `HEAD:refs/heads/${branch}`);
 
   const c = ergebnis.changelog;
   const teile = [];
@@ -59,6 +62,13 @@ if (geaendert) {
   }
   prUrl = pr.html_url;
   console.log("Pull Request: " + prUrl);
+}
+} catch (e) {
+  console.log(`::error::${e.message}`);
+  await nigelAntwortet(KANAL_ID, NACHRICHT_ID,
+    "Most irregular, Sir – ich hatte Ihren Wunsch bereits umgesetzt, doch beim Vorlegen zur Freigabe ist mir ein Missgeschick unterlaufen. " +
+    `Ich bitte vielmals um Verzeihung. Die Einzelheiten finden sich [hier](${LAUF_URL}).`, { farbe: FEHLER });
+  process.exit(1);
 }
 
 await nigelAntwortet(KANAL_ID, NACHRICHT_ID, String(ergebnis.antwort) + (prUrl ? `\n\n[Zur Freigabe](${prUrl})` : ""));
