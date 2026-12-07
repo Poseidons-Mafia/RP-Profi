@@ -501,11 +501,12 @@ const BEREICHE = [
     text: "Lesen = Gesetzestexte und Strafkatalog ansehen. Bearbeiten = Gesetzbücher, Paragraphen und Delikte pflegen" },
   // Nigel hat eigene Namen: "ki_assistent" (= Verwenden) gab es schon vor "ki_sehen" und wird in der Datenbank geprüft
   { key: "ki", gruppe: "Recht & KI", label: "Nigel (KI-Butler)", lesen: "ki_sehen", schreiben: "ki_assistent", lesenLabel: "Sehen", schreibenLabel: "Verwenden",
-    text: "Sehen = das iFruit-Handy herausholen (nur Sperrbildschirm) und den Arbeitsbereich ansehen – Inhalte bleiben zensiert. Verwenden = Nigel Aufträge geben" },
+    extra: [{ key: "ki_verwalten", label: "Verwalten", lang: "Nigel verwalten" }],
+    text: "Sehen = das iFruit-Handy herausholen (nur Sperrbildschirm) und den Arbeitsbereich ansehen – Inhalte bleiben zensiert. Verwenden = Nigel Aufträge geben. Verwalten = alles an Nigel einstellen, was die ganze Kanzlei betrifft: KI-Budget in echtem Geld (Deckel, Grundwert je Rang, Budget je Mitglied), Kanzlei-Vorgaben und Kanzlei-Vorlagen – unter Personal → Nigel" },
   { key: "personal", gruppe: "Verwaltung", label: "Personalakten",
     text: "Lesen = Personalakten aller ansehen (Gehalt, Vermerke). Bearbeiten = Personal verwalten: Mitglieder einstellen, Rang und Status ändern, Zugang sperren" },
   { key: "einstellungen", gruppe: "Verwaltung", label: "Kanzlei-Einstellungen", nurSchreiben: true,
-    text: "Lesen dürfen immer alle. Bearbeiten = Kanzleidaten, Gebührenkatalog, Abläufe (Checklisten), Nigels Kanzlei-Vorgaben und -Vorlagen ändern und die Pinnwand moderieren" },
+    text: "Lesen dürfen immer alle. Bearbeiten = Kanzleidaten, Gebührenkatalog, Abläufe (Checklisten) ändern und die Pinnwand moderieren" },
 ];
 // Schlüssel und Bezeichnung der Stufen eines Bereichs
 const rechtLesen = (b) => b.lesen || `${b.key}_lesen`;

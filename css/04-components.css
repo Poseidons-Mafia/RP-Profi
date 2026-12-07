@@ -600,3 +600,10 @@
     transition: none !important;
   }
 }
+
+/* ---------- Google Docs ---------- */
+.gdoc-knopf svg, .gdoc-link svg, .nw-gdoc-schalter svg, [data-action="nw-gdoc"] svg { width: 16px; height: 16px; vertical-align: -3px; flex: none; }
+.gdoc-knopf, .gdoc-link, [data-action="nw-gdoc"] { display: inline-flex; align-items: center; gap: 6px; }
+.nw-gdoc-schalter { display: inline-flex; align-items: center; gap: 5px; }
+.gdoc-eintrag { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0; }
+.gdoc-eintrag .gdoc-symbol { display: inline-flex; }

@@ -82,7 +82,7 @@ ui.nigel = {
   chats: [], nachrichten: {}, laedtNachrichten: {},
   neu: null, angezeigt: undefined,
   q: "", paraQ: "", tab: "kontext", ansicht: "chat", panel: window.innerWidth >= NW_BREIT,
-  entwurfAnsicht: "bearbeiten", entwurfVorher: {}, mitEntwurf: {},
+  entwurfAnsicht: "bearbeiten", entwurfVorher: {}, mitEntwurf: {}, gdoc: {},
   laeuft: {}, profil: { ...NW_STANDARD }, vorlagen: [], nutzungAlle: null,
 };
 // Crazy-Modus: Nigels Bild überall auf der Website tauschen (siehe body.nigel-crazy in style.css)
@@ -125,7 +125,7 @@ function nwKostenBadge(m) {
   if (m.kosten === null || m.kosten === undefined) return "";
   const budget = ((ui.assistent.info || {}).budget || {}).budget || 0;
   const modus = kiAnzeige("antwort");
-  if (modus !== "dollar" && !(budget > 0) && !state.isAdmin) return "";
+  if (modus !== "dollar" && !(budget > 0) && !darf("ki_verwalten")) return "";
   return html`<span class="nw-kosten" title="${modus === "dollar" ? "Kosten dieser Anfrage" : "Verbrauch dieser Anfrage (Anteil am Monatsbudget)"}">${kiBetragText(Number(m.kosten), budget, modus)}</span>`;
 }
 const nwModusErlaubt = (m) => m === "frage" || nwVorgaben().modi.includes(m === "ueberarbeiten" ? "schriftsatz" : m);
@@ -336,7 +336,19 @@ async function nwAnfrage(chat, modus, frageText) {
     nwSpeichernLeise(chat, { modus: chat.modus }); // nach oben in der Liste
     nwNachAktionen(ergebnis.aktionen);
     ui.assistent.info = { ...(ui.assistent.info || {}), budget: kiBudgetStand(ergebnis.budget) || (ui.assistent.info || {}).budget || null, modell: ergebnis.modell };
-    if (ergebnis.vorschlag && modus === "schriftsatz" && !String(chat.entwurf || "").trim()) {
+    let alsGoogleDoc = false;
+    if (ergebnis.vorschlag && NW_GDOC_MODI.includes(modus) && gdocBereit() && nwGdocAn(chat)) {
+      // Haken „Als Google Doc“: Entwurf als Google Doc anlegen statt ins Entwurf-Feld
+      try {
+        await nwGdocAnlegen(chat, data);
+        alsGoogleDoc = true;
+        toast("Entwurf als Google Doc angelegt – der Link steht in Nigels Antwort.");
+      } catch (e) {
+        console.error(e);
+        toast(`Google Doc konnte nicht angelegt werden (${e.message}). Der Entwurf steht stattdessen hier im Arbeitsbereich.`, "error");
+      }
+    }
+    if (!alsGoogleDoc && ergebnis.vorschlag && modus === "schriftsatz" && !String(chat.entwurf || "").trim()) {
       // Erster Schriftsatz landet direkt im (leeren) Entwurf
       const entwurfTeil = nwTeile(ergebnis.antwort).find((t) => t.entwurf);
       if (entwurfTeil && entwurfTeil.md) nwEntwurfSetzen(chat, entwurfTeil.md, "Schriftsatz in den Entwurf übernommen");
@@ -1072,7 +1084,8 @@ function nwNachricht(chat, m, i, letzte) {
         ${teile.map((t, j) => t.entwurf ? html`
           <div class="nw-dokument">
             <div class="nw-dokument-kopf"><span>${new SafeHtml(NW_ICON.entwurf)} ${m.vorschlag && m.modus === "ueberarbeiten" ? "Überarbeiteter Entwurf" : "Entwurf"}</span>
-              <button type="button" class="btn small gold" data-action="nw-in-entwurf" data-id="${m.id}" data-teil="${j}">${m.modus === "ueberarbeiten" ? "Als Entwurf übernehmen" : "In Entwurf"}</button></div>
+              <span class="nw-zeile">${nwGdocKnopf(m, j)}
+              <button type="button" class="btn small gold" data-action="nw-in-entwurf" data-id="${m.id}" data-teil="${j}">${m.modus === "ueberarbeiten" ? "Als Entwurf übernehmen" : "In Entwurf"}</button></span></div>
             <div class="ki-md nw-dokument-text">${new SafeHtml(nwFormatiert(m.id + "/" + j, t.md))}</div>
           </div>` : html`<div class="ki-md nw-text">${new SafeHtml(nwFormatiert(m.id + "/" + j, t.md))}</div>`)}
       </div>
@@ -1172,7 +1185,8 @@ function nwLeisteZeichnen(chat) {
     </details>
     ${akten.map((a) => html`<span class="nw-kontext-chip" title="${a.number} · ${a.title}">${new SafeHtml(KI_ICON.akte)}<span>${a.number}</span><button type="button" data-action="nw-akte-weg" data-id="${a.id}" aria-label="Akte ${a.number} entfernen" title="Aus dem Kontext entfernen">×</button></span>`)}
     <button type="button" class="nw-kontext-plus" data-action="nw-tab" data-tab="kontext" title="Akten, Paragraphen und Notizen für Nigel">${akten.length ? "+ Kontext" : "+ Akte / Kontext"}</button>
-    ${hatEntwurf ? html`<label class="nw-schalter" title="Den aktuellen Entwurf bei der nächsten Frage mitschicken"><input type="checkbox" data-change="nw-mit-entwurf" ${nwMitEntwurf(chat) ? "checked" : ""}> Entwurf mitsenden</label>` : ""}`);
+    ${hatEntwurf ? html`<label class="nw-schalter" title="Den aktuellen Entwurf bei der nächsten Frage mitschicken"><input type="checkbox" data-change="nw-mit-entwurf" ${nwMitEntwurf(chat) ? "checked" : ""}> Entwurf mitsenden</label>` : ""}
+    ${NW_GDOC_MODI.includes(chat.modus) && gdocBereit() ? html`<label class="nw-schalter nw-gdoc-schalter" title="Haken gesetzt: Nigels Entwurf wird als Google Doc angelegt (Link in der Antwort) statt im Entwurf-Feld"><input type="checkbox" data-change="nw-gdoc" ${nwGdocAn(chat) ? "checked" : ""}> ${new SafeHtml(GDOC_ICON)} Als Google Doc</label>` : ""}`);
   nwSetzen(nwEl("hinweis"), chat.modus === "orga"
     ? html`<span class="nw-aktionsmodus">⚡ Aktionsmodus</span> Nigel legt Einträge, Termine und Aufgaben selbst an und schreibt auf Discord – mit Ihren Rechten.`
     : "");
@@ -1285,6 +1299,46 @@ function nwKontextZeichnen(chat) {
   </section>`);
 }
 
+// ---------- Google Docs ----------
+// In diesen Modi schreibt Nigel einen Entwurf; mit Haken landet er als Google Doc statt im Entwurf-Feld
+const NW_GDOC_MODI = ["schriftsatz", "ueberarbeiten"];
+const NW_GDOC_SPEICHER = "wiwang-nigel-google-doc";
+
+function nwGdocAn(chat) {
+  const k = nwSchluessel(chat);
+  if (ui.nigel.gdoc[k] !== undefined) return ui.nigel.gdoc[k];
+  try { return localStorage.getItem(NW_GDOC_SPEICHER) === "1"; } catch { return false; }
+}
+
+const nwGdocVon = (m, j) => ((m.quellen && m.quellen.google_docs) || []).find((x) => x.teil === j && /^https:\/\/(docs|drive)\.google\.com\//.test(x.url || ""));
+
+function nwGdocKnopf(m, j) {
+  const g = nwGdocVon(m, j);
+  if (g) return html`<a class="btn small gdoc-link" href="${g.url}" target="_blank" rel="noopener">${new SafeHtml(GDOC_ICON)} Google Doc öffnen</a>`;
+  return gdocBereit() ? html`<button type="button" class="btn small" data-action="nw-gdoc" data-id="${m.id}" data-teil="${j}" title="Diesen Entwurf als Google Doc anlegen">${new SafeHtml(GDOC_ICON)} Als Google Doc</button>` : "";
+}
+
+// Entwurfsblock einer Antwort als Google Doc anlegen (mit Briefkopf und Unterschrift) → Link
+async function nwGdocAnlegen(chat, m, teilNr) {
+  const teile = nwTeile(m.text);
+  const j = teilNr !== undefined ? teilNr : teile.findIndex((t) => t.entwurf);
+  const teil = teile[j];
+  if (!teil) throw new Error("In dieser Antwort steht kein Entwurf.");
+  const akte = chat.akte_ids.map((id) => byId("akten", id)).find(Boolean);
+  const anwalt = anwaltVon(akte);
+  const titel = `${akte ? `${akte.number} – ` : ""}${chat.titel || "Entwurf von Nigel"}`;
+  const div = document.createElement("div");
+  div.innerHTML = String(html`<div class="nw-druck">${new SafeHtml(nwPlatzhalter(kiFormat(teil.md)))}</div>${unterschrift(anwalt)}`);
+  const d = await gdocAnlegen({ titel, html: gdocBlatt(gdocInhalt(div), [fmt.datum(new Date()), anwalt.name]), akte: akte ? akte.id : null });
+  const quellen = m.quellen && !Array.isArray(m.quellen) ? m.quellen : {};
+  m.quellen = { ...quellen, google_docs: [...(quellen.google_docs || []).filter((x) => x.teil !== j), { teil: j, url: d.url, titel }] };
+  const { error } = await db.from("ki_nachrichten").update({ quellen: m.quellen }).eq("id", m.id);
+  if (error) console.warn(error);
+  if (akte) await gdocInAkte(akte.id, titel, d.url);
+  scheduleRender();
+  return d.url;
+}
+
 // ---------- Entwurf ----------
 function nwEntwurfZeichnen(chat) {
   const n = ui.nigel;
@@ -1395,7 +1449,7 @@ function nwAlleVorlagen() {
 
 function nwVorlagenZeichnen(chat) {
   const alle = nwAlleVorlagen();
-  const kanzleiDarf = darf("einstellungen_schreiben");
+  const kanzleiDarf = darf("ki_verwalten");
   const gruppe = (titel, art, liste, knopf) => html`<section class="nw-block">
     <div class="nw-block-kopf"><h3>${titel}</h3>${knopf || ""}</div>
     ${liste.length ? html`<div class="nw-vorlagen">${liste.map((v) => html`
@@ -1450,22 +1504,36 @@ function nwEinstellungenZeichnen() {
       <p class="nw-hilfe">Länge und Gründlichkeit gelten auch für das iFruit-Handy.</p>
     </section>
     <section class="nw-block">
-      <h3>${state.isAdmin ? "KI-Budget diesen Monat" : "Kontingent diesen Monat"}</h3>
+      <h3>${darf("ki_verwalten") ? "KI-Budget diesen Monat" : "Kontingent diesen Monat"}</h3>
       ${kiBudgetHtml((ui.assistent.info || {}).budget, kiAnzeige("kontingent"))}
-      ${state.isAdmin && v.kosten_max ? html`<p class="nw-hilfe">Eine Anfrage darf höchstens <strong>${nwDollar(v.kosten_max)}</strong> kosten. Reicht das nicht, schlägt Nigel weniger nach und antwortet kürzer.</p>` : ""}
-      <p class="nw-hilfe">Abgerechnet wird, was eine Anfrage tatsächlich kostet – aufwendige Modi verbrauchen also automatisch mehr. ${state.isAdmin ? "Das Budget legst du unter Personal → Ränge & Berechtigungen fest" : "Das Kontingent legt der Admin fest"}; es gilt pro Kalendermonat (UTC).</p>
+      ${darf("ki_verwalten") && v.kosten_max ? html`<p class="nw-hilfe">Eine Anfrage darf höchstens <strong>${nwDollar(v.kosten_max)}</strong> kosten. Reicht das nicht, schlägt Nigel weniger nach und antwortet kürzer.</p>` : ""}
+      <p class="nw-hilfe">Abgerechnet wird, was eine Anfrage tatsächlich kostet – aufwendige Modi verbrauchen also automatisch mehr. ${darf("ki_verwalten") ? "" : "Das Kontingent legt fest, wer „Nigel verwalten“ darf; "}es gilt pro Kalendermonat (UTC).</p>
     </section>
-    ${darf("einstellungen_schreiben") ? html`<section class="nw-block">
-      <div class="nw-block-kopf"><h3>Kanzlei-Vorgaben für Nigel</h3><button type="button" class="btn small" data-action="nw-vorgaben">Bearbeiten</button></div>
-      <dl class="nw-dl">
-        <dt>Freigegebene Modi</dt><dd>${["Rechtsfrage", ...NW_MODI.filter((m) => m.key !== "frage" && v.modi.includes(m.key)).map((m) => m.label)].join(", ")}</dd>
-        ${state.isAdmin ? html`<dt>Max. Kosten pro Anfrage</dt><dd>${v.kosten_max ? nwDollar(v.kosten_max) : "kein Limit"}</dd>` : ""}
-        <dt>Höchste Gründlichkeit</dt><dd>${stufen[v.reasoning_max]}</dd>
-        <dt>Akten durchsuchen</dt><dd>${v.akten_werkzeuge ? "erlaubt" : "aus"}</dd>
-        <dt>Discord (Organisatorisch)</dt><dd>${v.modi.includes("orga") && v.discord ? `erlaubt · #${v.discord_kanal}` : "aus"}</dd>
-        <dt>Hausregeln</dt><dd>${v.anweisungen ? truncate(v.anweisungen, 140) : "keine"}</dd>
-      </dl>
+    ${darf("ki_verwalten") ? html`<section class="nw-block">
+      <h3>Für die ganze Kanzlei</h3>
+      <p class="nw-hilfe">KI-Budget (Deckel, Grundwert je Rang, Budget je Mitglied) und Kanzlei-Vorgaben für Nigel stellen Sie an einem Ort ein.</p>
+      <a class="btn small" href="#/team" data-action="personal-tab" data-tab="nigel">Personal → Nigel öffnen</a>
     </section>` : ""}`);
+}
+
+// Kanzlei-Vorgaben für Nigel als Karte (Personal → Nigel; nur mit „Nigel verwalten“)
+function nwVorgabenKarte() {
+  const v = nwVorgaben();
+  const stufen = { low: "Schnell", medium: "Gründlich", high: "Sehr gründlich" };
+  return html`<div class="card">
+    <div class="card-head"><div><h2>Kanzlei-Vorgaben für Nigel</h2>
+      <p class="muted small" style="margin:0">Gilt für alle Mitglieder – im Arbeitsbereich und auf dem iFruit-Handy.</p></div>
+      <button type="button" class="btn small" data-action="nw-vorgaben">Bearbeiten</button></div>
+    <dl class="facts">
+      <div><dt>Max. Kosten pro Anfrage</dt><dd>${v.kosten_max ? nwDollar(v.kosten_max) : "kein Limit"}</dd></div>
+      <div><dt>Höchste Gründlichkeit</dt><dd>${stufen[v.reasoning_max]}</dd></div>
+      <div><dt>Freigegebene Modi</dt><dd>${["Rechtsfrage", ...NW_MODI.filter((m) => m.key !== "frage" && v.modi.includes(m.key)).map((m) => m.label)].join(", ")}</dd></div>
+      <div><dt>Akten durchsuchen</dt><dd>${v.akten_werkzeuge ? "erlaubt" : "aus"}</dd></div>
+      <div><dt>Discord (Organisatorisch)</dt><dd>${v.modi.includes("orga") && v.discord ? `erlaubt · #${v.discord_kanal}` : "aus"}</dd></div>
+      <div><dt>Hausregeln</dt><dd>${v.anweisungen ? truncate(v.anweisungen, 140) : "keine"}</dd></div>
+    </dl>
+    <p class="muted small" style="margin:0">Kanzlei-Vorlagen für Nigel legen Sie im Arbeitsbereich unter <a href="#/nigel">Nigel → Vorlagen</a> an.</p>
+  </div>`;
 }
 
 // =============================================================
@@ -1638,6 +1706,14 @@ Object.assign(ACTIONS, {
     const { m } = nwNachrichtVon(d.id);
     if (m && await copyText(m.text.replace(/^:::(entwurf)?\s*$/gm, "").trim())) toast("Kopiert");
   },
+  "nw-gdoc": async (d) => {
+    const { chat, m } = nwNachrichtVon(d.id);
+    if (!m) return;
+    const fenster = gdocFenster();
+    toast("Google Doc wird angelegt …");
+    try { fenster.zeigen(await nwGdocAnlegen(chat, m, Number(d.teil))); toast("Google Doc angelegt."); }
+    catch (e) { fenster.schliessen(); console.error(e); toast(e.message || "Google Doc konnte nicht angelegt werden.", "error"); }
+  },
   "nw-in-entwurf": (d) => {
     const { chat, m } = nwNachrichtVon(d.id);
     if (!m) return;
@@ -1805,10 +1881,9 @@ Object.assign(ACTIONS, {
       wide: true,
       fields: [
         { name: "modi", label: "Freigegebene Modi (Rechtsfrage ist immer frei)", type: "checks", options: NW_MODI.filter((m) => m.key !== "frage").map((m) => ({ value: m.key, label: m.label })) },
-        // Dollar-Limits sieht und ändert nur der Admin
-        ...(state.isAdmin ? [{ type: "section", label: "Kosten" },
-          { name: "kosten_max", label: "Max. Kosten pro Anfrage (US-Dollar)", type: "number", half: true, placeholder: "z. B. 0,05 – leer = kein Limit",
-            help: "Gilt für Handy und Arbeitsbereich. Wird es knapp, schlägt Nigel weniger nach, denkt kürzer und antwortet knapper; reicht es gar nicht, lehnt er die Anfrage ab, statt Geld auszugeben." }] : []),
+        { type: "section", label: "Kosten" },
+        { name: "kosten_max", label: "Max. Kosten pro Anfrage (US-Dollar)", type: "number", half: true, placeholder: "z. B. 0,05 – leer = kein Limit",
+          help: "Gilt für Handy und Arbeitsbereich. Wird es knapp, schlägt Nigel weniger nach, denkt kürzer und antwortet knapper; reicht es gar nicht, lehnt er die Anfrage ab, statt Geld auszugeben." },
         { name: "reasoning_max", label: "Höchste Gründlichkeit", type: "select", required: true, half: true,
           options: [{ value: "low", label: "Schnell" }, { value: "medium", label: "Gründlich" }, { value: "high", label: "Sehr gründlich" }],
           help: "Begrenzt die Kosten: Mitglieder können nicht gründlicher einstellen." },
@@ -1825,8 +1900,7 @@ Object.assign(ACTIONS, {
       values: { modi: v.modi, reasoning_max: v.reasoning_max, kosten_max: v.kosten_max || "", akten_werkzeuge: v.akten_werkzeuge, anweisungen: v.anweisungen,
         discord: v.discord, discord_kanal: v.discord_kanal },
       onSubmit: async (w) => {
-        const kostenMax = !state.isAdmin ? v.kosten_max // unverändert lassen
-          : Number(w.kosten_max) > 0 ? Math.min(100, Math.round(Number(w.kosten_max) * 10000) / 10000) : 0;
+        const kostenMax = Number(w.kosten_max) > 0 ? Math.min(100, Math.round(Number(w.kosten_max) * 10000) / 10000) : 0;
         const modi = Array.isArray(w.modi) ? w.modi : [];
         const nigel = {
           kosten_max: kostenMax, modi: modi.filter((m) => m !== "orga"), orga: modi.includes("orga"), reasoning_max: w.reasoning_max,
@@ -1864,6 +1938,11 @@ Object.assign(CHANGES, {
     nwSpeichernLeise(chat, { akte_ids: [...chat.akte_ids, id] });
   },
   "nw-mit-entwurf": (el) => { ui.nigel.mitEntwurf[nwSchluessel(nwAktiverChat())] = el.checked; scheduleRender(); },
+  "nw-gdoc": (el) => {
+    ui.nigel.gdoc[nwSchluessel(nwAktiverChat())] = el.checked;
+    try { localStorage.setItem(NW_GDOC_SPEICHER, el.checked ? "1" : "0"); } catch {}
+    scheduleRender();
+  },
   "nw-einstellung-check": (el) => nwEinstellungSetzen(el.dataset.key, el.checked),
 });
 

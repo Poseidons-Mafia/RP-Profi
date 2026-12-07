@@ -10,6 +10,8 @@
 //  Eine Zeile "Art: Neues Feature | Größere Änderung | Kleine Änderung | Bugfix"
 //  im Abschnitt legt fest, wie die Karte aussieht (Symbol, Farbe, Label),
 //  damit sofort klar ist, wie groß die Änderung ist. Ohne Zeile: kleine Änderung.
+//  Eine Zeile "Wunsch von: Name (Discord 123…)" erscheint unten als
+//  „💡 Auf Wunsch von @Name“ (Erwähnung ohne Ping).
 //
 //  Gibt es für denselben Pull Request schon eine Karte, wird sie
 //  bearbeitet statt neu gepostet (so lassen sich Texte korrigieren).
@@ -79,6 +81,15 @@ if (artZeile) {
   else if (/feature|neu/.test(w)) art = ARTEN.feature;
   else if (/gr(ö|oe)ßer|gross|groß|größ|major|umfangreich/.test(w)) art = ARTEN.gross;
   text = text.replace(artZeile[0], "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// Wessen Vorschlag war das? Zeile "Wunsch von: Name (Discord 123…)" → unten "💡 Auf Wunsch von @Name" (ohne Ping)
+const wunschZeile = text.match(/^\s*[-*]?\s*\**\s*(?:Wunsch|Vorschlag)\s+von\s*:\**\s*(.+?)\s*$/im);
+if (wunschZeile) {
+  const id = wunschZeile[1].match(/\(Discord (\d{15,25})\)/);
+  const name = wunschZeile[1].replace(/\s*\(Discord \d+\)/, "").trim();
+  text = text.replace(wunschZeile[0], "").replace(/\n{3,}/g, "\n\n").trim();
+  if (name || id) text += `\n\n💡 Auf Wunsch von ${id ? `<@${id[1]}>` : `**${name}**`}`;
 }
 
 let version = "";

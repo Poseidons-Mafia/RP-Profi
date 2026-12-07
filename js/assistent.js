@@ -14,7 +14,7 @@
 //  Rechte: "ki_assistent" (= Nigel verwenden) bzw. "ki_sehen" (= nur sehen): Wer Nigel nur
 //  sehen darf, bekommt dasselbe Handy, aber gesperrt (kein Chat, nichts wird geladen).
 //  Budget: US-Dollar pro Monat (Grundwert des Rangs + Abweichung) des Mitglieds
-//  (Personal → Ränge & Berechtigungen); die Beträge sieht nur der Admin.
+//  (Personal → Ränge & Berechtigungen); die Beträge sieht nur, wer „Nigel verwalten“ darf (Personal → Nigel).
 //  Für größere Aufgaben gibt es Nigels Arbeitsbereich (js/nigel.js, #/nigel);
 //  das Handy bleibt das schnelle Nachschlage-Werkzeug.
 //
@@ -61,7 +61,7 @@ const kiKomma = () => (kiStaModus() ? "" : anredeKomma());
 
 const KI_ICON = {
   senden: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  zu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  kreuz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>',
   neu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   aufklappen: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="8.5" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="5" width="8.5" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 12h3.5M6.8 10.2 8.6 12l-1.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" transform="rotate(180 6.75 12)"/></svg>',
   zuklappen: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="12" y="5" width="8.5" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h6M7.5 9.5 10 12l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -98,7 +98,6 @@ kiPhone.innerHTML = `
         <div class="ki-home"></div>
       </div>
     </div>
-    <div class="ki-scharnier"><span class="ki-glanz"></span></div>
     <div class="ki-klappe">
       <div class="ki-seite ki-seite-innen ki-haelfte">
         <div class="ki-screen ki-innen-links">
@@ -133,15 +132,15 @@ kiChatBlock.innerHTML = `
     <img class="ki-avatar" src="assets/nigel.svg" alt="Nigel">
     <div class="ki-appbar-text">
       <strong>Nigel <span class="ki-online" data-ki="status">zu Diensten</span></strong>
-      <label class="ki-pill" title="Akte als Kontext wählen">
+      <label class="ki-pill">
         ${KI_ICON.akte}<span data-ki="pill"></span><svg class="ki-pfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <select data-change="ki-akte" data-ki="akten" aria-label="Akte als Kontext"></select>
       </label>
     </div>
     <div class="ki-appbar-btns">
       <button type="button" class="ki-icon-btn ki-klapp-btn" data-action="ki-klappen" data-ki="klapp-btn">${KI_ICON.aufklappen}</button>
-      <button type="button" class="ki-icon-btn" data-action="ki-neu" title="Neuer Chat" aria-label="Neuer Chat">${KI_ICON.neu}</button>
-      <button type="button" class="ki-icon-btn" data-action="ki-schliessen" title="Einstecken" aria-label="Einstecken">${KI_ICON.zu}</button>
+      <button type="button" class="ki-icon-btn" data-action="ki-neu" aria-label="Neuer Chat">${KI_ICON.neu}</button>
+      <button type="button" class="ki-icon-btn ki-weg-btn" data-action="ki-schliessen" aria-label="Handy weglegen">${KI_ICON.kreuz}</button>
     </div>
   </header>
   <div class="ki-chat" data-ki="chat" aria-live="polite"></div>
@@ -159,7 +158,6 @@ const kiLasche = document.createElement("button");
 kiLasche.type = "button";
 kiLasche.className = "ki-lasche";
 kiLasche.setAttribute("aria-label", "Nigel öffnen (Taste K)");
-kiLasche.title = "Nigel öffnen (K)";
 kiLasche.innerHTML = `<img src="assets/nigel.svg" alt=""><span class="ki-lasche-text">Nigel</span><kbd>K</kbd>`;
 kiPhone.after(kiLasche);
 kiLasche.addEventListener("click", () => kiOeffnen());
@@ -181,14 +179,20 @@ function kiLayout(modus) {
   const fokus = document.activeElement === kiTextarea;
   kiSlot(zu ? "chat-cover" : "chat-innen").append(kiChatBlock);
   kiPhone.dataset.layout = zu ? "zu" : "auf";
-  const btn = kiEl("klapp-btn");
-  btn.innerHTML = zu ? KI_ICON.aufklappen : KI_ICON.zuklappen;
-  btn.title = zu ? "Aufklappen" : "Zuklappen";
-  btn.setAttribute("aria-label", btn.title);
   chat.scrollTop = unten ? chat.scrollHeight : scroll;
   if (fokus) kiTextarea.focus({ preventScroll: true });
 }
 kiLayout("zu");
+
+// Symbol des Klapp-Knopfs passend zur Ruhelage – erst wechseln, wenn eine Faltung fertig ist
+// (während des Aufklappens zeigt er also noch „Aufklappen“, während des Zuklappens „Zuklappen“)
+function kiKlappSymbol() {
+  const auf = kiPhone.classList.contains("auf");
+  const btn = kiEl("klapp-btn");
+  btn.innerHTML = auf ? KI_ICON.zuklappen : KI_ICON.aufklappen;
+  btn.setAttribute("aria-label", auf ? "Zuklappen" : "Aufklappen");
+}
+kiKlappSymbol();
 
 // ---------- Chat merken (nur in diesem Tab, bis er geschlossen wird) ----------
 function kiSpeichern() {
@@ -368,7 +372,6 @@ function kiAktualisieren() {
   status.textContent = s.laedt ? "schlägt nach …" : "zu Diensten";
   status.classList.toggle("tippt", s.laedt);
   kiEl("pill").textContent = akte ? `Kontext: ${akte.number}` : "Kontext: keine Akte";
-  kiEl("pill").closest(".ki-pill").title = akte ? `Kontext: ${akte.number} · ${akte.title || ""} – andere Akte wählen` : "Akte als Kontext wählen";
   kiEl("lock-text").textContent = s.verlauf.length
     ? truncate(s.verlauf[s.verlauf.length - 1].text.replace(/[*#`]/g, "").replace(/\s+/g, " ").trim(), 70)
     : akte ? `Rechtsfragen zu ${akte.number}${anredeKomma()}? Tippen Sie, und ich bin zur Stelle.` : `Sie haben geläutet${anredeKomma()}? Tippen Sie, und ich bin zur Stelle.`;
@@ -475,7 +478,6 @@ function kiStaAktualisieren() {
   status.textContent = s.laedt ? "schlägt nach …" : "zu Diensten";
   status.classList.toggle("tippt", s.laedt);
   kiEl("pill").textContent = akte ? `Kontext: ${akte.number}` : "Kontext: alle Akten";
-  kiEl("pill").closest(".ki-pill").title = akte ? `Kontext: ${akte.number} · ${akte.title || ""} – andere Akte wählen` : "Akte als Kontext wählen";
   kiEl("lock-text").textContent = s.verlauf.length
     ? truncate(s.verlauf[s.verlauf.length - 1].text.replace(/[*#`]/g, "").replace(/\s+/g, " ").trim(), 70)
     : akte ? `Fragen zu ${akte.number}? Tippen Sie, und ich bin zur Stelle.` : "Fragen zu Ihren Akten? Tippen Sie, und ich bin zur Stelle.";
@@ -584,13 +586,13 @@ function kiChatZeichnen() {
       ? html`<div class="ki-msg ich ${i >= neuAb ? "neu" : ""}"><div class="ki-bubble">${multiline(n.text)}</div><time>${kiZeit(n.zeit)}</time></div>`
       : html`<div class="ki-msg ki ${i >= neuAb ? "neu" : ""}">
           <div class="ki-bubble ki-md">${new SafeHtml(kiFormat(n.text))}</div>
-          ${(n.quellen || []).length ? html`<div class="ki-quellen" title="Von der KI nachgeschlagen">
+          ${(n.quellen || []).length ? html`<div class="ki-quellen">
             <span>Nachgeschlagen:</span>${n.quellen.map((q) => html`<button type="button" class="ki-quelle" data-action="ki-quelle" data-q="${q}">${q}</button>`)}</div>` : ""}
           <div class="ki-msg-aktionen">
             <time>${kiZeit(n.zeit)}</time>
-            ${darfVerlauf ? html`<button type="button" data-action="ki-in-verlauf" data-i="${i}" title="Als Eintrag in den Verlauf der Akte übernehmen">${new SafeHtml(KI_ICON.akte)}In Verlauf übernehmen</button>` : ""}
-            <button type="button" data-action="ki-kopieren" data-i="${i}" title="Kopieren">${new SafeHtml(KI_ICON.kopieren)}Kopieren</button>
-            ${imSta ? "" : html`<button type="button" data-action="ki-arbeitsbereich" title="Im Nigel-Arbeitsbereich weiterarbeiten">Im Arbeitsbereich öffnen ↗</button>`}
+            ${darfVerlauf ? html`<button type="button" data-action="ki-in-verlauf" data-i="${i}">${new SafeHtml(KI_ICON.akte)}In Verlauf übernehmen</button>` : ""}
+            <button type="button" data-action="ki-kopieren" data-i="${i}">${new SafeHtml(KI_ICON.kopieren)}Kopieren</button>
+            ${imSta ? "" : html`<button type="button" data-action="ki-arbeitsbereich">Im Arbeitsbereich öffnen ↗</button>`}
           </div>
         </div>`)}
     ${s.laedt ? html`<div class="ki-msg ki neu"><div class="ki-bubble ki-tippt"><span></span><span></span><span></span></div></div>` : ""}`;
@@ -674,16 +676,19 @@ function kiEffekt(klasse, ms) {
 // Klapp-Knopf reagierte dann nicht mehr, und der Chat lag im falschen Display, sodass
 // auch „Einstecken“ unter der durchsichtigen Klappe nicht mehr erreichbar war.
 function kiNeueBewegung() {
+  kiGriffAufraeumen();
   const lauf = ++kiLauf;
   kiPhone.classList.remove("faltet", "glas");
   kiAbbilderWeg();
   kiLayout(kiPhone.classList.contains("auf") ? "auf" : "zu");
+  kiKlappSymbol();
   return lauf;
 }
 
 // Zustand ohne Animation herstellen (Seitenstart, Benutzerwechsel)
 function kiZustandSofort() {
   const s = ui.assistent;
+  kiGriffAufraeumen();
   const auf = s.offen && s.modus === "auf" && kiDarfAuf();
   kiLauf++;
   kiPhone.classList.remove("faltet", "glas");
@@ -692,13 +697,14 @@ function kiZustandSofort() {
   kiPhone.classList.toggle("offen", s.offen);
   kiPhone.classList.toggle("auf", auf);
   kiLayout(auf ? "auf" : "zu");
+  kiKlappSymbol();
   void kiPhone.offsetWidth;
   requestAnimationFrame(() => kiPhone.classList.remove("ohne-anim"));
 }
 
 // Standbild eines Displays (für nahtlose Übergänge beim Falten). Das Abbild ist reine
 // Optik: ohne Aktionen, Namen oder Formularfunktionen, damit nichts doppelt reagiert.
-function kiAbbild(screen) {
+function kiAbbild(screen, ziel = screen) {
   const abbild = document.createElement("div");
   abbild.className = "ki-abbild";
   abbild.setAttribute("aria-hidden", "true");
@@ -710,7 +716,7 @@ function kiAbbild(screen) {
   abbild.querySelectorAll("[data-ki], [data-slot], [data-action], [data-change], [data-submit], [name]").forEach((el) => {
     for (const a of ["data-ki", "data-slot", "data-action", "data-change", "data-submit", "name"]) el.removeAttribute(a);
   });
-  screen.append(abbild);
+  ziel.append(abbild);
   // Textfeld und Scrollpositionen übernehmen (kopiert cloneNode nicht mit)
   const echt = screen.querySelectorAll(":scope > :not(.ki-abbild) textarea, :scope > :not(.ki-abbild) .ki-chat, :scope > :not(.ki-abbild) .ki-chips");
   const kopie = abbild.querySelectorAll("textarea, .ki-chat, .ki-chips");
@@ -736,10 +742,10 @@ async function kiFalten(auf, lauf) {
     kiPhone.classList.remove("glas", "faltet");
     kiPhone.classList.toggle("auf", auf);
     kiLayout(auf ? "auf" : "zu");
+    kiKlappSymbol();
     return;
   }
-  const fertig = () => { kiPhone.classList.remove("faltet", "glas"); kiAbbilderWeg(); };
-  kiEffekt("fx-falten", KI_ZEIT.falten + 200);
+  const fertig = () => { kiPhone.classList.remove("faltet", "glas"); kiAbbilderWeg(); kiKlappSymbol(); };
 
   if (auf) {
     kiAbbild(kiPhone.querySelector(".ki-cover"));   // Außendisplay einfrieren …
@@ -816,6 +822,238 @@ async function kiKlappen() {
   await kiFalten(s.modus === "auf", lauf);
 }
 
+// =============================================================
+//  Mit der Maus greifen
+//  Seitlich ziehen klappt auf bzw. zu – die Klappe folgt dabei direkt der Maus
+//  (der gepackte Punkt bleibt unter dem Zeiger). Nach unten ziehen legt das Handy weg.
+//  Gegriffen wird überall auf dem Gerät außer auf Knöpfen, Eingaben und Nachrichtentext,
+//  damit sich Nigels Antworten weiter markieren lassen.
+// =============================================================
+const kiKlappeEl = kiPhone.querySelector(".ki-klappe");
+const kiCover = kiPhone.querySelector(".ki-cover");
+const kiInnenRechts = kiPhone.querySelector(".ki-innen-rechts");
+const KI_PERSPEKTIVE = 2400; // wie perspective von .ki-geraet
+const KI_NICHT_GREIFEN = "button, a, input, textarea, select, label, summary, details, [data-action], [data-change], [contenteditable], .ki-bubble, .ki-quellen";
+const kiBegrenzt = (x, min, max) => Math.min(max, Math.max(min, x));
+let kiGriff = null;       // laufender Griff (Maus gedrückt)
+let kiNachZiehen = false; // Klick direkt nach dem Ziehen verschlucken
+
+// Darf an dieser Stelle gegriffen werden?
+function kiGreifbar(e) {
+  if (!ui.assistent.offen || e.button !== 0 || e.pointerType === "touch") return false;
+  const el = e.target;
+  if (!(el instanceof Element) || !el.closest(".ki-haelfte, .ki-seite") || el.closest(KI_NICHT_GREIFEN)) return false;
+  // Klick auf eine Scrollleiste nicht abfangen
+  if ((el.clientWidth && e.offsetX > el.clientWidth) || (el.clientHeight && e.offsetY > el.clientHeight)) return false;
+  return true;
+}
+
+// Aktueller Klappwinkel der Klappe (180° = zu, 0° = auf) – auch mitten in einer Animation
+function kiWinkelJetzt() {
+  try {
+    const m = new DOMMatrixReadOnly(getComputedStyle(kiKlappeEl).transform);
+    return kiBegrenzt(Math.atan2(Math.abs(m.m13), m.m11) * 180 / Math.PI, 0, 180); // sin ≥ 0 zwischen 0° und 180°
+  } catch {
+    return kiPhone.classList.contains("auf") ? 0 : 180;
+  }
+}
+
+// Wo erscheint ein Punkt der Klappe (Abstand r vom Scharnier) bei Winkel a auf dem Bildschirm?
+// (Drehung um das Scharnier plus Perspektive des Geräts)
+function kiProjektion(a, r) {
+  const w = a * Math.PI / 180;
+  return -r * Math.cos(w) * KI_PERSPEKTIVE / (KI_PERSPEKTIVE - r * Math.sin(w));
+}
+// Umgekehrt: Bei welchem Winkel liegt der gepackte Punkt genau unter der Maus?
+function kiWinkelFuer(x, r) {
+  if (x <= kiProjektion(0, r)) return 0;
+  if (x >= kiProjektion(180, r)) return 180;
+  let lo = 0, hi = 180;
+  for (let i = 0; i < 28; i++) {
+    const mid = (lo + hi) / 2;
+    if (kiProjektion(mid, r) < x) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+// Klappe auf einen Winkel stellen; Außendisplay, Naht und Uhr folgen stufenlos
+function kiWinkelSetzen(a) {
+  const p = 1 - a / 180; // 0 = zu, 1 = auf
+  kiKlappeEl.style.transform = `rotateY(${a}deg)`;
+  // Das Außendisplay wird beim Anheben zu Glas – darunter liegt schon der echte Chat
+  kiPhone.style.setProperty("--ki-deck", String(kiBegrenzt(1 - p / 0.22, 0, 1)));
+  kiPhone.style.setProperty("--ki-naht", a < 90 ? "1" : "0");
+  kiPhone.style.setProperty("--ki-p", String(p));
+}
+
+// Klappen per Griff beginnen: Chat liegt währenddessen innen rechts, das Außendisplay
+// zeigt ein Standbild davon (so springt nichts, egal in welche Richtung gezogen wird)
+function kiFaltGriffStart() {
+  const a0 = kiWinkelJetzt();
+  kiNeueBewegung();
+  const quelle = kiPhone.classList.contains("auf") ? kiInnenRechts : kiCover;
+  kiAbbild(quelle, kiCover);
+  kiLayout("auf");
+  kiKlappeEl.style.transition = "none";
+  kiPhone.classList.add("zieht");
+  kiWinkelSetzen(a0);
+  return a0;
+}
+
+// Griff-Zustand sichtbar abschließen (ohne Übergangsanimation)
+function kiFaltGriffFertig(auf) {
+  kiPhone.classList.add("ohne-anim");
+  kiPhone.classList.remove("zieht", "faltet", "glas");
+  kiPhone.classList.toggle("auf", auf);
+  kiKlappeEl.style.transform = "";
+  kiKlappeEl.style.transition = "";
+  for (const v of ["--ki-deck", "--ki-naht", "--ki-p"]) kiPhone.style.removeProperty(v);
+  kiAbbilderWeg();
+  kiLayout(auf ? "auf" : "zu");
+  kiKlappSymbol();
+  void kiPhone.offsetWidth;
+  requestAnimationFrame(() => kiPhone.classList.remove("ohne-anim"));
+}
+
+// Eine andere Bewegung beginnt mitten im Ziehen oder Ausschwingen: sauber abschließen
+function kiGriffAufraeumen() {
+  if (kiGriff && kiGriff.achse === "y") kiWegZuruecksetzen();
+  kiGriff = null;
+  document.body.classList.remove("ki-greift");
+  if (kiPhone.classList.contains("zieht")) kiFaltGriffFertig(kiWinkelJetzt() < 90);
+}
+
+// Nach dem Loslassen schwingt die Klappe von der aktuellen Stellung in die nächste Ruhelage
+function kiFaltAuslaufen(a, ziel) {
+  const lauf = ++kiLauf;
+  const dauer = kiReduziert() ? 0 : kiBegrenzt(Math.abs(ziel - a) / 180 * 520, 120, 520);
+  const start = performance.now();
+  const schritt = (t) => {
+    if (lauf !== kiLauf) return;
+    const k = dauer ? Math.min(1, (t - start) / dauer) : 1;
+    kiWinkelSetzen(a + (ziel - a) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) { requestAnimationFrame(schritt); return; }
+    const auf = ziel === 0;
+    ui.assistent.modus = auf ? "auf" : "zu";
+    kiSpeichern();
+    kiFaltGriffFertig(auf);
+  };
+  requestAnimationFrame(schritt);
+}
+
+// Wegschieben
+function kiWegZuruecksetzen() {
+  kiPhone.style.transform = "";
+  kiPhone.style.transition = "";
+}
+function kiWegLoslassen(weg) {
+  const s = ui.assistent;
+  kiPhone.style.transition = ""; // ab hier gleitet es von der gezogenen Stelle weiter
+  kiPhone.style.transform = "";
+  if (!weg) return; // schnappt zurück
+  s.offen = false;
+  kiSpeichern();
+  kiTextarea.blur();
+  kiPhone.classList.remove("offen");
+  kiAktualisieren();
+  // Aufgeklappt weggeschoben: erst wenn es verschwunden ist, unsichtbar zuklappen
+  // (beim nächsten Herausholen klappt es wie gewohnt wieder auf)
+  const lauf = kiLauf;
+  setTimeout(() => {
+    if (lauf !== kiLauf || s.offen) return;
+    kiPhone.classList.add("ohne-anim");
+    kiPhone.classList.remove("auf");
+    kiLayout("zu");
+    kiKlappSymbol();
+    void kiPhone.offsetWidth;
+    kiPhone.classList.remove("ohne-anim");
+  }, 450);
+}
+
+// Mausbewegungen der letzten ~100 ms für den Schwung beim Loslassen
+function kiSchwung(g, wert) {
+  const jetzt = performance.now();
+  g.spur.push({ t: jetzt, v: wert });
+  while (g.spur.length > 2 && jetzt - g.spur[0].t > 100) g.spur.shift();
+}
+function kiTempo(g) {
+  const a = g.spur[0], b = g.spur[g.spur.length - 1];
+  return a && b && b.t - a.t > 10 ? (b.v - a.v) / (b.t - a.t) : 0;
+}
+
+// Ohne das würde ein Mausdruck Text markieren oder ein Bild ziehen
+kiPhone.addEventListener("mousedown", (e) => { if (kiGreifbar(e)) e.preventDefault(); });
+kiPhone.addEventListener("pointerdown", (e) => {
+  if (!kiGreifbar(e)) return;
+  kiGriff = { id: e.pointerId, x0: e.clientX, y0: e.clientY, achse: null, spur: [],
+    klappe: kiDarfAuf() && !!e.target.closest(".ki-klappe") };
+});
+kiPhone.addEventListener("pointermove", (e) => {
+  const g = kiGriff;
+  if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+  if (!g.achse) {
+    if (Math.hypot(dx, dy) < 5) return;
+    // Seitlich an der Klappe: klappen. Senkrecht: wegschieben. Seitlich sonst: nichts
+    const seitlich = Math.abs(dx) > Math.abs(dy);
+    if (seitlich && !g.klappe) { kiGriff = null; return; }
+    g.achse = seitlich ? "x" : "y";
+    if (g.achse === "x") {
+      g.scharnier = kiPhone.getBoundingClientRect().left;
+      const a0 = kiFaltGriffStart(); // räumt über kiNeueBewegung auf …
+      kiGriff = g;                   // … daher den Griff danach wieder setzen
+      // Abstand des gepackten Punkts vom Scharnier (bei Winkel a0 unter der Maus)
+      const x = g.x0 - g.scharnier, w = a0 * Math.PI / 180;
+      let r = (x * KI_PERSPEKTIVE) / (x * Math.sin(w) - KI_PERSPEKTIVE * Math.cos(w));
+      if (!Number.isFinite(r) || r <= 0) r = kiPhone.offsetWidth * 0.6;
+      g.r = kiBegrenzt(r, 70, kiPhone.offsetWidth);
+      g.a = a0;
+    } else {
+      kiNeueBewegung();
+      kiGriff = g;
+      kiPhone.style.transition = "none";
+    }
+    try { kiPhone.setPointerCapture(e.pointerId); } catch {}
+    document.body.classList.add("ki-greift");
+  }
+  if (g.achse === "x") {
+    g.a = kiWinkelFuer(e.clientX - g.scharnier, g.r);
+    kiWinkelSetzen(g.a);
+    kiSchwung(g, g.a);
+  } else {
+    // nach oben nur mit Widerstand
+    const y = dy >= 0 ? dy : -Math.sqrt(-dy) * 3;
+    kiPhone.style.transform = `translateY(${y}px)`;
+    kiSchwung(g, dy);
+  }
+});
+function kiGriffEnde(e, abgebrochen) {
+  const g = kiGriff;
+  if (!g || e.pointerId !== g.id) return;
+  kiGriff = null;
+  document.body.classList.remove("ki-greift");
+  if (!g.achse) return; // nur geklickt
+  kiNachZiehen = true;
+  setTimeout(() => { kiNachZiehen = false; }, 0);
+  const tempo = abgebrochen ? 0 : kiTempo(g);
+  if (g.achse === "x") {
+    // Schwungvoll losgelassen zählt die Richtung, sonst die nähere Ruhelage
+    const ziel = tempo < -0.25 ? 0 : tempo > 0.25 ? 180 : (g.a < 90 ? 0 : 180);
+    kiFaltAuslaufen(g.a, ziel);
+  } else {
+    const dy = e.clientY - g.y0;
+    kiWegLoslassen(!abgebrochen && (dy > kiPhone.offsetHeight * 0.28 || (tempo > 0.6 && dy > 30)));
+  }
+}
+kiPhone.addEventListener("pointerup", (e) => kiGriffEnde(e, false));
+kiPhone.addEventListener("pointercancel", (e) => kiGriffEnde(e, true));
+// Der Klick, der auf ein Ziehen folgt, löst nichts aus
+kiPhone.addEventListener("click", (e) => {
+  if (!kiNachZiehen) return;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+
 // Wechsel zwischen Handy- und Desktopbreite: auf dem Handy immer zugeklappt
 kiMobil.addEventListener("change", () => kiZustandSofort());
 
@@ -889,8 +1127,6 @@ kiPhone.addEventListener("click", (e) => {
   e.stopPropagation();
   kiOeffnen();
 });
-// Doppelklick aufs Scharnier klappt auf bzw. zu
-kiPhone.querySelector(".ki-scharnier").addEventListener("dblclick", () => kiKlappen());
 
 kiTextarea.addEventListener("input", kiTextareaHoehe);
 kiTextarea.addEventListener("keydown", (e) => {

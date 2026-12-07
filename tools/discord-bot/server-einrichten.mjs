@@ -13,6 +13,8 @@
 //  - Die eigene Rolle des Bots bekommt in nicht-öffentlichen Kategorien
 //    Lesen/Schreiben, damit Nigel (Orga-Modus) z. B. in #kanzlei-chat
 //    Kollegen Bescheid geben kann.
+//  - Hat der Server noch kein Logo, wird assets/icon.png als Logo gesetzt
+//    (braucht das Bot-Recht "Server verwalten"; sonst nur eine Warnung).
 //  - Standard ist die Vorschau (nichts wird geändert).
 //
 //  Aufruf (über GitHub → Actions → "Discord-Server einrichten"):
@@ -22,6 +24,8 @@
 //  "Kanäle verwalten", "Kanäle ansehen", "Nachrichten senden" und
 //  "Nachrichtenverlauf anzeigen" (siehe README).
 // =============================================================
+
+import { readFile } from "node:fs/promises";
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const SERVER = process.env.DISCORD_SERVER_ID;
@@ -54,6 +58,9 @@ const ROLLEN = [
 // Frühere Rollen, die es auf der Website nicht gibt (nur löschen, wenn niemand sie trägt)
 const VERALTET = ["Referendar", "Praktikant", "Sekretariat"];
 
+// Kanäle, die entfernt werden sollen: [Name, Typ] (2 = Sprachkanal, 0 = Textkanal)
+const VERALTETE_KANAELE = [["General", 2], ["anfragen", 0]];
+
 const KANZLEI = ["Chairman", "Vice Chairman", "Partner", "Rechtsanwalt", "Fraktionsverwaltung", "Sonstiges"];
 const LEITUNG = ["Chairman", "Vice Chairman", "Partner"];
 
@@ -75,6 +82,7 @@ const KATEGORIEN = [
       ["kanzlei-chat", "Austausch im Team."],
       ["aktenbesprechung", "Fälle und Akten besprechen."],
       ["termine-und-fristen", "Anstehende Termine und Fristen."],
+      ["vorschlaege", "Ideen und Wünsche für die Website und den Discord-Server – bitte mit [Website] oder [Discord] beginnen."],
       ["besprechungsraum", null, "voice"],
     ],
   },
@@ -90,7 +98,6 @@ const KATEGORIEN = [
     name: "🤝 MANDANTEN", zugang: [...KANZLEI, "Mandant"],
     kanaele: [
       ["mandanten-lounge", "Treffpunkt für Mandanten und Kanzlei."],
-      ["anfragen", "Neue Anfragen und Terminwünsche."],
     ],
   },
   {
@@ -150,6 +157,22 @@ const botRolle = rollen.find((r) => r.tags && r.tags.bot_id === botNutzer.id);
 if (!botRolle) console.log("Hinweis: Rolle des Bots nicht gefunden – Nigel kann ggf. nicht in geschlossenen Kanälen schreiben.\n");
 
 let neu = 0, vorhanden = 0, ergaenzt = 0, geloescht = 0;
+
+// ----- Server-Logo (nur setzen, wenn der Server noch keins hat) -----
+console.log("Server-Logo:");
+if (server.icon) console.log("  = Der Server hat schon ein Logo (bleibt)");
+else {
+  console.log("  + Logo setzen (assets/icon.png, wie das Symbol der Website)");
+  if (AUSFUEHREN) {
+    try {
+      const png = await readFile(new URL("../../assets/icon.png", import.meta.url));
+      await discord("PATCH", `/guilds/${SERVER}`, { icon: `data:image/png;base64,${png.toString("base64")}` });
+    } catch (e) {
+      console.log(`  ! Logo konnte nicht gesetzt werden (dem Bot fehlt evtl. das Recht "Server verwalten"): ${e.message}`);
+    }
+  }
+}
+console.log("");
 
 // ----- Rollen anlegen -----
 console.log("Rollen:");
@@ -214,6 +237,15 @@ for (const k of KATEGORIEN) {
       });
     }
   }
+}
+
+// ----- Nicht mehr gewünschte Kanäle entfernen -----
+console.log("\nNicht mehr gewünschte Kanäle:");
+for (const [name, typ] of VERALTETE_KANAELE) {
+  const k = kanaele.find((c) => c.type === typ && gleich(c.name, name));
+  if (!k) { console.log(`  = ${typ === 2 ? "🔊" : "#"}${name} (gibt es nicht)`); continue; }
+  console.log(`  - ${typ === 2 ? "🔊" : "#"}${name} (wird gelöscht)`); geloescht++;
+  if (AUSFUEHREN) await discord("DELETE", `/channels/${k.id}`);
 }
 
 // ----- Veraltete Rollen entfernen (nur wenn leer) -----

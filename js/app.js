@@ -103,7 +103,7 @@ const AKTIONS_RECHTE = {
   "gesetz-bearbeiten": "gesetzbuch_schreiben", "gesetze-import": "gesetzbuch_schreiben",
   "gesetzbuch-neu": "gesetzbuch_schreiben", "gesetzbuch-bearbeiten": "gesetzbuch_schreiben", "paragraph-neu": "gesetzbuch_schreiben",
   "paragraph-bearbeiten": "gesetzbuch_schreiben", "paragraphen-import": "gesetzbuch_schreiben", "gb-ki": "ki_assistent",
-  "ki-nutzung-neu": "admin", "ki-budget-verteilen": "admin",
+  "ki-nutzung-neu": "ki_verwalten", "ki-budget-verteilen": "ki_verwalten",
   "buchung-neu": "buchhaltung_schreiben", "buchung-storno": "buchhaltung_schreiben",
   "konto-neu": "buchhaltung_schreiben", "konto-bearbeiten": "buchhaltung_schreiben",
   "nutzer-neu": "personal_schreiben", "nutzer-passwort": "personal_schreiben", "nutzer-sperren": "personal_schreiben",
@@ -115,7 +115,7 @@ const AKTIONS_RECHTE = {
   "ki-in-verlauf": "akten_schreiben", "ki-arbeitsbereich": "ki_assistent", "nw-mit-akte": "ki_assistent", "plaedoyer-nigel": "ki_assistent",
   "ki-ansehen": "ki_sehen", "nw-neu": "ki_assistent", "nw-vom-handy": "ki_assistent",
   "nw-in-akte": "akten_schreiben", "nw-entwurf-in-akte": "akten_schreiben", "nw-aufgaben": "termine_schreiben",
-  "nw-vorgaben": "admin",
+  "nw-vorgaben": "ki_verwalten",
   "rang-neu": "admin", "rang-bearbeiten": "admin", "rang-sort": "admin", "nutzer-loeschen": "admin",
   "ablauf-starten": "termine_schreiben", "wiedervorlage": "termine_schreiben",
   "ablauf-neu": "einstellungen_schreiben", "ablauf-bearbeiten": "einstellungen_schreiben",
@@ -141,7 +141,7 @@ const AKTIONS_RECHTE = {
 };
 const AENDERUNGS_RECHTE = {
   "akte-status": "akten_schreiben", "ki-akte": "ki_assistent", "termin-erledigt": "termine_schreiben", "aufgabe-erledigt": "termine_schreiben", "rang-recht": "admin",
-  "rang-ki-budget": "admin", "ki-budget-offset": "admin", "ki-deckel": "admin",
+  "rang-ki-budget": "ki_verwalten", "ki-budget-offset": "ki_verwalten", "ki-deckel": "ki_verwalten",
   "saal-auto": "akten_schreiben", "saal-max": "akten_schreiben", "gerichtssaal-schalter": "einstellungen_schreiben", "wand-schalter": "einstellungen_schreiben",
   "wand-faden-text": "akten_schreiben", "wand-zettel-text": "akten_schreiben",
 };
@@ -297,7 +297,7 @@ function renderNav(route) {
 
   // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
   $("nav").innerHTML = String(html`
-    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=90" alt="" width="46" height="46"></a>
+    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=93" alt="" width="46" height="46"></a>
     <div class="sb-gruppen">
       ${gruppen.map((g) => html`
       <div class="nav-group" role="group" aria-label="${g.name}">
@@ -306,7 +306,7 @@ function renderNav(route) {
       </div>`)}
     </div>
     <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=90" title="Leitfaden „Abhandlung einer Straftat“">
+      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=93" title="Leitfaden „Abhandlung einer Straftat“">
         ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
       <div class="sb-kopf">${charakterSwitcher()}</div>
     </div>`);
@@ -339,7 +339,7 @@ function renderNav(route) {
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=90">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=93">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
 

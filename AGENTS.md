@@ -28,6 +28,12 @@ Nicht selbst mergen und nichts direkt live schalten.
 
 Nur wenn der Nutzer ausdrücklich sagt, dass etwas sofort / ohne Genehmigung live gehen soll, darf direkt gemergt bzw. live geschaltet werden.
 
+## Ausnahme: Aufträge an Nigel über Discord
+
+Wünsche, die der Admin Nigel auf Discord gibt (Workflow „Nigel-Auftrag“), werden auf ausdrücklichen Wunsch des Nutzers
+**automatisch gemergt** und sind sofort live. Das erledigt der Workflow selbst – der Agent erstellt dabei weiterhin
+keinen Branch, Commit oder Pull Request von Hand. SQL-Dateien und Edge Functions werden dabei nicht automatisch eingespielt.
+
 ## Datenbank (Supabase)
 
 SQL-Änderungen an der Live-Datenbank wirken sofort und laufen nicht über GitHub. Deshalb:

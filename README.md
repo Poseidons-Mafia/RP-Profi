@@ -236,8 +236,8 @@ und Änderungen erscheinen bei allen sofort.
   **Anrede:** Im **Mein Profil** wählt jeder Herr, Frau oder Keine Anrede – Nigel sagt dann „Sir“, „Madam“ bzw. nichts –
   pro Charakter, und auch bei „Nigel sehen“.
   **KI-Budget:** US-Dollar pro Kalendermonat – Grundwert je Rang plus Abweichung je Mitglied (+/−), darüber ein
-  **Kanzlei-Deckel** (Standard 10 $), alles unter **Personal → Ränge & Berechtigungen → KI-Budget pro Monat** einstellbar.
-  Die Dollar-Beträge sieht nur der Admin; alle anderen sehen ihr Kontingent in Prozent.
+  **Kanzlei-Deckel** (Standard 10 $), alles unter **Personal → Nigel** einstellbar (Recht **Nigel verwalten**).
+  Die Dollar-Beträge sieht nur, wer Nigel verwalten darf; alle anderen sehen ihr Kontingent in Prozent.
   Die Übersicht zeigt, was im schlimmsten Fall ausgegeben wird („Wenn alle ausschöpfen“), den bisherigen Verbrauch mit
   Hochrechnung und was eine Anfrage im Schnitt kostet. Der Assistent ist ein faltbares Smartphone der fiktiven Marke „iFruit“, das zugeklappt
   unten rechts aus der Ecke schaut: antippen (oder Taste `K`) holt es heraus. Herausgeholt lässt es sich mit dem
@@ -273,15 +273,15 @@ und Änderungen erscheinen bei allen sofort.
   - **Aus Antworten handeln:** in den Akten-Verlauf übernehmen, Checklisten („- [ ]“) direkt als **Aufgaben** anlegen,
     Antwort neu erzeugen, frühere Frage ändern und neu stellen.
   - **Quellen:** alle nachgeschlagenen Paragraphen des Chats mit Wortlaut, zum Anheften oder Öffnen.
-  - **Vorlagen:** Standard-, Kanzlei- und eigene Vorlagen (Auftrag + Modus). Kanzlei-Vorlagen pflegt, wer die Kanzlei-Einstellungen bearbeiten darf.
+  - **Vorlagen:** Standard-, Kanzlei- und eigene Vorlagen (Auftrag + Modus). Kanzlei-Vorlagen pflegt, wer Nigel verwalten darf.
   - **Persönliche Einstellungen** (Zahnrad oben in der Arbeitsfläche; gelten auch fürs Handy): Antwortlänge, Gründlichkeit, Paragraphen-Wortlaut zitieren,
     Standardmodus, Senden mit Enter oder Strg+Enter, Kosten-Anzeige (Prozent/Dollar). Der Ton ist immer der Butler;
     die Anrede kommt aus „Mein Profil“ (Herr → Sir, Frau → Madam, Keine Anrede).
-  - **Kanzlei-Vorgaben** (Recht „Kanzlei-Einstellungen bearbeiten“): freigegebene Modi (auch *Organisatorisch*), Discord-Nachrichten an/aus und Kanal, höchste Gründlichkeit (Kostenbremse), Akten-Suche an/aus, **Hausregeln** für alle Antworten und
+  - **Kanzlei-Vorgaben** (Recht „Nigel verwalten“, unter **Personal → Nigel**): freigegebene Modi (auch *Organisatorisch*), Discord-Nachrichten an/aus und Kanal, höchste Gründlichkeit (Kostenbremse), Akten-Suche an/aus, **Hausregeln** für alle Antworten und
     **maximale Kosten pro Anfrage** (US-Dollar, gilt auch fürs Handy). Nigel rechnet vor jedem Schritt mit den Preisen des Modells:
     Wird es knapp, schlägt er weniger nach, denkt kürzer und begrenzt die Antwortlänge; reicht das Budget gar nicht, lehnt er ab,
     bevor Geld ausgegeben wird. Dieselbe Bremse greift, wenn das restliche Monatsbudget (eigenes oder das der Kanzlei) kleiner ist.
-    Die tatsächlichen Kosten stehen an jeder Antwort, unter „Einstellungen“ (Monat) und für den Admin je Mitglied unter Personal → Ränge & Berechtigungen.
+    Die tatsächlichen Kosten stehen an jeder Antwort, unter „Einstellungen“ (Monat) und für alle mit „Nigel verwalten“ je Mitglied unter Personal → Nigel.
   - In jeder Akte führt „Mit Nigel bearbeiten“ direkt in eine neue Aufgabe mit dieser Akte als Kontext.
   - **Abschlussplädoyer mit Nigel:** In der Akte **⋯ → „Abschlussplädoyer mit Nigel“**; an Tagen mit einem Termin der Art
     „Verhandlung“ steht zusätzlich oben im Reiter **Verlauf** ein Hinweis mit Knopf, und neue Einträge sind dort auf die Art
@@ -380,7 +380,7 @@ und Änderungen erscheinen bei allen sofort.
 
 In Supabase den **SQL Editor** öffnen, den kompletten Inhalt von
 [`supabase-update-2.sql`](supabase-update-2.sql) einfügen und **Run** klicken, danach genauso
-[`supabase-update-3.sql`](supabase-update-3.sql) (Buchhaltung) , [`supabase-update-4.sql`](supabase-update-4.sql) (Personal & Rechte), [`supabase-update-5.sql`](supabase-update-5.sql) (Lese-/Schreibrechte), [`supabase-update-6.sql`](supabase-update-6.sql) (KI-Assistent), [`supabase-update-7.sql`](supabase-update-7.sql) (Benachrichtigungen, Pinnwand, Abläufe, Übergabe) [`supabase-update-8.sql`](supabase-update-8.sql) (Gesetzestexte, KI-Werkzeuge, KI-Limits) [`supabase-update-9.sql`](supabase-update-9.sql) (Nigels Arbeitsbereich: Chats, Entwürfe, Vorlagen, persönliche Einstellungen, gewichtete Nutzung), [`supabase-update-10.sql`](supabase-update-10.sql) (Kosten je Anfrage) und [`supabase-update-11.sql`](supabase-update-11.sql) (Discord-Login & mehrere Charaktere – danach den Abschnitt **Discord-Login einrichten** befolgen) [`supabase-update-12.sql`](supabase-update-12.sql) (Mandantenportal) und [`supabase-update-13.sql`](supabase-update-13.sql) (KI-Budget in US-Dollar pro Monat statt Anfragen pro Tag – danach die Edge Function `ki-assistent` neu bereitstellen), [`supabase-update-14.sql`](supabase-update-14.sql) (Nigel „Sehen“ und „Verwenden“ je Rang – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-15.sql`](supabase-update-15.sql) (Anrede im eigenen Profil, pro Charakter – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-16.sql`](supabase-update-16.sql) (Akten ohne Mandant) und [`supabase-update-17.sql`](supabase-update-17.sql) (Gebührenkatalog gehört zu den Finanzen) und [`supabase-update-18.sql`](supabase-update-18.sql) (was Nigel im Modus „Organisatorisch“ anlegt, steht unter „Nigel · im Auftrag von …“ – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-19.sql`](supabase-update-19.sql) (Sicherheits-Härtung: Datenbank-Funktionen nur noch für Angemeldete) und [`supabase-update-20.sql`](supabase-update-20.sql) (Mandantenportal 2.0: Notruf, Anliegen, Zahlung melden, Bewertungen) und [`supabase-update-21.sql`](supabase-update-21.sql) (Strafkatalog überarbeitet: Mindest- und Höchstmaß, Bußgelder aus StVO und GewO, fehlende Absätze – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-22.sql`](supabase-update-22.sql) (Portal der Staatsanwaltschaft) und [`supabase-update-23.sql`](supabase-update-23.sql) (Nigel im StA-Portal – dazu das Secret `GEMINI_API_KEY` setzen) und [`supabase-update-24.sql`](supabase-update-24.sql) (Gerichtssaal-Modus – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-25.sql`](supabase-update-25.sql) (Ermittlungswand – danach die Edge Function `ki-assistent` neu bereitstellen).
+[`supabase-update-3.sql`](supabase-update-3.sql) (Buchhaltung) , [`supabase-update-4.sql`](supabase-update-4.sql) (Personal & Rechte), [`supabase-update-5.sql`](supabase-update-5.sql) (Lese-/Schreibrechte), [`supabase-update-6.sql`](supabase-update-6.sql) (KI-Assistent), [`supabase-update-7.sql`](supabase-update-7.sql) (Benachrichtigungen, Pinnwand, Abläufe, Übergabe) [`supabase-update-8.sql`](supabase-update-8.sql) (Gesetzestexte, KI-Werkzeuge, KI-Limits) [`supabase-update-9.sql`](supabase-update-9.sql) (Nigels Arbeitsbereich: Chats, Entwürfe, Vorlagen, persönliche Einstellungen, gewichtete Nutzung), [`supabase-update-10.sql`](supabase-update-10.sql) (Kosten je Anfrage) und [`supabase-update-11.sql`](supabase-update-11.sql) (Discord-Login & mehrere Charaktere – danach den Abschnitt **Discord-Login einrichten** befolgen) [`supabase-update-12.sql`](supabase-update-12.sql) (Mandantenportal) und [`supabase-update-13.sql`](supabase-update-13.sql) (KI-Budget in US-Dollar pro Monat statt Anfragen pro Tag – danach die Edge Function `ki-assistent` neu bereitstellen), [`supabase-update-14.sql`](supabase-update-14.sql) (Nigel „Sehen“ und „Verwenden“ je Rang – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-15.sql`](supabase-update-15.sql) (Anrede im eigenen Profil, pro Charakter – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-16.sql`](supabase-update-16.sql) (Akten ohne Mandant) und [`supabase-update-17.sql`](supabase-update-17.sql) (Gebührenkatalog gehört zu den Finanzen) und [`supabase-update-18.sql`](supabase-update-18.sql) (was Nigel im Modus „Organisatorisch“ anlegt, steht unter „Nigel · im Auftrag von …“ – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-19.sql`](supabase-update-19.sql) (Sicherheits-Härtung: Datenbank-Funktionen nur noch für Angemeldete) und [`supabase-update-20.sql`](supabase-update-20.sql) (Mandantenportal 2.0: Notruf, Anliegen, Zahlung melden, Bewertungen) und [`supabase-update-21.sql`](supabase-update-21.sql) (Strafkatalog überarbeitet: Mindest- und Höchstmaß, Bußgelder aus StVO und GewO, fehlende Absätze – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-22.sql`](supabase-update-22.sql) (Portal der Staatsanwaltschaft) und [`supabase-update-23.sql`](supabase-update-23.sql) (Nigel im StA-Portal – dazu das Secret `GEMINI_API_KEY` setzen) und [`supabase-update-24.sql`](supabase-update-24.sql) (Gerichtssaal-Modus – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-25.sql`](supabase-update-25.sql) (Ermittlungswand – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-26.sql`](supabase-update-26.sql) (private E-Mail-Adressen nicht mehr herausgeben) und [`supabase-update-27.sql`](supabase-update-27.sql) (Rechte-Stufe „Nigel verwalten“ – danach die Edge Function `ki-assistent` neu bereitstellen).
 Nach Update 9 die Edge Function `ki-assistent` mit dem neuen Code **neu bereitstellen**. Bestehende Daten bleiben erhalten:
 Mandanten werden in die Kartei übernommen, bestehende Rechnungen automatisch nachgebucht.
 
@@ -442,7 +442,7 @@ Website mit Discord angemeldet hat, bekommt einen Hinweis darauf. Keine Datenban
 
 1. **Discord-Anwendung** (dieselbe wie für den Login): <https://discord.com/developers/applications>
    - **General Information:** **Application ID** und **Public Key** kopieren.
-   - **Bot:** **Reset Token** → **Bot-Token** kopieren (nur einmal sichtbar, geheim halten). Keine Privileged Intents nötig.
+   - **Bot:** **Reset Token** → **Bot-Token** kopieren (nur einmal sichtbar, geheim halten). Für „Wünsche an Nigel über Discord“ (siehe unten) zusätzlich **Message Content Intent** einschalten.
    - **OAuth2 → URL Generator:** Scopes `bot` und `applications.commands`, keine Bot-Rechte → Link öffnen und den Bot
      auf den Wiwang-Server einladen.
 2. **Supabase → Edge Functions:** Funktion `discord-bot` mit dem Code aus
@@ -468,7 +468,7 @@ Damit Nigel Kollegen auf Discord Bescheid geben kann:
 2. Die Edge Function **`ki-assistent` neu bereitstellen** (Code aus [`supabase/functions/ki-assistent`](supabase/functions/ki-assistent/index.ts)).
 3. Der Bot muss im Kanal schreiben dürfen. **GitHub → Actions → „Discord-Server einrichten“ → ausfuehren** gibt der Rolle des Bots
    Lesen/Schreiben in den geschlossenen Kategorien (u. a. 🏛️ Kanzlei). Alternativ von Hand in den Kanal-Einstellungen.
-4. Unter **Nigel → Einstellungen → Kanzlei-Vorgaben** lassen sich der Modus, Discord-Nachrichten und der Kanal (Standard
+4. Unter **Personal → Nigel → Kanzlei-Vorgaben** lassen sich der Modus, Discord-Nachrichten und der Kanal (Standard
    `kanzlei-chat`) ein- und ausschalten bzw. ändern. Keine Datenbank-Änderung nötig.
 5. Für Mitglieder **ohne verknüpftes Discord-Konto**: im [Discord Developer Portal](https://discord.com/developers/applications)
    → Anwendung → **Bot** → **Server Members Intent** einschalten. Dann darf der Bot die Mitgliederliste des Servers lesen und
@@ -486,6 +486,44 @@ Hat jemand sein Discord-Konto **nicht verknüpft** (nie mit Discord auf der Webs
 Discord-Server: zuerst über das Feld **„Discord“ im Profil** (Benutzername wie `niklas.palermo` oder direkt die Discord-ID),
 sonst über den Charakternamen im Server-Spitznamen, Anzeigenamen oder Benutzernamen. Angepingt wird nur bei **genau einem**
 Treffer. Passen mehrere oder keiner, sagt Nigel das und bittet, im Profil den Discord-Namen bzw. die ID einzutragen.
+
+### Wünsche an Nigel über Discord (nur Admin)
+
+**Nur der Admin** kann Nigel auf Discord ansprechen. Erwähnungen von allen anderen ignoriert Nigel vollständig (keine
+Antwort, keine Aktion). Büroarbeit (Termine, Aufgaben …) erledigt Nigel über Discord nicht – dafür gibt es die Website.
+
+Der Admin antwortet auf eine Nachricht (z. B. einen Beitrag in #vorschlaege) und schreibt „@Nigel bitte so umsetzen, aber in
+Gold“. Dann setzt Nigel den Wunsch **im Code** um – so, als würde man Claude Code direkt beauftragen:
+
+1. Nigel bestätigt sofort im Butler-Ton.
+2. Die Edge Function [`supabase/functions/discord-nigel`](supabase/functions/discord-nigel/index.ts) schickt den Auftrag samt
+   Discord-Verlauf an GitHub (Workflow **„Nigel-Auftrag“**). Dort arbeitet Claude Code den Wunsch ab; der Workflow öffnet einen
+   **Pull Request** (mit Changelog) – Freigabe wie immer in GitHub.
+3. Nigel antwortet unter der Nachricht, was er erledigt hat, mit Link „Zur Freigabe“. Für Mitarbeiter sieht es aus, als hätte
+   Nigel alles selbst gemacht.
+4. Nach dem Merge meldet Nigel unter derselben Nachricht, dass die Änderung live ist (Workflow „Nigel meldet Erledigung“).
+   Discord-Änderungen (Kanäle, Rollen in `server-einrichten.mjs`) werden dabei automatisch angewendet.
+
+Die Edge Function wird alle 20 Sekunden von einem Zeitplan der Datenbank aufgerufen (kein eigener Bot-Prozess) und liest nur
+Kanäle mit neuen Nachrichten. Admin = `personen.ist_admin` (erkannt über die Discord-ID).
+
+Einrichtung (einmalig):
+1. **Discord Developer Portal → Anwendung → Bot → Message Content Intent** einschalten.
+2. **GitHub → Settings → Developer settings → Fine-grained tokens:** Token nur für dieses Repository mit
+   „Contents: Read and write“ → in **Supabase → Edge Functions → Secrets** als `GITHUB_NIGEL_TOKEN` speichern.
+3. **GitHub → Repository → Settings → Secrets → Actions:** `CLAUDE_CODE_OAUTH_TOKEN` – nutzt das normale Claude-Abo
+   (Pro/Max), kein Guthaben. Erzeugen am PC: Claude Code installieren (Windows PowerShell: `irm https://claude.ai/install.ps1 | iex`,
+   Mac-Terminal: `curl -fsSL https://claude.ai/install.sh | bash`), dann `claude setup-token` ausführen und im Browser anmelden.
+4. **GitHub → Settings → Actions → General:** „Allow GitHub Actions to create and approve pull requests“ einschalten.
+5. Edge Function bereitstellen (`tools/deploy-discord-nigel.sh`, Verify JWT aus) und
+   [`supabase-update-28.sql`](supabase-update-28.sql) ausführen (Tabellen, Schlüssel im Vault, Zeitplan).
+
+Zum Testen ohne Discord: **Actions → „Nigel-Auftrag“ → Run workflow**. Abschalten: `select cron.unschedule('discord-nigel');`
+
+### Kanal #vorschlaege
+
+In der Kategorie 🏛️ KANZLEI (nur für Kanzlei-Mitglieder) gibt es den Kanal **#vorschlaege** für Ideen und Wünsche zur
+Website und zum Discord-Server. Angelegt wird er über **GitHub → Actions → „Discord-Server einrichten“ → ausfuehren**.
 
 ### Changelog auf Discord
 
@@ -512,7 +550,7 @@ gelöscht, umbenannt oder verschoben, und bestehende Rechte bleiben unverändert
   Vice Chairman, Partner), 🤝 Mandanten (Team und Mandanten), 🤖 Website & Bot, 💬 Allgemein (alle). „Team“ sind alle Ränge
   der Website.
 
-Voraussetzung: Der Bot braucht die Rechte **Rollen verwalten, Kanäle verwalten, Kanäle ansehen, Nachrichten senden,
+Voraussetzung: Der Bot braucht die Rechte **Rollen verwalten, Kanäle verwalten, Server verwalten (nur für das Logo), Kanäle ansehen, Nachrichten senden,
 Nachrichtenverlauf anzeigen**. Im Discord-Portal unter **OAuth2 → URL Generator** Scopes `bot` und `applications.commands`
 anhaken, diese Rechte wählen und den Link öffnen (der Bot ist schon auf dem Server, die Rechte werden dabei erweitert).
 In den Servereinstellungen die **Bot-Rolle ganz nach oben** ziehen (über die neuen Rollen).
@@ -540,8 +578,8 @@ eine Fehlermeldung. **Secrets** (Supabase → Edge Functions → Secrets):
 | `GEMINI_API_KEY` | nur für Nigel im **Portal der Staatsanwaltschaft**: kostenloser Schlüssel aus <https://aistudio.google.com/apikey> (ohne Abrechnung anlegen, dann bleibt er gratis) |
 | `GEMINI_MODELL` | optional: Gemini-Modell für das StA-Portal (Standard `gemini-flash-latest`) |
 
-Weitere Ränge schaltet der Admin unter **Personal → Ränge & Berechtigungen → Nigel (Sehen / Verwenden)** frei. Dort legt er
-das **KI-Budget pro Monat** fest: den **Kanzlei-Deckel** (Standard 10 $), je Rang einen Grundwert in US-Dollar (Standard 2,50 $)
+Weitere Ränge schaltet der Admin unter **Personal → Ränge & Berechtigungen → Nigel (Sehen / Verwenden / Verwalten)** frei.
+Wer **Nigel verwalten** darf (und der Admin), legt unter **Personal → Nigel** das **KI-Budget pro Monat** fest: den **Kanzlei-Deckel** (Standard 10 $), je Rang einen Grundwert in US-Dollar (Standard 2,50 $)
 und je Mitglied eine **Abweichung** (z. B. −1,00 oder +2,50; ein Budget von 0 sperrt die KI für dieses Mitglied). „Deckel gleichmäßig
 verteilen“ teilt den Deckel auf alle Mitglieder mit KI-Recht auf. Gespeichert wird der Deckel in `einstellungen.ki_budget_monat`,
 der Grundwert in `raenge.ki_budget_monat`, die Abweichung in `profiles.ki_budget_offset`. Unter **Gesetze** die Gesetzbücher anlegen
@@ -557,6 +595,33 @@ der Strafkatalog, die nachgeschlagenen und angehefteten Paragraphen, Notizen und
 stattdessen Namen, Ränge und Anrede der aktiven Mitglieder, die gewählten Akten (Aktenzeichen und Titel) und die gelesenen Termine.
 Lange Aufträge sind auf rund 105 Sekunden Arbeitszeit begrenzt (danach antwortet Nigel mit dem, was er hat), weil
 Edge Functions im kostenlosen Supabase-Tarif nach 150 Sekunden abbrechen.
+
+## Google Docs einrichten
+
+Dokumente aus den Akten (Vorlagen, Aktenblatt, Rechnungen, Plädoyers, Sitzungsprotokolle) und Nigels Entwürfe lassen sich
+als **Google Doc** anlegen. Die Docs gehören dem Google-Konto der Kanzlei und liegen dort im Ordner **„Wiwang Law – Dokumente“**
+(je Akte ein Unterordner mit dem Aktenzeichen). Freigegeben werden sie per Link (Standard: jeder mit dem Link darf bearbeiten,
+einstellbar oben im Skript unter `LINK_RECHT`). Der Link landet im **Verlauf der Akte**.
+
+Ablauf: Website → Edge Function `google-docs` (prüft Anmeldung und Recht) → **Google-Brücke** (ein Google-Skript im
+Kanzlei-Konto, [`tools/google-bruecke/Code.gs`](tools/google-bruecke/Code.gs)) → Google Doc. Solange die Brücke nicht
+eingerichtet ist, bleibt alles wie bisher (Drucken / PDF), die Knöpfe für Google Docs erscheinen dann gar nicht.
+
+1. Im Google-Konto der Kanzlei <https://script.google.com> öffnen → **Neues Projekt**.
+2. Den gesamten Inhalt von `tools/google-bruecke/Code.gs` in das Feld kopieren (vorhandenen Text ersetzen), speichern.
+3. Oben die Funktion **`einrichten`** wählen → **Ausführen** → Zugriff erlauben. Im **Ausführungsprotokoll** steht das Passwort.
+4. **Bereitstellen → Neue Bereitstellung → Web-App**: *Ausführen als* **Ich**, *Zugriff* **Jeder** → **Bereitstellen** → URL kopieren.
+5. In Supabase unter **Edge Functions → Secrets** eintragen:
+
+| Secret | Bedeutung |
+|---|---|
+| `GOOGLE_BRUECKE_URL` | die URL der Web-App aus Schritt 4 (endet auf `/exec`) |
+| `GOOGLE_BRUECKE_PASSWORT` | das Passwort aus Schritt 3 |
+
+Die Edge Function [`supabase/functions/google-docs`](supabase/functions/google-docs/index.ts) (**Verify JWT aus**) wird mit
+`tools/deploy-google-docs.sh` bereitgestellt. Google erlaubt einem privaten Konto rund 250 neue Docs am Tag.
+Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Version: Neue Version**
+(dann bleibt die URL gleich).
 
 ## Gut zu wissen
 

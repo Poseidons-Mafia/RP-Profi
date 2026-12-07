@@ -980,6 +980,7 @@ function saalProtokollOeffnen(e) {
   const d = e.daten || {};
   openDocument({
     title: `${e.titel || "Sitzungsprotokoll"} – ${a.number}`,
+    akte: a.id,
     content: new SafeHtml(d.html && window.DOMPurify ? kiSanitizeHtml(d.html) : kiFormat(e.text || "")),
     onSpeichern: darf("akten_schreiben") ? async (el) => {
       const neu = byId("eintraege", e.id) || e;

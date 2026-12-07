@@ -1275,6 +1275,14 @@
   .nw-treffer small { color: var(--status-success); }
   .nw-segment { background: var(--border-subtle); border-color: var(--border-subtle); border-radius: 9px; }
   .nw-segment button { color: var(--text-secondary); }
+  .nw-segment button:hover:not(:disabled):not(.aktiv) { color: var(--text-primary); }
+  .nw-segment button.aktiv { background: var(--nigel-bg); color: var(--nigel-accent); font-weight: 700; }
+  [data-theme="dark"] .nw-segment button.aktiv {
+    background: color-mix(in srgb, var(--brand-gold-accent) 28%, var(--bg-surface));
+    color: #f6dd8a; box-shadow: inset 0 0 0 1px var(--gold-rand);
+  }
+  [data-theme="dark"] .nw-segment button:not(.aktiv) { background: var(--bg-surface); color: var(--text-primary); }
+  [data-theme="dark"] .nw-hilfe, [data-theme="dark"] .nw-check { color: var(--text-secondary); }
   .nw-entwurf-vorschau { border-color: var(--border-subtle); border-radius: 10px; }
   .nw-vorschlag { border-color: var(--gold-rand); background: var(--brand-gold-soft); }
   .nw-vorschlag.leise { background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-secondary); }

@@ -3,10 +3,16 @@
 # Erst "vorschau" wählen (ändert nichts, zeigt nur den Plan), danach "ausfuehren".
 # Legt an und ergänzt fehlende Rollen in bestehenden Kategorien; löscht nur leere, veraltete Rollen
 # (siehe tools/discord-bot/server-einrichten.mjs). Mehrfaches Ausführen ist unschädlich.
+# Läuft außerdem automatisch ("ausfuehren"), sobald eine Änderung am Plan (server-einrichten.mjs)
+# auf main landet – z. B. nach einem Wunsch an Nigel.
 # Nötig: Repository-Secret DISCORD_BOT_TOKEN.
 name: Discord-Server einrichten
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - tools/discord-bot/server-einrichten.mjs
   workflow_dispatch:
     inputs:
       modus:
@@ -35,7 +41,7 @@ jobs:
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_SERVER_ID: "1572531594227355739"
-          MODUS: ${{ inputs.modus }}
+          MODUS: ${{ inputs.modus || 'ausfuehren' }}
         run: |
           if [ "$MODUS" = "ausfuehren" ]; then
             node tools/discord-bot/server-einrichten.mjs --ausfuehren

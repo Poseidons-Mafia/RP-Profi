@@ -1,2 +1,4 @@
 __pycache__/
 *.pyc
+.nigel-auftrag.md
+.nigel-ergebnis.json
