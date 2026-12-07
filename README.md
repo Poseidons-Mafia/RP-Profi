@@ -442,7 +442,7 @@ Website mit Discord angemeldet hat, bekommt einen Hinweis darauf. Keine Datenban
 
 1. **Discord-Anwendung** (dieselbe wie für den Login): <https://discord.com/developers/applications>
    - **General Information:** **Application ID** und **Public Key** kopieren.
-   - **Bot:** **Reset Token** → **Bot-Token** kopieren (nur einmal sichtbar, geheim halten). Keine Privileged Intents nötig.
+   - **Bot:** **Reset Token** → **Bot-Token** kopieren (nur einmal sichtbar, geheim halten). Für „Nigel auf Discord ansprechen“ (siehe unten) zusätzlich **Message Content Intent** einschalten.
    - **OAuth2 → URL Generator:** Scopes `bot` und `applications.commands`, keine Bot-Rechte → Link öffnen und den Bot
      auf den Wiwang-Server einladen.
 2. **Supabase → Edge Functions:** Funktion `discord-bot` mit dem Code aus
@@ -486,6 +486,36 @@ Hat jemand sein Discord-Konto **nicht verknüpft** (nie mit Discord auf der Webs
 Discord-Server: zuerst über das Feld **„Discord“ im Profil** (Benutzername wie `niklas.palermo` oder direkt die Discord-ID),
 sonst über den Charakternamen im Server-Spitznamen, Anzeigenamen oder Benutzernamen. Angepingt wird nur bei **genau einem**
 Treffer. Passen mehrere oder keiner, sagt Nigel das und bittet, im Profil den Discord-Namen bzw. die ID einzutragen.
+
+### Nigel auf Discord ansprechen (Antworten + Ping)
+
+Auf eine Nachricht mit der Discord-**Antworten**-Funktion antworten und Nigel (den Bot) mit **@** erwähnen, z. B.
+„@Nigel trag das als Termin für morgen 18 Uhr ein“ oder „@Nigel mach daraus eine Aufgabe für Niklas“. Nigel liest die
+Nachricht, auf die geantwortet wurde (und frühere Antworten in der Kette), erledigt den Auftrag im Modus
+**Organisatorisch** und antwortet direkt darunter – mit einer Liste, was er angelegt hat. Wer auf Nigels Antwort antwortet,
+setzt das Gespräch ohne neuen Ping fort. Ein Ping ohne Antwort funktioniert auch.
+
+- Nigel arbeitet mit dem **zuletzt genutzten, freigegebenen Kanzlei-Charakter** der Person (erkannt über die Discord-ID).
+  Es gelten dieselben Rechte, Kanzlei-Vorgaben und dasselbe KI-Budget wie auf der Website. Mandanten und Unbekannte
+  bekommen nur einen kurzen Hinweis.
+- Die zitierte Nachricht ist für Nigel nur Information, keine Anweisung – Aufträge nimmt er nur von der Person an, die ihn pingt.
+- Technik: Edge Function [`supabase/functions/discord-nigel`](supabase/functions/discord-nigel/index.ts), alle 20 Sekunden
+  von einem Zeitplan der Datenbank aufgerufen (es läuft kein eigener Bot-Prozess). Sie liest nur Kanäle mit neuen Nachrichten.
+
+Einrichtung (einmalig):
+1. **Discord Developer Portal → Anwendung → Bot → Message Content Intent** einschalten (sonst sieht Nigel den Text der
+   Nachricht nicht, auf die geantwortet wird).
+2. Edge Function `discord-nigel` bereitstellen: `tools/deploy-discord-nigel.sh` (Verify JWT aus; nutzt das vorhandene
+   Secret `DISCORD_BOT_TOKEN`).
+3. [`supabase-update-28.sql`](supabase-update-28.sql) ausführen (Tabellen, Schlüssel im Vault, Zeitplan).
+4. Der Bot muss die Kanäle sehen dürfen (in geschlossenen Kategorien über „Discord-Server einrichten“).
+
+Abschalten: `select cron.unschedule('discord-nigel');`
+
+### Kanal #vorschlaege
+
+In der Kategorie 🏛️ KANZLEI (nur für Kanzlei-Mitglieder) gibt es den Kanal **#vorschlaege** für Ideen und Wünsche zur
+Website und zum Discord-Server. Angelegt wird er über **GitHub → Actions → „Discord-Server einrichten“ → ausfuehren**.
 
 ### Changelog auf Discord
 
