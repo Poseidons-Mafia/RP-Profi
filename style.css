@@ -1381,6 +1381,20 @@ body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-P
   pointer-events: auto;
 }
 .ki-glanz { position: absolute; left: 0; right: 0; top: -40%; height: 40%; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.85), transparent); opacity: 0; }
+/* Herausgeholt ist das Scharnier ein anklickbarer goldener Steg: ein Klick klappt auf bzw. zu */
+.ki-phone.offen .ki-scharnier { left: -8px; width: 16px; z-index: 6; opacity: 1; background: none; overflow: visible; cursor: pointer; }
+.ki-phone.offen .ki-scharnier::after {
+  content: "";
+  position: absolute; left: 50%; top: 50%;
+  width: 5px; height: 56px; border-radius: 3px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(180deg, #f0d175, var(--brand-gold-accent) 45%, #9c7800);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3);
+  opacity: 0.85;
+  transition: width 0.18s, height 0.18s, opacity 0.18s, box-shadow 0.18s;
+}
+.ki-phone.offen .ki-scharnier:hover::after { width: 7px; height: 84px; opacity: 1; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 14px rgba(220, 176, 50, 0.75); }
+.ki-phone.offen .ki-glanz { display: none; }
 
 /* Klappe (linke Hälfte) */
 .ki-klappe {
@@ -1441,6 +1455,18 @@ body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-P
   position: absolute; inset: 0; z-index: 25; pointer-events: none;
   background: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.2) 48%, rgba(255, 255, 255, 0) 64%);
 }
+
+/* Mit der Maus greifen: Den Klappwinkel setzt das Skript direkt nach der Mausposition;
+   Außendisplay (wird beim Anheben zu Glas), Naht und Uhr gehen stufenlos mit */
+.ki-phone.zieht .ki-cover { opacity: var(--ki-deck, 1); transition: none; }
+.ki-phone.zieht .ki-seite-aussen { background-color: rgb(18 17 16 / var(--ki-deck, 1)); transition: none; }
+.ki-phone.zieht .ki-naht { opacity: var(--ki-naht, 0); transition: none; }
+.ki-phone.zieht .ki-innen-rechts .ki-uhr { opacity: calc(1 - var(--ki-p, 0)); transition: none; }
+/* Greifbar ist das ganze Gerät – außer Knöpfen, Eingaben und Nachrichtentext (bleibt markierbar) */
+.ki-phone.offen .ki-geraet { cursor: grab; -webkit-user-select: none; user-select: none; }
+.ki-phone.offen :is(.ki-bubble, textarea, input) { cursor: text; -webkit-user-select: text; user-select: text; }
+.ki-phone.offen :is(button, a, select, label, summary, [data-action]) { cursor: pointer; }
+body.ki-greift, body.ki-greift * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
 
 /* Standbild eines Displays während des Übergangs */
 .ki-abbild { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; pointer-events: none; }
@@ -1542,7 +1568,18 @@ body:not(.in-app):not([data-portal="sta"]) .ki-phone { display: none; } /* StA-P
 .ki-icon-btn:hover { background: var(--line-soft); }
 .ki-icon-btn:active { transform: scale(0.9); }
 .ki-icon-btn svg { width: 19px; height: 19px; }
-.ki-klapp-btn { color: var(--red); }
+/* Auf-/Zuklappen: goldener Knopf, fällt sofort ins Auge */
+.ki-klapp-btn {
+  width: 34px; height: 34px; margin-right: 4px;
+  color: #2a1f00;
+  background: linear-gradient(180deg, #e6bd3a, var(--brand-gold-accent));
+  box-shadow: 0 1px 3px rgba(122, 92, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.ki-klapp-btn:hover { background: linear-gradient(180deg, #f0ca52, #d9aa08); }
+.ki-klapp-btn svg { width: 20px; height: 20px; }
+/* Handy weglegen: eindeutiges Schließen-Kreuz */
+.ki-weg-btn { margin-left: 2px; background: rgba(0, 0, 0, 0.07); }
+.ki-weg-btn:hover { background: rgba(0, 0, 0, 0.14); }
 
 /* Nachrichten */
 .ki-chat {
