@@ -8,6 +8,10 @@
 //  Dort setzt Claude Code ihn an Website oder Discord um und öffnet einen
 //  Pull Request; danach antwortet Nigel mit dem Ergebnis, nach dem Merge
 //  meldet er, dass die Änderung live ist.
+//  Büro-Aufträge (Termin, Aufgabe, Akteneintrag, Pinnwand, Discord-Nachricht,
+//  Nachschlagen) erledigt Claude Code dort ebenfalls – über die Büro-Werkzeuge
+//  von Nigel (Edge Function ki-assistent). Dafür bekommt jeder Auftrag einen
+//  Einmal-Schlüssel (hier nur als Hash gespeichert, supabase-update-30.sql).
 //
 //  NUR der Admin (public.personen.ist_admin, erkannt über die Discord-ID)
 //  kann Nigel so ansprechen. Erwähnungen von allen anderen werden
@@ -38,6 +42,7 @@ const MAX_VERLAUF = 6;             // so viele Nachrichten der Antwortkette lies
 const MAX_ZEICHEN = 4000;          // Länge einer zitierten Nachricht
 const GITHUB_TOKEN = Deno.env.get("GITHUB_NIGEL_TOKEN") || "";
 const GITHUB_REPO = Deno.env.get("GITHUB_NIGEL_REPO") || "Poseidons-Mafia/RP-Profi";
+const BUERO_STUNDEN = 3;           // so lange gilt der Einmal-Schlüssel für Büro-Aufträge (Aufträge warten ggf. in der Schlange)
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -240,6 +245,20 @@ const BESTAETIGUNGEN = [
   "Wie Sie wünschen, Sir. Ich mache mich sogleich an die Arbeit.",
 ];
 
+// ---------- Einmal-Schlüssel für Büro-Aufträge ----------
+// Gespeichert wird nur der Hash; ohne Update 30 (Spalten fehlen) gibt es eben keinen Schlüssel.
+async function bueroSchluessel(nachrichtId: string): Promise<string | null> {
+  const roh = crypto.getRandomValues(new Uint8Array(32));
+  const schluessel = Array.from(roh, (x) => x.toString(16).padStart(2, "0")).join("");
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(schluessel))),
+    (x) => x.toString(16).padStart(2, "0")).join("");
+  const { error } = await admin.from("discord_nigel_auftraege")
+    .update({ buero_schluessel: hash, buero_bis: new Date(Date.now() + BUERO_STUNDEN * 3600 * 1000).toISOString() })
+    .eq("nachricht_id", nachrichtId);
+  if (error) { console.error("Büro-Schlüssel (supabase-update-30.sql ausgeführt?)", error); return null; }
+  return `${nachrichtId}.${schluessel}`;
+}
+
 // ---------- Wunsch an GitHub weitergeben (Workflow „Nigel-Auftrag“) ----------
 async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
   const kanalId = String(kanal.id), id = String(m.id);
@@ -254,6 +273,7 @@ async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
   const vorschlag = bezug && !bezug.author?.bot && String(bezug.author?.id) !== String(m.author.id) ? bezug : null;
   const auftrag = textAus(m, b) || "Bitte kümmere dich um die Nachricht, auf die ich geantwortet habe.";
   const bestaetigung = await antworten(kanalId, id, BESTAETIGUNGEN[Math.floor(Math.random() * BESTAETIGUNGEN.length)]);
+  const buero = await bueroSchluessel(id).catch((e) => { console.error("Büro-Schlüssel", e); return null; });
   const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/dispatches`, {
     method: "POST",
     headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "wiwang-nigel" },
@@ -269,6 +289,7 @@ async function weitergeben(kanal: Zeile, m: Zeile, b: Bot) {
         ...(vorschlag ? { vorschlag_von: wer(vorschlag), vorschlag_von_id: String(vorschlag.author.id) } : {}),
         auftrag: auftrag.slice(0, 8000),
         verlauf: kette.length ? verlaufText(kette, b).slice(0, 40000) : "",
+        ...(buero ? { buero } : {}),
       },
     }),
   });
