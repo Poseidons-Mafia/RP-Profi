@@ -15,6 +15,9 @@
 //
 //  Gibt es für denselben Pull Request schon eine Karte, wird sie
 //  bearbeitet statt neu gepostet (so lassen sich Texte korrigieren).
+//  Hat der Pull Request keinen Abschnitt (mehr), wird eine vorhandene
+//  Karte gelöscht – so lassen sich zwei Karten zusammenführen: Text in
+//  einem PR zusammenfassen, Abschnitt im anderen entfernen, beide neu ausführen.
 //
 //  Eingabe: DISCORD_BOT_TOKEN, DISCORD_SERVER_ID, PR_NUMMER,
 //  GITHUB_TOKEN, GITHUB_REPOSITORY (setzt GitHub Actions).
@@ -46,27 +49,9 @@ const pr = await prRes.json();
 // Abschnitt "## Changelog" herausschneiden
 const zeilen = (pr.body || "").replace(/\r/g, "").split("\n");
 const start = zeilen.findIndex((z) => /^#{1,6}\s*.*changelog/i.test(z));
-if (start < 0) {
-  console.log(`PR #${NR} hat keinen Abschnitt "## Changelog" – nichts gepostet.`);
-  process.exit(0);
-}
-const ebene = zeilen[start].match(/^#+/)[0].length;
-const abschnitt = [];
-for (const z of zeilen.slice(start + 1)) {
-  const h = z.match(/^(#{1,6})\s/);
-  if ((h && h[1].length <= ebene) || /^\s*(---|\*\*\*|___)\s*$/.test(z)) break;
-  abschnitt.push(z.replace(/^#{1,6}\s+(.*)$/, "**$1**"));
-}
-let text = abschnitt.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-if (!text) { console.log("Abschnitt Changelog ist leer – nichts gepostet."); process.exit(0); }
-if (text.length > 3800) text = text.slice(0, 3800).replace(/\s+\S*$/, "") + " …";
-
-// Überschrift der Karte: erste fette Zeile im Abschnitt ("**Titel**") oder Titel des PR
-let titel = pr.title;
-const fett = text.match(/^\*\*(.+?)\*\*\s*\n/);
-if (fett) { titel = fett[1]; text = text.slice(fett[0].length).trim(); }
-
-// Größe der Änderung: Zeile "Art: …" auslesen und aus dem Text entfernen
+// Ohne Abschnitt: nichts posten, aber eine vorhandene Karte entfernen (siehe oben)
+let loeschen = start < 0;
+let titel = pr.title, text = "";
 const ARTEN = {
   feature: { symbol: "🚀", label: "Neues Feature", farbe: 0x2ecc71 },
   gross: { symbol: "🔧", label: "Größere Änderung", farbe: 0xc9a227 },
@@ -74,22 +59,42 @@ const ARTEN = {
   klein: { symbol: "✨", label: "Kleine Änderung", farbe: 0x95a5a6 },
 };
 let art = ARTEN.klein;
-const artZeile = text.match(/^\s*\**\s*(?:Art|Typ|Größe)\s*:\**\s*(.+?)\s*$/im);
-if (artZeile) {
-  const w = artZeile[1].toLowerCase();
-  if (/bug|fehler|behoben|fix/.test(w)) art = ARTEN.bugfix;
-  else if (/feature|neu/.test(w)) art = ARTEN.feature;
-  else if (/gr(ö|oe)ßer|gross|groß|größ|major|umfangreich/.test(w)) art = ARTEN.gross;
-  text = text.replace(artZeile[0], "").replace(/\n{3,}/g, "\n\n").trim();
+if (!loeschen) {
+  const ebene = zeilen[start].match(/^#+/)[0].length;
+  const abschnitt = [];
+  for (const z of zeilen.slice(start + 1)) {
+    const h = z.match(/^(#{1,6})\s/);
+    if ((h && h[1].length <= ebene) || /^\s*(---|\*\*\*|___)\s*$/.test(z)) break;
+    abschnitt.push(z.replace(/^#{1,6}\s+(.*)$/, "**$1**"));
+  }
+  text = abschnitt.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!text) loeschen = true;
 }
+if (!loeschen) {
+  if (text.length > 3800) text = text.slice(0, 3800).replace(/\s+\S*$/, "") + " …";
 
-// Wessen Vorschlag war das? Zeile "Wunsch von: Name (Discord 123…)" → unten "💡 Auf Wunsch von @Name" (ohne Ping)
-const wunschZeile = text.match(/^\s*[-*]?\s*\**\s*(?:Wunsch|Vorschlag)\s+von\s*:\**\s*(.+?)\s*$/im);
-if (wunschZeile) {
-  const id = wunschZeile[1].match(/\(Discord (\d{15,25})\)/);
-  const name = wunschZeile[1].replace(/\s*\(Discord \d+\)/, "").trim();
-  text = text.replace(wunschZeile[0], "").replace(/\n{3,}/g, "\n\n").trim();
-  if (name || id) text += `\n\n💡 Auf Wunsch von ${id ? `<@${id[1]}>` : `**${name}**`}`;
+  // Überschrift der Karte: erste fette Zeile im Abschnitt ("**Titel**") oder Titel des PR
+  const fett = text.match(/^\*\*(.+?)\*\*\s*\n/);
+  if (fett) { titel = fett[1]; text = text.slice(fett[0].length).trim(); }
+
+  // Größe der Änderung: Zeile "Art: …" auslesen und aus dem Text entfernen
+  const artZeile = text.match(/^\s*\**\s*(?:Art|Typ|Größe)\s*:\**\s*(.+?)\s*$/im);
+  if (artZeile) {
+    const w = artZeile[1].toLowerCase();
+    if (/bug|fehler|behoben|fix/.test(w)) art = ARTEN.bugfix;
+    else if (/feature|neu/.test(w)) art = ARTEN.feature;
+    else if (/gr(ö|oe)ßer|gross|groß|größ|major|umfangreich/.test(w)) art = ARTEN.gross;
+    text = text.replace(artZeile[0], "").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  // Wessen Vorschlag war das? Zeile "Wunsch von: Name (Discord 123…)" → unten "💡 Auf Wunsch von @Name" (ohne Ping)
+  const wunschZeile = text.match(/^\s*[-*]?\s*\**\s*(?:Wunsch|Vorschlag)\s+von\s*:\**\s*(.+?)\s*$/im);
+  if (wunschZeile) {
+    const id = wunschZeile[1].match(/\(Discord (\d{15,25})\)/);
+    const name = wunschZeile[1].replace(/\s*\(Discord \d+\)/, "").trim();
+    text = text.replace(wunschZeile[0], "").replace(/\n{3,}/g, "\n\n").trim();
+    if (name || id) text += `\n\n💡 Auf Wunsch von ${id ? `<@${id[1]}>` : `**${name}**`}`;
+  }
 }
 
 let version = "";
@@ -141,7 +146,14 @@ try {
     (e.footer?.text || "").startsWith(FUSS(NR) + " ") || (e.footer?.text || "") === FUSS(NR) ||
     (e.fields || []).some((f) => f.name === "Pull Request" && f.value === `#${NR}`)));
 
-  if (alt) {
+  if (loeschen) {
+    if (alt) {
+      await discord("DELETE", `/channels/${kanal.id}/messages/${alt.id}`);
+      console.log(`PR #${NR} hat keinen Changelog-Abschnitt mehr – alte Karte in #${kanal.name} gelöscht.`);
+    } else {
+      console.log(`PR #${NR} hat keinen Abschnitt "## Changelog" – nichts gepostet.`);
+    }
+  } else if (alt) {
     await discord("PATCH", `/channels/${kanal.id}/messages/${alt.id}`, karte);
     console.log(`Karte zu Änderung ${NR} in #${kanal.name} aktualisiert.`);
   } else {

@@ -3,6 +3,7 @@
 # Ohne diesen Abschnitt wird nichts gepostet.
 # Von Hand (Actions → "Changelog auf Discord" → Run workflow, mit PR-Nummer):
 # postet die Karte neu oder aktualisiert eine bestehende, z. B. nach einer Korrektur des Textes.
+# Hat der PR keinen Abschnitt (mehr), wird seine Karte gelöscht (z. B. beim Zusammenführen zweier Karten).
 # Nötig: Repository-Secret DISCORD_BOT_TOKEN. Den Kanal legt "Discord-Server einrichten" an.
 name: Changelog auf Discord
 
