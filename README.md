@@ -549,6 +549,8 @@ fette erste Zeile (`**Neue Terminübersicht**`) wird zur Überschrift der Karte,
 `Art: Größere Änderung`, `Art: Kleine Änderung` oder `Art: Bugfix` (🐞, schwarz) bestimmt Label, Symbol und Farbe der Karte (ohne Zeile: klein). Ohne diesen Abschnitt wird
 nichts gepostet (reine Technik-Änderungen). Text korrigieren: PR-Beschreibung ändern, dann **Actions → „Changelog auf
 Discord“ → Run workflow** mit der PR-Nummer – die bestehende Karte wird aktualisiert statt doppelt gepostet.
+Zwei Karten zusammenführen: den gemeinsamen Text in den `## Changelog` des einen PR schreiben, den Abschnitt im anderen PR
+entfernen und den Workflow für beide Nummern ausführen – eine Karte ohne Abschnitt wird gelöscht.
 Einrichtung: Secret `DISCORD_BOT_TOKEN` und einmal **Discord-Server einrichten → ausfuehren** (legt `#changelog` an).
 
 ### Discord-Server einrichten lassen
