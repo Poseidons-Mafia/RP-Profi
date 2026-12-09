@@ -4,7 +4,7 @@
 // Hinweis: Ein Merge mit dem Workflow-Token löst keine anderen Workflows aus – deshalb läuft das hier direkt.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { nigelAntwortet } from "./discord.mjs";
 
 const { KANAL_ID, NACHRICHT_ID, BESTAETIGUNG_ID = "", AUFTRAG = "", VON = "", VORSCHLAG_VON = "", VORSCHLAG_VON_ID = "", LAUF_URL, GITHUB_TOKEN, GITHUB_REPOSITORY, CLAUDE_ERGEBNIS } = process.env;
@@ -15,6 +15,8 @@ try { if (existsSync(".nigel-ergebnis.json")) ergebnis = JSON.parse(readFileSync
 catch (e) { console.log("::warning::.nigel-ergebnis.json ist kein gültiges JSON: " + e.message); }
 rmSync(".nigel-ergebnis.json", { force: true });
 rmSync(".nigel-auftrag.md", { force: true });
+// Reste der Büro-Werkzeuge (Argument-Dateien) nie mit einreichen
+for (const f of readdirSync(".")) if (/^\.nigel-buero.*\.json$/.test(f)) rmSync(f, { force: true });
 
 const geaendert = git("status", "--porcelain");
 if (!ergebnis?.antwort) {

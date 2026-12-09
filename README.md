@@ -490,10 +490,18 @@ Treffer. Passen mehrere oder keiner, sagt Nigel das und bittet, im Profil den Di
 ### Wünsche an Nigel über Discord (nur Admin)
 
 **Nur der Admin** kann Nigel auf Discord ansprechen. Erwähnungen von allen anderen ignoriert Nigel vollständig (keine
-Antwort, keine Aktion). Büroarbeit (Termine, Aufgaben …) erledigt Nigel über Discord nicht – dafür gibt es die Website.
+Antwort, keine Aktion).
+
+**Büro-Aufträge:** Per Ping erledigt Nigel auch alles, was er auf der Website im Modus „Organisatorisch“ kann – Discord-Nachrichten
+(auch privat), Termine, Aufgaben, Akteneinträge, Pinnwand-Beiträge und Nachschlagen (z. B. „@Nigel schreib Robert Rauhut privat,
+dass …“). Das läuft im selben Workflow über das **Claude-Abo** (nicht über das KI-Budget): Jeder Auftrag bekommt einen
+Einmal-Schlüssel (3 Stunden gültig, nur der Hash in `discord_nigel_auftraege`), mit dem Claude Code über
+[`tools/nigel/buero.mjs`](tools/nigel/buero.mjs) einzeln die Orga-Werkzeuge der Edge Function `ki-assistent` aufruft – mit den
+Rechten des Mitarbeiter-Charakters des Admins, höchstens 8 Aktionen und 3 Discord-Nachrichten je Auftrag. Dabei entsteht kein
+Pull Request. Voraussetzung: [`supabase-update-30.sql`](supabase-update-30.sql), beide Edge Functions neu bereitgestellt.
 
 Der Admin antwortet auf eine Nachricht (z. B. einen Beitrag in #vorschlaege) und schreibt „@Nigel bitte so umsetzen, aber in
-Gold“. Dann setzt Nigel den Wunsch **im Code** um – so, als würde man Claude Code direkt beauftragen:
+Gold“. Bei solchen Wünschen setzt Nigel ihn **im Code** um – so, als würde man Claude Code direkt beauftragen:
 
 1. Nigel bestätigt sofort im Butler-Ton.
 2. Die Edge Function [`supabase/functions/discord-nigel`](supabase/functions/discord-nigel/index.ts) schickt den Auftrag samt
