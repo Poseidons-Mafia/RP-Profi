@@ -1,6 +1,8 @@
 // Schreibt den Discord-Wunsch für Claude Code in .nigel-auftrag.md (wird nicht committet)
 // und stellt den Einmal-Schlüssel für Büro-Aufträge bereit (maskiert, nie im Log).
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 const { AUFTRAG = "", VERLAUF = "", VON = "", KANAL = "", GITHUB_EVENT_PATH, GITHUB_ENV } = process.env;
 if (!AUFTRAG.trim()) { console.log("::error::Kein Auftrag übergeben."); process.exit(1); }
 
@@ -12,6 +14,9 @@ if (bueroDa) {
   console.log(`::add-mask::${buero}`);
   console.log(`::add-mask::${buero.split(".")[1]}`);
   appendFileSync(GITHUB_ENV, `NIGEL_BUERO=${buero}\n`);
+  // Zusätzlich als Datei außerhalb des Repositorys: Ob Umgebungsvariablen bis in die Befehle von
+  // Claude Code durchgereicht werden, hängt von der Claude-Action ab – die Datei ist der sichere Weg.
+  writeFileSync(join(homedir(), ".nigel-buero"), buero, { mode: 0o600 });
   console.log("Büro-Werkzeuge: verfügbar");
 } else console.log("Büro-Werkzeuge: nicht verfügbar (kein Schlüssel)");
 

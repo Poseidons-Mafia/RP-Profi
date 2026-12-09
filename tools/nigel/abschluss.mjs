@@ -5,6 +5,8 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { nigelAntwortet } from "./discord.mjs";
 
 const { KANAL_ID, NACHRICHT_ID, BESTAETIGUNG_ID = "", AUFTRAG = "", VON = "", VORSCHLAG_VON = "", VORSCHLAG_VON_ID = "", LAUF_URL, GITHUB_TOKEN, GITHUB_REPOSITORY, CLAUDE_ERGEBNIS } = process.env;
@@ -17,6 +19,7 @@ rmSync(".nigel-ergebnis.json", { force: true });
 rmSync(".nigel-auftrag.md", { force: true });
 // Reste der Büro-Werkzeuge (Argument-Dateien) nie mit einreichen
 for (const f of readdirSync(".")) if (/^\.nigel-buero.*\.json$/.test(f)) rmSync(f, { force: true });
+rmSync(join(homedir(), ".nigel-buero"), { force: true }); // Einmal-Schlüssel nach dem Auftrag entfernen
 
 const geaendert = git("status", "--porcelain");
 if (!ergebnis?.antwort) {

@@ -506,11 +506,13 @@ Gold“. Bei solchen Wünschen setzt Nigel ihn **im Code** um – so, als würde
 1. Nigel bestätigt sofort im Butler-Ton.
 2. Die Edge Function [`supabase/functions/discord-nigel`](supabase/functions/discord-nigel/index.ts) schickt den Auftrag samt
    Discord-Verlauf an GitHub (Workflow **„Nigel-Auftrag“**). Dort arbeitet Claude Code den Wunsch ab; der Workflow öffnet einen
-   **Pull Request** (mit Changelog) – Freigabe wie immer in GitHub.
-3. Nigel antwortet unter der Nachricht, was er erledigt hat, mit Link „Zur Freigabe“. Für Mitarbeiter sieht es aus, als hätte
-   Nigel alles selbst gemacht.
-4. Nach dem Merge meldet Nigel unter derselben Nachricht, dass die Änderung live ist (Workflow „Nigel meldet Erledigung“).
-   Discord-Änderungen (Kanäle, Rollen in `server-einrichten.mjs`) werden dabei automatisch angewendet.
+   **Pull Request** (mit Changelog) und **mergt ihn sofort selbst** (ausdrücklicher Wunsch des Admins) – die Änderung ist
+   damit direkt live. SQL-Dateien und Edge Functions werden dabei **nicht** automatisch eingespielt.
+3. Direkt nach dem Merge postet der Workflow die Changelog-Karte und wendet Discord-Änderungen (Kanäle, Rollen in
+   `server-einrichten.mjs`) an. Dann ersetzt Nigel seine Bestätigung durch das Ergebnis. Für Mitarbeiter sieht es aus, als
+   hätte Nigel alles selbst gemacht.
+4. Wird ein Nigel-Pull-Request doch einmal von Hand gemergt (z. B. weil das automatische Mergen scheiterte), meldet Nigel
+   das unter derselben Nachricht (Workflow „Nigel meldet Erledigung“).
 
 Die Edge Function wird alle 20 Sekunden von einem Zeitplan der Datenbank aufgerufen (kein eigener Bot-Prozess) und liest nur
 Kanäle mit neuen Nachrichten. Admin = `personen.ist_admin` (erkannt über die Discord-ID).
