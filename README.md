@@ -487,10 +487,15 @@ Discord-Server: zuerst über das Feld **„Discord“ im Profil** (Benutzername 
 sonst über den Charakternamen im Server-Spitznamen, Anzeigenamen oder Benutzernamen. Angepingt wird nur bei **genau einem**
 Treffer. Passen mehrere oder keiner, sagt Nigel das und bittet, im Profil den Discord-Namen bzw. die ID einzutragen.
 
-### Wünsche an Nigel über Discord (nur Admin)
+### Nigel auf Discord anpingen
 
-**Nur der Admin** kann Nigel auf Discord ansprechen. Erwähnungen von allen anderen ignoriert Nigel vollständig (keine
-Antwort, keine Aktion).
+**Mitglieder:** Wer Nigel auf Discord erwähnt („@Nigel trag mir morgen 15 Uhr einen Termin ein“), bekommt dasselbe wie im
+Modus „Organisatorisch“ der Website – mit dem eigenen Login (Mitarbeiter-Charakter, zuletzt aktiver), den eigenen Rechten,
+dem eigenen **KI-Budget** und den Freigaben der Kanzlei. Nigel antwortet sofort mit „Einen Augenblick …“ und ersetzt das durch
+das Ergebnis. Ohne Recht „Nigel verwenden“, ohne Budget oder ohne freigegebenes Discord-Konto mit Kanzlei-Charakter gibt es
+eine höfliche Absage. Technik: `discord-nigel` ruft `ki-assistent` mit dem Zeitplan-Schlüssel und der Discord-ID auf.
+
+**Admin:** Pingt der Admin Nigel, läuft es stattdessen über GitHub und das Claude-Abo (Code-Wünsche und Büro-Aufträge, siehe unten).
 
 **Büro-Aufträge:** Per Ping erledigt Nigel auch alles, was er auf der Website im Modus „Organisatorisch“ kann – Discord-Nachrichten
 (auch privat), Termine, Aufgaben, Akteneinträge, Pinnwand-Beiträge und Nachschlagen (z. B. „@Nigel schreib Robert Rauhut privat,

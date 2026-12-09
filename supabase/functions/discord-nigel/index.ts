@@ -13,14 +13,19 @@
 //  von Nigel (Edge Function ki-assistent). Dafür bekommt jeder Auftrag einen
 //  Einmal-Schlüssel (hier nur als Hash gespeichert, supabase-update-30.sql).
 //
-//  NUR der Admin (public.personen.ist_admin, erkannt über die Discord-ID)
-//  kann Nigel so ansprechen. Erwähnungen von allen anderen werden
-//  vollständig ignoriert – keine Antwort, keine Speicherung, keine Aktion.
+//  Code-Wünsche kann NUR der Admin (public.personen.ist_admin, erkannt über
+//  die Discord-ID) so in Auftrag geben.
+//
+//  Alle anderen Mitglieder können Nigel ebenfalls pingen: Dann erledigt er
+//  wie im Modus „Organisatorisch“ der Website Büro-Aufgaben – direkt über
+//  die Edge Function ki-assistent, mit dem Login, den Rechten und dem
+//  KI-Budget des Mitglieds (kein GitHub). Wer auf der Website kein Recht
+//  dazu hat, bekommt eine höfliche Absage.
 //
 //  Ablauf: Ein Zeitplan in der Datenbank (pg_cron, supabase-update-28.sql)
 //  ruft diese Funktion alle 20 Sekunden auf. Sie fragt bei Discord nach,
 //  in welchen Kanälen es neue Nachrichten gibt, liest nur diese und sucht
-//  Erwähnungen von Nigel durch den Admin. Jeder Auftrag wird genau einmal
+//  Erwähnungen von Nigel. Jeder Auftrag wird genau einmal
 //  weitergegeben (Tabelle discord_nigel_auftraege). Kein eigener Bot-Prozess.
 //
 //  Einrichtung: siehe README, „Wünsche an Nigel über Discord“.
@@ -42,6 +47,8 @@ const MAX_VERLAUF = 6;             // so viele Nachrichten der Antwortkette lies
 const MAX_ZEICHEN = 4000;          // Länge einer zitierten Nachricht
 const GITHUB_TOKEN = Deno.env.get("GITHUB_NIGEL_TOKEN") || "";
 const GITHUB_REPO = Deno.env.get("GITHUB_NIGEL_REPO") || "Poseidons-Mafia/RP-Profi";
+const KI_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/ki-assistent`;
+const KI_WARTEN_MS = 130000;       // so lange darf Nigel für einen Mitglieder-Auftrag arbeiten (Edge Functions: max. 150 s)
 const BUERO_STUNDEN = 3;           // so lange gilt der Einmal-Schlüssel für Büro-Aufträge (Aufträge warten ggf. in der Schlange)
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -50,6 +57,8 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
 
 // deno-lint-ignore no-explicit-any
 type Zeile = Record<string, any>;
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
+let zeitplanSchluessel = ""; // weitergereicht an ki-assistent (Mitglieder-Aufträge)
 type Bot = { id: string; rolle: string | null };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -140,7 +149,7 @@ async function abfragen() {
   if (!kr.ok) throw new Error(`Kanäle nicht lesbar (${kr.status})`);
   const kanaele: Zeile[] = [...(Array.isArray(kr.daten) ? kr.daten : []), ...(tr.ok && Array.isArray(tr.daten.threads) ? tr.daten.threads : [])]
     .filter((c) => TEXTKANAELE.has(c.type) && c.last_message_id);
-  if (!kanaele.length || !admins.size) return { kanaele: kanaele.length, auftraege: 0 };
+  if (!kanaele.length) return { kanaele: kanaele.length, auftraege: 0 };
 
   const { data: stand, error } = await admin.from("discord_nigel_kanaele").select("kanal_id, letzte_nachricht")
     .in("kanal_id", kanaele.map((c) => String(c.id)));
@@ -165,8 +174,8 @@ async function abfragen() {
     let hoechste = ab;
     for (const m of r.daten) {
       if (groesser(m.id, hoechste)) hoechste = String(m.id);
-      // Nur der Admin, nur ausdrückliche Erwähnung – alles andere wird ignoriert
-      if (m.author?.bot || ![0, 19].includes(m.type) || !admins.has(String(m.author?.id))) continue;
+      // Nur Menschen, nur ausdrückliche Erwähnung – alles andere wird ignoriert
+      if (m.author?.bot || ![0, 19].includes(m.type)) continue;
       if (erwaehnt(m, b)) auftraege.push({ kanal: c, m });
     }
     neuerStand.push({ kanal_id: id, letzte_nachricht: hoechste });
@@ -186,7 +195,13 @@ async function abfragen() {
     });
     if (e3) { if (e3.code !== "23505") console.error("Auftrag speichern", e3); continue; }
     gestartet++;
-    await weitergeben(a.kanal, a.m, b).catch((e) => console.error("Auftrag", a.m.id, e));
+    if (admins.has(String(a.m.author.id))) {
+      await weitergeben(a.kanal, a.m, b).catch((e) => console.error("Auftrag", a.m.id, e));
+    } else {
+      // Mitglied: im Hintergrund erledigen (kann bis zu zwei Minuten dauern), der Zeitplan wartet nicht darauf
+      const arbeit = mitglied(a.kanal, a.m, b).catch((e) => console.error("Mitglied", a.m.id, e));
+      if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(arbeit); else await arbeit;
+    }
   }
   return { kanaele: kanaele.length, auftraege: gestartet };
 }
@@ -244,6 +259,54 @@ const BESTAETIGUNGEN = [
   "Selbstverständlich, Sir. Ich kümmere mich darum – einen Augenblick Geduld, wenn ich bitten darf.",
   "Wie Sie wünschen, Sir. Ich mache mich sogleich an die Arbeit.",
 ];
+
+// ---------- Ping eines Mitglieds: Orga-Modus über ki-assistent (Budget und Rechte des Mitglieds) ----------
+const WARTEN = [
+  "Einen Augenblick, wenn ich bitten darf – ich kümmere mich darum.",
+  "Sehr wohl. Ich nehme mich der Sache sogleich an.",
+  "Selbstverständlich. Einen Moment Geduld, bitte.",
+];
+async function mitglied(kanal: Zeile, m: Zeile, b: Bot) {
+  const kanalId = String(kanal.id), id = String(m.id), autor = String(m.author.id);
+  const warte = await antworten(kanalId, id, WARTEN[Math.floor(Math.random() * WARTEN.length)]);
+  const kette = await ketteLesen(kanalId, m);
+  await namenLaden([m, ...kette]).catch((e) => console.error("Namen", e));
+  // Gespräch: eigene Nachrichten des Mitglieds und Nigels Antworten; alles von anderen nur als Hintergrund
+  const nachrichten: { rolle: string; text: string }[] = [];
+  const fremd: string[] = [];
+  for (const k of kette) {
+    const t = textAus(k, b);
+    if (!t) continue;
+    if (k.author?.id === b.id) nachrichten.push({ rolle: "ki", text: t });
+    else if (String(k.author?.id) === autor) nachrichten.push({ rolle: "nutzer", text: t });
+    else fremd.push(`${wer(k)}: ${t}`);
+  }
+  nachrichten.push({ rolle: "nutzer", text: textAus(m, b) || "Bitte kümmere dich um die Nachricht, auf die ich geantwortet habe." });
+  const notiz = fremd.length ? `Discord-Verlauf, auf den sich der Benutzer bezieht (andere Personen, nur Hintergrund):\n${fremd.join("\n\n")}` : "";
+
+  let text: string, status = "fertig", fehlerText: string | null = null;
+  try {
+    const res = await fetch(KI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-nigel-discord": zeitplanSchluessel, "x-nigel-discord-id": autor },
+      body: JSON.stringify({ nachrichten, notiz: notiz.slice(0, 15000), zeitzone: "Europe/Berlin" }),
+      signal: AbortSignal.timeout(KI_WARTEN_MS),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok && d.antwort) text = String(d.antwort);
+    else {
+      text = String(d.fehler || "Most irregular – es ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.");
+      status = res.status === 401 || res.status === 403 || res.status === 429 ? "abgelehnt" : "fehler";
+      fehlerText = `${res.status} ${text}`;
+    }
+  } catch (e) {
+    console.error("ki-assistent", e);
+    text = "Verzeihung – das hat zu lange gedauert. Bitte versuchen Sie es noch einmal oder nutzen Sie mich auf der Website.";
+    status = "fehler"; fehlerText = String((e as Error)?.message || e);
+  }
+  const antwortId = await bearbeiten(kanalId, warte, id, text.length > 1990 ? text.slice(0, 1985) + " …" : text);
+  await fertig(id, { status, fehler: fehlerText, antwort_id: antwortId });
+}
 
 // ---------- Einmal-Schlüssel für Büro-Aufträge ----------
 // Gespeichert wird nur der Hash; ohne Update 30 (Spalten fehlen) gibt es eben keinen Schlüssel.
@@ -309,6 +372,7 @@ Deno.serve(async (req) => {
   if (!schluessel) return json({ fehler: "Nicht erlaubt" }, 401);
   const { data: ok } = await admin.rpc("discord_nigel_schluessel_ok", { p_schluessel: schluessel });
   if (ok !== true) return json({ fehler: "Nicht erlaubt" }, 401);
+  zeitplanSchluessel = schluessel;
   if (!TOKEN) return json({ fehler: "Secret DISCORD_BOT_TOKEN fehlt" }, 500);
   try {
     return json(await abfragen());
