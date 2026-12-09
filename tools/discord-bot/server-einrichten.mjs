@@ -174,6 +174,21 @@ else {
 }
 console.log("");
 
+// ----- Standard-Benachrichtigungen: nur bei Erwähnungen (0 = alle Nachrichten, 1 = nur @Erwähnungen) -----
+console.log("Standard-Benachrichtigungen:");
+if (server.default_message_notifications === 1) console.log("  = Nur Erwähnungen (bleibt)");
+else {
+  console.log("  ~ Auf „Nur @Erwähnungen“ stellen");
+  if (AUSFUEHREN) {
+    try {
+      await discord("PATCH", `/guilds/${SERVER}`, { default_message_notifications: 1 });
+    } catch (e) {
+      console.log(`  ! Konnte nicht gesetzt werden (dem Bot fehlt evtl. das Recht "Server verwalten"): ${e.message}`);
+    }
+  }
+}
+console.log("");
+
 // ----- Rollen anlegen -----
 console.log("Rollen:");
 const rolleId = new Map(); // Name (klein, getrimmt) → ID
