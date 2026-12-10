@@ -108,6 +108,7 @@ const AKTIONS_RECHTE = {
   "konto-neu": "buchhaltung_schreiben", "konto-bearbeiten": "buchhaltung_schreiben",
   "nutzer-neu": "personal_schreiben", "nutzer-passwort": "personal_schreiben", "nutzer-sperren": "personal_schreiben",
   "personalakte-bearbeiten": "personal_schreiben", "vermerk-neu": "personal_schreiben", "vermerk-loeschen": "personal_schreiben",
+  "discord-abgleich": "personal_schreiben",
   "uebergabe": ["akten_schreiben", "termine_schreiben"],
   "anliegen-status": ["akten_schreiben", "mandanten_schreiben"], "anliegen-antworten": ["akten_schreiben", "mandanten_schreiben"],
   "einstellungen-bearbeiten": "einstellungen_schreiben",

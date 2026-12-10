@@ -507,6 +507,10 @@ const BEREICHE = [
     text: "Lesen = Personalakten aller ansehen (Gehalt, Vermerke). Bearbeiten = Personal verwalten: Mitglieder einstellen, Rang und Status ändern, Zugang sperren" },
   { key: "einstellungen", gruppe: "Verwaltung", label: "Kanzlei-Einstellungen", nurSchreiben: true,
     text: "Lesen dürfen immer alle. Bearbeiten = Kanzleidaten, Gebührenkatalog, Abläufe (Checklisten) ändern und die Pinnwand moderieren" },
+  // Rollen auf dem Discord-Server – vergeben werden sie über „Discord abgleichen“ (js/team.js, Edge Function discord-rollen)
+  { key: "discord", gruppe: "Verwaltung", label: "Discord-Server", lesen: "discord_kanzlei", schreiben: "discord_leitung",
+    lesenLabel: "Kanzlei", schreibenLabel: "Leitung",
+    text: "Kanzlei = Rolle „Kanzlei“ auf dem Discord-Server: sieht die Kanzlei-Kanäle, darf einladen, Threads und Umfragen erstellen. Leitung = zusätzlich Rolle „Leitung“: sieht die Leitungs-Kanäle und darf moderieren (Nachrichten verwalten, Timeout, Rollen zuweisen, @everyone). Wirksam erst nach „Discord abgleichen“" },
 ];
 // Schlüssel und Bezeichnung der Stufen eines Bereichs
 const rechtLesen = (b) => b.lesen || `${b.key}_lesen`;
