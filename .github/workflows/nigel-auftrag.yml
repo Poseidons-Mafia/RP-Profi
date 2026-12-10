@@ -88,7 +88,8 @@ jobs:
             B) ÄNDERUNG AN WEBSITE ODER SERVER:
             Setze den Wunsch im Code um (Website, Edge Functions, Discord-Skripte unter tools/discord-bot usw.).
             Discord-Änderungen (Kanäle, Rollen) gehören in tools/discord-bot/server-einrichten.mjs – sie werden nach
-            dem Merge automatisch angewendet. Datenbank-Änderungen nur als neue Datei supabase-update-N.sql.
+            dem Merge automatisch angewendet. Kanäle nie löschen: nicht mehr gebrauchte Kanäle in die Liste ARCHIVIEREN
+            (kommen in die Kategorie Archiv). Datenbank-Änderungen nur als neue Datei supabase-update-N.sql.
             Darüber hinaus hast du keinen Zugriff auf die Live-Datenbank, Supabase oder Discord – nur über die Büro-Werkzeuge.
             Erstelle KEINEN Branch, KEINEN Commit und KEINEN Pull Request – das übernimmt der Workflow.
             Ist der Wunsch nur eine Frage oder zu unklar, ändere nichts und antworte nur.

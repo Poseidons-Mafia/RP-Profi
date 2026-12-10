@@ -121,7 +121,9 @@ async function discord(methode, pfad, body) {
 
 try {
   const kanaele = await discord("GET", `/guilds/${SERVER}/channels`);
-  const kanal = kanaele.find((c) => c.type === 0 && c.name.toLowerCase() === KANAL);
+  // Kanalnamen tragen ein Emoji davor ("🆕・changelog") – verglichen wird der Name dahinter.
+  const ohneEmoji = (n) => { const s = n.toLowerCase(); const i = s.lastIndexOf("・"); return i >= 0 ? s.slice(i + 1) : s; };
+  const kanal = kanaele.find((c) => [0, 5].includes(c.type) && ohneEmoji(c.name) === ohneEmoji(KANAL));
   if (!kanal) {
     console.log(`::warning::Kanal #${KANAL} nicht gefunden – erst "Discord-Server einrichten" ausführen.`);
     process.exit(0);
