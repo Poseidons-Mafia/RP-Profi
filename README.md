@@ -537,7 +537,7 @@ Zum Testen ohne Discord: **Actions → „Nigel-Auftrag“ → Run workflow**. A
 
 ### Kanal #vorschlaege
 
-In der Kategorie 🏛️ KANZLEI (nur für Kanzlei-Mitglieder) gibt es den Kanal **#vorschlaege** für Ideen und Wünsche zur
+In der Kategorie 🏛️ KANZLEI (nur für Kanzlei-Mitglieder) gibt es den Kanal **#💡・vorschlaege** für Ideen und Wünsche zur
 Website und zum Discord-Server. Angelegt wird er über **GitHub → Actions → „Discord-Server einrichten“ → ausfuehren**.
 
 ### Changelog auf Discord
@@ -555,25 +555,53 @@ Einrichtung: Secret `DISCORD_BOT_TOKEN` und einmal **Discord-Server einrichten �
 
 ### Discord-Server einrichten lassen
 
-Der Workflow **Discord-Server einrichten** legt Rollen, Kategorien und Kanäle an (Skript
-[`tools/discord-bot/server-einrichten.mjs`](tools/discord-bot/server-einrichten.mjs)). Kanäle und Kategorien werden **nie**
-gelöscht, umbenannt oder verschoben, und bestehende Rechte bleiben unverändert (fehlende Rollen werden nur ergänzt).
+Der Workflow **Discord-Server einrichten** legt Rollen, Kategorien und Kanäle an und hält sie in Ordnung (Skript
+[`tools/discord-bot/server-einrichten.mjs`](tools/discord-bot/server-einrichten.mjs)). Kanäle werden **nie** gelöscht:
+Was nicht mehr gebraucht wird, kommt in die Liste `ARCHIVIEREN` und wandert in die Kategorie **🗄️ ARCHIV**
+(Kanzlei kann nachlesen, niemand schreibt). Kanäle und Kategorien werden am Namen ohne Emoji erkannt und auf den Namen
+aus dem Plan umbenannt.
 
-- **Rollen = Ränge der Website** (Personal → Ränge): Chairman, Vice Chairman, Partner, Rechtsanwalt, Fraktionsverwaltung,
-  Sonstiges – in dieser Reihenfolge – plus **Mandant** (Mandantenportal), alle ohne Sonderrechte. Ändern sich die Ränge auf
-  der Website, die Liste `ROLLEN` im Skript nachziehen. Frühere Rollen, die es auf der Website nicht gibt (Referendar,
-  Praktikant, Sekretariat), werden nur gelöscht, wenn **niemand** sie trägt; sonst bleiben sie stehen und werden gemeldet.
-- **Kategorien und Kanäle:** 📢 Informationen (alle lesen, nur das Team schreibt), 🏛️ Kanzlei (nur Team), 👔 Leitung (Chairman,
-  Vice Chairman, Partner), 🤝 Mandanten (Team und Mandanten), 🤖 Website & Bot, 💬 Allgemein (alle). „Team“ sind alle Ränge
-  der Website.
+**Rollen** (von oben nach unten; die Bot-Rolle steht darüber):
 
-Voraussetzung: Der Bot braucht die Rechte **Rollen verwalten, Kanäle verwalten, Server verwalten (nur für das Logo), Kanäle ansehen, Nachrichten senden,
-Nachrichtenverlauf anzeigen**. Im Discord-Portal unter **OAuth2 → URL Generator** Scopes `bot` und `applications.commands`
-anhaken, diese Rechte wählen und den Link öffnen (der Bot ist schon auf dem Server, die Rechte werden dabei erweitert).
-In den Servereinstellungen die **Bot-Rolle ganz nach oben** ziehen (über die neuen Rollen).
+| Rolle | Art | Zweck |
+|---|---|---|
+| Server-Admin | Technik | Administrator für 1–2 Personen. Das Recht „Administrator“ muss der Server-Inhaber **von Hand** anhaken (der Bot darf es nicht vergeben). |
+| Chairman, Vice Chairman, Partner, Rechtsanwalt, Fraktionsverwaltung, Sonstiges | Rang | Nur Anzeige (Farbe, eigene Gruppe). Heißen wie die Ränge der Website; ändern sie sich dort, die Liste `ROLLEN` nachziehen. |
+| Leitung | Zugang | Bekommt automatisch, wer Chairman, Vice Chairman oder Partner ist. Darf moderieren (Nachrichten verwalten/anheften, Timeout, Spitznamen, Rollen zuweisen, @everyone, Events). |
+| Kanzlei | Zugang | Bekommt automatisch, wer einen Kanzlei-Rang hat. Darf einladen, Threads und Umfragen erstellen. |
+| Mandant | Extern | Zugang zur Kategorie Mandanten. |
+
+Die **Rechte** hängen nur an „Leitung“ und „Kanzlei“. Diese beiden Rollen vergibt und entzieht das Skript selbst passend
+zum Rang (bei jedem Lauf; nur dafür: Modus **nur-zugang**). Wer jemandem einen Rang gibt, startet danach
+**Actions → „Discord-Server einrichten“ → nur-zugang** – oder gibt die Zugangsrolle direkt mit. Dafür braucht der Bot den
+**Server Members Intent** (Developer Portal → Bot). Ohne ihn bleiben die Rechte der bestehenden Kategorien unverändert,
+damit sich niemand aussperrt.
+
+**Kategorien und Kanäle:**
+
+| Kategorie | Wer sieht / schreibt | Kanäle |
+|---|---|---|
+| 📌 START | alle lesen, Leitung schreibt | 👋・willkommen, 📜・regeln, 📣・ankuendigungen, 📖・gesetzesaenderungen (Kanzlei schreibt mit), 🆕・changelog (nur der Bot) |
+| 🌐 PUBLIC | alle schreiben – auch ohne Rolle | ☕・smalltalk, 🔊・Lounge |
+| 🤝 MANDANTEN | Mandanten + Kanzlei | 📋・mandanten-info (Mandanten lesen), 📨・kanzlei-kontakt (Mandanten schreiben der Kanzlei; andere Mandanten lesen mit) |
+| 🏛️ KANZLEI | Kanzlei | 💬・kanzlei-chat, 📂・aktenbesprechung, 💡・vorschlaege, 🔊・Besprechungsraum |
+| 👔 LEITUNG | Leitung | 🔒・leitung, 👥・personal, 💰・finanzen |
+| 🗄️ ARCHIV | Kanzlei liest | termine-und-fristen, bot-befehle (die Antworten auf `/konto` und `/termine` sieht ohnehin nur, wer fragt – die Befehle gehen in jedem Kanal) |
+
+**Rechte für alle (@everyone):** lesen, schreiben, Reaktionen, Dateien, Slash-Befehle, Sprachkanäle und **Spitzname ändern**
+(Regel: Spitzname = RP-Charaktername, darüber findet Nigel Personen). Keine Einladungen, keine eigenen Threads, kein
+@everyone. Gesetzt werden nur die Rechte der eigenen Rollen; Rechte für andere Rollen oder Personen bleiben. Rechte, die der
+Bot selbst nicht hat, meldet das Protokoll unter „Von Hand setzen“.
+
+Voraussetzung: Der Bot braucht die Rechte **Rollen verwalten, Kanäle verwalten, Server verwalten, Kanäle ansehen,
+Nachrichten senden, Nachrichtenverlauf anzeigen** – und damit er sie an Leitung/Kanzlei weitergeben kann, auch deren Rechte
+(Nachrichten verwalten, anheften, Threads verwalten, Mitglieder im Timeout, Spitznamen verwalten, Mitglieder verschieben/
+stummschalten, @everyone erwähnen, Events, Einladungen, Threads, Umfragen, Sprachnachrichten). Im Discord-Portal unter
+**OAuth2 → URL Generator** Scopes `bot` und `applications.commands` anhaken, die Rechte wählen und den Link öffnen.
+In den Servereinstellungen die **Bot-Rolle ganz nach oben** ziehen (über alle Rollen oben).
 
 Ablauf: **GitHub → Actions → „Discord-Server einrichten“ → Run workflow**. Erst **vorschau** (ändert nichts, zeigt den
-Plan im Protokoll), dann **ausfuehren**. Rollen werden nicht automatisch an Personen vergeben.
+Plan im Protokoll), dann **ausfuehren**. Läuft außerdem automatisch, sobald eine Änderung am Skript auf `main` landet.
 
 ## KI-Assistent einrichten
 
