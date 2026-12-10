@@ -250,7 +250,7 @@ function tabRaenge() {
     <div class="card">
       <div class="card-head">
         <div><h2>Ränge & Berechtigungen</h2>
-          <p class="muted small" style="margin:0">Für jeden Bereich gestuft: <strong>Lesen</strong> (ansehen) → <strong>Bearbeiten</strong> (anlegen, ändern) → bei Akten zusätzlich <strong>Löschen</strong>; bei Nigel <strong>Sehen</strong> → <strong>Verwenden</strong> → <strong>Verwalten</strong> (KI-Budget und Kanzlei-Vorgaben, siehe Personal → Nigel). Beim Discord-Server <strong>Kanzlei</strong> → <strong>Leitung</strong> (Rollen auf Discord, übertragen mit „Discord abgleichen“ unten). Jede Stufe schließt die vorherigen ein.
+          <p class="muted small" style="margin:0">Für jeden Bereich gestuft: <strong>Lesen</strong> (ansehen) → <strong>Bearbeiten</strong> (anlegen, ändern) → bei Akten zusätzlich <strong>Löschen</strong>; bei Nigel <strong>Sehen</strong> → <strong>Verwenden</strong> → <strong>Verwalten</strong> (KI-Budget und Kanzlei-Vorgaben, siehe Personal → Nigel). Jede Stufe schließt die vorherigen ein.
             Die Datenbank prüft jede Aktion selbst. Der Admin (Inhaber) hat immer alle Rechte. ${admin ? "" : "Ändern kann nur der Admin."}</p></div>
         ${admin ? html`<button class="btn small primary" data-action="rang-neu">+ Rang</button>` : ""}
       </div>
@@ -285,83 +285,8 @@ function tabRaenge() {
         <li>Wer einen Bereich nicht lesen darf, sieht ihn auch nicht im Menü, auf der Übersicht oder in der Suche.</li>
         <li>Personal verwalten (= Personalakten bearbeiten): Man kann nur Ränge vergeben, deren Rechte man selbst hat, und nie den eigenen.</li>
       </ul>
-    </div>
-    ${darf("personal_verwalten") ? discordAbgleichKarte() : ""}`;
-}
-
-// ---------- Discord-Rollen abgleichen ----------
-// Die Website ist die einzige Quelle: Rang, „Discord: Kanzlei/Leitung“ und Mandanten-Zugänge werden auf Knopfdruck
-// auf den Discord-Server übertragen (Edge Function "discord-rollen"). Erst Vorschau, dann übernehmen.
-function discordAbgleichKarte() {
-  return html`
-    <div class="card">
-      <div class="card-head">
-        <div><h2>Rollen auf dem Discord-Server</h2>
-          <p class="muted small" style="margin:0">Rollen auf Discord werden nur hier festgelegt. Rang, die Spalte <strong>Discord-Server</strong> oben und freigegebene Mandanten-Zugänge
-            werden erst übertragen, wenn du auf <strong>Discord abgleichen</strong> klickst. Du siehst vorher, was sich ändert.
-            Wer auf der Website keinen aktiven Charakter mit Discord-Anmeldung hat, verliert dabei die Rollen Rang, Kanzlei, Leitung und Mandant. Andere Rollen bleiben, wie sie sind.</p></div>
-        <button class="btn small primary" data-action="discord-abgleich">Discord abgleichen</button>
-      </div>
     </div>`;
 }
-
-async function discordRollenAufruf(ausfuehren) {
-  const { data, error } = await db.functions.invoke("discord-rollen", { body: { ausfuehren } });
-  if (error) {
-    let msg = error.message;
-    try { const j = await error.context.json(); if (j && j.fehler) msg = j.fehler; } catch {}
-    throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(msg) ? "Der Abgleich mit Discord ist gerade nicht erreichbar." : msg);
-  }
-  return data || {};
-}
-
-function discordAbgleichInhalt(d) {
-  const a = d.aenderungen || [];
-  const rollen = (liste, cls) => liste.map((n) => html`<span class="badge ${cls}">${n}</span> `);
-  return html`
-    ${(d.fehler || []).map((f) => html`<p class="form-error">${f}</p>`)}
-    ${(d.neueRollen || []).length ? html`<p class="small">${d.ausgefuehrt ? "Neu angelegt" : "Wird auf Discord neu angelegt"}: ${rollen(d.neueRollen, "")}</p>` : ""}
-    ${a.length ? html`<ul class="rows">${a.map((x) => html`<li><div class="grow">
-        <div class="title">${x.name}${x.discord && x.discord !== x.name ? html` <span class="muted small">Discord: ${x.discord}</span>` : ""}</div>
-        <div class="meta">${x.hinzu.length ? html`bekommt ${rollen(x.hinzu, "ok")}` : ""}${x.weg.length ? html`verliert ${rollen(x.weg, "alert")}` : ""}</div>
-        ${x.fehler ? html`<div class="form-error small">${x.fehler}</div>` : ""}</div></li>`)}</ul>`
-      : html`<p class="empty">${d.ausgefuehrt ? "Fertig – nichts mehr zu ändern." : "Alles stimmt schon – auf Discord muss nichts geändert werden."}</p>`}
-    ${(d.hinweise || []).length ? html`<h3 class="section-title">Hinweise</h3><ul class="small muted" style="margin:0;padding-left:18px">${d.hinweise.map((h) => html`<li>${h}</li>`)}</ul>` : ""}`;
-}
-
-Object.assign(ACTIONS, {
-  "discord-abgleich": async () => {
-    const dlg = openDialog({ title: "Discord abgleichen", wide: true, body: html`<p class="muted">Lese Website und Discord-Server …</p>` });
-    const body = dlg.querySelector(".dialog-body");
-    let d;
-    try { d = await discordRollenAufruf(false); } catch (e) { body.innerHTML = String(html`<p class="form-error">${errorText(e)}</p>`); return; }
-    if (!dlg.open) return;
-    body.innerHTML = String(discordAbgleichInhalt(d));
-    if (!(d.aenderungen || []).length && !(d.neueRollen || []).length) return;
-    const leiste = document.createElement("div");
-    leiste.className = "dialog-actions";
-    leiste.innerHTML = String(html`<span class="spacer"></span><button type="button" class="btn">Abbrechen</button>
-      <button type="button" class="btn primary">${anzahl((d.aenderungen || []).length, "Änderung", "Änderungen")} übernehmen</button>`);
-    dlg.append(leiste);
-    const [abbrechen, los] = leiste.querySelectorAll("button");
-    abbrechen.addEventListener("click", () => dlg.close());
-    los.addEventListener("click", async () => {
-      los.disabled = abbrechen.disabled = true;
-      los.textContent = "Wird übertragen …";
-      try {
-        const e = await discordRollenAufruf(true);
-        body.innerHTML = String(discordAbgleichInhalt(e));
-        leiste.remove();
-        const fehler = (e.aenderungen || []).filter((x) => x.fehler).length + (e.fehler || []).length;
-        toast(fehler ? "Discord abgeglichen – mit Fehlern, siehe Liste" : "Discord-Rollen sind jetzt wie auf der Website", fehler ? "error" : "ok");
-      } catch (err) {
-        toast(errorText(err), "error");
-        los.disabled = abbrechen.disabled = false;
-        los.textContent = "Erneut versuchen";
-      }
-    });
-  },
-});
 
 // Reiter „Nigel“: alles an Nigel, was die ganze Kanzlei betrifft (Recht „Nigel verwalten“)
 function tabNigel() {

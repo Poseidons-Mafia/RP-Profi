@@ -566,27 +566,16 @@ aus dem Plan umbenannt.
 | Rolle | Art | Zweck |
 |---|---|---|
 | Server-Admin | Technik | Administrator für 1–2 Personen. Das Recht „Administrator“ muss der Server-Inhaber **von Hand** anhaken (der Bot darf es nicht vergeben). |
-| Chairman, Vice Chairman, Partner, Rechtsanwalt, Fraktionsverwaltung, Sonstiges | Rang | Nur Anzeige (Farbe, eigene Gruppe). Heißen wie die Ränge der Website; einen neuen Rang legt „Discord abgleichen“ selbst an (Farbe/Reihenfolge: Liste `ROLLEN`). |
-| Leitung | Zugang | Für Ränge mit dem Recht **Discord-Server: Leitung**. Darf moderieren (Nachrichten verwalten/anheften, Timeout, Spitznamen, Rollen zuweisen, @everyone, Events). |
-| Kanzlei | Zugang | Für Ränge mit dem Recht **Discord-Server: Kanzlei**. Darf einladen, Threads und Umfragen erstellen. |
-| Mandant | Extern | Für freigegebene Mandanten-Zugänge. Zugang zur Kategorie Mandanten. |
+| Chairman, Vice Chairman, Partner, Rechtsanwalt, Fraktionsverwaltung, Sonstiges | Rang | Nur Anzeige (Farbe, eigene Gruppe). Heißen wie die Ränge der Website; ändern sie sich dort, die Liste `ROLLEN` nachziehen. |
+| Leitung | Zugang | Bekommt automatisch, wer Chairman, Vice Chairman oder Partner ist. Darf moderieren (Nachrichten verwalten/anheften, Timeout, Spitznamen, Rollen zuweisen, @everyone, Events). |
+| Kanzlei | Zugang | Bekommt automatisch, wer einen Kanzlei-Rang hat. Darf einladen, Threads und Umfragen erstellen. |
+| Mandant | Extern | Zugang zur Kategorie Mandanten. |
 
-Die **Rechte** hängen nur an „Leitung“ und „Kanzlei“. **Wer welche Rolle trägt, legt allein die Website fest** – Rollen nicht
-von Hand auf Discord vergeben, der nächste Abgleich nimmt sie wieder weg. Ablauf:
-
-1. Unter **Personal → Ränge & Berechtigungen** je Rang in der Spalte **Discord-Server** „Kanzlei“ bzw. „Leitung“ anhaken
-   (Startwerte aus `supabase-update-31.sql`: alle Ränge Kanzlei, Chairman/Vice Chairman/Partner zusätzlich Leitung).
-2. Rang des Mitglieds wie gewohnt in der Personalakte setzen, Mandanten unter **Zugänge → Mandanten** freigeben.
-3. Unten auf derselben Seite **Discord abgleichen** klicken (Recht „Personal bearbeiten“). Erst erscheint eine Vorschau, wer
-   welche Rolle bekommt oder verliert, dann **übernehmen**.
-
-Der Abgleich (Edge Function [`discord-rollen`](supabase/functions/discord-rollen/index.ts), bereitstellen mit
-`tools/deploy-discord-rollen.sh`, Verify JWT aus) gibt jedem Server-Mitglied genau die Rollen seiner freigegebenen Charaktere
-(über die Discord-Anmeldung verknüpft): Rang-Rolle, Kanzlei, Leitung, Mandant. Wer ausgeschieden, gesperrt oder gar nicht auf
-der Website ist, verliert diese Rollen; andere Rollen (Server-Admin, Bots, eigene) bleiben. Nötig: Secret `DISCORD_BOT_TOKEN`,
-der **Server Members Intent** (Developer Portal → Bot) und die Bot-Rolle **über** allen Rollen, die er vergibt.
-Das Einrichtungsskript stellt die Kategorien erst auf die Zugangsrollen um, wenn „Kanzlei“ schon jemand trägt – damit sich
-niemand aussperrt.
+Die **Rechte** hängen nur an „Leitung“ und „Kanzlei“. Diese beiden Rollen vergibt und entzieht das Skript selbst passend
+zum Rang (bei jedem Lauf; nur dafür: Modus **nur-zugang**). Wer jemandem einen Rang gibt, startet danach
+**Actions → „Discord-Server einrichten“ → nur-zugang** – oder gibt die Zugangsrolle direkt mit. Dafür braucht der Bot den
+**Server Members Intent** (Developer Portal → Bot). Ohne ihn bleiben die Rechte der bestehenden Kategorien unverändert,
+damit sich niemand aussperrt.
 
 **Kategorien und Kanäle:**
 
