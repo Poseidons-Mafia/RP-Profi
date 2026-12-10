@@ -566,7 +566,7 @@ aus dem Plan umbenannt.
 | Rolle | Art | Zweck |
 |---|---|---|
 | Server-Admin | Technik | Administrator für 1–2 Personen. Das Recht „Administrator“ muss der Server-Inhaber **von Hand** anhaken (der Bot darf es nicht vergeben). |
-| Chairman, Vice Chairman, Partner, Rechtsanwalt, Fraktionsverwaltung, Sonstiges | Rang | Nur Anzeige (Farbe, eigene Gruppe). Heißen wie die Ränge der Website; ändern sie sich dort, die Liste `ROLLEN` nachziehen. |
+| Chairman, Vice Chairman, Partner, Rechtsanwalt, Fraktionsverwaltung, Sonstiges | Rang | Nur Anzeige (Farbe, eigene Gruppe) – Ausnahme: Die Fraktionsverwaltung sieht zusätzlich die Leitung und schreibt in 📑・frakv. Heißen wie die Ränge der Website; ändern sie sich dort, die Liste `ROLLEN` nachziehen. |
 | Leitung | Zugang | Bekommt automatisch, wer Chairman, Vice Chairman oder Partner ist. Darf moderieren (Nachrichten verwalten/anheften, Timeout, Spitznamen, Rollen zuweisen, @everyone, Events). |
 | Kanzlei | Zugang | Bekommt automatisch, wer einen Kanzlei-Rang hat. Darf einladen, Threads und Umfragen erstellen. |
 | Mandant | Extern | Zugang zur Kategorie Mandanten. |
@@ -585,7 +585,7 @@ damit sich niemand aussperrt.
 | 🌐 PUBLIC | alle schreiben – auch ohne Rolle | ☕・smalltalk, 🔊・Lounge |
 | 🤝 MANDANTEN | Mandanten + Kanzlei | 📋・mandanten-info (Mandanten lesen), 📨・kanzlei-kontakt (Mandanten schreiben der Kanzlei; andere Mandanten lesen mit) |
 | 🏛️ KANZLEI | Kanzlei | 💬・kanzlei-chat, 📂・aktenbesprechung, 💡・vorschlaege, 🔊・Besprechungsraum |
-| 👔 LEITUNG | Leitung | 🔒・leitung, 👥・personal, 💰・finanzen |
+| 👔 LEITUNG | Leitung; die Fraktionsverwaltung liest mit | 🔒・leitung, 👥・personal, 💰・finanzen, 📑・frakv (Fraktionsverwaltung schreibt mit) |
 | 🗄️ ARCHIV | Kanzlei liest | termine-und-fristen, bot-befehle (die Antworten auf `/konto` und `/termine` sieht ohnehin nur, wer fragt – die Befehle gehen in jedem Kanal) |
 
 **Rechte für alle (@everyone):** lesen, schreiben, Reaktionen, Dateien, Slash-Befehle, Sprachkanäle und **Spitzname ändern**

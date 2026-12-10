@@ -174,12 +174,15 @@ const KATEGORIEN = [
     ],
   },
   {
+    // Die Fraktionsverwaltung sieht alles (die übrigen Kategorien über die Rolle „Kanzlei“),
+    // liest in der Leitung mit und schreibt in ihrem eigenen Kanal.
     name: "👔 LEITUNG",
-    rechte: { "@everyone": UNSICHTBAR, Leitung: SCHREIBEN, Bot: SCHREIBEN },
+    rechte: { "@everyone": UNSICHTBAR, Leitung: SCHREIBEN, Fraktionsverwaltung: NUR_LESEN, Bot: SCHREIBEN },
     kanaele: [
-      { name: "🔒・leitung", thema: "Nur für Chairman, Vice Chairman und Partner." },
+      { name: "🔒・leitung", thema: "Leitung der Kanzlei – die Fraktionsverwaltung liest mit." },
       { name: "👥・personal", thema: "Personalfragen." },
       { name: "💰・finanzen", thema: "Buchhaltung und Rechnungen." },
+      { name: "📑・frakv", thema: "Austausch zwischen Leitung und Fraktionsverwaltung.", rechte: { Fraktionsverwaltung: SCHREIBEN } },
     ],
   },
 ];
