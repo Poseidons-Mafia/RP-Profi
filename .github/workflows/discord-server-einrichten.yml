@@ -1,7 +1,7 @@
 # Richtet den Discord-Server ein (Rollen, Kategorien, Kanäle, Rechte).
 # Start von Hand: GitHub → Actions → "Discord-Server einrichten" → "Run workflow".
 # Erst "vorschau" wählen (ändert nichts, zeigt nur den Plan), danach "ausfuehren".
-# "nur-zugang" gleicht nur die Zugangsrollen „Kanzlei“/„Leitung“ an die Ränge an (z. B. nach neuen Mitgliedern).
+# Rollen an Personen vergibt dieser Workflow nicht – das passiert von Hand auf Discord.
 # Kanäle werden nie gelöscht, sondern ins Archiv verschoben (siehe tools/discord-bot/server-einrichten.mjs).
 # Mehrfaches Ausführen ist unschädlich.
 # Läuft außerdem automatisch ("ausfuehren"), sobald eine Änderung am Plan (server-einrichten.mjs)
@@ -17,12 +17,11 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "vorschau = nur anzeigen, ausfuehren = anlegen, nur-zugang = nur Zugangsrollen angleichen"
+        description: "vorschau = nur anzeigen, ausfuehren = anlegen"
         type: choice
         options:
           - vorschau
           - ausfuehren
-          - nur-zugang
         default: vorschau
 
 concurrency:
@@ -51,8 +50,6 @@ jobs:
         run: |
           if [ "$MODUS" = "ausfuehren" ]; then
             node tools/discord-bot/server-einrichten.mjs --ausfuehren
-          elif [ "$MODUS" = "nur-zugang" ]; then
-            node tools/discord-bot/server-einrichten.mjs --ausfuehren --nur-zugang
           else
             node tools/discord-bot/server-einrichten.mjs
           fi

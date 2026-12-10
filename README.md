@@ -567,15 +567,14 @@ aus dem Plan umbenannt.
 |---|---|---|
 | Server-Admin | Technik | Administrator für 1–2 Personen. Das Recht „Administrator“ muss der Server-Inhaber **von Hand** anhaken (der Bot darf es nicht vergeben). |
 | Chairman, Vice Chairman, Partner, Rechtsanwalt, Fraktionsverwaltung, Sonstiges | Rang | Nur Anzeige (Farbe, eigene Gruppe) – Ausnahme: Die Fraktionsverwaltung sieht zusätzlich die Leitung und schreibt in 📑・frakv. Heißen wie die Ränge der Website; ändern sie sich dort, die Liste `ROLLEN` nachziehen. |
-| Leitung | Zugang | Bekommt automatisch, wer Chairman, Vice Chairman oder Partner ist. Darf moderieren (Nachrichten verwalten/anheften, Timeout, Spitznamen, Rollen zuweisen, @everyone, Events). |
-| Kanzlei | Zugang | Bekommt automatisch, wer einen Kanzlei-Rang hat. Darf einladen, Threads und Umfragen erstellen. |
-| Mandant | Extern | Zugang zur Kategorie Mandanten. |
+| Leitung | Zugang | Von Hand für die Führung (z. B. Chairman, Vice Chairman, Partner). Darf moderieren (Nachrichten verwalten/anheften, Timeout, Spitznamen, Rollen zuweisen, @everyone, Events). |
+| Kanzlei | Zugang | Von Hand für jedes Kanzlei-Mitglied. Darf einladen, Threads und Umfragen erstellen. |
+| Mandant | Extern | Von Hand für Mandanten. Zugang zur Kategorie Mandanten. |
 
-Die **Rechte** hängen nur an „Leitung“ und „Kanzlei“. Diese beiden Rollen vergibt und entzieht das Skript selbst passend
-zum Rang (bei jedem Lauf; nur dafür: Modus **nur-zugang**). Wer jemandem einen Rang gibt, startet danach
-**Actions → „Discord-Server einrichten“ → nur-zugang** – oder gibt die Zugangsrolle direkt mit. Dafür braucht der Bot den
-**Server Members Intent** (Developer Portal → Bot). Ohne ihn bleiben die Rechte der bestehenden Kategorien unverändert,
-damit sich niemand aussperrt.
+Die **Rechte** hängen an „Leitung“ und „Kanzlei“. **Rollen an Personen vergibt das Skript nie** – das macht die Leitung
+von Hand auf Discord, getrennt von den Rängen und Rechten der Website: neues Mitglied = Rang-Rolle **+ „Kanzlei“**
+(Führung zusätzlich „Leitung“), Mandant = nur „Mandant“, Austritt = alle diese Rollen entfernen. Solange noch niemand
+„Kanzlei“ trägt, bleiben die Rechte der bestehenden Kategorien unverändert, damit sich niemand aussperrt.
 
 **Kategorien und Kanäle:**
 

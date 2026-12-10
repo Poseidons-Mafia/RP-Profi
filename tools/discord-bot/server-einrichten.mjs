@@ -7,10 +7,9 @@
 //  - Ränge (Chairman … Sonstiges, Mandant) sind nur zum ANZEIGEN da (Farbe,
 //    eigene Gruppe in der Mitgliederliste). Sie heißen genau wie die Ränge der
 //    Website. Ihre eigenen Rechte fasst das Skript nicht an.
-//  - Die RECHTE tragen die Zugangsrollen „Kanzlei“ und „Leitung“. Sie werden
-//    automatisch vergeben: Wer einen Kanzlei-Rang hat, bekommt „Kanzlei“; wer
-//    Chairman, Vice Chairman oder Partner ist, zusätzlich „Leitung“. Wer den
-//    Rang verliert, verliert auch die Zugangsrolle.
+//  - Die RECHTE tragen die Zugangsrollen „Kanzlei“ und „Leitung“.
+//  - Rollen an PERSONEN vergibt das Skript nie – das macht die Leitung von Hand
+//    auf Discord (Rang-Rolle + „Kanzlei“, ggf. „Leitung“ bzw. „Mandant“).
 //  - „Server-Admin“ für die technische Verwaltung (Administrator).
 //
 //  Regeln:
@@ -22,19 +21,17 @@
 //  - Rechte werden nur für die eigenen Rollen (Ränge, Zugangsrollen, Mandant,
 //    Bot, @everyone) gesetzt; Rechte für andere Rollen oder Personen bleiben.
 //    Die Kategorien werden erst auf die Zugangsrollen umgestellt, wenn die
-//    Zugangsrollen verteilt werden konnten – so sperrt sich niemand aus.
+//    Rolle „Kanzlei“ schon jemand trägt – so sperrt sich niemand aus.
 //  - Rechte, die der Bot selbst nicht hat, kann er nicht vergeben; sie werden
 //    am Ende als „von Hand setzen“ gemeldet.
 //  - Standard ist die Vorschau (nichts wird geändert).
 //
 //  Aufruf (über GitHub → Actions → "Discord-Server einrichten"):
-//    DISCORD_BOT_TOKEN=… DISCORD_SERVER_ID=… node server-einrichten.mjs [--ausfuehren] [--nur-zugang]
-//    --nur-zugang: nur die Zugangsrollen „Kanzlei“/„Leitung“ an die Ränge angleichen
-//                  (läuft stündlich automatisch).
+//    DISCORD_BOT_TOKEN=… DISCORD_SERVER_ID=… node server-einrichten.mjs [--ausfuehren]
 //
 //  Der Bot braucht auf dem Server die Rechte "Rollen verwalten",
 //  "Kanäle verwalten", "Server verwalten", "Kanäle ansehen", "Nachrichten senden",
-//  "Nachrichtenverlauf anzeigen", dazu den "Server Members Intent" (siehe README).
+//  "Nachrichtenverlauf anzeigen" (siehe README).
 // =============================================================
 
 import { readFile } from "node:fs/promises";
@@ -42,7 +39,6 @@ import { readFile } from "node:fs/promises";
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const SERVER = process.env.DISCORD_SERVER_ID;
 const AUSFUEHREN = process.argv.includes("--ausfuehren");
-const NUR_ZUGANG = process.argv.includes("--nur-zugang");
 const API = "https://discord.com/api/v10";
 
 if (!TOKEN || !SERVER) {
@@ -97,9 +93,6 @@ const UNSICHTBAR = { allow: 0n, deny: R.ANSEHEN };
 // Reihenfolge = Reihenfolge auf dem Server (oben → unten). Die Bot-Rolle steht darüber
 // (das stellt der Server-Inhaber ein). Ränge = Tabelle public.raenge der Website;
 // ändern sie sich dort, hier nachziehen.
-const LEITUNG_RAENGE = ["Chairman", "Vice Chairman", "Partner"];
-const KANZLEI_RAENGE = [...LEITUNG_RAENGE, "Rechtsanwalt", "Fraktionsverwaltung", "Sonstiges"];
-
 const KANZLEI_RECHTE = oder(R.EINLADEN, R.THREADS_OEFFENTLICH, R.THREADS_PRIVAT, R.IN_THREADS_SCHREIBEN,
   R.UMFRAGEN, R.SPRACHNACHRICHTEN);
 const LEITUNG_RECHTE = oder(KANZLEI_RECHTE, R.NACHRICHTEN_VERWALTEN, R.ANHEFTEN, R.THREADS_VERWALTEN, R.TIMEOUT,
@@ -107,7 +100,6 @@ const LEITUNG_RECHTE = oder(KANZLEI_RECHTE, R.NACHRICHTEN_VERWALTEN, R.ANHEFTEN,
   R.ROLLEN_VERWALTEN);
 
 // rechte: gesetzt → die Rolle bekommt genau diese Server-Rechte; fehlt → Rechte der Rolle bleiben unangetastet.
-// automatisch: Liste von Rängen → wer einen davon trägt, bekommt die Rolle (und nur der).
 const ROLLEN = [
   { name: "Server-Admin",        farbe: 0x8a8f98, sichtbar: false, rechte: R.ADMIN },
   { name: "Chairman",            farbe: 0xc9a227, sichtbar: true },
@@ -116,8 +108,8 @@ const ROLLEN = [
   { name: "Rechtsanwalt",        farbe: 0x2e5aa8, sichtbar: true },
   { name: "Fraktionsverwaltung", farbe: 0x8a5a9e, sichtbar: true },
   { name: "Sonstiges",           farbe: 0x8a8f98, sichtbar: true },
-  { name: "Leitung",             farbe: 0,        sichtbar: false, rechte: LEITUNG_RECHTE, automatisch: LEITUNG_RAENGE },
-  { name: "Kanzlei",             farbe: 0,        sichtbar: false, rechte: KANZLEI_RECHTE, automatisch: KANZLEI_RAENGE },
+  { name: "Leitung",             farbe: 0,        sichtbar: false, rechte: LEITUNG_RECHTE },
+  { name: "Kanzlei",             farbe: 0,        sichtbar: false, rechte: KANZLEI_RECHTE },
   { name: "Mandant",             farbe: 0x4a9d6e, sichtbar: true },
 ];
 // Frühere Rollen, die es auf der Website nicht gibt (nur löschen, wenn niemand sie trägt)
@@ -249,7 +241,6 @@ const zeichen = (typ) => (typ === "voice" ? "Sprachkanal " : "#");
 
 // ---------- Ablauf ----------
 console.log(AUSFUEHREN ? "AUSFÜHREN – Änderungen werden vorgenommen.\n" : "VORSCHAU – es wird nichts geändert.\n");
-if (NUR_ZUGANG) console.log("Nur Zugangsrollen angleichen.\n");
 
 const server = await discord("GET", `/guilds/${SERVER}`);
 console.log(`Server: ${server.name}\n`);
@@ -279,7 +270,7 @@ const echt = (id) => id && !String(id).startsWith("(neu:");
 // Setzt die steuerbaren Bits auf den Sollwert, lässt die übrigen wie sie sind.
 const mischen = (ist, soll) => (ist & ~STEUERBAR) | (soll & STEUERBAR);
 
-if (!NUR_ZUGANG) {
+{
   // ----- Server-Logo (nur setzen, wenn der Server noch keins hat) -----
   console.log("Server-Logo:");
   if (server.icon) console.log("  = Der Server hat schon ein Logo (bleibt)");
@@ -383,47 +374,20 @@ if (!NUR_ZUGANG) {
   }
 }
 
-// ----- Zugangsrollen an die Ränge angleichen -----
-console.log("\nZugangsrollen (automatisch nach Rang):");
+// ----- Trägt schon jemand die Zugangsrolle „Kanzlei“? -----
+// Die Rollen vergibt die Leitung von Hand. Solange niemand „Kanzlei“ trägt, bleiben die Rechte der
+// bestehenden Kategorien, wie sie sind – sonst sähe niemand mehr die Kanzlei-Kanäle.
+console.log("\nZugangsrollen:");
 let zugangOk = false;
 try {
-  const mitglieder = [];
-  for (let nach = "0"; ;) {
-    const seite = await discord("GET", `/guilds/${SERVER}/members?limit=1000&after=${nach}`);
-    mitglieder.push(...seite);
-    if (seite.length < 1000) break;
-    nach = seite[seite.length - 1].user.id;
-  }
-  let aenderungen = 0;
-  for (const z of ROLLEN.filter((r) => r.automatisch)) {
-    const zid = idVon(z.name);
-    if (!zid) { console.log(`  ! Rolle ${z.name} fehlt`); continue; }
-    const raenge = z.automatisch.map(idVon).filter(Boolean);
-    for (const m of mitglieder) {
-      if (m.user.bot) continue;
-      const soll = m.roles.some((id) => raenge.includes(id));
-      const hat = m.roles.includes(zid);
-      if (soll === hat) continue;
-      const wer = m.nick || m.user.global_name || m.user.username;
-      console.log(`  ${soll ? "+" : "-"} ${z.name} ${soll ? "für" : "weg bei"} ${wer}`); aenderungen++;
-      if (echt(zid)) {
-        await tun(() => discord(soll ? "PUT" : "DELETE", `/guilds/${SERVER}/members/${m.user.id}/roles/${zid}`));
-      }
-    }
-  }
-  if (!aenderungen) console.log("  = Alle Zugangsrollen stimmen");
-  geaendert += aenderungen;
-  zugangOk = true;
+  const zahlen = await discord("GET", `/guilds/${SERVER}/roles/member-counts`);
+  const kid = idVon("Kanzlei");
+  const n = echt(kid) ? zahlen[kid] ?? 0 : 0;
+  zugangOk = n > 0;
+  console.log(zugangOk ? `  = „Kanzlei“ tragen ${n} Person(en) (Vergabe von Hand)`
+    : "  ! Noch niemand trägt „Kanzlei“ – bitte auf Discord von Hand vergeben. Bis dahin bleiben die Kategorie-Rechte unverändert.");
 } catch (e) {
-  console.log(`  ! Mitgliederliste nicht lesbar (${e.message}).`);
-  console.log("    → Im Discord Developer Portal unter Bot den „Server Members Intent“ einschalten.");
-  console.log("    Bis dahin bleiben die Rechte der bestehenden Kategorien unverändert, damit sich niemand aussperrt.");
-  fehler++;
-}
-
-if (NUR_ZUGANG) {
-  console.log(`\n${AUSFUEHREN ? "Geändert" : "Würde ändern"}: ${geaendert}`);
-  process.exit(fehler ? 1 : 0);
+  console.log(`  ! Rollen-Zählung nicht lesbar (${e.message}) – Rechte der bestehenden Kategorien bleiben unverändert.`);
 }
 
 // ----- Rechte eines Kanals/einer Kategorie angleichen -----
