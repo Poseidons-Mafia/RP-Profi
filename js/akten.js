@@ -733,7 +733,14 @@ function verhandlungHinweis(a, t) {
 
 function tabVerlauf(a) {
   const textId = `draft-${a.id}`, artId = `art-${a.id}`, wichtigId = `wichtig-${a.id}`, mandantId = `fuer-mandant-${a.id}`;
-  const entries = kinder("eintraege", a.id).sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+  const alle = kinder("eintraege", a.id).sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+  // Suche und „Nur wichtige“ (erst ab einigen Einträgen eingeblendet; Stand je Akte in ui.drafts)
+  const suchId = `verlauf-q-${a.id}`, nurWichtigId = `verlauf-wichtig-${a.id}`;
+  const filterZeigen = alle.length >= VERLAUF_FILTER_AB || ui.drafts[suchId] || ui.drafts[nurWichtigId];
+  const q = filterZeigen ? ui.drafts[suchId] || "" : "";
+  const nurWichtig = filterZeigen && !!ui.drafts[nurWichtigId];
+  const entries = alle.filter((e) => (!nurWichtig || e.wichtig)
+    && (!q || matches(q, e.text, e.art, eintragAutor(e), fmt.datum(e.created_at), (e.erwaehnt || []).map((id) => personName(id)))));
   const sichtbar = !!ui.drafts[mandantId];
   const verhandlung = verhandlungHeute(a);
   const artStandard = verhandlung ? "Gericht" : "Notiz";
@@ -759,6 +766,13 @@ function tabVerlauf(a) {
       </div>
       <p class="entry-hinweis" ${sichtbar ? "" : "hidden"}>${icon("auge")} Dieser Eintrag erscheint im Mandantenportal – der Mandant wird benachrichtigt.</p>
     </form>
+    ${filterZeigen ? html`<div class="verlauf-filter">
+      <div class="search"><input type="search" id="${suchId}" data-input="verlauf-q" value="${q}" placeholder="Verlauf durchsuchen …" aria-label="Verlauf durchsuchen"></div>
+      <button type="button" class="chip ${nurWichtig ? "active" : ""}" aria-pressed="${nurWichtig}" data-action="verlauf-nur-wichtig" data-id="${a.id}">Nur wichtige
+        <span class="chip-n">${alle.filter((e) => e.wichtig).length}</span></button>
+      ${q || nurWichtig ? html`<span class="muted small">${entries.length} von ${alle.length}</span>` : ""}
+    </div>` : ""}
+    ${!entries.length && alle.length ? html`<p class="empty">Keine Einträge gefunden. <button type="button" class="link-btn" data-action="verlauf-filter-weg" data-id="${a.id}">Filter zurücksetzen</button></p>` : ""}
     ${entries.length ? html`<ul class="timeline verlauf">${entries.map((e) => {
       const typ = verlaufTyp(e);
       return html`
@@ -779,8 +793,16 @@ function tabVerlauf(a) {
           <button class="icon-btn" title="Löschen" aria-label="Eintrag löschen" data-action="eintrag-loeschen" data-id="${e.id}">✕</button>
         </div>
       </li>`;
-    })}</ul>` : html`<p class="empty">Noch keine Einträge. Halte hier alles fest, was im Fall passiert.</p>`}`;
+    })}</ul>` : alle.length ? "" : html`<p class="empty">Noch keine Einträge. Halte hier alles fest, was im Fall passiert.</p>`}`;
 }
+
+const VERLAUF_FILTER_AB = 6;
+const verlaufRenderDebounced = debounce(() => scheduleRender(), 140);
+INPUTS["verlauf-q"] = (el) => { ui.drafts[el.id] = el.value; verlaufRenderDebounced(); };
+Object.assign(ACTIONS, {
+  "verlauf-nur-wichtig": (d) => { const k = `verlauf-wichtig-${d.id}`; ui.drafts[k] = !ui.drafts[k]; render(); },
+  "verlauf-filter-weg": (d) => { delete ui.drafts[`verlauf-q-${d.id}`]; delete ui.drafts[`verlauf-wichtig-${d.id}`]; render(); },
+});
 
 // „Für Mandant sichtbar“: Formular sofort deutlich markieren (ohne Neuzeichnen, damit der Text bleibt)
 CHANGES["sichtbar-schalter"] = (el) => {
