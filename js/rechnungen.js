@@ -7,9 +7,35 @@ function rechnungStatusBadge(r) {
   return html`<span class="badge ${statusClass(r.status)}">${r.status}</span>`;
 }
 
+function rechnungAktionen(r) {
+  return html`<button class="btn small" data-action="rechnung-drucken" data-id="${r.id}" title="Drucken / PDF">Drucken</button>
+    ${r.status === "Offen" && darf("rechnungen") ? html`<button class="btn small gold" data-action="rechnung-bezahlt" data-id="${r.id}" title="Als bezahlt markieren">Bezahlt</button>` : ""}
+    ${rechnungUeberfaellig(r) ? html`<button class="btn small" data-action="rechnung-erinnerung" data-id="${r.id}">Erinnerung</button>` : ""}
+    ${darf("rechnungen") ? html`<button class="icon-btn" data-action="rechnung-bearbeiten" data-id="${r.id}" title="Bearbeiten">✎</button>` : ""}`;
+}
+
+function rechnungZahlungGemeldet(r) {
+  return r.status === "Offen" && r.zahlung_gemeldet_am ? html`<span class="badge sichtbar" title="${r.zahlung_hinweis ? `Hinweis des Mandanten: ${r.zahlung_hinweis}` : "Der Mandant hat im Portal gemeldet, dass er bezahlt hat"}">Zahlung gemeldet ${fmt.datum(r.zahlung_gemeldet_am)}</span>` : "";
+}
+
+// Handy: Kartenliste statt breiter Tabelle (wie in der Mandantenkartei)
+function rechnungKarten(list, akte) {
+  return html`<ul class="crm-karten rechnung-karten">${list.map((r) => {
+    const a = byId("akten", r.akte_id);
+    return html`<li><div class="crm-kachel">
+      <span class="crm-kachel-inhalt">
+        <span class="rk-kopf"><span class="crm-name"><strong>${r.nummer}</strong><span class="badges">${rechnungStatusBadge(r)}</span></span><strong class="rk-betrag">${fmt.geld(r.summe)}</strong></span>
+        <span>${r.mandant_id ? html`<a href="#/mandanten/${r.mandant_id}">${r.empfaenger}</a>` : r.empfaenger}${r.betreff ? html` · ${r.betreff}` : ""}</span>
+        <span class="crm-kachel-fuss small"><span>${fmt.datum(r.datum)}${akte && a ? html` · <a href="#/akten/${a.id}">${a.number}</a>` : ""}${r.status === "Bezahlt" && r.bezahlt_am ? html` · bezahlt ${fmt.datum(r.bezahlt_am)}` : ""}</span>${rechnungZahlungGemeldet(r)}</span>
+        <span class="rk-aktionen">${rechnungAktionen(r)}</span>
+      </span></div></li>`;
+  })}</ul>`;
+}
+
 function rechnungTabelle(list, { akte = true } = {}) {
   return html`
-    <div class="table-wrap"><table class="table">
+    ${rechnungKarten(list, akte)}
+    <div class="table-wrap rechnung-tabelle"><table class="table">
       <thead><tr><th>Nr.</th><th>Datum</th><th>Empfänger</th><th>Betreff</th>${akte ? html`<th>Akte</th>` : ""}<th class="num">Summe</th><th>Status</th><th></th></tr></thead>
       <tbody>${list.map((r) => {
         const a = byId("akten", r.akte_id);
@@ -21,13 +47,8 @@ function rechnungTabelle(list, { akte = true } = {}) {
           ${akte ? html`<td class="nowrap">${a ? html`<a href="#/akten/${a.id}">${a.number}</a>` : "–"}</td>` : ""}
           <td class="num">${fmt.geld(r.summe)}</td>
           <td>${rechnungStatusBadge(r)}${r.status === "Bezahlt" && r.bezahlt_am ? html`<div class="small muted">${fmt.datum(r.bezahlt_am)}</div>` : ""}
-            ${r.status === "Offen" && r.zahlung_gemeldet_am ? html`<div><span class="badge sichtbar" title="${r.zahlung_hinweis ? `Hinweis des Mandanten: ${r.zahlung_hinweis}` : "Der Mandant hat im Portal gemeldet, dass er bezahlt hat"}">Zahlung gemeldet ${fmt.datum(r.zahlung_gemeldet_am)}</span></div>` : ""}</td>
-          <td class="row-actions">
-            <button class="btn small" data-action="rechnung-drucken" data-id="${r.id}" title="Drucken / PDF">Drucken</button>
-            ${r.status === "Offen" && darf("rechnungen") ? html`<button class="btn small gold" data-action="rechnung-bezahlt" data-id="${r.id}" title="Als bezahlt markieren">Bezahlt</button>` : ""}
-            ${rechnungUeberfaellig(r) ? html`<button class="btn small" data-action="rechnung-erinnerung" data-id="${r.id}">Erinnerung</button>` : ""}
-            ${darf("rechnungen") ? html`<button class="icon-btn" data-action="rechnung-bearbeiten" data-id="${r.id}" title="Bearbeiten">✎</button>` : ""}
-          </td>
+            ${rechnungZahlungGemeldet(r) ? html`<div>${rechnungZahlungGemeldet(r)}</div>` : ""}</td>
+          <td class="row-actions">${rechnungAktionen(r)}</td>
         </tr>`;
       })}</tbody>
     </table></div>`;
