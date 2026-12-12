@@ -120,7 +120,7 @@
   .zl-titel:hover { text-decoration: underline; }
   .zl-titel .badge { margin-left: 4px; }
   .zl-meta { font-size: 0.8125rem; color: var(--text-secondary); }
-  .zl-jetzt { position: relative; height: 0; margin: 2px 0 18px; }
+  .zl-jetzt { position: relative; height: 0; margin: 2px 0 18px; display: flow-root; } /* flow-root: Ränder fallen nicht „durch“ – sonst klebt die Linie am ersten Termin */
   .zl-jetzt::before { content: ""; position: absolute; left: -10px; right: 0; top: 0; height: 2px; background: var(--brand-gold-accent); }
   .zl-jetzt::after { content: ""; position: absolute; left: -15px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand-gold-accent); }
   .zl-jetzt span { position: absolute; left: -64px; top: -9px; width: 44px; text-align: right; font-size: 0.78rem; font-weight: 800; color: var(--brand-gold-text); }

@@ -686,7 +686,7 @@ function strafrahmenSkala(a, rahmen) {
   return html`<div class="strafrahmen">
     ${zeilen}
     ${angebot ? html`<div class="sr-oben" aria-hidden="true"><span class="sr-angebot ${ap < 18 ? "links" : ap > 82 ? "rechts" : ""}" style="left:${pct(angebot)}">${vorschlag.von_sta ? "Vorschlag StA" : "Unser Vorschlag"}: ${fmt.haft(angebot)}</span></div>` : ""}
-    <div class="sr-skala" role="img" aria-label="Mögliche Haft ${spanneText(h, "haft")}${angebot ? `, Vorschlag der StA ${fmt.haft(angebot)}` : ""}">
+    <div class="sr-skala" role="img" aria-label="Mögliche Haft ${spanneText(h, "haft")}${angebot ? `, ${vorschlag.von_sta ? "Vorschlag der StA" : "unser Vorschlag"} ${fmt.haft(angebot)}` : ""}">
       <span class="sr-bereich ${isFinite(h.max) ? "" : "offen"}" style="left:${pct(h.min)};width:calc(${pct(bis)} - ${pct(h.min)})"></span>
       ${angebot ? html`<span class="sr-marke" style="left:${pct(angebot)}"></span>` : ""}
     </div>
