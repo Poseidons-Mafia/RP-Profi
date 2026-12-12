@@ -369,6 +369,31 @@ document.addEventListener("visibilitychange", async () => {
   hiddenSince = null;
 });
 
+// ---------- Keine Internetverbindung ----------
+// Ohne Verbindung wird nichts gespeichert – ein Hinweis oben sagt das, bis sie zurück ist.
+// Danach wird frisch geladen, damit verpasste Änderungen der anderen sofort da sind.
+const offlineHinweis = document.createElement("div");
+offlineHinweis.id = "offline-hinweis";
+offlineHinweis.className = "offline-hinweis";
+offlineHinweis.setAttribute("role", "status");
+offlineHinweis.hidden = true;
+offlineHinweis.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M14.5 10.3A10 10 0 0 1 19 13M2 9.5a14.5 14.5 0 0 1 4.3-2.8M11 5.6A14.5 14.5 0 0 1 22 9.5M12 20h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+  + "<span><strong>Keine Internetverbindung.</strong> Änderungen können gerade nicht gespeichert werden.</span>";
+document.body.append(offlineHinweis);
+if (navigator.onLine === false) offlineHinweis.hidden = false;
+window.addEventListener("offline", () => { offlineHinweis.hidden = false; });
+window.addEventListener("online", async () => {
+  const warWeg = !offlineHinweis.hidden;
+  offlineHinweis.hidden = true;
+  if (!warWeg || !state.loaded || !state.session) return;
+  try {
+    await loadAll();
+    if (!liveVerbunden) startLive();
+    scheduleRender();
+    toast("Wieder verbunden – alles ist auf dem neuesten Stand.");
+  } catch (e) { console.warn(e); }
+});
+
 // ---------- Speichern & Löschen ----------
 async function insertRow(table, values) {
   const { data, error } = await db.from(table).insert(values).select().single();

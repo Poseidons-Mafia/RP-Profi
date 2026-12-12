@@ -566,6 +566,21 @@
   [data-theme="dark"] .toast { background: #2a2f38; }
   .toast.error { border-left-color: var(--status-danger); }
 
+  /* ---------- Keine Internetverbindung (js/data.js) ---------- */
+  .offline-hinweis {
+    position: fixed; z-index: 1001; left: 50%; transform: translateX(-50%);
+    top: max(10px, env(safe-area-inset-top));
+    display: flex; align-items: center; gap: 10px;
+    width: max-content; max-width: calc(100% - 24px);
+    padding: 9px 16px; border-radius: var(--radius-md);
+    background: var(--status-warning-soft); color: var(--status-warning-text);
+    border: 1px solid var(--status-warning-rand);
+    box-shadow: var(--shadow-lg); font-size: var(--text-sm); line-height: 1.35;
+  }
+  .offline-hinweis[hidden] { display: none; }
+  .offline-hinweis svg { width: 20px; height: 20px; flex: none; }
+  [data-theme="dark"] .offline-hinweis { background: #3a2c14; }
+
   .spinner { border-color: var(--border-subtle); border-top-color: var(--brand-gold-accent); }
 
   /* ---------- Finger statt Maus: Tippziele mindestens 44 × 44 px ---------- */
