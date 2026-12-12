@@ -405,7 +405,9 @@ async function insertRow(table, values) {
 
 async function insertRows(table, rows) {
   if (!rows.length) return [];
-  const { data, error } = await db.from(table).insert(rows).select();
+  // defaultToNull: false – fehlt eine Spalte in einzelnen Zeilen (z. B. created_at), greift der Standardwert der
+  // Datenbank statt NULL. Sonst scheitert der ganze Stapel, sobald nur manche Zeilen ein Feld mitbringen.
+  const { data, error } = await db.from(table).insert(rows, { defaultToNull: false }).select();
   if (error) throw error;
   data.forEach((r) => upsertLocal(table, r));
   scheduleRender();

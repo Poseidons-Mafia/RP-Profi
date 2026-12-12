@@ -136,6 +136,11 @@ und Änderungen erscheinen bei allen sofort.
   - Alles erscheint als **Vorschau mit Häkchen** und ist bearbeitbar; gespeichert wird erst mit „Akte anlegen“ bzw. „In die Akte
     übernehmen“ – mit den Rechten des Mitglieds. Beim Nachtragen schlägt Nigel nur Neues vor (Vorhandenes ist abgewählt).
     Der aufgeräumte Originaltext wird auf Wunsch als Beweismittel „Chatverlauf“ abgelegt (in der Akte aufklappbar).
+  - **Polizei-Sammelakten** (mehrere Beschuldigte, Formular mit „1.0 Auflistung der Beschuldigten“ …): Im Feld **„Unser Mandant“**
+    sagt man vorab, wen die Kanzlei vertritt; Nigel übernimmt dann nur dessen Tatvorwürfe (auch „Trifft nur auf … zu“), legt die
+    übrigen als Mitbeschuldigte an und macht aus beschlagnahmten Gegenständen und Fahrzeugen je Person ein Beweismittel. Ohne
+    Angabe bleibt der Mandant leer und lässt sich in der Vorschau aus den erkannten Beschuldigten wählen.
+  - Scheitert beim Speichern ein Teil, merkt sich die Vorschau, was schon gespeichert ist – ein zweiter Klick legt nichts doppelt an.
   - Braucht die Rechte **Akten bearbeiten** und **Nigel verwenden**; die Kosten laufen über das KI-Budget.
     **Nach dieser Änderung die Edge Function `ki-assistent` neu bereitstellen** (keine SQL-Änderung nötig).
 - **Arbeit übergeben:** Bei Urlaub, Krankheit oder Ausscheiden gehen aktive Akten, offene Aufgaben und Termine
