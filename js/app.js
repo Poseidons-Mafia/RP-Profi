@@ -673,9 +673,13 @@ document.addEventListener("keydown", (e) => {
     const search = document.querySelector("#main [data-search]");
     if (search && search.offsetParent !== null) { search.focus(); search.select(); }
     else if (typeof cmdOeffnen === "function") cmdOeffnen();
-  } else if (e.key === "n") {
+  } else if (e.key === "n" || e.key === "N") {
     e.preventDefault();
     if (erlaubt(AKTIONS_RECHTE["akte-neu"])) ACTIONS["akte-neu"]({});
+  } else if (e.key === "?") {
+    // Übersicht aller Tastenkürzel (js/shell.js)
+    e.preventDefault();
+    if (typeof tastenkuerzelZeigen === "function") tastenkuerzelZeigen();
   }
 });
 

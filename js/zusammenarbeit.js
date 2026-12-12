@@ -218,7 +218,7 @@ document.addEventListener("keydown", (e) => {
   if (!state.loaded || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "Escape" && glockeOffen()) {
     glockeSchliessen();
-  } else if (e.key === "b" && !e.target.closest("input, textarea, select, [contenteditable]") && !document.querySelector("dialog[open]")) {
+  } else if ((e.key === "b" || e.key === "B") && !e.target.closest("input, textarea, select, [contenteditable]") && !document.querySelector("dialog[open]")) {
     e.preventDefault();
     if (glockeOffen()) glockeSchliessen(); else glockeOeffnen();
   }

@@ -288,14 +288,23 @@ $("cmd-dialog").addEventListener("mousemove", (e) => {
 });
 
 function tastenkuerzelZeigen() {
-  const zeilen = [
-    ["/", "Suchen: Suchfeld der Seite – sonst Such- & Befehlsleiste"], ["Strg K", "Such- & Befehlsleiste öffnen"],
-    ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
-    ["[", "Aktenliste ein-/ausblenden (in einer Akte)"], ["Esc", "Dialog, Menü oder Handy schließen"],
+  const gruppen = [
+    ["Überall", [
+      ["/", "Suchen: Suchfeld der Seite – sonst Such- & Befehlsleiste"], ["Strg K", "Such- & Befehlsleiste öffnen"],
+      ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
+      ["Esc", "Dialog, Menü oder Handy schließen"], ["?", "Diese Übersicht"],
+    ]],
+    ["In einer Akte", [
+      ["[", "Aktenliste ein-/ausblenden"], ["Strg Enter", "Sachverhalt speichern (beim Bearbeiten)"],
+    ]],
+    ["Ermittlungswand", [
+      ["+ -", "Hinein- und herauszoomen"], ["0", "Ganze Wand einpassen"], ["Entf", "Gewählte Karte oder Faden abnehmen"],
+    ]],
   ];
   openDialog({
     title: "Tastenkürzel",
-    body: html`<dl class="kuerzel-liste">${zeilen.map(([k, t]) => html`<div><dt>${k.split(" ").map((x) => html`<kbd>${x}</kbd>`)}</dt><dd>${t}</dd></div>`)}</dl>`,
+    body: html`${gruppen.map(([titel, zeilen]) => html`<h3 class="kuerzel-titel">${titel}</h3>
+      <dl class="kuerzel-liste">${zeilen.map(([k, t]) => html`<div><dt>${k.split(" ").map((x) => html`<kbd>${x}</kbd>`)}</dt><dd>${t}</dd></div>`)}</dl>`)}`,
   });
 }
 

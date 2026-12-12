@@ -1140,7 +1140,7 @@ document.addEventListener("keydown", (e) => {
   const imFeld = e.target.closest("input, textarea, select, [contenteditable]");
   if (e.key === "Escape" && ui.assistent.offen && !document.querySelector("dialog[open]")) {
     kiSchliessen();
-  } else if (e.key === "k" && !ui.assistent.offen && !imFeld && !document.querySelector("dialog[open]")) {
+  } else if ((e.key === "k" || e.key === "K") && !ui.assistent.offen && !imFeld && !document.querySelector("dialog[open]")) {
     e.preventDefault();
     kiOeffnen();
   }

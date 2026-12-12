@@ -1983,7 +1983,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   // Im Arbeitsbereich holt K nicht das Handy, sondern springt ins Eingabefeld
-  if (e.key === "k" && parseRoute().page === "nigel" && state.loaded && !e.ctrlKey && !e.metaKey && !e.altKey
+  if ((e.key === "k" || e.key === "K") && parseRoute().page === "nigel" && state.loaded && !e.ctrlKey && !e.metaKey && !e.altKey
       && !e.target.closest("input, textarea, select, [contenteditable]") && !document.querySelector("dialog[open]")) {
     const feld = nwFeld("nw-text");
     if (feld) { e.preventDefault(); feld.focus(); }

@@ -554,6 +554,8 @@
   .kuerzel-liste > div:last-child { border-bottom: 0; }
   .kuerzel-liste dt kbd + kbd { margin-left: 4px; }
   .kuerzel-liste dd { margin: 0; }
+  .kuerzel-titel { margin: 14px 0 2px; font-size: var(--text-sm); font-weight: 700; color: var(--text-muted); }
+  .kuerzel-titel:first-child { margin-top: 0; }
 
   /* ---------- Meldungen ---------- */
   .toast {
