@@ -257,7 +257,7 @@ function stapNavRender() {
   const badge = (n) => (badges[n.page] ? html`<span class="nav-badge ${rot[n.page] ? "dringend" : ""}">${badges[n.page]}</span>` : "");
   const link = (n) => html`<a href="#/${n.page}" title="${n.label}" class="nav-item ${seite === n.page ? "active" : ""}"${seite === n.page ? html` aria-current="page"` : ""}>
     ${navIcon(n.icon)}<span class="nav-label">${n.label}</span>${badge(n)}</a>`;
-  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Portal der Staatsanwaltschaft – Übersicht" aria-label="Portal der Staatsanwaltschaft – Übersicht"><img src="assets/icon.png?v=95" alt="" width="46" height="46"></a>
+  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Portal der Staatsanwaltschaft – Übersicht" aria-label="Portal der Staatsanwaltschaft – Übersicht"><img src="assets/icon.png?v=96" alt="" width="46" height="46"></a>
     <div class="nav-group">${STAP_NAV.map(link)}</div>`);
   const sheetOffen = document.body.classList.contains("nav-sheet-offen");
   $("tabbar").innerHTML = String(html`${STAP_NAV.map(link)}
@@ -269,7 +269,7 @@ function stapNavRender() {
     <h3 class="nav-sheet-titel">Konto & Darstellung</h3>
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=95">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=96">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
   if (typeof themeKnoepfe === "function") themeKnoepfe();
@@ -341,7 +341,7 @@ function stapUebersicht() {
         </div>
       </div>
       <p class="small muted sta-fuss">Sie sehen nur Akten, die ${state.settings.kanzlei} für Sie freigegeben hat. ·
-        <a href="leitfaden/straftat.html?v=95">Leitfaden „Abhandlung einer Straftat“</a></p>
+        <a href="leitfaden/straftat.html?v=96">Leitfaden „Abhandlung einer Straftat“</a></p>
     </div>`;
 }
 

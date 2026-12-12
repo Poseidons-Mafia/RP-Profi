@@ -181,7 +181,7 @@ function portalNavRender() {
   const badge = (n) => (badges[n.page] ? html`<span class="nav-badge">${badges[n.page]}</span>` : "");
   const link = (n, kurz) => html`<a href="#/${n.page}" title="${n.label}" class="nav-item ${seite === n.page ? "active" : ""}"${seite === n.page ? html` aria-current="page"` : ""}>
     ${navIcon(n.icon)}<span class="nav-label">${kurz && n.kurz ? n.kurz : n.label}</span>${badge(n)}</a>`;
-  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Wiwang Law – Übersicht" aria-label="Wiwang Law – Übersicht"><img src="assets/icon.png?v=95" alt="" width="46" height="46"></a>
+  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Wiwang Law – Übersicht" aria-label="Wiwang Law – Übersicht"><img src="assets/icon.png?v=96" alt="" width="46" height="46"></a>
     <div class="nav-group">${PORTAL_NAV.map((n) => link(n, true))}</div>`);
 
   const direkt = PORTAL_TABBAR.map((p) => PORTAL_NAV.find((n) => n.page === p));

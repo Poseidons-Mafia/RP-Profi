@@ -517,7 +517,7 @@ const BEREICHE = [
   { key: "termine", gruppe: "Fallarbeit", label: "Termine & Aufgaben",
     text: "Lesen = Kalender und Aufgaben ansehen. Bearbeiten = anlegen, verschieben, erledigen, Abläufe in Akten starten" },
   { key: "sta", gruppe: "Fallarbeit", label: "Staatsanwaltschaft",
-    text: "Lesen = Freigaben, Nachrichten, Unterlagen und Verhandlungsstand mit der Staatsanwaltschaft ansehen (Reiter „Staatsanwaltschaft“ der Akte, Seite StA-Portal). Bearbeiten = Akten für die StA freigeben, Unterlagen freigeben und zurückziehen, der StA schreiben, Vorschläge machen und beantworten, Anfragen bearbeiten" },
+    text: "Lesen = Freigaben, Nachrichten, Unterlagen und Verhandlungsstand mit der Staatsanwaltschaft ansehen (Reiter „Staatsanwaltschaft“ der Akte, Zugänge → Staatsanwaltschaft). Bearbeiten = Akten für die StA freigeben, Unterlagen freigeben und zurückziehen, der StA schreiben, Vorschläge machen und beantworten, Anfragen bearbeiten" },
   { key: "rechnungen", gruppe: "Finanzen", label: "Rechnungen",
     text: "Lesen = Rechnungen und Gebührenkatalog ansehen. Bearbeiten = Rechnungen erstellen, ändern, als bezahlt markieren" },
   { key: "buchhaltung", gruppe: "Finanzen", label: "Buchhaltung",

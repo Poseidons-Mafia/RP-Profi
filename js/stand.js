@@ -81,8 +81,9 @@ const NEU_QUELLEN = {
   zugaenge: () => [
     ...(typeof mandantenAntraege === "function" ? mandantenAntraege().map((z) => z.created_at) : []),
     ...(typeof kanzleiAntraege === "function" ? kanzleiAntraege().map(({ c }) => c.created_at) : []),
+    // Anfragen der StA ohne Akte (die Arbeit mit der StA steht unter Zugänge → Staatsanwaltschaft)
+    ...(staDa() ? state.sta_anfragen.filter((x) => !x.akte_id).map((x) => x.created_at) : []),
   ],
-  sta: () => (staDa() ? state.sta_anfragen.filter((x) => !x.akte_id).map((x) => x.created_at) : []),
   finanzen: () => (darf("rechnungen_lesen") ? state.rechnungen.filter((r) => r.zahlung_gemeldet_am).map((r) => r.zahlung_gemeldet_am) : []),
 };
 
@@ -146,7 +147,7 @@ function erledigenPunkte() {
       add({
         gruppe: "Staatsanwaltschaft wartet", ton: "warning",
         titel: html`<strong>${(typeof STA_ANFRAGE_ART !== "undefined" && STA_ANFRAGE_ART[x.art]) || "Anfrage"}</strong> der StA`,
-        tun: "Annehmen oder ablehnen und einer Akte zuordnen.", zeit: x.created_at, href: "#/sta",
+        tun: "Annehmen oder ablehnen und einer Akte zuordnen.", zeit: x.created_at, href: "#/zugaenge/sta",
       });
     }
   }

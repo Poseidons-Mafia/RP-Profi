@@ -79,7 +79,8 @@ und Änderungen erscheinen bei allen sofort.
     übernimmt, antwortet, lehnt ab oder **bestätigt den Termin** (legt „Termin mit StA“ im Kalender bzw. in der Akte an).
   - **Überblick für beide Seiten:** Die StA hat eine Übersicht mit „Handlungsbedarf“ je Akte (neue Nachrichten, Vorschläge, die auf
     sie warten, neue Unterlagen, Termine heute/morgen), Kennzahlen, Akten (Filter Handlungsbedarf/Laufend/Alle), Termine mit
-    `.ics`-Export und Anfragen. Die Kanzlei hat den Menüpunkt **StA-Portal** (Zähler = Akten, in denen die StA wartet, plus offene
+    `.ics`-Export und Anfragen. Die Kanzlei findet die Arbeit mit der StA unter **Zugänge → Staatsanwaltschaft** (früher eigener
+    Menüpunkt „StA-Portal“, alte Links leiten um; Zähler am Reiter = Akten, in denen die StA wartet, plus offene
     Anfragen ohne Akte) mit Handlungsbedarf, Anfragen, allen freigegebenen Akten und dem Zugang; auf „Heute“ steht unter
     „Braucht dich“ ein Hinweis, solange etwas offen ist. Benachrichtigungen (Glocke) gehen an die/den Zuständige/n der Akte, sonst an alle mit
     „Staatsanwaltschaft bearbeiten“. Freigaben, Unterlagen und Vorschläge stehen in der Historie der Akte.
@@ -96,9 +97,9 @@ und Änderungen erscheinen bei allen sofort.
   **Übersicht** mit „Wartet auf Freigabe“ (Portal-Anträge der Mandanten, für den Admin auch neue Registrierungen und Charaktere
   der Kanzlei – direkt freigeben oder ablehnen) und **„Alle Fremdzugänge“** (Mandanten und Staatsanwaltschaft in einer Tabelle mit
   Suche und Filter Mandanten/Staatsanwaltschaft/Gesperrt, mit „Verwalten“). Reiter **Mandanten** (Portal-Anträge und -Zugänge),
-  **Staatsanwaltschaft** (gemeinsamer StA-Zugang) und **Kanzlei-Konten** (nur Admin; früher Personal → Accounts, alte Links leiten
+  **Staatsanwaltschaft** (Arbeit mit der StA und gemeinsamer StA-Zugang) und **Kanzlei-Konten** (nur Admin; früher Personal → Accounts, alte Links leiten
   um). Jeder Reiter nur mit dem passenden Recht; der Zähler am Menüpunkt zeigt offene Freigaben. Die Arbeit bleibt, wo sie hingehört:
-  Anliegen und Bewertungen unter Mandanten → Mandantenportal, Nachrichten/Anfragen/Freigaben der StA unter StA-Portal.
+  Anliegen und Bewertungen unter Mandanten → Mandantenportal, Nachrichten/Unterlagen/Verhandlungsstand der StA in der Akte.
 - **Heute** (Startseite, früher „Übersicht“) mit zwei Reitern:
   - **Mein Tag:** ganz oben ein offener **Notruf** eines Mandanten (rot, mit „Notruf übernehmen“), darunter **„Braucht dich“** –
     alles, was auf eine Handlung wartet, nach *Jetzt*, *Heute* und *Diese Woche* geordnet (Anliegen, StA-Nachrichten,
@@ -741,7 +742,7 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 | `js/portal-verwaltung.js` | Mandantenportal aus Sicht der Kanzlei: Zugänge freigeben/zuordnen/sperren, Mitmandanten je Akte, „für Mandant sichtbar“, Anliegen/Notrufe bearbeiten, Bewertungen |
 | `js/sta-portal.js` | Portal der Staatsanwaltschaft (was der StA-Zugang sieht: Übersicht mit Handlungsbedarf, Akten, Nachrichten, Verhandlungsstand, Unterlagen, Termine, Anfragen; Name der schreibenden Person) |
 | `js/zugaenge.js` | Zugänge: zentrale Kontoverwaltung (Übersicht der Fremdzugänge, Mandanten-Portal-Zugänge, StA-Zugang, Kanzlei-Konten) |
-| `js/sta-verwaltung.js` | Portal der Staatsanwaltschaft aus Sicht der Kanzlei: Reiter „Staatsanwaltschaft“ in der Akte, Seite StA-Portal, Zugang der StA |
+| `js/sta-verwaltung.js` | Portal der Staatsanwaltschaft aus Sicht der Kanzlei: Reiter „Staatsanwaltschaft“ in der Akte, Zugänge → Staatsanwaltschaft (Arbeit und Zugang der StA) |
 | `js/akten.js`, `js/mandanten.js`, `js/kalender.js`, `js/rechnungen.js`, `js/gesetzbuch.js`, `js/team.js`, `js/uebersicht.js` | die einzelnen Seiten |
 | `js/gesetze.js` | Gesetze: Kachel-Übersicht, Gesetzbuch mit Paragraphen, Massenimport |
 | `js/buchhaltung.js` | Buchhaltung: Grundbuch, Hauptbuch, Bilanz, GuV |
