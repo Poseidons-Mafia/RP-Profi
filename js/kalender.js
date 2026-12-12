@@ -184,10 +184,40 @@ function terminFields() {
     { name: "beginn", label: "Datum & Uhrzeit", type: "datetime", required: true, half: true },
     { name: "ort", label: "Ort", half: true, placeholder: "z. B. Gericht, Mission Row PD" },
     { name: "verantwortlich", label: "Verantwortlich", type: "select", options: teamOptions, half: true },
+    { type: "info", html: html`<div class="termin-konflikt" aria-live="polite" hidden></div>` },
     { name: "akte_id", label: "Akte", type: "select", options: akteOptions, emptyLabel: "— keine Akte —" },
     { name: "notiz", label: "Notiz", type: "textarea", rows: 3 },
     { name: "erledigt", label: "Erledigt", type: "checkbox" },
   ];
+}
+
+// Überschneidungen: Wer ist um diese Zeit schon verplant? (Termine gelten wie im Wochenraster als 1 Stunde.)
+// Fristen und Wiedervorlagen belegen keine Zeit und zählen nicht. Termine ohne Verantwortliche/n gelten fürs ganze Team.
+function terminUeberschneidungen({ id, art, beginn, verantwortlich }) {
+  const start = beginn ? new Date(beginn).getTime() : NaN;
+  if (!Number.isFinite(start) || TERMIN_ARTEN_LANE.includes(art)) return [];
+  return state.termine.filter((t) => {
+    if (t.id === id || t.erledigt || TERMIN_ARTEN_LANE.includes(t.art)) return false;
+    const s = new Date(t.beginn).getTime();
+    if (!Number.isFinite(s) || Math.abs(s - start) >= 60 * 60000) return false;
+    return !verantwortlich || !t.verantwortlich || t.verantwortlich === verantwortlich;
+  }).sort((a, b) => new Date(a.beginn) - new Date(b.beginn));
+}
+
+function terminKonfliktZeigen(form, termin) {
+  const box = form.querySelector(".termin-konflikt");
+  if (!box) return;
+  const liste = terminUeberschneidungen({
+    id: termin && termin.id, art: form.elements.art.value,
+    beginn: fromLocalInput(form.elements.beginn.value), verantwortlich: form.elements.verantwortlich.value || null,
+  });
+  box.hidden = !liste.length;
+  box.innerHTML = liste.length ? String(html`<strong>Zur selben Zeit schon verplant:</strong>
+    <ul>${liste.slice(0, 3).map((t) => {
+      const a = byId("akten", t.akte_id);
+      return html`<li>${fmt.tag(t.beginn)}, ${fmt.zeit(t.beginn)} Uhr · ${t.verantwortlich ? personName(t.verantwortlich) : "ganzes Team"}: „${t.titel}“${t.ort ? ` (${t.ort})` : ""}${a ? html` <span class="mono">${a.number}</span>` : ""}</li>`;
+    })}${liste.length > 3 ? html`<li>… und ${liste.length - 3} weitere</li>` : ""}</ul>
+    <span class="small">Nur ein Hinweis – speichern geht trotzdem.</span>`) : "";
 }
 
 function openTerminForm(termin, preset = {}) {
@@ -197,8 +227,13 @@ function openTerminForm(termin, preset = {}) {
     title: termin ? "Termin bearbeiten" : "Neuer Termin",
     fields: terminFields(),
     values: termin || { art: "Verhandlung", beginn: morgen.toISOString(), verantwortlich: state.me.id, ...preset },
+    onMount: (form) => {
+      terminKonfliktZeigen(form, termin);
+      form.addEventListener("input", (e) => { if (e.target.name === "beginn") terminKonfliktZeigen(form, termin); });
+    },
     onChange: (name, form) => {
       if (name === "art" && !form.elements.titel.value.trim()) form.elements.titel.value = form.elements.art.value;
+      if (["art", "beginn", "verantwortlich"].includes(name)) terminKonfliktZeigen(form, termin);
     },
     onSubmit: async (v) => {
       if (termin) await updateRow("termine", termin.id, v);

@@ -967,6 +967,15 @@
   /* Wochenraster */
   .kal-woche { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
   .kw-ecke, .kw-kopf { border-bottom: 1px solid var(--border-strong); }
+  /* Terminformular: Hinweis auf Überschneidungen (js/kalender.js) */
+  .form-info:has(> .termin-konflikt[hidden]) { display: none; }
+  .termin-konflikt {
+    padding: 10px 12px; border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.4;
+    background: var(--status-warning-soft); color: var(--status-warning-text); border: 1px solid var(--status-warning-rand);
+  }
+  .termin-konflikt[hidden] { display: none; }
+  .termin-konflikt ul { margin: 4px 0 4px; padding-left: 18px; }
+  .termin-konflikt .small { opacity: 0.85; }
   .kw-ecke { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 10px 8px 8px 4px; color: var(--text-muted); }
   .kw-ecke span { font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.04em; }
   .kw-ecke b { font-size: 1rem; font-weight: 750; font-stretch: 110%; line-height: 1.15; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
