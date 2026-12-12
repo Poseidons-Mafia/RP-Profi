@@ -320,7 +320,7 @@ VIEWS.kalender = () => {
             <button class="btn small icon-only" data-action="woche" data-delta="1" title="Nächste Woche" aria-label="Nächste Woche">›</button>
           </div>` : ""}
           <div class="seg-tabs" role="tablist" aria-label="Ansicht">${modi.map(([m, l]) => html`<button type="button" role="tab" class="seg-tab ${k.modus === m ? "active" : ""}" aria-selected="${k.modus === m}" data-action="kalender-modus" data-modus="${m}">${l}</button>`)}</div>
-          <button class="btn" data-action="termine-export" title="Alle kommenden Termine als Datei für den Handy-Kalender">${navIcon("kalender")}<span>In Handy-Kalender</span></button>
+          <button class="btn" data-action="termine-export" title="Alle kommenden Termine (so gefiltert wie hier angezeigt) als Datei für den Handy-Kalender">${navIcon("kalender")}<span>In Handy-Kalender</span></button>
           <button class="btn primary" data-action="termin-neu">${navIcon("plus")}<span>Termin</span></button>
         </div>
       </div>
@@ -584,10 +584,13 @@ Object.assign(ACTIONS, {
     downloadFile(`termin-${ymd(t.beginn)}.ics`, icsFile([t]), "text/calendar");
   },
   "termine-export": () => {
+    // Gleiche Auswahl wie auf dem Bildschirm: „Nur meine“ und ausgeblendete Terminarten
     const list = state.termine.filter((t) => !t.erledigt && new Date(t.beginn) >= startOfDay())
-      .filter((t) => !ui.kalender.meine || istMeinTermin(t));
+      .filter((t) => !ui.kalender.meine || istMeinTermin(t))
+      .filter((t) => !ui.kalender.aus.has(t.art));
     if (!list.length) return toast("Keine kommenden Termine zum Exportieren.");
     downloadFile(`wiwang-termine-${ymd(new Date())}.ics`, icsFile(list), "text/calendar");
+    toast(list.length === 1 ? "1 Termin exportiert – Datei öffnen, um ihn in den Kalender zu übernehmen." : `${list.length} Termine exportiert – Datei öffnen, um sie in den Kalender zu übernehmen.`);
   },
   "aufgabe-bearbeiten": (d) => {
     const t = byId("aufgaben", d.id);
