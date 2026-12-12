@@ -187,6 +187,14 @@ function stapBedarf(a) {
 }
 const stapHatBedarf = (a) => stapBedarf(a).some((b) => b.rot);
 
+// Kasten in der Akte: „Wartet auf Sie“ nur für echten Handlungsbedarf, der Rest (z. B. eigener offener Vorschlag,
+// Termin morgen) darunter als „Außerdem“ bzw. „Hinweis“
+function stapBedarfBox(bedarf) {
+  const rot = bedarf.filter((b) => b.rot), rest = bedarf.filter((b) => !b.rot);
+  const links = (l) => joinHtml(l.map((b) => html`<a href="${b.href}">${b.text}</a>`));
+  return html`<div class="box ${rot.length ? "warning" : "info"}">${rot.length ? html`<strong>Wartet auf Sie:</strong> ${links(rot)}` : ""}${rot.length && rest.length ? html`<br>` : ""}${rest.length ? html`<strong>${rot.length ? "Außerdem:" : "Hinweis:"}</strong> ${links(rest)}` : ""}</div>`;
+}
+
 function stapVerfasser(x) {
   return x.von_sta ? html`<strong>${x.verfasser || "Staatsanwaltschaft"}</strong>` : html`<strong>${x.verfasser || "Kanzlei"}</strong> <span class="badge gold">Verteidigung</span>`;
 }
@@ -438,8 +446,7 @@ function stapAkteUeberblick(a) {
   const v = stapOffenerVorschlag(a);
   const einigung = [...(a.vorschlaege || [])].reverse().find((x) => x.status === "angenommen");
   return html`
-    ${bedarf.length ? html`<div class="box ${bedarf.some((b) => b.rot) ? "warning" : "info"}"><strong>${bedarf.some((b) => b.rot) ? "Wartet auf Sie:" : "Hinweis:"}</strong>
-      ${joinHtml(bedarf.map((b) => html`<a href="${b.href}">${b.text}</a>`))}</div>` : ""}
+    ${bedarf.length ? stapBedarfBox(bedarf) : ""}
     ${a.in_haft ? html`<div class="box dark"><strong>Beschuldigte/r in Haft</strong>${a.haft_bis ? html` – voraussichtlich bis ${fmt.datumZeit(a.haft_bis)} (${fmt.bis(a.haft_bis)})` : ""}</div>` : ""}
     ${a.ergebnis ? html`<div class="box info"><strong>Ergebnis: ${a.ergebnis}</strong>${a.ergebnis_datum ? html` (${fmt.datum(a.ergebnis_datum)})` : ""}</div>` : ""}
     ${einigung && !v ? html`<div class="box ok"><strong>Einigung erzielt:</strong> ${stapZahlen(einigung)} – ${fmt.datum(einigung.beantwortet_am)}</div>` : ""}
