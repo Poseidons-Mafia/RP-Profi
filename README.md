@@ -382,7 +382,8 @@ und Änderungen erscheinen bei allen sofort.
   startet, sieht bei der Registrierung gleich „Ich bin Mandant“) und **Staatsanwaltschaft** (gemeinsamer Zugang mit E-Mail und
   Passwort). Der zuletzt gewählte Reiter bleibt gespeichert.
 - **iPhone & iPad:** Alle Seiten passen sich an Handy und Tablet an (große Tippflächen, kein Hineinzoomen in Eingabefelder,
-  Menüleiste unten in Daumennähe, Rücksicht auf Notch und Home-Leiste). Tipp: In Safari über **Teilen → „Zum Home-Bildschirm“**
+  Menüleiste unten in Daumennähe, Rücksicht auf Notch und Home-Leiste). Breite Tabellen (Mandanten, Rechnungen, Personal,
+  Strafkatalog, Akten beim Mandanten) werden am Handy zu Kartenlisten statt seitlich zu scrollen. Tipp: In Safari über **Teilen → „Zum Home-Bildschirm“**
   ablegen – dann startet das Aktensystem wie eine App ohne Browserleisten (einmalig neu anmelden).
 
 ## Update von einer älteren Version
