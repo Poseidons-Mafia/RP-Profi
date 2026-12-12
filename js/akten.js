@@ -1174,11 +1174,22 @@ Object.assign(ACTIONS, {
     list[+d.i] = { ...v, anzahl: Math.max(1, (Number(v.anzahl) || 1) + Number(d.delta)) };
     attempt(() => updateRow("akten", a.id, { vorwuerfe: list }));
   },
-  "vorwurf-entfernen": (d) => {
+  "vorwurf-entfernen": async (d) => {
     const a = byId("akten", d.id);
     if (!a) return;
-    const list = (a.vorwuerfe || []).filter((_, i) => i !== +d.i);
-    attempt(() => updateRow("akten", a.id, { vorwuerfe: list }));
+    const i = +d.i;
+    const v = (a.vorwuerfe || [])[i];
+    const list = (a.vorwuerfe || []).filter((_, j) => j !== i);
+    const ok = await attempt(() => updateRow("akten", a.id, { vorwuerfe: list }));
+    if (ok === undefined || !v) return;
+    // Ein Klick aufs ✕ genügt – deshalb „Rückgängig“: setzt den Vorwurf an seine alte Stelle zurück
+    toast(`Vorwurf „${v.titel || v.paragraph || "?"}“ entfernt`, "ok", { aktion: { label: "Rückgängig", los: () => {
+      const akt = byId("akten", a.id);
+      if (!akt) return;
+      const neu = [...(akt.vorwuerfe || [])];
+      neu.splice(Math.min(i, neu.length), 0, v);
+      attempt(() => updateRow("akten", a.id, { vorwuerfe: neu }), "Vorwurf wiederhergestellt");
+    } } });
   },
   "eintrag-bearbeiten": (d) => {
     const e = byId("eintraege", d.id);
