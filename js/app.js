@@ -234,7 +234,7 @@ function render() {
     ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
   const scrolls = {};
   main.querySelectorAll("[data-scroll]").forEach((el) => (scrolls[el.dataset.scroll] = el.scrollTop));
-  // Auf-/zugeklappte Abschnitte merken – nur, wenn dieselbe Seite neu gezeichnet wird (Live-Update, Minutentakt)
+  // Auf-/zugeklappte Abschnitte merken – nur, wenn dieselbe Seite neu gezeichnet wird (z. B. Live-Update)
   let klapp = null;
   try { if (main.dataset.klappHash === location.hash) klapp = new Map(klappAbschnitte(main).map(([k, d]) => [k, d.open])); } catch {}
 
@@ -314,29 +314,6 @@ function seitenTitel(route) {
   }
   return (NAV.find((n) => n.page === route.page) || NAV[0]).label;
 }
-
-// ---------- Uhrzeit-abhängige Seiten aktuell halten ----------
-// „Heute“ und der Kalender zeigen die Jetzt-Linie, „vor 5 Min.“, Countdowns und was überfällig ist.
-// Bleibt die Seite offen, wird sie zu jeder vollen Minute neu gezeichnet – aber nie, während jemand tippt,
-// einen Dialog oder ein Menü offen hat oder Text markiert.
-const MINUTEN_SEITEN = new Set(["uebersicht", "kalender"]);
-function minutenTakt() {
-  try {
-    if (!state.loaded || document.hidden || !document.body.classList.contains("in-app")) return;
-    if (!MINUTEN_SEITEN.has(parseRoute().page)) return;
-    const aktiv = document.activeElement;
-    if (aktiv && aktiv.matches("input, textarea, select, [contenteditable]")) return;
-    if (document.querySelector("dialog[open], #main details[open]:not(.kal-arten), details.mehr[open]")) return;
-    if (!$("nav-sheet").hidden) return;
-    try { if (document.querySelector(":popover-open")) return; } catch {}
-    const sel = window.getSelection && window.getSelection();
-    if (sel && !sel.isCollapsed) return;
-    scheduleRender();
-  } finally {
-    setTimeout(minutenTakt, 60000 - (Date.now() % 60000) + 50);
-  }
-}
-setTimeout(minutenTakt, 60000 - (Date.now() % 60000) + 50);
 
 function navAktiv(n, route) {
   return route.page === n.page || (n.page === "uebersicht" && !VIEWS[route.page]);

@@ -665,7 +665,7 @@ Object.assign(ACTIONS, {
   },
 });
 
-// Auf-/Zuklappen der Terminarten merken – sonst klappt jedes Neuzeichnen (Live-Update, Minutentakt) die Liste wieder zu
+// Auf-/Zuklappen der Terminarten merken – sonst klappt jedes Neuzeichnen (z. B. Live-Update) die Liste wieder zu
 document.addEventListener("toggle", (e) => {
   if (e.target instanceof HTMLDetailsElement && e.target.matches("#main details.kal-arten")) ui.kalender.artenOffen = e.target.open;
 }, true);
