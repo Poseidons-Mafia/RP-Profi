@@ -205,7 +205,8 @@ const fmt = {
     if (!d) return "";
     const min = Math.round((d - Date.now()) / 60000);
     const abs = Math.abs(min);
-    const tage = Math.round(abs / 1440);
+    // Ab einem Tag zählen Kalendertage – „14.12., 18:00“ ist am 12.12. „in 2 Tagen“, nicht (aufgerundet) „in 3 Tagen“
+    const tage = Math.max(1, Math.abs(Math.round((startOfDay(d) - startOfDay()) / 86400000)));
     const text = abs < 60 ? `${abs} Min.` : abs < 1440 ? `${Math.round(abs / 60)} Std.` : tage === 1 ? "1 Tag" : `${tage} Tagen`;
     return min >= 0 ? `in ${text}` : `seit ${text}`;
   },
