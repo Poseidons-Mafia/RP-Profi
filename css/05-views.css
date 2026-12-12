@@ -1643,6 +1643,7 @@
     .crm-kachel-inhalt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
     .crm-kachel-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--text-secondary); }
     .crm-filterleiste .list-count { margin-left: 0; }
+    .team-tabelle { display: none; }
     .mandanten-kopf { flex-direction: column; align-items: stretch; }
     .mandanten-kopf-rechts { justify-content: space-between; }
   }

@@ -200,7 +200,7 @@ function tabMitglieder() {
             html`<button class="chip ${f === v ? "active" : ""}" data-action="personal-filter" data-filter="${v}">${l}</button>`)}
         </div>
       </div>
-      <div class="table-wrap"><table class="table">
+      <div class="table-wrap team-tabelle"><table class="table">
         <thead><tr><th>Name</th><th>Rang</th><th>Status</th><th>Eintritt</th><th>Telefon</th><th class="num">Aktive Akten</th>
           ${darf("personal_verwalten") ? html`<th>Zuletzt angemeldet</th>` : ""}</tr></thead>
         <tbody>${liste.map((p) => {
@@ -221,6 +221,17 @@ function tabMitglieder() {
           </tr>`;
         })}</tbody>
       </table></div>
+      <ul class="crm-karten team-karten">${liste.map((p) => {
+        // Handy: Kartenliste statt breiter Tabelle (wie in der Mandantenkartei)
+        const u = logins.get(p.user_id);
+        const akten = state.akten.filter((a) => a.zustaendig_id === p.user_id && a.status !== "Geschlossen").length;
+        return html`<li><a class="crm-kachel" href="#/team/${p.user_id}">${avatar(p.user_id)}
+          <span class="crm-kachel-inhalt">
+            <span class="crm-name"><strong>${personName(p.user_id)}</strong><span class="badges">${p.user_id === state.me.id ? html`<span class="badge gold">Du</span>` : ""}${istAdminUser(p.user_id) ? html`<span class="badge alert">Admin</span>` : ""}${u && u.gesperrt ? html`<span class="badge geschlossen">gesperrt</span>` : ""}</span></span>
+            <span class="crm-kachel-fuss">${statusBadgeP(p.status)}<span class="small">${rangName(p) || "kein Rang"}${p.personalnummer ? ` · ${p.personalnummer}` : ""}</span></span>
+            <span class="crm-kachel-fuss small">${akten === 1 ? "1 aktive Akte" : `${akten} aktive Akten`}${p.telefon ? ` · ${p.telefon}` : ""}${darf("personal_verwalten") && u ? ` · angemeldet ${u.last_sign_in_at ? fmt.relativ(u.last_sign_in_at) : "noch nie"}` : ""}</span>
+          </span></a></li>`;
+      })}</ul>
       ${liste.length ? "" : html`<p class="empty">Niemand in dieser Ansicht.</p>`}
     </div>`;
 }
