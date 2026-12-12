@@ -234,6 +234,9 @@ function render() {
     ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
   const scrolls = {};
   main.querySelectorAll("[data-scroll]").forEach((el) => (scrolls[el.dataset.scroll] = el.scrollTop));
+  // Auf-/zugeklappte Abschnitte merken – nur, wenn dieselbe Seite neu gezeichnet wird (Live-Update, Minutentakt)
+  let klapp = null;
+  try { if (main.dataset.klappHash === location.hash) klapp = new Map(klappAbschnitte(main).map(([k, d]) => [k, d.open])); } catch {}
 
   const view = !erlaubt(SEITEN_RECHTE[route.page])
     ? () => html`<div class="page"><div class="card empty-state"><h2>Kein Zugriff</h2><p>Dein Rang erlaubt es nicht, diesen Bereich zu sehen.</p><a class="btn" href="#/">Zu „Heute“</a></div></div>`
@@ -252,6 +255,12 @@ function render() {
       <h2>Hier ist etwas schiefgelaufen</h2><p>${e.message}</p><a class="btn" href="#/">Zu „Heute“</a></div></div>`);
   }
 
+  try {
+    if (klapp && klapp.size) {
+      for (const [k, d] of klappAbschnitte(main)) if (klapp.has(k) && d.open !== klapp.get(k)) d.open = klapp.get(k);
+    }
+    main.dataset.klappHash = location.hash;
+  } catch {}
   main.querySelectorAll("[data-scroll]").forEach((el) => {
     if (scrolls[el.dataset.scroll] !== undefined) el.scrollTop = scrolls[el.dataset.scroll];
   });
@@ -278,6 +287,19 @@ function render() {
   for (const hook of RENDER_HOOKS) {
     try { hook(route); } catch (e) { console.error(e); }
   }
+}
+
+// <details> auf der Seite mit einem Schlüssel, der ein Neuzeichnen übersteht:
+// Klasse + Zeile, in der er steht (data-live) + laufende Nummer innerhalb dieser Gruppe
+function klappAbschnitte(main) {
+  const zaehler = new Map();
+  return [...main.querySelectorAll("details")].map((d) => {
+    const zeile = d.closest("[data-live]");
+    const basis = `${d.className}|${zeile ? zeile.dataset.live : ""}`;
+    const n = zaehler.get(basis) || 0;
+    zaehler.set(basis, n + 1);
+    return [`${basis}|${n}`, d];
+  });
 }
 
 // Titel im Browser-Tab und im Verlauf: in einer Akte bzw. bei einem Mandanten deren Name statt nur „Akten“
