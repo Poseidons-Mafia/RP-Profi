@@ -1061,19 +1061,25 @@ CHANGES["rang-recht"] = async (el) => {
   if (!r) return;
   const key = el.dataset.key;
   const ziel = el.checked;
-  // alte Namen übersetzen, dann ändern
-  const set = new Set((r.berechtigungen || []).map((b) => ALTE_RECHTE[b] || b));
-  // Stufen schließen die vorherigen ein (Löschen → Bearbeiten → Lesen): anhaken setzt alle darunter,
-  // abhaken entzieht alle darüber
-  const bereich = BEREICHE.find((b) => rechtStufen(b).some((x) => x.key === key));
-  const stufen = bereich ? rechtStufen(bereich).map((x) => x.key) : [key];
-  const i = stufen.indexOf(key);
-  if (ziel) stufen.slice(0, i + 1).forEach((k) => set.add(k));
-  else stufen.slice(i).forEach((k) => set.delete(k));
-  const liste = RECHTE.map((x) => x.key).filter((k) => set.has(k));
   const label = (RECHTE.find((x) => x.key === key) || { label: key }).label;
   el.disabled = true;
-  const ok = await attempt(() => updateRow("raenge", r.id, { berechtigungen: liste }), `${r.name}: „${label}“ ${ziel ? "erlaubt" : "entzogen"}`);
+  // Nacheinander je Rang: Werden zwei Häkchen schnell hintereinander gesetzt, baut die zweite Änderung
+  // auf dem gespeicherten Stand der ersten auf (sonst überschriebe sie diese).
+  const ok = await attempt(() => nacheinander(`rang:${r.id}`, () => {
+    const aktuell = byId("raenge", r.id);
+    if (!aktuell) return;
+    // alte Namen übersetzen, dann ändern
+    const set = new Set((aktuell.berechtigungen || []).map((b) => ALTE_RECHTE[b] || b));
+    // Stufen schließen die vorherigen ein (Löschen → Bearbeiten → Lesen): anhaken setzt alle darunter,
+    // abhaken entzieht alle darüber
+    const bereich = BEREICHE.find((b) => rechtStufen(b).some((x) => x.key === key));
+    const stufen = bereich ? rechtStufen(bereich).map((x) => x.key) : [key];
+    const i = stufen.indexOf(key);
+    if (ziel) stufen.slice(0, i + 1).forEach((k) => set.add(k));
+    else stufen.slice(i).forEach((k) => set.delete(k));
+    const liste = RECHTE.map((x) => x.key).filter((k) => set.has(k));
+    return updateRow("raenge", r.id, { berechtigungen: liste });
+  }), `${r.name}: „${label}“ ${ziel ? "erlaubt" : "entzogen"}`);
   el.disabled = false;
   if (ok === undefined) el.checked = !ziel;
 };

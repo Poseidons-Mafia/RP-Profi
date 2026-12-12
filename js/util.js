@@ -289,6 +289,18 @@ async function attempt(fn, okMessage) {
   }
 }
 
+// Änderungen am selben Datensatz nacheinander ausführen: Bei schnellen Klicks ginge sonst jede
+// Änderung vom Stand vor der vorigen aus und überschriebe sie. fn liest den aktuellen Stand erst,
+// wenn es an der Reihe ist.
+const WARTESCHLANGEN = new Map();
+function nacheinander(schluessel, fn) {
+  const lauf = (WARTESCHLANGEN.get(schluessel) || Promise.resolve()).then(fn);
+  const ende = lauf.catch(() => {});
+  WARTESCHLANGEN.set(schluessel, ende);
+  ende.then(() => { if (WARTESCHLANGEN.get(schluessel) === ende) WARTESCHLANGEN.delete(schluessel); });
+  return lauf;
+}
+
 // ---------- Dateien ----------
 function downloadFile(filename, content, type = "application/octet-stream") {
   const blob = content instanceof Blob ? content : new Blob([content], { type });

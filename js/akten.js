@@ -1104,19 +1104,13 @@ function openAbschlussForm(akte) {
 // ---------- Tatvorwürfe ----------
 // Änderungen an den Tatvorwürfen einer Akte laufen nacheinander: Jede liest den Stand, den die vorige gespeichert hat.
 // Sonst gingen schnelle Klicks verloren (zweimal „+“ = nur +1, zwei Delikte kurz hintereinander = nur eins gespeichert).
-const vorwurfWarteschlange = new Map();
 function vorwuerfeAendern(akteId, aendern) {
-  const vorher = vorwurfWarteschlange.get(akteId) || Promise.resolve();
-  const lauf = vorher.then(async () => {
+  return nacheinander(`vorwuerfe:${akteId}`, async () => {
     const a = byId("akten", akteId);
     if (!a) return;
     const list = aendern([...(a.vorwuerfe || [])]);
     if (list) await updateRow("akten", akteId, { vorwuerfe: list });
   });
-  const ende = lauf.catch(() => {});
-  vorwurfWarteschlange.set(akteId, ende);
-  ende.then(() => { if (vorwurfWarteschlange.get(akteId) === ende) vorwurfWarteschlange.delete(akteId); });
-  return lauf;
 }
 
 function addVorwurf(akteId, v) {
