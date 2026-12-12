@@ -196,7 +196,8 @@ const fmt = {
     if (sec < 3600) return `vor ${Math.floor(sec / 60)} Min.`;
     if (sec < 86400 && sameDay(d, new Date())) return `heute, ${fmt.zeit(d)}`;
     if (sameDay(d, addDays(new Date(), -1))) return `gestern, ${fmt.zeit(d)}`;
-    if (sec < 7 * 86400) return `vor ${Math.max(2, Math.floor(sec / 86400))} Tagen`;
+    // Kalendertage wie bei „gestern“: Mittwoch 23 Uhr ist am Samstagmorgen „vor 3 Tagen“
+    if (sec < 7 * 86400) return `vor ${Math.max(2, Math.round((startOfDay() - startOfDay(d)) / 86400000))} Tagen`;
     return fmt.datum(d);
   },
   // Zeitraum bis zu einem Zeitpunkt: "noch 2 Std.", "seit 3 Tagen überfällig"
