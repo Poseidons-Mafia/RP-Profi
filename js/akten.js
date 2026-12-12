@@ -1102,14 +1102,31 @@ function openAbschlussForm(akte) {
 }
 
 // ---------- Tatvorwürfe ----------
-async function addVorwurf(akteId, v) {
-  const a = byId("akten", akteId);
-  const list = [...(a.vorwuerfe || [])];
-  const i = list.findIndex((x) => (v.gesetz_id && x.gesetz_id === v.gesetz_id)
-    || (!v.gesetz_id && norm(x.titel) === norm(v.titel) && norm(x.paragraph) === norm(v.paragraph)));
-  if (i >= 0) list[i] = { ...list[i], anzahl: (Number(list[i].anzahl) || 1) + 1 };
-  else list.push({ ...v, anzahl: 1 });
-  await updateRow("akten", akteId, { vorwuerfe: list });
+// Änderungen an den Tatvorwürfen einer Akte laufen nacheinander: Jede liest den Stand, den die vorige gespeichert hat.
+// Sonst gingen schnelle Klicks verloren (zweimal „+“ = nur +1, zwei Delikte kurz hintereinander = nur eins gespeichert).
+const vorwurfWarteschlange = new Map();
+function vorwuerfeAendern(akteId, aendern) {
+  const vorher = vorwurfWarteschlange.get(akteId) || Promise.resolve();
+  const lauf = vorher.then(async () => {
+    const a = byId("akten", akteId);
+    if (!a) return;
+    const list = aendern([...(a.vorwuerfe || [])]);
+    if (list) await updateRow("akten", akteId, { vorwuerfe: list });
+  });
+  const ende = lauf.catch(() => {});
+  vorwurfWarteschlange.set(akteId, ende);
+  ende.then(() => { if (vorwurfWarteschlange.get(akteId) === ende) vorwurfWarteschlange.delete(akteId); });
+  return lauf;
+}
+
+function addVorwurf(akteId, v) {
+  return vorwuerfeAendern(akteId, (list) => {
+    const i = list.findIndex((x) => (v.gesetz_id && x.gesetz_id === v.gesetz_id)
+      || (!v.gesetz_id && norm(x.titel) === norm(v.titel) && norm(x.paragraph) === norm(v.paragraph)));
+    if (i >= 0) list[i] = { ...list[i], anzahl: (Number(list[i].anzahl) || 1) + 1 };
+    else list.push({ ...v, anzahl: 1 });
+    return list;
+  });
 }
 
 function openVorwurfPicker(akteId) {
@@ -1188,13 +1205,14 @@ Object.assign(ACTIONS, {
   "akte-status-setzen": (d) => { const a = byId("akten", d.id); if (a) akteStatusSetzen(a, d.status); },
   "vorwurf-hinzufuegen": (d) => openVorwurfPicker(d.id),
   "vorwurf-anzahl": (d) => {
-    const a = byId("akten", d.id);
-    if (!a) return;
-    const list = [...(a.vorwuerfe || [])];
-    const v = list[+d.i];
-    if (!v) return;
-    list[+d.i] = { ...v, anzahl: Math.max(1, (Number(v.anzahl) || 1) + Number(d.delta)) };
-    attempt(() => updateRow("akten", a.id, { vorwuerfe: list }));
+    attempt(() => vorwuerfeAendern(d.id, (list) => {
+      const v = list[+d.i];
+      if (!v) return null;
+      const anzahl = Math.max(1, (Number(v.anzahl) || 1) + Number(d.delta));
+      if (anzahl === (Number(v.anzahl) || 1)) return null; // schon bei 1 – nichts speichern
+      list[+d.i] = { ...v, anzahl };
+      return list;
+    }));
   },
   "vorwurf-entfernen": async (d) => {
     const a = byId("akten", d.id);
