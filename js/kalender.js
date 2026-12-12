@@ -220,16 +220,18 @@ function terminKonfliktZeigen(form, termin) {
     <span class="small">Nur ein Hinweis – speichern geht trotzdem.</span>`) : "";
 }
 
-function openTerminForm(termin, preset = {}) {
+function openTerminForm(termin, preset = {}, { intro = "" } = {}) {
   const morgen = addDays(startOfDay(), 1);
   morgen.setHours(10);
   openForm({
     title: termin ? "Termin bearbeiten" : "Neuer Termin",
+    intro,
     fields: terminFields(),
     values: termin || { art: "Verhandlung", beginn: morgen.toISOString(), verantwortlich: state.me.id, ...preset },
     onMount: (form) => {
       terminKonfliktZeigen(form, termin);
       form.addEventListener("input", (e) => { if (e.target.name === "beginn") terminKonfliktZeigen(form, termin); });
+      if (termin && erlaubt(AKTIONS_RECHTE["termin-neu"])) terminKopierenKnopf(form, termin);
     },
     onChange: (name, form) => {
       if (name === "art" && !form.elements.titel.value.trim()) form.elements.titel.value = form.elements.art.value;
@@ -245,6 +247,23 @@ function openTerminForm(termin, preset = {}) {
       await deleteRow("termine", termin.id);
       toast("Termin gelöscht");
     } : null,
+  });
+}
+
+// „Kopieren“ im Bearbeiten-Dialog: gleicher Termin eine Woche später (z. B. wöchentliche Besprechung).
+// Kopiert wird der gespeicherte Stand; ungespeicherte Änderungen am Original werden vorher abgefragt.
+function terminKopierenKnopf(form, termin) {
+  const raster = form.querySelector(".form-grid");
+  if (!raster) return;
+  raster.insertAdjacentHTML("beforeend", String(html`<div class="field full termin-kopieren">
+    <button type="button" class="link-btn" data-termin-kopieren title="Datum lässt sich vor dem Speichern noch ändern">+ Kopie eine Woche später anlegen</button></div>`));
+  form.querySelector("[data-termin-kopieren]").addEventListener("click", () => {
+    if (!dialogSchliessenGeschuetzt($("form-dialog"))) return;
+    const beginn = new Date(termin.beginn);
+    beginn.setDate(beginn.getDate() + 7);
+    const { id, erledigt, created_at, created_by, updated_at, ...rest } = termin;
+    openTerminForm(null, { ...rest, beginn: beginn.toISOString() },
+      { intro: `Kopie von „${termin.titel}“ – eine Woche später. Datum prüfen und speichern.` });
   });
 }
 

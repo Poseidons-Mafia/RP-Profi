@@ -972,6 +972,8 @@
   .kw-ecke, .kw-kopf { border-bottom: 1px solid var(--border-strong); }
   /* Terminformular: Hinweis auf Überschneidungen (js/kalender.js) */
   .form-info:has(> .termin-konflikt[hidden]) { display: none; }
+  .termin-kopieren { margin-top: -6px; }
+  .termin-kopieren .link-btn { font-size: var(--text-sm); }
   .termin-konflikt {
     padding: 10px 12px; border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.4;
     background: var(--status-warning-soft); color: var(--status-warning-text); border: 1px solid var(--status-warning-rand);

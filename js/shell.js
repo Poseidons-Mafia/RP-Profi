@@ -197,7 +197,7 @@ function cmdAktionen() {
     { titel: "Strafkatalog öffnen", sub: "Delikte, Geldstrafe, Haft", icon: "gesetzbuch", recht: SEITEN_RECHTE.gesetzbuch, los: () => go("gesetzbuch") },
     { titel: "Kalender öffnen", sub: "Termine, Fristen, Aufgaben", icon: "kalender", recht: SEITEN_RECHTE.kalender, los: () => go("kalender") },
     { titel: "Nigel fragen", sub: "KI-Butler – auch mit K", kbd: "K", icon: "nigel", recht: "ki_assistent", los: () => { if (ACTIONS["ki-oeffnen"]) ACTIONS["ki-oeffnen"]({}); else go("nigel"); } },
-    { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", icon: "tastatur", los: () => tastenkuerzelZeigen() },
+    { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
     { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", los: () => ACTIONS["theme-umschalten"]() },
   ];
   return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)));
