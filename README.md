@@ -106,7 +106,7 @@ und Änderungen erscheinen bei allen sofort.
     „Wiedervorlage“) – umschaltbar zwischen *Für mich* und *Ganzes Team*. Rechts die **Lage** in vier Kacheln, der
     **Tagesablauf** als Zeitleiste mit Jetzt-Linie und **Akten im Blick** (Haft, dringend). Darunter **Pinnwand** und **Team heute**.
   - **Kanzlei & Statistik:** letzte Aktivitäten im Team, Erfolgsquote, Umsatz, Akten nach Rechtsgebiet (in dessen Farbe) und Team.
-  Dazu eine **Suche über alles** (Taste `/`). Die Seite zeigt nur, was der Rang lesen darf; der gewählte Reiter bleibt gespeichert.
+  Dazu eine **Suche über alles** (Taste `/`) – Akten, Mandanten, Kollegen, Verlauf, Termine, Rechnungen, Gesetze. Die Seite zeigt nur, was der Rang lesen darf; der gewählte Reiter bleibt gespeichert.
 - **Benachrichtigungen** (Glocke oben rechts, Taste `B`): wenn dir jemand eine Akte, Aufgabe oder einen Termin
   gibt, einen Termin verschiebt, deine Aufgabe erledigt, in deiner Akte etwas einträgt, dich mit **@Name**
   erwähnt oder etwas an die Pinnwand hängt. Live, mit Meldung und auf Wunsch als Desktop-Hinweis, wenn der

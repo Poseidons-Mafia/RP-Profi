@@ -77,6 +77,11 @@ function globaleSuche(q) {
       return { href: `#/akten/${b.akte_id}/beweise`, titel: `${b.art}: ${b.titel}`, sub: a ? `${a.number} · ${a.title}` : "" };
     }));
   }
+  // Kollegen: Die Personal-Liste sehen alle Mitglieder, also auch hier. Ausgeschiedene stehen hinten.
+  add("Kollegen", team().filter((p) => matches(q, personName(p.user_id), p.personalnummer, p.telefon, p.discord, rangName(p)))
+    .sort((a, b) => (a.status === "Ausgeschieden") - (b.status === "Ausgeschieden"))
+    .map((p) => ({ href: `#/team/${p.user_id}`, titel: personName(p.user_id),
+      sub: [rangName(p), p.status && p.status !== "Aktiv" ? p.status : null, p.personalnummer, p.telefon].filter(Boolean).join(" · ") })));
   if (darf("termine_lesen")) {
     add("Termine", state.termine.filter((t) => matches(q, t.titel, t.ort, t.notiz, t.art)).map((t) => ({
       href: t.akte_id ? `#/akten/${t.akte_id}/termine` : "#/kalender", titel: `${t.titel} (${t.art})`, sub: fmt.datumZeit(t.beginn) })));

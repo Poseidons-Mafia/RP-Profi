@@ -212,7 +212,7 @@ function cmdEintraege(q) {
     return [...aktionen, ...zuletzt];
   }
   const treffer = typeof globaleSuche === "function" ? globaleSuche(q) : [];
-  const icons = { Akten: "akten", Mandanten: "mandanten", Beteiligte: "mandanten", Verlauf: "dokument", Beweismittel: "dokument", Termine: "kalender", Rechnungen: "rechnung", Gesetze: "gesetze", Strafkatalog: "gesetzbuch" };
+  const icons = { Akten: "akten", Mandanten: "mandanten", Beteiligte: "mandanten", Kollegen: "team", Verlauf: "dokument", Beweismittel: "dokument", Termine: "kalender", Rechnungen: "rechnung", Gesetze: "gesetze", Strafkatalog: "gesetzbuch" };
   return [...aktionen, ...treffer.flatMap((g) => g.items.map((i) => ({ gruppe: g.titel, titel: i.titel, sub: i.sub, href: i.href, icon: icons[g.titel] || "dokument" })))];
 }
 
