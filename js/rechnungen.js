@@ -249,7 +249,10 @@ Object.assign(ACTIONS, {
   "rechnung-bearbeiten": (d) => { const r = byId("rechnungen", d.id); if (r) openRechnungForm(r); },
   "rechnung-bezahlt": (d) => {
     const r = byId("rechnungen", d.id);
-    if (!r) return;
+    if (!r || r.status === "Bezahlt") return;
+    // Kurz bestätigen: bucht den Zahlungseingang und schickt dem Mandanten sofort eine Zahlungsbestätigung
+    if (!confirm(`Rechnung ${r.nummer} über ${fmt.geld(r.summe)} als bezahlt markieren?`
+      + (r.mandant_id ? "\n\nDer Mandant erhält im Portal eine Zahlungsbestätigung." : ""))) return;
     attempt(() => updateRow("rechnungen", r.id, { status: "Bezahlt", bezahlt_am: ymd(new Date()) }), `${r.nummer} als bezahlt markiert`);
   },
   "gebuehr-neu": () => openForm({
