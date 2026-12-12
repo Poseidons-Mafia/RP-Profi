@@ -401,7 +401,8 @@ VIEWS.uebersicht = () => {
   const d = dashDaten();
   const profil = myProfile();
   const stunde = d.now.getHours();
-  const gruss = stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
+  // Nachts (bis 5 Uhr) noch „Guten Abend“ – wie bei Nigel (js/assistent.js)
+  const gruss = stunde < 5 ? "Guten Abend" : stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
   // Sprungmarken (#/pinnwand, #/team-heute) liegen im ersten Reiter
   if (ui.anker === "pinnwand" || ui.anker === "team-heute") ui.dash.reiter = "arbeitstag";
   const reiter = ui.dash.reiter;
