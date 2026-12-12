@@ -87,10 +87,11 @@ function akteChip(a, zusatz) {
 // Datumsfeld mit sichtbarem Platzhalter: Safari/iPadOS zeigt ein leeres
 // <input type="date"> sonst als weiße Box. Ruhezustand type="text", beim
 // Fokus type="date" (siehe Listener unten), ohne Wert zurück zu text.
-function datumPlatzhalter(name, id, placeholder = "Fällig am …") {
+function datumPlatzhalter(name, id, placeholder = "Fällig am …", wert = "") {
+  // wert: z. B. aus ui.drafts – dann gleich als Datumsfeld, damit es ein Neuzeichnen übersteht
   return html`<span class="datum-feld">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-    <input type="text" id="${id}" name="${name}" data-datum-platzhalter placeholder="${placeholder}" title="Fällig am" aria-label="Fällig am" inputmode="none" autocomplete="off">
+    <input type="${wert ? "date" : "text"}" id="${id}" name="${name}" value="${wert}" data-input="draft" data-datum-platzhalter placeholder="${placeholder}" title="Fällig am" aria-label="Fällig am" inputmode="none" autocomplete="off">
   </span>`;
 }
 
@@ -98,15 +99,18 @@ function datumPlatzhalter(name, id, placeholder = "Fällig am …") {
 ui.quickAddOffen = ui.quickAddOffen || {};
 function aufgabeSchnellForm(akteId, { klappbar = false } = {}) {
   const id = `aufgabe-${akteId || "allgemein"}`;
-  const offen = !klappbar || ui.quickAddOffen[id] || !!ui.drafts[id];
+  // Zuständig und Datum werden wie der Text als Entwurf gemerkt – sonst setzt ein Live-Update sie zurück
+  const zustaendig = ui.drafts[`${id}-zustaendig`] ?? state.me.id;
+  const faellig = ui.drafts[`${id}-faellig`] || "";
+  const offen = !klappbar || ui.quickAddOffen[id] || !!ui.drafts[id] || !!faellig;
   return html`
     <form class="quick-add ${klappbar ? "klappbar" : ""} ${offen ? "offen" : ""}" data-submit="aufgabe-schnell" data-akte="${akteId || ""}" data-klapp-id="${id}">
       <input id="${id}" name="text" data-input="draft" value="${ui.drafts[id] || ""}" required placeholder="Neue Aufgabe … z. B. Bodycam anfordern" autocomplete="off">
       <div class="quick-add-mehr">
-        <select id="${id}-zustaendig" name="zustaendig" title="Zuständig">
-          ${teamOptions().map((o) => html`<option value="${o.value}" ${o.value === state.me.id ? "selected" : ""}>${o.label}</option>`)}
+        <select id="${id}-zustaendig" name="zustaendig" data-input="draft" title="Zuständig">
+          ${teamOptions().map((o) => html`<option value="${o.value}" ${o.value === zustaendig ? "selected" : ""}>${o.label}</option>`)}
         </select>
-        ${datumPlatzhalter("faellig", `${id}-faellig`)}
+        ${datumPlatzhalter("faellig", `${id}-faellig`, "Fällig am …", faellig)}
         <button class="btn primary" type="submit" title="Aufgabe anlegen">+ Aufgabe</button>
       </div>
     </form>`;
@@ -143,25 +147,54 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   const form = e.target.closest && e.target.closest("form.quick-add.klappbar");
   if (!form) return;
-  form.reset();
-  const df = form.querySelector("input[data-datum-platzhalter]");
-  if (df) df.type = "text";
-  delete ui.drafts[form.elements.text.id];
+  quickAddLeeren(form);
   quickAddKlappen(form, false);
   e.target.blur();
 });
 
+// Blättern mit der Tastatur: ← / → vorige bzw. nächste Woche (Monat), T springt zu heute
+document.addEventListener("keydown", (e) => {
+  if (!state.loaded || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  if (parseRoute().page !== "kalender" || !document.body.classList.contains("in-app")) return;
+  if (e.target.closest("input, textarea, select, [contenteditable], [role=tablist]") || document.querySelector("dialog[open]")) return;
+  const delta = { ArrowLeft: "-1", ArrowRight: "1", t: "0", T: "0" }[e.key];
+  const modus = ui.kalender.modus;
+  if (delta === undefined || (modus !== "woche" && modus !== "monat")) return;
+  e.preventDefault();
+  ACTIONS[modus]({ delta });
+});
+
+// Leeren (nach dem Anlegen oder mit Esc): Entwürfe vergessen und Felder ausdrücklich zurücksetzen
+// (form.reset() würde auf die beim Zeichnen eingesetzten Entwurfswerte zurückspringen)
+function quickAddLeeren(form) {
+  const id = form.elements.text.id;
+  delete ui.drafts[id];
+  delete ui.drafts[`${id}-zustaendig`];
+  delete ui.drafts[`${id}-faellig`];
+  form.elements.text.value = "";
+  if (form.elements.zustaendig && state.me) form.elements.zustaendig.value = state.me.id;
+  const df = form.querySelector("input[data-datum-platzhalter]");
+  if (df) { df.value = ""; df.type = "text"; }
+}
+
+// Zweimal schnell Enter legt die Aufgabe nur einmal an (das Feld wird erst nach dem Speichern geleert)
+const schnellAufgabeLaeuft = new Set();
 SUBMITS["aufgabe-schnell"] = async (form) => {
   const text = form.elements.text.value.trim();
   if (!text) return;
-  const ok = await attempt(() => insertRow("aufgaben", {
-    text, akte_id: form.dataset.akte || null, zustaendig: form.elements.zustaendig.value || null, faellig: form.elements.faellig.value || null,
-  }), "Aufgabe angelegt");
+  const schluessel = form.elements.text.id;
+  if (schnellAufgabeLaeuft.has(schluessel)) return;
+  schnellAufgabeLaeuft.add(schluessel);
+  let ok;
+  try {
+    ok = await attempt(() => insertRow("aufgaben", {
+      text, akte_id: form.dataset.akte || null, zustaendig: form.elements.zustaendig.value || null, faellig: form.elements.faellig.value || null,
+    }), "Aufgabe angelegt");
+  } finally {
+    schnellAufgabeLaeuft.delete(schluessel);
+  }
   if (ok !== undefined) {
-    delete ui.drafts[form.elements.text.id];
-    form.reset();
-    const df = form.querySelector("input[data-datum-platzhalter]");
-    if (df) df.type = "text";
+    quickAddLeeren(form);
     quickAddKlappen(form, false);
     if (form.contains(document.activeElement)) document.activeElement.blur();
   }
@@ -184,21 +217,58 @@ function terminFields() {
     { name: "beginn", label: "Datum & Uhrzeit", type: "datetime", required: true, half: true },
     { name: "ort", label: "Ort", half: true, placeholder: "z. B. Gericht, Mission Row PD" },
     { name: "verantwortlich", label: "Verantwortlich", type: "select", options: teamOptions, half: true },
+    { type: "info", html: html`<div class="termin-konflikt" aria-live="polite" hidden></div>` },
     { name: "akte_id", label: "Akte", type: "select", options: akteOptions, emptyLabel: "— keine Akte —" },
     { name: "notiz", label: "Notiz", type: "textarea", rows: 3 },
     { name: "erledigt", label: "Erledigt", type: "checkbox" },
   ];
 }
 
-function openTerminForm(termin, preset = {}) {
+// Überschneidungen: Wer ist um diese Zeit schon verplant? (Termine gelten wie im Wochenraster als 1 Stunde.)
+// Fristen und Wiedervorlagen belegen keine Zeit und zählen nicht. Termine ohne Verantwortliche/n gelten fürs ganze Team.
+function terminUeberschneidungen({ id, art, beginn, verantwortlich }) {
+  const start = beginn ? new Date(beginn).getTime() : NaN;
+  if (!Number.isFinite(start) || TERMIN_ARTEN_LANE.includes(art)) return [];
+  return state.termine.filter((t) => {
+    if (t.id === id || t.erledigt || TERMIN_ARTEN_LANE.includes(t.art)) return false;
+    const s = new Date(t.beginn).getTime();
+    if (!Number.isFinite(s) || Math.abs(s - start) >= 60 * 60000) return false;
+    return !verantwortlich || !t.verantwortlich || t.verantwortlich === verantwortlich;
+  }).sort((a, b) => new Date(a.beginn) - new Date(b.beginn));
+}
+
+function terminKonfliktZeigen(form, termin) {
+  const box = form.querySelector(".termin-konflikt");
+  if (!box) return;
+  const liste = terminUeberschneidungen({
+    id: termin && termin.id, art: form.elements.art.value,
+    beginn: fromLocalInput(form.elements.beginn.value), verantwortlich: form.elements.verantwortlich.value || null,
+  });
+  box.hidden = !liste.length;
+  box.innerHTML = liste.length ? String(html`<strong>Zur selben Zeit schon verplant:</strong>
+    <ul>${liste.slice(0, 3).map((t) => {
+      const a = byId("akten", t.akte_id);
+      return html`<li>${fmt.tag(t.beginn)}, ${fmt.zeit(t.beginn)} Uhr · ${t.verantwortlich ? personName(t.verantwortlich) : "ganzes Team"}: „${t.titel}“${t.ort ? ` (${t.ort})` : ""}${a ? html` <span class="mono">${a.number}</span>` : ""}</li>`;
+    })}${liste.length > 3 ? html`<li>… und ${liste.length - 3} weitere</li>` : ""}</ul>
+    <span class="small">Nur ein Hinweis – speichern geht trotzdem.</span>`) : "";
+}
+
+function openTerminForm(termin, preset = {}, { intro = "" } = {}) {
   const morgen = addDays(startOfDay(), 1);
   morgen.setHours(10);
   openForm({
     title: termin ? "Termin bearbeiten" : "Neuer Termin",
+    intro,
     fields: terminFields(),
     values: termin || { art: "Verhandlung", beginn: morgen.toISOString(), verantwortlich: state.me.id, ...preset },
+    onMount: (form) => {
+      terminKonfliktZeigen(form, termin);
+      form.addEventListener("input", (e) => { if (e.target.name === "beginn") terminKonfliktZeigen(form, termin); });
+      if (termin && erlaubt(AKTIONS_RECHTE["termin-neu"])) terminKopierenKnopf(form, termin);
+    },
     onChange: (name, form) => {
       if (name === "art" && !form.elements.titel.value.trim()) form.elements.titel.value = form.elements.art.value;
+      if (["art", "beginn", "verantwortlich"].includes(name)) terminKonfliktZeigen(form, termin);
     },
     onSubmit: async (v) => {
       if (termin) await updateRow("termine", termin.id, v);
@@ -210,6 +280,23 @@ function openTerminForm(termin, preset = {}) {
       await deleteRow("termine", termin.id);
       toast("Termin gelöscht");
     } : null,
+  });
+}
+
+// „Kopieren“ im Bearbeiten-Dialog: gleicher Termin eine Woche später (z. B. wöchentliche Besprechung).
+// Kopiert wird der gespeicherte Stand; ungespeicherte Änderungen am Original werden vorher abgefragt.
+function terminKopierenKnopf(form, termin) {
+  const raster = form.querySelector(".form-grid");
+  if (!raster) return;
+  raster.insertAdjacentHTML("beforeend", String(html`<div class="field full termin-kopieren">
+    <button type="button" class="link-btn" data-termin-kopieren title="Datum lässt sich vor dem Speichern noch ändern">+ Kopie eine Woche später anlegen</button></div>`));
+  form.querySelector("[data-termin-kopieren]").addEventListener("click", () => {
+    if (!dialogSchliessenGeschuetzt($("form-dialog"))) return;
+    const beginn = new Date(termin.beginn);
+    beginn.setDate(beginn.getDate() + 7);
+    const { id, erledigt, created_at, created_by, updated_at, ...rest } = termin;
+    openTerminForm(null, { ...rest, beginn: beginn.toISOString() },
+      { intro: `Kopie von „${termin.titel}“ – eine Woche später. Datum prüfen und speichern.` });
   });
 }
 
@@ -270,7 +357,7 @@ VIEWS.kalender = () => {
   const modi = [["agenda", "Liste"], ["woche", "Woche"], ["monat", "Monat"]];
   const start = parseDate(k.woche);
   const untertitel = k.modus === "woche"
-    ? `${start.toLocaleDateString("de-DE", { day: "numeric", month: "long" })} bis ${addDays(start, 6).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`
+    ? `KW ${kalenderwoche(start)} · ${start.toLocaleDateString("de-DE", { day: "numeric", month: "long" })} bis ${addDays(start, 6).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`
     : k.modus === "monat" ? (() => { const n = termine.filter((t) => ymd(t.beginn).startsWith(k.monat)).length; return n === 1 ? "1 Termin in diesem Monat" : `${n || "Keine"} Termine in diesem Monat`; })()
     : "Alles, was ansteht – nach Tagen";
 
@@ -285,7 +372,7 @@ VIEWS.kalender = () => {
             <button class="btn small icon-only" data-action="woche" data-delta="1" title="Nächste Woche" aria-label="Nächste Woche">›</button>
           </div>` : ""}
           <div class="seg-tabs" role="tablist" aria-label="Ansicht">${modi.map(([m, l]) => html`<button type="button" role="tab" class="seg-tab ${k.modus === m ? "active" : ""}" aria-selected="${k.modus === m}" data-action="kalender-modus" data-modus="${m}">${l}</button>`)}</div>
-          <button class="btn" data-action="termine-export" title="Alle kommenden Termine als Datei für den Handy-Kalender">${navIcon("kalender")}<span>In Handy-Kalender</span></button>
+          <button class="btn" data-action="termine-export" title="Alle kommenden Termine (so gefiltert wie hier angezeigt) als Datei für den Handy-Kalender">${navIcon("kalender")}<span>In Handy-Kalender</span></button>
           <button class="btn primary" data-action="termin-neu">${navIcon("plus")}<span>Termin</span></button>
         </div>
       </div>
@@ -294,7 +381,7 @@ VIEWS.kalender = () => {
           ${miniMonat()}
           <section class="kal-filter" aria-label="Anzeigen">
             <label class="check"><input type="checkbox" id="kal-meine" data-change="kalender-meine" ${k.meine ? "checked" : ""}> Nur meine Termine</label>
-            <details class="kal-arten" ${k.aus.size ? "open" : ""}>
+            <details class="kal-arten" ${k.aus.size || k.artenOffen ? "open" : ""}>
               <summary>Terminarten${k.aus.size ? html` <span class="muted">(${k.aus.size} ausgeblendet)</span>` : ""}</summary>
               ${OPTIONEN.terminArt.map((art) => html`<label class="check"><input type="checkbox" data-change="kalender-art" data-art="${art}" ${k.aus.has(art) ? "" : "checked"}> ${art}
                 <small>${state.termine.filter((t) => t.art === art && !t.erledigt && new Date(t.beginn) >= startOfDay()).length || ""}</small></label>`)}
@@ -399,7 +486,7 @@ function wochenAnsicht(termine) {
     </div>`;
   };
   return html`<div class="kal-woche" style="--h:${H}px">
-    <div class="kw-ecke"></div>
+    <div class="kw-ecke" title="Kalenderwoche ${kalenderwoche(start)}"><span>KW</span><b>${kalenderwoche(start)}</b></div>
     ${tage.map((d) => html`<div class="kw-kopf ${sameDay(d, jetzt) ? "heute" : ""}"><span>${d.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "")}</span><b>${d.getDate()}</b></div>`)}
     <div class="kw-spur-titel">Fristen</div>
     ${tage.map((d) => html`<div class="kw-spur ${sameDay(d, jetzt) ? "heute" : ""}">${spur.filter((t) => sameDay(t.beginn, d)).map((t) => {
@@ -549,10 +636,13 @@ Object.assign(ACTIONS, {
     downloadFile(`termin-${ymd(t.beginn)}.ics`, icsFile([t]), "text/calendar");
   },
   "termine-export": () => {
+    // Gleiche Auswahl wie auf dem Bildschirm: „Nur meine“ und ausgeblendete Terminarten
     const list = state.termine.filter((t) => !t.erledigt && new Date(t.beginn) >= startOfDay())
-      .filter((t) => !ui.kalender.meine || istMeinTermin(t));
+      .filter((t) => !ui.kalender.meine || istMeinTermin(t))
+      .filter((t) => !ui.kalender.aus.has(t.art));
     if (!list.length) return toast("Keine kommenden Termine zum Exportieren.");
     downloadFile(`wiwang-termine-${ymd(new Date())}.ics`, icsFile(list), "text/calendar");
+    toast(list.length === 1 ? "1 Termin exportiert – Datei öffnen, um ihn in den Kalender zu übernehmen." : `${list.length} Termine exportiert – Datei öffnen, um sie in den Kalender zu übernehmen.`);
   },
   "aufgabe-bearbeiten": (d) => {
     const t = byId("aufgaben", d.id);
@@ -575,6 +665,10 @@ Object.assign(ACTIONS, {
   },
 });
 
+// Auf-/Zuklappen der Terminarten merken – sonst klappt jedes Neuzeichnen (z. B. Live-Update) die Liste wieder zu
+document.addEventListener("toggle", (e) => {
+  if (e.target instanceof HTMLDetailsElement && e.target.matches("#main details.kal-arten")) ui.kalender.artenOffen = e.target.open;
+}, true);
 CHANGES["kalender-meine"] = (el) => { ui.kalender.meine = el.checked; render(); };
 CHANGES["kalender-art"] = (el) => {
   if (el.checked) ui.kalender.aus.delete(el.dataset.art); else ui.kalender.aus.add(el.dataset.art);
@@ -582,18 +676,73 @@ CHANGES["kalender-art"] = (el) => {
 };
 // Handy ↔ Rechner: Wochenraster bzw. Tagesliste
 window.matchMedia("(max-width: 767px)").addEventListener("change", () => { if (state.loaded && parseRoute().page === "kalender") render(); });
+// Abgehakt verschwindet die Zeile oft sofort (z. B. auf „Heute“) – deshalb „Rückgängig“ in der Meldung
 CHANGES["termin-erledigt"] = async (el) => {
-  const ziel = el.checked;
+  const ziel = el.checked, id = el.dataset.id;
   el.disabled = true;
-  const ok = await attempt(() => updateRow("termine", el.dataset.id, { erledigt: ziel }), ziel ? "Termin erledigt" : null);
+  const ok = await attempt(() => updateRow("termine", id, { erledigt: ziel }));
   el.disabled = false;
-  if (ok === undefined) el.checked = !ziel;
+  if (ok === undefined) { el.checked = !ziel; return; }
+  if (ziel) toast("Termin erledigt", "ok", { aktion: { label: "Rückgängig",
+    los: () => attempt(() => updateRow("termine", id, { erledigt: false }), "Termin wieder offen") } });
 };
 CHANGES["aufgabe-erledigt"] = async (el) => {
-  const ziel = el.checked;
+  const ziel = el.checked, id = el.dataset.id;
   el.disabled = true;
-  const ok = await attempt(() => updateRow("aufgaben", el.dataset.id, { erledigt: ziel, erledigt_am: ziel ? new Date().toISOString() : null }),
-    ziel ? "Aufgabe erledigt ✓" : null);
+  const ok = await attempt(() => updateRow("aufgaben", id, { erledigt: ziel, erledigt_am: ziel ? new Date().toISOString() : null }));
   el.disabled = false;
-  if (ok === undefined) el.checked = !ziel;
+  if (ok === undefined) { el.checked = !ziel; return; }
+  if (ziel) toast("Aufgabe erledigt ✓", "ok", { aktion: { label: "Rückgängig",
+    los: () => attempt(() => updateRow("aufgaben", id, { erledigt: false, erledigt_am: null }), "Aufgabe wieder offen") } });
 };
+
+// ---------- Erinnerung kurz vor eigenen Terminen ----------
+// 15 Minuten vor einem Termin, für den man verantwortlich ist, erscheint eine Meldung mit „Öffnen“ –
+// bei verstecktem Tab als Desktop-Hinweis (nur, wenn unter der Glocke erlaubt). Einmal je Termin und Uhrzeit:
+// Wird der Termin verschoben, erinnert es zur neuen Zeit erneut. Fristen und Wiedervorlagen sind ausgenommen.
+const TERMIN_ERINNERUNG_MIN = 15;
+const TERMIN_ERINNERT_KEY = "wiwang-termin-erinnert";
+const TERMIN_OHNE_ERINNERUNG = new Set(["Frist", "Wiedervorlage"]);
+
+function terminErinnerungen() {
+  try {
+    if (!state.loaded || !state.me || !document.body.classList.contains("in-app")) return;
+    const jetzt = Date.now();
+    const anstehend = (state.termine || []).filter((t) => {
+      if (t.erledigt || t.verantwortlich !== state.me.id || TERMIN_OHNE_ERINNERUNG.has(t.art)) return false;
+      const ms = new Date(t.beginn) - jetzt;
+      return ms > 0 && ms <= TERMIN_ERINNERUNG_MIN * 60000;
+    });
+    if (!anstehend.length) return;
+    let erinnert = {};
+    try { erinnert = JSON.parse(localStorage.getItem(TERMIN_ERINNERT_KEY) || "{}") || {}; } catch {}
+    for (const [k, zeit] of Object.entries(erinnert)) if (jetzt - zeit > 2 * 86400000) delete erinnert[k];
+    const versteckt = document.visibilityState === "hidden";
+    const desktop = "Notification" in window && Notification.permission === "granted";
+    let geaendert = false;
+    for (const t of anstehend) {
+      const schluessel = `${t.id}|${t.beginn}`;
+      if (erinnert[schluessel]) continue;
+      const min = Math.max(1, Math.round((new Date(t.beginn) - jetzt) / 60000));
+      const ziel = t.akte_id && byId("akten", t.akte_id) ? `akten/${t.akte_id}/termine` : "kalender";
+      const text = `In ${min} Min.: ${t.titel} (${fmt.zeit(t.beginn)} Uhr${t.ort ? `, ${t.ort}` : ""})`;
+      if (versteckt) {
+        // Ohne Erlaubnis für Desktop-Hinweise später erinnern, sobald der Tab wieder sichtbar ist
+        if (!desktop) continue;
+        try {
+          const n = new Notification(state.settings.kanzlei || "Wiwang Law", { body: text, icon: "assets/icon.png", tag: `termin-${schluessel}` });
+          n.onclick = () => { window.focus(); go(ziel); n.close(); };
+        } catch { continue; }
+      } else {
+        toast(text, "ok", { dauer: 15000, aktion: { label: "Öffnen", los: () => go(ziel) } });
+      }
+      erinnert[schluessel] = jetzt;
+      geaendert = true;
+    }
+    if (geaendert) try { localStorage.setItem(TERMIN_ERINNERT_KEY, JSON.stringify(erinnert)); } catch {}
+  } catch (err) {
+    console.error(err);
+  }
+}
+setInterval(terminErinnerungen, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") terminErinnerungen(); });

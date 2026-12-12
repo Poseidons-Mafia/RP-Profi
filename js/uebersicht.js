@@ -77,9 +77,20 @@ function globaleSuche(q) {
       return { href: `#/akten/${b.akte_id}/beweise`, titel: `${b.art}: ${b.titel}`, sub: a ? `${a.number} · ${a.title}` : "" };
     }));
   }
+  // Kollegen: Die Personal-Liste sehen alle Mitglieder, also auch hier. Ausgeschiedene stehen hinten.
+  add("Kollegen", team().filter((p) => matches(q, personName(p.user_id), p.personalnummer, p.telefon, p.discord, rangName(p)))
+    .sort((a, b) => (a.status === "Ausgeschieden") - (b.status === "Ausgeschieden"))
+    .map((p) => ({ href: `#/team/${p.user_id}`, titel: personName(p.user_id),
+      sub: [rangName(p), p.status && p.status !== "Aktiv" ? p.status : null, p.personalnummer, p.telefon].filter(Boolean).join(" · ") })));
   if (darf("termine_lesen")) {
     add("Termine", state.termine.filter((t) => matches(q, t.titel, t.ort, t.notiz, t.art)).map((t) => ({
       href: t.akte_id ? `#/akten/${t.akte_id}/termine` : "#/kalender", titel: `${t.titel} (${t.art})`, sub: fmt.datumZeit(t.beginn) })));
+    // Aufgaben (offene zuerst): führen in die Akte (Reiter „Termine & Aufgaben“) bzw. in den Kalender
+    add("Aufgaben", state.aufgaben.filter((t) => matches(q, t.text)).sort((a, b) => a.erledigt - b.erledigt).map((t) => {
+      const a = byId("akten", t.akte_id);
+      return { href: a ? `#/akten/${a.id}/termine` : "#/kalender", titel: t.text,
+        sub: [t.erledigt ? "erledigt" : t.faellig ? `fällig ${fmt.datum(t.faellig)}` : "offen", t.zustaendig ? personName(t.zustaendig) : null, a ? a.number : null].filter(Boolean).join(" · ") };
+    }));
   }
   if (darf("rechnungen_lesen")) {
     add("Rechnungen", state.rechnungen.filter((r) => matches(q, r.nummer, r.empfaenger, r.betreff)).map((r) => ({
@@ -401,7 +412,8 @@ VIEWS.uebersicht = () => {
   const d = dashDaten();
   const profil = myProfile();
   const stunde = d.now.getHours();
-  const gruss = stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
+  // Nachts (bis 5 Uhr) noch „Guten Abend“ – wie bei Nigel (js/assistent.js)
+  const gruss = stunde < 5 ? "Guten Abend" : stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
   // Sprungmarken (#/pinnwand, #/team-heute) liegen im ersten Reiter
   if (ui.anker === "pinnwand" || ui.anker === "team-heute") ui.dash.reiter = "arbeitstag";
   const reiter = ui.dash.reiter;

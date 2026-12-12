@@ -187,6 +187,14 @@ function stapBedarf(a) {
 }
 const stapHatBedarf = (a) => stapBedarf(a).some((b) => b.rot);
 
+// Kasten in der Akte: „Wartet auf Sie“ nur für echten Handlungsbedarf, der Rest (z. B. eigener offener Vorschlag,
+// Termin morgen) darunter als „Außerdem“ bzw. „Hinweis“
+function stapBedarfBox(bedarf) {
+  const rot = bedarf.filter((b) => b.rot), rest = bedarf.filter((b) => !b.rot);
+  const links = (l) => joinHtml(l.map((b) => html`<a href="${b.href}">${b.text}</a>`));
+  return html`<div class="box ${rot.length ? "warning" : "info"}">${rot.length ? html`<strong>Wartet auf Sie:</strong> ${links(rot)}` : ""}${rot.length && rest.length ? html`<br>` : ""}${rest.length ? html`<strong>${rot.length ? "Außerdem:" : "Hinweis:"}</strong> ${links(rest)}` : ""}</div>`;
+}
+
 function stapVerfasser(x) {
   return x.von_sta ? html`<strong>${x.verfasser || "Staatsanwaltschaft"}</strong>` : html`<strong>${x.verfasser || "Kanzlei"}</strong> <span class="badge gold">Verteidigung</span>`;
 }
@@ -249,7 +257,7 @@ function stapNavRender() {
   const badge = (n) => (badges[n.page] ? html`<span class="nav-badge ${rot[n.page] ? "dringend" : ""}">${badges[n.page]}</span>` : "");
   const link = (n) => html`<a href="#/${n.page}" title="${n.label}" class="nav-item ${seite === n.page ? "active" : ""}"${seite === n.page ? html` aria-current="page"` : ""}>
     ${navIcon(n.icon)}<span class="nav-label">${n.label}</span>${badge(n)}</a>`;
-  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Portal der Staatsanwaltschaft – Übersicht" aria-label="Portal der Staatsanwaltschaft – Übersicht"><img src="assets/icon.png?v=93" alt="" width="46" height="46"></a>
+  $("portal-nav").innerHTML = String(html`<a class="schiene-marke" href="#/" title="Portal der Staatsanwaltschaft – Übersicht" aria-label="Portal der Staatsanwaltschaft – Übersicht"><img src="assets/icon.png?v=94" alt="" width="46" height="46"></a>
     <div class="nav-group">${STAP_NAV.map(link)}</div>`);
   const sheetOffen = document.body.classList.contains("nav-sheet-offen");
   $("tabbar").innerHTML = String(html`${STAP_NAV.map(link)}
@@ -261,7 +269,7 @@ function stapNavRender() {
     <h3 class="nav-sheet-titel">Konto & Darstellung</h3>
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=93">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=94">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
   if (typeof themeKnoepfe === "function") themeKnoepfe();
@@ -333,7 +341,7 @@ function stapUebersicht() {
         </div>
       </div>
       <p class="small muted sta-fuss">Sie sehen nur Akten, die ${state.settings.kanzlei} für Sie freigegeben hat. ·
-        <a href="leitfaden/straftat.html?v=93">Leitfaden „Abhandlung einer Straftat“</a></p>
+        <a href="leitfaden/straftat.html?v=94">Leitfaden „Abhandlung einer Straftat“</a></p>
     </div>`;
 }
 
@@ -438,8 +446,7 @@ function stapAkteUeberblick(a) {
   const v = stapOffenerVorschlag(a);
   const einigung = [...(a.vorschlaege || [])].reverse().find((x) => x.status === "angenommen");
   return html`
-    ${bedarf.length ? html`<div class="box ${bedarf.some((b) => b.rot) ? "warning" : "info"}"><strong>${bedarf.some((b) => b.rot) ? "Wartet auf Sie:" : "Hinweis:"}</strong>
-      ${joinHtml(bedarf.map((b) => html`<a href="${b.href}">${b.text}</a>`))}</div>` : ""}
+    ${bedarf.length ? stapBedarfBox(bedarf) : ""}
     ${a.in_haft ? html`<div class="box dark"><strong>Beschuldigte/r in Haft</strong>${a.haft_bis ? html` – voraussichtlich bis ${fmt.datumZeit(a.haft_bis)} (${fmt.bis(a.haft_bis)})` : ""}</div>` : ""}
     ${a.ergebnis ? html`<div class="box info"><strong>Ergebnis: ${a.ergebnis}</strong>${a.ergebnis_datum ? html` (${fmt.datum(a.ergebnis_datum)})` : ""}</div>` : ""}
     ${einigung && !v ? html`<div class="box ok"><strong>Einigung erzielt:</strong> ${stapZahlen(einigung)} – ${fmt.datum(einigung.beantwortet_am)}</div>` : ""}

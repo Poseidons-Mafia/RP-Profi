@@ -116,6 +116,8 @@ async function charakterWechseln(charakterId) {
     return false;
   }
   // Frisch laden, damit nichts vom vorigen Charakter im Speicher bleibt
+  // (angefangene Texte gehören zum vorigen Charakter – sonst fragt der Browser beim Neuladen nach)
+  ui.drafts = {};
   location.hash = "#/";
   location.reload();
   return true;

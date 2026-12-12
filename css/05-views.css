@@ -120,7 +120,7 @@
   .zl-titel:hover { text-decoration: underline; }
   .zl-titel .badge { margin-left: 4px; }
   .zl-meta { font-size: 0.8125rem; color: var(--text-secondary); }
-  .zl-jetzt { position: relative; height: 0; margin: 2px 0 18px; }
+  .zl-jetzt { position: relative; height: 0; margin: 2px 0 18px; display: flow-root; } /* flow-root: Ränder fallen nicht „durch“ – sonst klebt die Linie am ersten Termin */
   .zl-jetzt::before { content: ""; position: absolute; left: -10px; right: 0; top: 0; height: 2px; background: var(--brand-gold-accent); }
   .zl-jetzt::after { content: ""; position: absolute; left: -15px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand-gold-accent); }
   .zl-jetzt span { position: absolute; left: -64px; top: -9px; width: 44px; text-align: right; font-size: 0.78rem; font-weight: 800; color: var(--brand-gold-text); }
@@ -475,6 +475,8 @@
   .akten-zeile.zu .titel-spalte .title, .akten-zeile.zu .az { color: var(--text-secondary); }
   .akten-zeile.zu .bd-ruecken { opacity: 0.4; }
   .akten-zeile .az-spalte { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: var(--text-sm); }
+  .akten-zeile .az { white-space: nowrap; }
+  @media (hover: none) { .akten-verzeichnis .tasten-tipp { display: none; } } /* ohne Tastatur nutzlos */
   .akten-zeile .titel-spalte { display: flex; flex-direction: column; min-width: 0; }
   .akten-zeile .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
   .akten-zeile .title strong { color: var(--text-primary); font-weight: 700; }
@@ -490,7 +492,8 @@
     .akten-zeile .wer-spalte { display: none; }
   }
   @media (max-width: 899px) {
-    .akten-zeile { grid-template-columns: 4px minmax(0, 1fr) auto; padding-right: 14px; }
+    /* Aktenzeichen behält seine Breite, die Status-Marken umbrechen daneben (statt „WL-/2026-/014“) */
+    .akten-zeile { grid-template-columns: 4px auto minmax(0, 1fr); padding-right: 14px; }
     .akten-zeile .bd-ruecken { grid-row: 1 / span 4; }
     .akten-zeile .az-spalte { grid-column: 2; flex-direction: row; align-items: center; }
     .akten-zeile .status-spalte { grid-column: 3; grid-row: 1; justify-content: flex-end; }
@@ -751,6 +754,29 @@
   .calc-bar .sum-wert strong { color: var(--brand-gold-accent); }
   .calc-bar .btn.leise { background: transparent; border-color: color-mix(in srgb, var(--on-primary) 38%, transparent); color: var(--on-primary); }
   .calc-bar .btn.leise:hover { background: color-mix(in srgb, var(--on-primary) 12%, transparent); }
+  /* Strafkatalog am Handy: jede Zeile als kleine Karte statt seitlich scrollender Tabelle */
+  @media (max-width: 767px) {
+    .law-table thead { display: none; }
+    .law-table, .law-table tbody { display: block; }
+    .law-table tr {
+      display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 2px 8px; align-items: start;
+      grid-template-areas: "wahl para aktion" "wahl delikt delikt" "wahl strafe strafe" "wahl bem bem";
+      padding: 10px 2px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .law-table tr:last-child { border-bottom: 0; }
+    .law-table td { display: block; padding: 0; border: 0; text-align: left; }
+    .law-table td:nth-child(1) { grid-area: wahl; padding-top: 2px; }
+    .law-table td:nth-child(2) { grid-area: para; }
+    .law-table td:nth-child(3) { grid-area: delikt; }
+    .law-table td:nth-child(4), .law-table td:nth-child(5) { grid-row: 3; font-size: var(--text-sm); color: var(--text-secondary); }
+    .law-table td:nth-child(4) { grid-column: 2; }
+    .law-table td:nth-child(5) { grid-column: 3; text-align: right; }
+    .law-table td:nth-child(4)::before { content: "Haft "; color: var(--text-muted); }
+    .law-table td:nth-child(5)::before { content: "Geldstrafe "; color: var(--text-muted); }
+    .law-table td:nth-child(6) { grid-area: bem; }
+    .law-table td:nth-child(6):empty { display: none; }
+    .law-table td:nth-child(7) { grid-area: aktion; justify-self: end; margin-block: -10px; }
+  }
   .delikt-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
   .delikt-badges:empty { display: none; }
   .badge.art { background: var(--bg-subtle); color: var(--text-secondary); }
@@ -809,6 +835,9 @@
   .sichtbar-schalter:has(input:focus-visible) { outline: 3px solid var(--brand-gold-accent); outline-offset: 2px; }
 
   .timeline.verlauf { margin-top: var(--space-4); display: flex; flex-direction: column; gap: 0; }
+  .verlauf-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: var(--space-4); }
+  .verlauf-filter .search { flex: 1 1 220px; max-width: 420px; }
+  .verlauf-filter + .empty, .verlauf-filter + .timeline.verlauf { margin-top: var(--space-3); }
   .timeline.verlauf li.eintrag {
     position: relative; margin: 0; padding: 12px 14px 12px 16px;
     background: transparent; border: 0; border-bottom: 1px solid var(--border-subtle); border-left: 3px solid transparent; border-radius: 0;
@@ -967,6 +996,20 @@
   /* Wochenraster */
   .kal-woche { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
   .kw-ecke, .kw-kopf { border-bottom: 1px solid var(--border-strong); }
+  /* Terminformular: Hinweis auf Überschneidungen (js/kalender.js) */
+  .form-info:has(> .termin-konflikt[hidden]) { display: none; }
+  .termin-kopieren { margin-top: -6px; }
+  .termin-kopieren .link-btn { font-size: var(--text-sm); }
+  .termin-konflikt {
+    padding: 10px 12px; border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.4;
+    background: var(--status-warning-soft); color: var(--status-warning-text); border: 1px solid var(--status-warning-rand);
+  }
+  .termin-konflikt[hidden] { display: none; }
+  .termin-konflikt ul { margin: 4px 0 4px; padding-left: 18px; }
+  .termin-konflikt .small { opacity: 0.85; }
+  .kw-ecke { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 10px 8px 8px 4px; color: var(--text-muted); }
+  .kw-ecke span { font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.04em; }
+  .kw-ecke b { font-size: 1rem; font-weight: 750; font-stretch: 110%; line-height: 1.15; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .kw-kopf { display: flex; flex-direction: column; justify-content: center; padding: 10px 12px 8px; border-left: 1px solid var(--border-subtle); min-width: 0; }
   .kw-kopf span { font-size: 0.75rem; font-weight: 650; color: var(--text-muted); }
   .kw-kopf b { font-size: 1.25rem; font-weight: 800; font-stretch: 110%; line-height: 1.15; }
@@ -1002,7 +1045,7 @@
     font: inherit; cursor: pointer; box-shadow: var(--shadow-sm);
   }
   .kal-ev::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--rg, var(--border-strong)); }
-  .kal-ev strong { max-width: 100%; font-size: 0.8125rem; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .kal-ev strong { max-width: 100%; font-size: 0.8125rem; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; hyphens: auto; }
   .kal-ev small { max-width: 100%; font-size: 0.72rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kal-ev:hover { border-color: var(--text-primary); z-index: 2; }
   .kal-ev.vorbei { opacity: 0.55; }
@@ -1023,6 +1066,16 @@
     .kal-haupt .rows > li > .when strong { display: inline; margin-right: 6px; }
     .kal-haupt .rows > li > .grow { grid-column: 2; }
     .kal-haupt .rows > li > .tools { grid-column: 3; grid-row: 1 / span 2; }
+  }
+  /* Terminzeilen außerhalb des Kalenders (Akte, Mandant) am Handy wie in der Kalender-Liste: Tag und Uhrzeit
+     über dem Titel – sonst bleibt neben Datum und zwei Knöpfen so wenig Platz, dass Titel mitten im Wort umbrechen */
+  @media (max-width: 767px) {
+    .rows > li[data-live^="termine:"] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: start; }
+    .rows > li[data-live^="termine:"] > .check-hit, .rows > li[data-live^="termine:"] > .termin-icon { grid-row: 1 / span 2; }
+    .rows > li[data-live^="termine:"] > .when { grid-column: 2; min-width: 0; }
+    .rows > li[data-live^="termine:"] > .when strong { display: inline; margin-right: 6px; }
+    .rows > li[data-live^="termine:"] > .grow { grid-column: 2; }
+    .rows > li[data-live^="termine:"] > .tools { grid-column: 3; grid-row: 1 / span 2; }
   }
   .day-group { margin-bottom: 18px; }
   .day-group h3 { margin: 0 0 4px; padding-bottom: 6px; border-bottom: 2px solid var(--border-strong); font-size: 0.9375rem; font-weight: 750; font-stretch: var(--halbbreit); }
@@ -1623,11 +1676,40 @@
     .crm-kachel-inhalt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
     .crm-kachel-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--text-secondary); }
     .crm-filterleiste .list-count { margin-left: 0; }
+    .team-tabelle, .rechnung-tabelle { display: none; }
+    .rechnung-karten .crm-kachel { padding-inline: 4px; }
+    .rk-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .rk-betrag { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rk-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
     .mandanten-kopf { flex-direction: column; align-items: stretch; }
     .mandanten-kopf-rechts { justify-content: space-between; }
   }
+  /* Rechnungsliste bei mittlerer Breite (Tablet, halbes Fenster): Knöpfe dürfen umbrechen, statt die Tabelle
+     über den Rand zu schieben (Status und „Bezahlt“ lagen sonst rechts außerhalb) */
+  .rechnung-tabelle .row-actions { white-space: normal; }
+  .rechnung-tabelle .row-actions > * { margin-block: 2px; }
 
   /* ---------- Mandanten-Dossier ---------- */
+  /* Akten des Mandanten als Karten (Az. + Status, Betreff, Ergebnis · Zuständig), sobald der Kasten schmal ist –
+     am Handy und in der zweispaltigen Ansicht auf Tablet/halbem Fenster (dort wurde „Zuständig“ abgeschnitten) */
+  .table-wrap:has(> .dossier-akten) { container-type: inline-size; }
+  @container (max-width: 560px) {
+    .dossier-akten thead { display: none; }
+    .dossier-akten, .dossier-akten tbody { display: block; }
+    .dossier-akten tr {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center;
+      padding: 10px 2px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .dossier-akten tr:last-child { border-bottom: 0; }
+    .dossier-akten td { display: block; padding: 0; border: 0; }
+    .dossier-akten td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    .dossier-akten td:nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; }
+    .dossier-akten td:nth-child(2) { grid-column: 1 / -1; }
+    .dossier-akten td:nth-child(4), .dossier-akten td:nth-child(5) { grid-column: 1 / -1; font-size: var(--text-sm); color: var(--text-secondary); }
+    .dossier-akten td:nth-child(4):empty { display: none; }
+    .dossier-akten td:nth-child(4)::before { content: "Ergebnis: "; color: var(--text-muted); }
+    .dossier-akten td:nth-child(5)::before { content: "Zuständig: "; color: var(--text-muted); }
+  }
   .dossier-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3) var(--space-4); margin-top: var(--space-2); }
   .dossier-titel { flex: 1 1 320px; min-width: 0; }
   .dossier-name-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }

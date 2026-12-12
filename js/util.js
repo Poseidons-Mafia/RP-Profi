@@ -46,11 +46,12 @@ function norm(s) {
     .trim();
 }
 
-// Alle Suchwörter müssen irgendwo vorkommen
+// Alle Suchwörter müssen irgendwo vorkommen. „§249“ findet auch „§ 249“ (und umgekehrt).
+const paragraphLuecke = (s) => s.replace(/§\s*/g, "§ ");
 function matches(query, ...fields) {
-  const q = norm(query);
+  const q = paragraphLuecke(norm(query));
   if (!q) return true;
-  const hay = norm(fields.flat().filter((f) => f !== null && f !== undefined).join(" "));
+  const hay = paragraphLuecke(norm(fields.flat().filter((f) => f !== null && f !== undefined).join(" ")));
   return q.split(" ").every((word) => hay.includes(word));
 }
 
@@ -117,6 +118,15 @@ function addDays(date, n) {
 
 function sameDay(a, b) {
   return ymd(a) === ymd(b);
+}
+
+// Kalenderwoche nach ISO 8601 (Woche mit dem ersten Donnerstag des Jahres ist KW 1)
+function kalenderwoche(date) {
+  const d = parseDate(date);
+  if (!d) return null;
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7)); // Donnerstag dieser Woche
+  return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
 }
 
 // Wert für <input type="datetime-local">
@@ -186,7 +196,8 @@ const fmt = {
     if (sec < 3600) return `vor ${Math.floor(sec / 60)} Min.`;
     if (sec < 86400 && sameDay(d, new Date())) return `heute, ${fmt.zeit(d)}`;
     if (sameDay(d, addDays(new Date(), -1))) return `gestern, ${fmt.zeit(d)}`;
-    if (sec < 7 * 86400) return `vor ${Math.max(2, Math.floor(sec / 86400))} Tagen`;
+    // Kalendertage wie bei „gestern“: Mittwoch 23 Uhr ist am Samstagmorgen „vor 3 Tagen“
+    if (sec < 7 * 86400) return `vor ${Math.max(2, Math.round((startOfDay() - startOfDay(d)) / 86400000))} Tagen`;
     return fmt.datum(d);
   },
   // Zeitraum bis zu einem Zeitpunkt: "noch 2 Std.", "seit 3 Tagen überfällig"
@@ -195,7 +206,8 @@ const fmt = {
     if (!d) return "";
     const min = Math.round((d - Date.now()) / 60000);
     const abs = Math.abs(min);
-    const tage = Math.round(abs / 1440);
+    // Ab einem Tag zählen Kalendertage – „14.12., 18:00“ ist am 12.12. „in 2 Tagen“, nicht (aufgerundet) „in 3 Tagen“
+    const tage = Math.max(1, Math.abs(Math.round((startOfDay(d) - startOfDay()) / 86400000)));
     const text = abs < 60 ? `${abs} Min.` : abs < 1440 ? `${Math.round(abs / 60)} Std.` : tage === 1 ? "1 Tag" : `${tage} Tagen`;
     return min >= 0 ? `in ${text}` : `seit ${text}`;
   },
@@ -219,24 +231,39 @@ const fmt = {
 function parseNumber(value) {
   if (value === null || value === undefined) return null;
   if (typeof value === "number") return isFinite(value) ? value : null;
-  let s = String(value).replace(/[^\d,.\-]/g, "");
+  // Kurzschreibweisen wie „25k“, „2,5 Tsd.“ oder „1,5 Mio $“ – sonst würde „25k“ still als 25 gespeichert
+  const kurz = String(value).trim().match(/^(.*\d)\s*(k|tsd\.?|mio\.?)\s*[$€]?$/i);
+  const faktor = kurz ? (/^m/i.test(kurz[2]) ? 1e6 : 1e3) : 1;
+  let s = (kurz ? kurz[1] : String(value)).replace(/[^\d,.\-]/g, "");
   if (!s) return null;
   if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
   else if (/^\-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
-  const n = Number(s);
+  const n = faktor === 1 ? Number(s) : Math.round(Number(s) * faktor * 100) / 100;
   return isFinite(n) ? n : null;
 }
 
 // ---------- Meldungen ----------
-function toast(message, type = "ok") {
+// aktion (optional): { label, los } – z. B. „Rückgängig“; die Meldung bleibt dann etwas länger stehen
+// dauer (optional): Anzeigedauer in ms, z. B. länger für Terminerinnerungen
+function toast(message, type = "ok", { aktion = null, dauer = 0 } = {}) {
   const box = $("toasts");
   if (!box) return;
   const el = document.createElement("div");
   el.className = `toast ${type}`;
   el.textContent = message;
+  if (aktion) {
+    el.classList.add("mit-aktion");
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.className = "toast-aktion";
+    knopf.textContent = aktion.label;
+    knopf.addEventListener("click", () => { el.remove(); aktion.los(); }, { once: true });
+    el.append(knopf);
+  }
   box.append(el);
-  setTimeout(() => el.classList.add("hide"), type === "error" ? 6000 : 2800);
-  setTimeout(() => el.remove(), type === "error" ? 6500 : 3300);
+  const zeit = dauer || (type === "error" || aktion ? 6000 : 2800);
+  setTimeout(() => el.classList.add("hide"), zeit);
+  setTimeout(() => el.remove(), zeit + 500);
 }
 
 // Fehler aus der Datenbank verständlich machen
@@ -260,6 +287,18 @@ async function attempt(fn, okMessage) {
     toast(errorText(e), "error");
     return undefined;
   }
+}
+
+// Änderungen am selben Datensatz nacheinander ausführen: Bei schnellen Klicks ginge sonst jede
+// Änderung vom Stand vor der vorigen aus und überschriebe sie. fn liest den aktuellen Stand erst,
+// wenn es an der Reihe ist.
+const WARTESCHLANGEN = new Map();
+function nacheinander(schluessel, fn) {
+  const lauf = (WARTESCHLANGEN.get(schluessel) || Promise.resolve()).then(fn);
+  const ende = lauf.catch(() => {});
+  WARTESCHLANGEN.set(schluessel, ende);
+  ende.then(() => { if (WARTESCHLANGEN.get(schluessel) === ende) WARTESCHLANGEN.delete(schluessel); });
+  return lauf;
 }
 
 // ---------- Dateien ----------

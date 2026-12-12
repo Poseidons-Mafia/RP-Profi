@@ -44,7 +44,7 @@ function renderField(f, value) {
       break;
     }
     case "money":
-      input = html`<div class="money"><span>${state.settings.waehrung}</span><input type="text" inputmode="decimal" id="${id}" name="${f.name}" value="${v === "" ? "" : fmt.zahl(v)}" placeholder="${f.placeholder || "0"}" ${req}></div>`;
+      input = html`<div class="money"><span>${state.settings.waehrung}</span><input type="text" inputmode="decimal" id="${id}" name="${f.name}" value="${v === "" ? "" : fmt.zahl(v)}" placeholder="${f.placeholder || "0"}" title="Auch Kurzformen wie 25k oder 1,5 Mio" ${req}></div>`;
       break;
     case "number":
       input = html`<input type="text" inputmode="decimal" id="${id}" name="${f.name}" value="${v === "" ? "" : fmt.zahl(v)}" placeholder="${f.placeholder || ""}" ${req}>`;
@@ -88,9 +88,58 @@ function readForm(form, fields) {
   return values;
 }
 
+// ---------- Schutz vor versehentlichem Verwerfen ----------
+// Wer in einem Formular etwas geändert hat und es mit Esc, ✕ oder „Abbrechen“ schließt, wird erst gefragt.
+// Verglichen wird der Stand aller Eingabefelder (auch ohne Namen, z. B. Rechnungspositionen) mit dem beim Öffnen.
+function formStand(form) {
+  return [...form.querySelectorAll("input, select, textarea")]
+    .filter((el) => !["button", "submit", "reset", "file"].includes(el.type))
+    .map((el) => (el.type === "checkbox" || el.type === "radio" ? (el.checked ? "1" : "0") : el.value))
+    .join("\u0001");
+}
+
+// dlg._verwerfenFragen: Funktion → true, wenn ungespeicherte Änderungen da sind (nur Formular-Dialoge)
+function dialogSchliessenGeschuetzt(dlg) {
+  const geaendert = typeof dlg._verwerfenFragen === "function" && dlg._verwerfenFragen();
+  if (geaendert && !confirm("Änderungen verwerfen?\n\nDu hast in diesem Formular etwas geändert, das noch nicht gespeichert ist.")) return false;
+  dlg.close();
+  return true;
+}
+
+{
+  const dlg = $("form-dialog");
+  // Esc löst „cancel“ aus – bei ungespeicherten Änderungen erst nachfragen
+  if (dlg) dlg.addEventListener("cancel", (e) => {
+    if (typeof dlg._verwerfenFragen !== "function" || !dlg._verwerfenFragen()) return;
+    e.preventDefault();
+    dialogSchliessenGeschuetzt(dlg);
+  });
+}
+
+// Tab schließen oder neu laden: Browser fragt nach, wenn noch etwas Ungeschriebenes da ist –
+// ein geändertes Formular oder ein angefangener Text (Verlaufseintrag, Sachverhalt, Nachricht, Notiz, Aufgabe).
+const TEXT_ENTWUERFE = /^(draft-|sv-text-|sta-text-|stap-text-|saal-text-|portal-nachricht-|aufgabe-)/;
+function ungespeichertesDa() {
+  const dlg = $("form-dialog");
+  if (dlg && dlg.open && typeof dlg._verwerfenFragen === "function" && dlg._verwerfenFragen()) return true;
+  const entwuerfe = (typeof ui !== "undefined" && ui.drafts) || {};
+  return Object.entries(entwuerfe).some(([id, wert]) => {
+    if (!TEXT_ENTWUERFE.test(id) || /-(zustaendig|faellig)$/.test(id) || typeof wert !== "string" || !wert.trim()) return false;
+    // Sachverhalt: nur, wenn er sich vom gespeicherten unterscheidet
+    if (id.startsWith("sv-text-")) { const a = byId("akten", id.slice(8)); return !a || wert !== String(a.summary || ""); }
+    return true;
+  });
+}
+window.addEventListener("beforeunload", (e) => {
+  if (!ungespeichertesDa()) return;
+  e.preventDefault();
+  e.returnValue = ""; // ältere Browser brauchen das zusätzlich
+});
+
 // ---------- Allgemeiner Dialog ----------
 function openDialog({ title, body, wide = false, id = "form-dialog", footer = "" }) {
   const dlg = $(id);
+  dlg._verwerfenFragen = null;
   const titleId = `${id}-titel`;
   dlg.className = wide ? "app-modal wide" : "app-modal";
   dlg.setAttribute("aria-labelledby", titleId);
@@ -160,7 +209,9 @@ function openForm({ title, fields, values = {}, submitLabel = "Speichern", onSub
   if (onChange) {
     form.addEventListener("change", (e) => onChange(e.target.name, form, e));
   }
-  dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
+  const ausgangsStand = formStand(form);
+  dlg._verwerfenFragen = () => form.isConnected && formStand(form) !== ausgangsStand;
+  dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dialogSchliessenGeschuetzt(dlg)));
   if (onDelete) {
     const delBtn = form.querySelector("[data-delete]");
     delBtn.addEventListener("click", async () => {
@@ -185,3 +236,15 @@ function openForm({ title, fields, values = {}, submitLabel = "Speichern", onSub
 function closeDialogs() {
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
 }
+
+// Strg+Enter (Mac: ⌘+Enter) in einem mehrzeiligen Feld schickt sein Formular ab – wie in Mail- und Chat-Programmen.
+// Auf window statt document, damit Felder mit eigener Enter-Logik (Gerichtssaal, Sachverhalt, @-Erwähnungen) zuerst dran sind.
+window.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing || e.repeat) return;
+  const ta = e.target;
+  if (!(ta instanceof HTMLTextAreaElement) || !ta.form || ta.id === "nw-text") return;
+  // Nur wenn es einen (gerade nicht gesperrten) Absende-Knopf gibt – so wird nichts doppelt gespeichert
+  if (![...ta.form.elements].some((el) => el.type === "submit" && !el.disabled)) return;
+  e.preventDefault();
+  ta.form.requestSubmit();
+});

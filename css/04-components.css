@@ -554,6 +554,8 @@
   .kuerzel-liste > div:last-child { border-bottom: 0; }
   .kuerzel-liste dt kbd + kbd { margin-left: 4px; }
   .kuerzel-liste dd { margin: 0; }
+  .kuerzel-titel { margin: 14px 0 2px; font-size: var(--text-sm); font-weight: 700; color: var(--text-muted); }
+  .kuerzel-titel:first-child { margin-top: 0; }
 
   /* ---------- Meldungen ---------- */
   .toast {
@@ -565,6 +567,28 @@
   }
   [data-theme="dark"] .toast { background: #2a2f38; }
   .toast.error { border-left-color: var(--status-danger); }
+  .toast.mit-aktion { display: flex; align-items: center; gap: 12px; }
+  .toast-aktion {
+    margin-left: auto; flex: none; pointer-events: auto; cursor: pointer;
+    background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 700;
+    color: var(--brand-gold-accent); text-decoration: underline; text-underline-offset: 3px;
+  }
+  .toast-aktion:hover { color: #fff; }
+
+  /* ---------- Keine Internetverbindung (js/data.js) ---------- */
+  .offline-hinweis {
+    position: fixed; z-index: 1001; left: 50%; transform: translateX(-50%);
+    top: max(10px, env(safe-area-inset-top));
+    display: flex; align-items: center; gap: 10px;
+    width: max-content; max-width: calc(100% - 24px);
+    padding: 9px 16px; border-radius: var(--radius-md);
+    background: var(--status-warning-soft); color: var(--status-warning-text);
+    border: 1px solid var(--status-warning-rand);
+    box-shadow: var(--shadow-lg); font-size: var(--text-sm); line-height: 1.35;
+  }
+  .offline-hinweis[hidden] { display: none; }
+  .offline-hinweis svg { width: 20px; height: 20px; flex: none; }
+  [data-theme="dark"] .offline-hinweis { background: #3a2c14; }
 
   .spinner { border-color: var(--border-subtle); border-top-color: var(--brand-gold-accent); }
 
@@ -589,6 +613,8 @@
      (Hier in der letzten Ebene, weil .btn in den Komponenten sonst display überschreibt.) */
   @media (max-width: 767px) {
     .topbar-actions .online, .topbar-actions .theme-btn, .topbar-actions .neu-akte { display: none; }
+    /* Portale: Name und „Abmelden“ stehen auf dem Handy im „Mehr“-Menü – sonst ist die Kopfzeile breiter als der Bildschirm */
+    #portal-name, .portal-abmelden { display: none; }
   }
   @media (min-width: 768px) and (max-width: 1199px) {
     .topbar-actions .online { display: none; }

@@ -193,18 +193,36 @@ function cmdAktionen() {
   const liste = [
     { titel: "Neue Akte anlegen", sub: "Leere Akte mit Aktenzeichen", kbd: "N", icon: "plus", recht: AKTIONS_RECHTE["akte-neu"], los: () => ACTIONS["akte-neu"]({}) },
     { titel: "Akte aus Material erstellen", sub: "Discord-Ticket oder Polizeiakte einfügen – Nigel baut die Akte", icon: "nigel", recht: "akten_schreiben", recht2: "ki_assistent", los: () => ACTIONS["akte-aus-material"]({}) },
+    // Nur bei Suche (z. B. „termin“, „rechnung“, „neu“) – die Liste ohne Eingabe bleibt kurz.
+    // In einer Akte bzw. beim Mandanten wird die Akte/der Mandant gleich vorausgewählt.
+    { titel: "Neuen Termin anlegen", sub: "Verhandlung, Frist, Gespräch …", icon: "kalender", recht: AKTIONS_RECHTE["termin-neu"], nurBeiSuche: true,
+      los: () => ACTIONS["termin-neu"]({ akte: cmdAkteId() }) },
+    { titel: "Neue Aufgabe anlegen", sub: "Für dich oder jemanden im Team", icon: "dokument", recht: "termine_schreiben", nurBeiSuche: true,
+      los: () => ACTIONS["aufgabe-neu"]({}) },
+    { titel: "Neuen Mandanten anlegen", sub: "In die Mandantenkartei", icon: "mandanten", recht: AKTIONS_RECHTE["mandant-neu"], nurBeiSuche: true,
+      los: () => ACTIONS["mandant-neu"]({}) },
+    { titel: "Neue Rechnung schreiben", sub: "Im Briefkopf der Kanzlei", icon: "rechnung", recht: AKTIONS_RECHTE["rechnung-neu"], nurBeiSuche: true,
+      los: () => ACTIONS["rechnung-neu"]({ akte: cmdAkteId(), mandant: cmdMandantId() }) },
     { titel: "§ Paragraph nachschlagen", sub: "Gesetzestexte durchsuchen", icon: "paragraph", recht: SEITEN_RECHTE.gesetze, los: () => { go("gesetze"); setTimeout(() => { const s = document.querySelector("#main [data-search]"); if (s) s.focus(); }, 60); } },
     { titel: "Strafkatalog öffnen", sub: "Delikte, Geldstrafe, Haft", icon: "gesetzbuch", recht: SEITEN_RECHTE.gesetzbuch, los: () => go("gesetzbuch") },
     { titel: "Kalender öffnen", sub: "Termine, Fristen, Aufgaben", icon: "kalender", recht: SEITEN_RECHTE.kalender, los: () => go("kalender") },
     { titel: "Nigel fragen", sub: "KI-Butler – auch mit K", kbd: "K", icon: "nigel", recht: "ki_assistent", los: () => { if (ACTIONS["ki-oeffnen"]) ACTIONS["ki-oeffnen"]({}); else go("nigel"); } },
-    { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", icon: "tastatur", los: () => tastenkuerzelZeigen() },
+    { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
     { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", los: () => ACTIONS["theme-umschalten"]() },
   ];
   return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)));
 }
+// Akte bzw. Mandant der gerade offenen Seite (für „Neuer Termin“/„Neue Rechnung“ aus der Suchleiste)
+function cmdAkteId() { const r = parseRoute(); return r.page === "akten" && r.id && byId("akten", r.id) ? r.id : null; }
+function cmdMandantId() {
+  const r = parseRoute();
+  if (r.page === "mandanten" && r.id && byId("mandanten", r.id)) return r.id;
+  const a = cmdAkteId() && byId("akten", cmdAkteId());
+  return a && a.mandant_id ? a.mandant_id : null;
+}
 
 function cmdEintraege(q) {
-  const aktionen = cmdAktionen().filter((a) => matches(q, a.titel, a.sub)).map((a) => ({ ...a, gruppe: "Schnellaktionen" }));
+  const aktionen = cmdAktionen().filter((a) => (q || !a.nurBeiSuche) && matches(q, a.titel, a.sub)).map((a) => ({ ...a, gruppe: "Schnellaktionen" }));
   if (!q) {
     const zuletzt = darf("akten_lesen") ? [...state.akten].filter((a) => a.status !== "Geschlossen")
       .sort((a, b) => zuletztAktiv(b) - zuletztAktiv(a)).slice(0, 5)
@@ -212,7 +230,7 @@ function cmdEintraege(q) {
     return [...aktionen, ...zuletzt];
   }
   const treffer = typeof globaleSuche === "function" ? globaleSuche(q) : [];
-  const icons = { Akten: "akten", Mandanten: "mandanten", Beteiligte: "mandanten", Verlauf: "dokument", Beweismittel: "dokument", Termine: "kalender", Rechnungen: "rechnung", Gesetze: "gesetze", Strafkatalog: "gesetzbuch" };
+  const icons = { Akten: "akten", Mandanten: "mandanten", Beteiligte: "mandanten", Kollegen: "team", Verlauf: "dokument", Beweismittel: "dokument", Termine: "kalender", Aufgaben: "kalender", Rechnungen: "rechnung", Gesetze: "gesetze", Strafkatalog: "gesetzbuch" };
   return [...aktionen, ...treffer.flatMap((g) => g.items.map((i) => ({ gruppe: g.titel, titel: i.titel, sub: i.sub, href: i.href, icon: icons[g.titel] || "dokument" })))];
 }
 
@@ -288,14 +306,26 @@ $("cmd-dialog").addEventListener("mousemove", (e) => {
 });
 
 function tastenkuerzelZeigen() {
-  const zeilen = [
-    ["/", "Suchen: Suchfeld der Seite – sonst Such- & Befehlsleiste"], ["Strg K", "Such- & Befehlsleiste öffnen"],
-    ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
-    ["[", "Aktenliste ein-/ausblenden (in einer Akte)"], ["Esc", "Dialog, Menü oder Handy schließen"],
+  const gruppen = [
+    ["Überall", [
+      ["/", "Suchen: Suchfeld der Seite – sonst Such- & Befehlsleiste"], ["Strg K", "Such- & Befehlsleiste öffnen"],
+      ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
+      ["Strg Enter", "Im Textfeld: Formular absenden bzw. speichern"], ["Esc", "Dialog, Menü oder Handy schließen"], ["?", "Diese Übersicht"],
+    ]],
+    ["In einer Akte", [
+      ["[", "Aktenliste ein-/ausblenden"], ["Strg Enter", "Sachverhalt speichern (beim Bearbeiten)"],
+    ]],
+    ["Im Kalender", [
+      ["← →", "Vorige bzw. nächste Woche (Monat)"], ["T", "Zu heute springen"],
+    ]],
+    ["Ermittlungswand", [
+      ["+ -", "Hinein- und herauszoomen"], ["0", "Ganze Wand einpassen"], ["Entf", "Gewählte Karte oder Faden abnehmen"],
+    ]],
   ];
   openDialog({
     title: "Tastenkürzel",
-    body: html`<dl class="kuerzel-liste">${zeilen.map(([k, t]) => html`<div><dt>${k.split(" ").map((x) => html`<kbd>${x}</kbd>`)}</dt><dd>${t}</dd></div>`)}</dl>`,
+    body: html`${gruppen.map(([titel, zeilen]) => html`<h3 class="kuerzel-titel">${titel}</h3>
+      <dl class="kuerzel-liste">${zeilen.map(([k, t]) => html`<div><dt>${k.split(" ").map((x) => html`<kbd>${x}</kbd>`)}</dt><dd>${t}</dd></div>`)}</dl>`)}`,
   });
 }
 

@@ -234,6 +234,9 @@ function render() {
     ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
   const scrolls = {};
   main.querySelectorAll("[data-scroll]").forEach((el) => (scrolls[el.dataset.scroll] = el.scrollTop));
+  // Auf-/zugeklappte Abschnitte merken – nur, wenn dieselbe Seite neu gezeichnet wird (z. B. Live-Update)
+  let klapp = null;
+  try { if (main.dataset.klappHash === location.hash) klapp = new Map(klappAbschnitte(main).map(([k, d]) => [k, d.open])); } catch {}
 
   const view = !erlaubt(SEITEN_RECHTE[route.page])
     ? () => html`<div class="page"><div class="card empty-state"><h2>Kein Zugriff</h2><p>Dein Rang erlaubt es nicht, diesen Bereich zu sehen.</p><a class="btn" href="#/">Zu „Heute“</a></div></div>`
@@ -252,6 +255,12 @@ function render() {
       <h2>Hier ist etwas schiefgelaufen</h2><p>${e.message}</p><a class="btn" href="#/">Zu „Heute“</a></div></div>`);
   }
 
+  try {
+    if (klapp && klapp.size) {
+      for (const [k, d] of klappAbschnitte(main)) if (klapp.has(k) && d.open !== klapp.get(k)) d.open = klapp.get(k);
+    }
+    main.dataset.klappHash = location.hash;
+  } catch {}
   main.querySelectorAll("[data-scroll]").forEach((el) => {
     if (scrolls[el.dataset.scroll] !== undefined) el.scrollTop = scrolls[el.dataset.scroll];
   });
@@ -273,11 +282,37 @@ function render() {
   document.querySelectorAll(".topbar [data-action]").forEach((el) => { el.hidden = !erlaubt(AKTIONS_RECHTE[el.dataset.action]); });
   rechteAnwenden(main);
   if (typeof kiAktualisieren === "function") kiAktualisieren();
-  document.title = `${(NAV.find((n) => n.page === route.page) || NAV[0]).label} – Wiwang Law`;
+  document.title = `${seitenTitel(route)} – Wiwang Law`;
   liveHervorheben();
   for (const hook of RENDER_HOOKS) {
     try { hook(route); } catch (e) { console.error(e); }
   }
+}
+
+// <details> auf der Seite mit einem Schlüssel, der ein Neuzeichnen übersteht:
+// Klasse + Zeile, in der er steht (data-live) + laufende Nummer innerhalb dieser Gruppe
+function klappAbschnitte(main) {
+  const zaehler = new Map();
+  return [...main.querySelectorAll("details")].map((d) => {
+    const zeile = d.closest("[data-live]");
+    const basis = `${d.className}|${zeile ? zeile.dataset.live : ""}`;
+    const n = zaehler.get(basis) || 0;
+    zaehler.set(basis, n + 1);
+    return [`${basis}|${n}`, d];
+  });
+}
+
+// Titel im Browser-Tab und im Verlauf: in einer Akte bzw. bei einem Mandanten deren Name statt nur „Akten“
+function seitenTitel(route) {
+  if (route.page === "akten" && route.id) {
+    const a = byId("akten", route.id);
+    if (a) return [a.number, a.title].filter(Boolean).join(" · ");
+  }
+  if (route.page === "mandanten" && route.id && route.id !== "portal") {
+    const m = byId("mandanten", route.id);
+    if (m && m.name) return m.name;
+  }
+  return (NAV.find((n) => n.page === route.page) || NAV[0]).label;
 }
 
 function navAktiv(n, route) {
@@ -297,7 +332,7 @@ function renderNav(route) {
 
   // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
   $("nav").innerHTML = String(html`
-    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=93" alt="" width="46" height="46"></a>
+    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=94" alt="" width="46" height="46"></a>
     <div class="sb-gruppen">
       ${gruppen.map((g) => html`
       <div class="nav-group" role="group" aria-label="${g.name}">
@@ -306,7 +341,7 @@ function renderNav(route) {
       </div>`)}
     </div>
     <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=93" title="Leitfaden „Abhandlung einer Straftat“">
+      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=94" title="Leitfaden „Abhandlung einer Straftat“">
         ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
       <div class="sb-kopf">${charakterSwitcher()}</div>
     </div>`);
@@ -339,7 +374,7 @@ function renderNav(route) {
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=93">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=94">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
 
@@ -650,9 +685,13 @@ document.addEventListener("keydown", (e) => {
     const search = document.querySelector("#main [data-search]");
     if (search && search.offsetParent !== null) { search.focus(); search.select(); }
     else if (typeof cmdOeffnen === "function") cmdOeffnen();
-  } else if (e.key === "n") {
+  } else if (e.key === "n" || e.key === "N") {
     e.preventDefault();
     if (erlaubt(AKTIONS_RECHTE["akte-neu"])) ACTIONS["akte-neu"]({});
+  } else if (e.key === "?") {
+    // Übersicht aller Tastenkürzel (js/shell.js)
+    e.preventDefault();
+    if (typeof tastenkuerzelZeigen === "function") tastenkuerzelZeigen();
   }
 });
 

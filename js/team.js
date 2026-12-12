@@ -200,7 +200,7 @@ function tabMitglieder() {
             html`<button class="chip ${f === v ? "active" : ""}" data-action="personal-filter" data-filter="${v}">${l}</button>`)}
         </div>
       </div>
-      <div class="table-wrap"><table class="table">
+      <div class="table-wrap team-tabelle"><table class="table">
         <thead><tr><th>Name</th><th>Rang</th><th>Status</th><th>Eintritt</th><th>Telefon</th><th class="num">Aktive Akten</th>
           ${darf("personal_verwalten") ? html`<th>Zuletzt angemeldet</th>` : ""}</tr></thead>
         <tbody>${liste.map((p) => {
@@ -221,6 +221,17 @@ function tabMitglieder() {
           </tr>`;
         })}</tbody>
       </table></div>
+      <ul class="crm-karten team-karten">${liste.map((p) => {
+        // Handy: Kartenliste statt breiter Tabelle (wie in der Mandantenkartei)
+        const u = logins.get(p.user_id);
+        const akten = state.akten.filter((a) => a.zustaendig_id === p.user_id && a.status !== "Geschlossen").length;
+        return html`<li><a class="crm-kachel" href="#/team/${p.user_id}">${avatar(p.user_id)}
+          <span class="crm-kachel-inhalt">
+            <span class="crm-name"><strong>${personName(p.user_id)}</strong><span class="badges">${p.user_id === state.me.id ? html`<span class="badge gold">Du</span>` : ""}${istAdminUser(p.user_id) ? html`<span class="badge alert">Admin</span>` : ""}${u && u.gesperrt ? html`<span class="badge geschlossen">gesperrt</span>` : ""}</span></span>
+            <span class="crm-kachel-fuss">${statusBadgeP(p.status)}<span class="small">${rangName(p) || "kein Rang"}${p.personalnummer ? ` · ${p.personalnummer}` : ""}</span></span>
+            <span class="crm-kachel-fuss small">${akten === 1 ? "1 aktive Akte" : `${akten} aktive Akten`}${p.telefon ? ` · ${p.telefon}` : ""}${darf("personal_verwalten") && u ? ` · angemeldet ${u.last_sign_in_at ? fmt.relativ(u.last_sign_in_at) : "noch nie"}` : ""}</span>
+          </span></a></li>`;
+      })}</ul>
       ${liste.length ? "" : html`<p class="empty">Niemand in dieser Ansicht.</p>`}
     </div>`;
 }
@@ -611,15 +622,21 @@ function funktionenKarte() {
     </div>
   </div>`;
 }
+// Kanzlei-Einstellungen (einstellungen.daten) teilweise ändern. Nacheinander, damit zwei schnell umgelegte
+// Schalter sich nicht gegenseitig überschreiben (jede Änderung baut auf dem gespeicherten Stand der vorigen auf).
+function einstellungenDatenAendern(teil) {
+  return nacheinander("einstellungen-daten", () =>
+    updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), ...teil } }));
+}
 CHANGES["wand-schalter"] = async (el) => {
   const an = el.checked;
-  const ok = await attempt(() => updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), ermittlungswand: an } }),
+  const ok = await attempt(() => einstellungenDatenAendern({ ermittlungswand: an }),
     an ? "Ermittlungswand eingeschaltet" : "Ermittlungswand ausgeschaltet");
   if (ok === undefined) el.checked = !an;
 };
 CHANGES["gerichtssaal-schalter"] = async (el) => {
   const an = el.checked;
-  const ok = await attempt(() => updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), gerichtssaal: an } }),
+  const ok = await attempt(() => einstellungenDatenAendern({ gerichtssaal: an }),
     an ? "Gerichtssaal-Modus eingeschaltet" : "Gerichtssaal-Modus ausgeschaltet");
   if (ok === undefined) el.checked = !an;
 };
@@ -938,7 +955,7 @@ Object.assign(ACTIONS, {
     values: state.settings,
     wide: true,
     onSubmit: async (v) => {
-      await updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), ...v } });
+      await einstellungenDatenAendern(v);
       toast("Einstellungen gespeichert");
     },
   }),
@@ -1050,19 +1067,25 @@ CHANGES["rang-recht"] = async (el) => {
   if (!r) return;
   const key = el.dataset.key;
   const ziel = el.checked;
-  // alte Namen übersetzen, dann ändern
-  const set = new Set((r.berechtigungen || []).map((b) => ALTE_RECHTE[b] || b));
-  // Stufen schließen die vorherigen ein (Löschen → Bearbeiten → Lesen): anhaken setzt alle darunter,
-  // abhaken entzieht alle darüber
-  const bereich = BEREICHE.find((b) => rechtStufen(b).some((x) => x.key === key));
-  const stufen = bereich ? rechtStufen(bereich).map((x) => x.key) : [key];
-  const i = stufen.indexOf(key);
-  if (ziel) stufen.slice(0, i + 1).forEach((k) => set.add(k));
-  else stufen.slice(i).forEach((k) => set.delete(k));
-  const liste = RECHTE.map((x) => x.key).filter((k) => set.has(k));
   const label = (RECHTE.find((x) => x.key === key) || { label: key }).label;
   el.disabled = true;
-  const ok = await attempt(() => updateRow("raenge", r.id, { berechtigungen: liste }), `${r.name}: „${label}“ ${ziel ? "erlaubt" : "entzogen"}`);
+  // Nacheinander je Rang: Werden zwei Häkchen schnell hintereinander gesetzt, baut die zweite Änderung
+  // auf dem gespeicherten Stand der ersten auf (sonst überschriebe sie diese).
+  const ok = await attempt(() => nacheinander(`rang:${r.id}`, () => {
+    const aktuell = byId("raenge", r.id);
+    if (!aktuell) return;
+    // alte Namen übersetzen, dann ändern
+    const set = new Set((aktuell.berechtigungen || []).map((b) => ALTE_RECHTE[b] || b));
+    // Stufen schließen die vorherigen ein (Löschen → Bearbeiten → Lesen): anhaken setzt alle darunter,
+    // abhaken entzieht alle darüber
+    const bereich = BEREICHE.find((b) => rechtStufen(b).some((x) => x.key === key));
+    const stufen = bereich ? rechtStufen(bereich).map((x) => x.key) : [key];
+    const i = stufen.indexOf(key);
+    if (ziel) stufen.slice(0, i + 1).forEach((k) => set.add(k));
+    else stufen.slice(i).forEach((k) => set.delete(k));
+    const liste = RECHTE.map((x) => x.key).filter((k) => set.has(k));
+    return updateRow("raenge", r.id, { berechtigungen: liste });
+  }), `${r.name}: „${label}“ ${ziel ? "erlaubt" : "entzogen"}`);
   el.disabled = false;
   if (ok === undefined) el.checked = !ziel;
 };

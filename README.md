@@ -106,7 +106,7 @@ und Änderungen erscheinen bei allen sofort.
     „Wiedervorlage“) – umschaltbar zwischen *Für mich* und *Ganzes Team*. Rechts die **Lage** in vier Kacheln, der
     **Tagesablauf** als Zeitleiste mit Jetzt-Linie und **Akten im Blick** (Haft, dringend). Darunter **Pinnwand** und **Team heute**.
   - **Kanzlei & Statistik:** letzte Aktivitäten im Team, Erfolgsquote, Umsatz, Akten nach Rechtsgebiet (in dessen Farbe) und Team.
-  Dazu eine **Suche über alles** (Taste `/`). Die Seite zeigt nur, was der Rang lesen darf; der gewählte Reiter bleibt gespeichert.
+  Dazu eine **Suche über alles** (Taste `/`) – Akten, Mandanten, Kollegen, Verlauf, Termine, Aufgaben, Rechnungen, Gesetze. Die Seite zeigt nur, was der Rang lesen darf; der gewählte Reiter bleibt gespeichert.
 - **Benachrichtigungen** (Glocke oben rechts, Taste `B`): wenn dir jemand eine Akte, Aufgabe oder einen Termin
   gibt, einen Termin verschiebt, deine Aufgabe erledigt, in deiner Akte etwas einträgt, dich mit **@Name**
   erwähnt oder etwas an die Pinnwand hängt. Live, mit Meldung und auf Wunsch als Desktop-Hinweis, wenn der
@@ -150,7 +150,8 @@ und Änderungen erscheinen bei allen sofort.
     Aktenzeichen von Polizei/StA/Gericht, Haft, Ergebnis), offene Aufgaben und nächste Termine; rechts der
     **Verhandlungsstand mit der StA** (Vorschlag annehmen, ablehnen, Gegenvorschlag), der Sachverhalt und die
     **Tatvorwürfe mit Strafrechner** – die Spanne der möglichen Haft als **Skala**, auf der ein Vorschlag der StA eingezeichnet ist
-  - **Verlauf:** Einträge nach Art (Telefonat, Gericht, Polizei …), als „wichtig“ markierbar
+  - **Verlauf:** Einträge nach Art (Telefonat, Gericht, Polizei …), als „wichtig“ markierbar; ab sechs Einträgen mit
+    **Suchfeld** und Filter **„Nur wichtige“**
   - **Beteiligte:** Zeugen, Beamte, Richter, Staatsanwaltschaft, Gegenseite
   - **Beweise:** Links zu Screenshots und Clips, mit Bildvorschau
   - **Termine, Aufgaben, Rechnungen** zur Akte
@@ -162,7 +163,15 @@ und Änderungen erscheinen bei allen sofort.
   es automatisch; oben eine eigene Spur für **Fristen und Wiedervorlagen**; Jetzt-Linie; Klick in eine freie Stunde legt dort einen
   Termin an), **Liste** (Standard am Handy, nach Tagen) und **Monat**. Links eine Monatsübersicht zum Springen (Punkte = Fristen),
   „Nur meine Termine“, **Terminarten zum Ein- und Ausblenden** und die Aufgaben. Die gewählte Ansicht bleibt gespeichert.
-  Fristen-Warnung, Export in den Handy-Kalender (`.ics`).
+  Fristen-Warnung, Export in den Handy-Kalender (`.ics`, mit denselben Filtern wie auf dem Bildschirm). In der Woche steht
+  die **Kalenderwoche (KW)**. Beim Anlegen/Bearbeiten eines Termins erscheint ein **Hinweis auf Überschneidungen** (wer zur
+  selben Stunde schon verplant ist – Fristen/Wiedervorlagen zählen nicht; speichern geht trotzdem). Im Bearbeiten-Dialog legt
+  **„+ Kopie eine Woche später anlegen“** denselben Termin sieben Tage später an (für wiederkehrende Besprechungen).
+  „Heute“ und der Kalender zeichnen sich zu jeder vollen Minute neu (Jetzt-Linie, Countdowns) – nie, während jemand tippt
+  oder ein Dialog offen ist. Mit `←`/`→` blättert man Woche bzw. Monat, `T` springt zu heute.
+  **Erinnerung:** 15 Minuten vor einem Termin, für den man verantwortlich ist, erscheint eine Meldung mit „Öffnen“ (im
+  Hintergrund-Tab als Desktop-Hinweis, wenn erlaubt) – nicht für Fristen und Wiedervorlagen, einmal je Termin und Uhrzeit.
+  Abgehakte Termine und Aufgaben lassen sich in der Meldung **rückgängig** machen.
 - **Finanzen** (ein Menüpunkt für Rechnungen und Buchhaltung): oben die Wahl des Bereichs (**Rechnungen** | **Buchhaltung**),
   darunter nur dessen Kennzahlen (offene/überfällige Rechnungen und Zahlungseingang bzw. Bank & Kasse, Gewinn und
   Buchungen im Jahr), Reiter und „+“-Knopf – jeder Bereich nur mit dem passenden Leserecht:
@@ -373,7 +382,8 @@ und Änderungen erscheinen bei allen sofort.
   startet, sieht bei der Registrierung gleich „Ich bin Mandant“) und **Staatsanwaltschaft** (gemeinsamer Zugang mit E-Mail und
   Passwort). Der zuletzt gewählte Reiter bleibt gespeichert.
 - **iPhone & iPad:** Alle Seiten passen sich an Handy und Tablet an (große Tippflächen, kein Hineinzoomen in Eingabefelder,
-  Menüleiste unten in Daumennähe, Rücksicht auf Notch und Home-Leiste). Tipp: In Safari über **Teilen → „Zum Home-Bildschirm“**
+  Menüleiste unten in Daumennähe, Rücksicht auf Notch und Home-Leiste). Breite Tabellen (Mandanten, Rechnungen, Personal,
+  Strafkatalog, Akten beim Mandanten) werden am Handy zu Kartenlisten statt seitlich zu scrollen. Tipp: In Safari über **Teilen → „Zum Home-Bildschirm“**
   ablegen – dann startet das Aktensystem wie eine App ohne Browserleisten (einmalig neu anmelden).
 
 ## Update von einer älteren Version
@@ -675,7 +685,16 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 - Neue Versionen der Website lädt der Browser automatisch (siehe `update-check.js`).
   Bei Änderungen die Versionsnummer in `version.json`, `<meta name="app-version">` und
   bei den `?v=` in `index.html` erhöhen.
-- Tastenkürzel: `/` Suche, `N` neue Akte, `B` Benachrichtigungen, `K` KI-Assistent (im Arbeitsbereich: ins Eingabefeld), `Esc` Dialog bzw. KI-Assistent schließen.
+- Tastenkürzel: `/` Suche, `N` neue Akte, `B` Benachrichtigungen, `K` KI-Assistent (im Arbeitsbereich: ins Eingabefeld), `Esc` Dialog bzw. KI-Assistent schließen,
+  `?` zeigt die Übersicht aller Kürzel (auch für Akte, Kalender und Ermittlungswand). `Strg`+`Enter` in einem Textfeld
+  speichert das Formular (z. B. Verlaufseintrag).
+- Betragsfelder verstehen Kurzformen: `25k` = 25.000, `1,5 Mio` = 1.500.000. Die Suche findet `§249` auch als `§ 249`.
+- Ein entfernter Tatvorwurf lässt sich in der Meldung **rückgängig** machen.
+- **Nichts Ungespeichertes verlieren:** Wer ein geändertes Formular mit Esc, ✕ oder „Abbrechen“ schließt, wird gefragt;
+  ebenso beim Abbrechen des Sachverhalts. Beim Schließen/Neuladen des Tabs fragt der Browser nach, solange ein Formular
+  geändert oder ein Text angefangen ist (Verlaufseintrag, Sachverhalt, Nachricht, Gerichtssaal-Notiz, Aufgabe).
+- **Ohne Internet:** Oben erscheint „Keine Internetverbindung“; kommt die Verbindung zurück, lädt die Seite alles frisch nach.
+- „Bezahlt“ an einer Rechnung fragt kurz nach (Nummer und Betrag), weil es sofort bucht und den Mandanten benachrichtigt.
 - Ab wann eine Akte als „liegen geblieben“ gilt (Standard 7 Tage), steht unter **Personal → Kanzlei & Daten**.
 
 ## Sicherheit

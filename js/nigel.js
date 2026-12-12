@@ -1907,7 +1907,7 @@ Object.assign(ACTIONS, {
           akten_werkzeuge: w.akten_werkzeuge, anweisungen: String(w.anweisungen || "").slice(0, 4000),
           discord: !!w.discord, discord_kanal: String(w.discord_kanal || "").trim().replace(/^#/, "").slice(0, 100) || "kanzlei-chat",
         };
-        await updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), nigel } });
+        await einstellungenDatenAendern({ nigel });
         toast("Vorgaben gespeichert");
       },
     });
@@ -1983,7 +1983,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   // Im Arbeitsbereich holt K nicht das Handy, sondern springt ins Eingabefeld
-  if (e.key === "k" && parseRoute().page === "nigel" && state.loaded && !e.ctrlKey && !e.metaKey && !e.altKey
+  if ((e.key === "k" || e.key === "K") && parseRoute().page === "nigel" && state.loaded && !e.ctrlKey && !e.metaKey && !e.altKey
       && !e.target.closest("input, textarea, select, [contenteditable]") && !document.querySelector("dialog[open]")) {
     const feld = nwFeld("nw-text");
     if (feld) { e.preventDefault(); feld.focus(); }

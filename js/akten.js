@@ -195,7 +195,7 @@ VIEWS.akten = (route) => {
   const laufend = state.akten.filter((a) => a.status !== "Geschlossen").length;
   return html`
     <div class="page page-breit akten-verzeichnis">
-      <div class="page-head"><div><h1>Akten</h1><p>${laufend} laufend, ${state.akten.length} insgesamt. Mit <kbd>/</kbd> suchen, mit <kbd>N</kbd> neu anlegen.</p></div>
+      <div class="page-head"><div><h1>Akten</h1><p>${laufend} laufend, ${state.akten.length} insgesamt.<span class="tasten-tipp"> Mit <kbd>/</kbd> suchen, mit <kbd>N</kbd> neu anlegen.</span></p></div>
         <div class="page-actions">
           ${darf("akten_schreiben") && darf("ki_assistent") ? html`<button type="button" class="btn" data-action="akte-aus-material" title="Discord-Ticket, Polizeiakte oder Notizen einfügen – Nigel baut daraus die Akte">${icon("nigel")}<span>Akte aus Material</span></button>` : ""}
           ${darf("akten_schreiben") ? html`<button type="button" class="btn primary" data-action="akte-neu">${navIcon("plus")}<span>Neue Akte</span></button>` : ""}
@@ -467,6 +467,15 @@ function svBeenden(id) {
   render();
 }
 
+// Abbrechen (Knopf oder Esc): Geänderten Text erst nach Rückfrage verwerfen
+function svAbbrechen(id) {
+  const ta = document.getElementById(svDraftId(id));
+  const a = byId("akten", id);
+  const geaendert = ta && a && ta.value.trim() !== String(a.summary || "").trim();
+  if (geaendert && !confirm("Änderungen am Sachverhalt verwerfen?")) { ta.focus(); return; }
+  svBeenden(id);
+}
+
 async function svSpeichern(id) {
   const ta = document.getElementById(svDraftId(id));
   const a = byId("akten", id);
@@ -484,7 +493,7 @@ Object.assign(ACTIONS, {
     const ta = document.getElementById(svDraftId(d.id));
     if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   },
-  "sv-abbrechen": (d) => svBeenden(d.id),
+  "sv-abbrechen": (d) => svAbbrechen(d.id),
   "sv-speichern": (d) => svSpeichern(d.id),
   "sv-mehr": (d) => {
     const auf = !ui.akten.svOffen.has(d.id);
@@ -506,7 +515,7 @@ document.addEventListener("keydown", (e) => {
   if (!ta) return;
   const id = ta.dataset.svInput;
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); svSpeichern(id); }
-  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); svBeenden(id); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); svAbbrechen(id); }
 });
 
 // ---------- Detail: Aktendeckel (Reiter in der Farbe des Rechtsgebiets), Kopf, Status-Schritte, Reiter ----------
@@ -677,7 +686,7 @@ function strafrahmenSkala(a, rahmen) {
   return html`<div class="strafrahmen">
     ${zeilen}
     ${angebot ? html`<div class="sr-oben" aria-hidden="true"><span class="sr-angebot ${ap < 18 ? "links" : ap > 82 ? "rechts" : ""}" style="left:${pct(angebot)}">${vorschlag.von_sta ? "Vorschlag StA" : "Unser Vorschlag"}: ${fmt.haft(angebot)}</span></div>` : ""}
-    <div class="sr-skala" role="img" aria-label="Mögliche Haft ${spanneText(h, "haft")}${angebot ? `, Vorschlag der StA ${fmt.haft(angebot)}` : ""}">
+    <div class="sr-skala" role="img" aria-label="Mögliche Haft ${spanneText(h, "haft")}${angebot ? `, ${vorschlag.von_sta ? "Vorschlag der StA" : "unser Vorschlag"} ${fmt.haft(angebot)}` : ""}">
       <span class="sr-bereich ${isFinite(h.max) ? "" : "offen"}" style="left:${pct(h.min)};width:calc(${pct(bis)} - ${pct(h.min)})"></span>
       ${angebot ? html`<span class="sr-marke" style="left:${pct(angebot)}"></span>` : ""}
     </div>
@@ -724,7 +733,14 @@ function verhandlungHinweis(a, t) {
 
 function tabVerlauf(a) {
   const textId = `draft-${a.id}`, artId = `art-${a.id}`, wichtigId = `wichtig-${a.id}`, mandantId = `fuer-mandant-${a.id}`;
-  const entries = kinder("eintraege", a.id).sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+  const alle = kinder("eintraege", a.id).sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+  // Suche und „Nur wichtige“ (erst ab einigen Einträgen eingeblendet; Stand je Akte in ui.drafts)
+  const suchId = `verlauf-q-${a.id}`, nurWichtigId = `verlauf-wichtig-${a.id}`;
+  const filterZeigen = alle.length >= VERLAUF_FILTER_AB || ui.drafts[suchId] || ui.drafts[nurWichtigId];
+  const q = filterZeigen ? ui.drafts[suchId] || "" : "";
+  const nurWichtig = filterZeigen && !!ui.drafts[nurWichtigId];
+  const entries = alle.filter((e) => (!nurWichtig || e.wichtig)
+    && (!q || matches(q, e.text, e.art, eintragAutor(e), fmt.datum(e.created_at), (e.erwaehnt || []).map((id) => personName(id)))));
   const sichtbar = !!ui.drafts[mandantId];
   const verhandlung = verhandlungHeute(a);
   const artStandard = verhandlung ? "Gericht" : "Notiz";
@@ -750,6 +766,13 @@ function tabVerlauf(a) {
       </div>
       <p class="entry-hinweis" ${sichtbar ? "" : "hidden"}>${icon("auge")} Dieser Eintrag erscheint im Mandantenportal – der Mandant wird benachrichtigt.</p>
     </form>
+    ${filterZeigen ? html`<div class="verlauf-filter">
+      <div class="search"><input type="search" id="${suchId}" data-input="verlauf-q" value="${q}" placeholder="Verlauf durchsuchen …" aria-label="Verlauf durchsuchen"></div>
+      <button type="button" class="chip ${nurWichtig ? "active" : ""}" aria-pressed="${nurWichtig}" data-action="verlauf-nur-wichtig" data-id="${a.id}">Nur wichtige
+        <span class="chip-n">${alle.filter((e) => e.wichtig).length}</span></button>
+      ${q || nurWichtig ? html`<span class="muted small">${entries.length} von ${alle.length}</span>` : ""}
+    </div>` : ""}
+    ${!entries.length && alle.length ? html`<p class="empty">Keine Einträge gefunden. <button type="button" class="link-btn" data-action="verlauf-filter-weg" data-id="${a.id}">Filter zurücksetzen</button></p>` : ""}
     ${entries.length ? html`<ul class="timeline verlauf">${entries.map((e) => {
       const typ = verlaufTyp(e);
       return html`
@@ -770,8 +793,16 @@ function tabVerlauf(a) {
           <button class="icon-btn" title="Löschen" aria-label="Eintrag löschen" data-action="eintrag-loeschen" data-id="${e.id}">✕</button>
         </div>
       </li>`;
-    })}</ul>` : html`<p class="empty">Noch keine Einträge. Halte hier alles fest, was im Fall passiert.</p>`}`;
+    })}</ul>` : alle.length ? "" : html`<p class="empty">Noch keine Einträge. Halte hier alles fest, was im Fall passiert.</p>`}`;
 }
+
+const VERLAUF_FILTER_AB = 6;
+const verlaufRenderDebounced = debounce(() => scheduleRender(), 140);
+INPUTS["verlauf-q"] = (el) => { ui.drafts[el.id] = el.value; verlaufRenderDebounced(); };
+Object.assign(ACTIONS, {
+  "verlauf-nur-wichtig": (d) => { const k = `verlauf-wichtig-${d.id}`; ui.drafts[k] = !ui.drafts[k]; render(); },
+  "verlauf-filter-weg": (d) => { delete ui.drafts[`verlauf-q-${d.id}`]; delete ui.drafts[`verlauf-wichtig-${d.id}`]; render(); },
+});
 
 // „Für Mandant sichtbar“: Formular sofort deutlich markieren (ohne Neuzeichnen, damit der Text bleibt)
 CHANGES["sichtbar-schalter"] = (el) => {
@@ -1071,14 +1102,25 @@ function openAbschlussForm(akte) {
 }
 
 // ---------- Tatvorwürfe ----------
-async function addVorwurf(akteId, v) {
-  const a = byId("akten", akteId);
-  const list = [...(a.vorwuerfe || [])];
-  const i = list.findIndex((x) => (v.gesetz_id && x.gesetz_id === v.gesetz_id)
-    || (!v.gesetz_id && norm(x.titel) === norm(v.titel) && norm(x.paragraph) === norm(v.paragraph)));
-  if (i >= 0) list[i] = { ...list[i], anzahl: (Number(list[i].anzahl) || 1) + 1 };
-  else list.push({ ...v, anzahl: 1 });
-  await updateRow("akten", akteId, { vorwuerfe: list });
+// Änderungen an den Tatvorwürfen einer Akte laufen nacheinander: Jede liest den Stand, den die vorige gespeichert hat.
+// Sonst gingen schnelle Klicks verloren (zweimal „+“ = nur +1, zwei Delikte kurz hintereinander = nur eins gespeichert).
+function vorwuerfeAendern(akteId, aendern) {
+  return nacheinander(`vorwuerfe:${akteId}`, async () => {
+    const a = byId("akten", akteId);
+    if (!a) return;
+    const list = aendern([...(a.vorwuerfe || [])]);
+    if (list) await updateRow("akten", akteId, { vorwuerfe: list });
+  });
+}
+
+function addVorwurf(akteId, v) {
+  return vorwuerfeAendern(akteId, (list) => {
+    const i = list.findIndex((x) => (v.gesetz_id && x.gesetz_id === v.gesetz_id)
+      || (!v.gesetz_id && norm(x.titel) === norm(v.titel) && norm(x.paragraph) === norm(v.paragraph)));
+    if (i >= 0) list[i] = { ...list[i], anzahl: (Number(list[i].anzahl) || 1) + 1 };
+    else list.push({ ...v, anzahl: 1 });
+    return list;
+  });
 }
 
 function openVorwurfPicker(akteId) {
@@ -1157,19 +1199,31 @@ Object.assign(ACTIONS, {
   "akte-status-setzen": (d) => { const a = byId("akten", d.id); if (a) akteStatusSetzen(a, d.status); },
   "vorwurf-hinzufuegen": (d) => openVorwurfPicker(d.id),
   "vorwurf-anzahl": (d) => {
-    const a = byId("akten", d.id);
-    if (!a) return;
-    const list = [...(a.vorwuerfe || [])];
-    const v = list[+d.i];
-    if (!v) return;
-    list[+d.i] = { ...v, anzahl: Math.max(1, (Number(v.anzahl) || 1) + Number(d.delta)) };
-    attempt(() => updateRow("akten", a.id, { vorwuerfe: list }));
+    attempt(() => vorwuerfeAendern(d.id, (list) => {
+      const v = list[+d.i];
+      if (!v) return null;
+      const anzahl = Math.max(1, (Number(v.anzahl) || 1) + Number(d.delta));
+      if (anzahl === (Number(v.anzahl) || 1)) return null; // schon bei 1 – nichts speichern
+      list[+d.i] = { ...v, anzahl };
+      return list;
+    }));
   },
-  "vorwurf-entfernen": (d) => {
+  "vorwurf-entfernen": async (d) => {
     const a = byId("akten", d.id);
     if (!a) return;
-    const list = (a.vorwuerfe || []).filter((_, i) => i !== +d.i);
-    attempt(() => updateRow("akten", a.id, { vorwuerfe: list }));
+    const i = +d.i;
+    const v = (a.vorwuerfe || [])[i];
+    const list = (a.vorwuerfe || []).filter((_, j) => j !== i);
+    const ok = await attempt(() => updateRow("akten", a.id, { vorwuerfe: list }));
+    if (ok === undefined || !v) return;
+    // Ein Klick aufs ✕ genügt – deshalb „Rückgängig“: setzt den Vorwurf an seine alte Stelle zurück
+    toast(`Vorwurf „${v.titel || v.paragraph || "?"}“ entfernt`, "ok", { aktion: { label: "Rückgängig", los: () => {
+      const akt = byId("akten", a.id);
+      if (!akt) return;
+      const neu = [...(akt.vorwuerfe || [])];
+      neu.splice(Math.min(i, neu.length), 0, v);
+      attempt(() => updateRow("akten", a.id, { vorwuerfe: neu }), "Vorwurf wiederhergestellt");
+    } } });
   },
   "eintrag-bearbeiten": (d) => {
     const e = byId("eintraege", d.id);
