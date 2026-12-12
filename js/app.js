@@ -280,6 +280,29 @@ function render() {
   }
 }
 
+// ---------- Uhrzeit-abhängige Seiten aktuell halten ----------
+// „Heute“ und der Kalender zeigen die Jetzt-Linie, „vor 5 Min.“, Countdowns und was überfällig ist.
+// Bleibt die Seite offen, wird sie zu jeder vollen Minute neu gezeichnet – aber nie, während jemand tippt,
+// einen Dialog oder ein Menü offen hat oder Text markiert.
+const MINUTEN_SEITEN = new Set(["uebersicht", "kalender"]);
+function minutenTakt() {
+  try {
+    if (!state.loaded || document.hidden || !document.body.classList.contains("in-app")) return;
+    if (!MINUTEN_SEITEN.has(parseRoute().page)) return;
+    const aktiv = document.activeElement;
+    if (aktiv && aktiv.matches("input, textarea, select, [contenteditable]")) return;
+    if (document.querySelector("dialog[open], #main details[open], details.mehr[open]")) return;
+    if (!$("nav-sheet").hidden) return;
+    try { if (document.querySelector(":popover-open")) return; } catch {}
+    const sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed) return;
+    scheduleRender();
+  } finally {
+    setTimeout(minutenTakt, 60000 - (Date.now() % 60000) + 50);
+  }
+}
+setTimeout(minutenTakt, 60000 - (Date.now() % 60000) + 50);
+
 function navAktiv(n, route) {
   return route.page === n.page || (n.page === "uebersicht" && !VIEWS[route.page]);
 }
