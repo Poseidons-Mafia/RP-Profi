@@ -673,3 +673,54 @@ CHANGES["aufgabe-erledigt"] = async (el) => {
   if (ziel) toast("Aufgabe erledigt ✓", "ok", { aktion: { label: "Rückgängig",
     los: () => attempt(() => updateRow("aufgaben", id, { erledigt: false, erledigt_am: null }), "Aufgabe wieder offen") } });
 };
+
+// ---------- Erinnerung kurz vor eigenen Terminen ----------
+// 15 Minuten vor einem Termin, für den man verantwortlich ist, erscheint eine Meldung mit „Öffnen“ –
+// bei verstecktem Tab als Desktop-Hinweis (nur, wenn unter der Glocke erlaubt). Einmal je Termin und Uhrzeit:
+// Wird der Termin verschoben, erinnert es zur neuen Zeit erneut. Fristen und Wiedervorlagen sind ausgenommen.
+const TERMIN_ERINNERUNG_MIN = 15;
+const TERMIN_ERINNERT_KEY = "wiwang-termin-erinnert";
+const TERMIN_OHNE_ERINNERUNG = new Set(["Frist", "Wiedervorlage"]);
+
+function terminErinnerungen() {
+  try {
+    if (!state.loaded || !state.me || !document.body.classList.contains("in-app")) return;
+    const jetzt = Date.now();
+    const anstehend = (state.termine || []).filter((t) => {
+      if (t.erledigt || t.verantwortlich !== state.me.id || TERMIN_OHNE_ERINNERUNG.has(t.art)) return false;
+      const ms = new Date(t.beginn) - jetzt;
+      return ms > 0 && ms <= TERMIN_ERINNERUNG_MIN * 60000;
+    });
+    if (!anstehend.length) return;
+    let erinnert = {};
+    try { erinnert = JSON.parse(localStorage.getItem(TERMIN_ERINNERT_KEY) || "{}") || {}; } catch {}
+    for (const [k, zeit] of Object.entries(erinnert)) if (jetzt - zeit > 2 * 86400000) delete erinnert[k];
+    const versteckt = document.visibilityState === "hidden";
+    const desktop = "Notification" in window && Notification.permission === "granted";
+    let geaendert = false;
+    for (const t of anstehend) {
+      const schluessel = `${t.id}|${t.beginn}`;
+      if (erinnert[schluessel]) continue;
+      const min = Math.max(1, Math.round((new Date(t.beginn) - jetzt) / 60000));
+      const ziel = t.akte_id && byId("akten", t.akte_id) ? `akten/${t.akte_id}/termine` : "kalender";
+      const text = `In ${min} Min.: ${t.titel} (${fmt.zeit(t.beginn)} Uhr${t.ort ? `, ${t.ort}` : ""})`;
+      if (versteckt) {
+        // Ohne Erlaubnis für Desktop-Hinweise später erinnern, sobald der Tab wieder sichtbar ist
+        if (!desktop) continue;
+        try {
+          const n = new Notification(state.settings.kanzlei || "Wiwang Law", { body: text, icon: "assets/icon.png", tag: `termin-${schluessel}` });
+          n.onclick = () => { window.focus(); go(ziel); n.close(); };
+        } catch { continue; }
+      } else {
+        toast(text, "ok", { dauer: 15000, aktion: { label: "Öffnen", los: () => go(ziel) } });
+      }
+      erinnert[schluessel] = jetzt;
+      geaendert = true;
+    }
+    if (geaendert) try { localStorage.setItem(TERMIN_ERINNERT_KEY, JSON.stringify(erinnert)); } catch {}
+  } catch (err) {
+    console.error(err);
+  }
+}
+setInterval(terminErinnerungen, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") terminErinnerungen(); });

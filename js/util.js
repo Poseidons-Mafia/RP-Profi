@@ -244,7 +244,8 @@ function parseNumber(value) {
 
 // ---------- Meldungen ----------
 // aktion (optional): { label, los } – z. B. „Rückgängig“; die Meldung bleibt dann etwas länger stehen
-function toast(message, type = "ok", { aktion = null } = {}) {
+// dauer (optional): Anzeigedauer in ms, z. B. länger für Terminerinnerungen
+function toast(message, type = "ok", { aktion = null, dauer = 0 } = {}) {
   const box = $("toasts");
   if (!box) return;
   const el = document.createElement("div");
@@ -260,9 +261,9 @@ function toast(message, type = "ok", { aktion = null } = {}) {
     el.append(knopf);
   }
   box.append(el);
-  const dauer = type === "error" || aktion ? 6000 : 2800;
-  setTimeout(() => el.classList.add("hide"), dauer);
-  setTimeout(() => el.remove(), dauer + 500);
+  const zeit = dauer || (type === "error" || aktion ? 6000 : 2800);
+  setTimeout(() => el.classList.add("hide"), zeit);
+  setTimeout(() => el.remove(), zeit + 500);
 }
 
 // Fehler aus der Datenbank verständlich machen
