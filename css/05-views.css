@@ -1045,7 +1045,7 @@
     font: inherit; cursor: pointer; box-shadow: var(--shadow-sm);
   }
   .kal-ev::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--rg, var(--border-strong)); }
-  .kal-ev strong { max-width: 100%; font-size: 0.8125rem; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .kal-ev strong { max-width: 100%; font-size: 0.8125rem; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; hyphens: auto; }
   .kal-ev small { max-width: 100%; font-size: 0.72rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .kal-ev:hover { border-color: var(--text-primary); z-index: 2; }
   .kal-ev.vorbei { opacity: 0.55; }
@@ -1684,10 +1684,16 @@
     .mandanten-kopf { flex-direction: column; align-items: stretch; }
     .mandanten-kopf-rechts { justify-content: space-between; }
   }
+  /* Rechnungsliste bei mittlerer Breite (Tablet, halbes Fenster): Knöpfe dürfen umbrechen, statt die Tabelle
+     über den Rand zu schieben (Status und „Bezahlt“ lagen sonst rechts außerhalb) */
+  .rechnung-tabelle .row-actions { white-space: normal; }
+  .rechnung-tabelle .row-actions > * { margin-block: 2px; }
 
   /* ---------- Mandanten-Dossier ---------- */
-  /* Akten des Mandanten am Handy: Zeile als Karte (Az. + Status, Betreff, Ergebnis · Zuständig) */
-  @media (max-width: 767px) {
+  /* Akten des Mandanten als Karten (Az. + Status, Betreff, Ergebnis · Zuständig), sobald der Kasten schmal ist –
+     am Handy und in der zweispaltigen Ansicht auf Tablet/halbem Fenster (dort wurde „Zuständig“ abgeschnitten) */
+  .table-wrap:has(> .dossier-akten) { container-type: inline-size; }
+  @container (max-width: 560px) {
     .dossier-akten thead { display: none; }
     .dossier-akten, .dossier-akten tbody { display: block; }
     .dossier-akten tr {
