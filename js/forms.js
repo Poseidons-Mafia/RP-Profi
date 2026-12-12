@@ -236,3 +236,15 @@ function openForm({ title, fields, values = {}, submitLabel = "Speichern", onSub
 function closeDialogs() {
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
 }
+
+// Strg+Enter (Mac: ⌘+Enter) in einem mehrzeiligen Feld schickt sein Formular ab – wie in Mail- und Chat-Programmen.
+// Auf window statt document, damit Felder mit eigener Enter-Logik (Gerichtssaal, Sachverhalt, @-Erwähnungen) zuerst dran sind.
+window.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing || e.repeat) return;
+  const ta = e.target;
+  if (!(ta instanceof HTMLTextAreaElement) || !ta.form || ta.id === "nw-text") return;
+  // Nur wenn es einen (gerade nicht gesperrten) Absende-Knopf gibt – so wird nichts doppelt gespeichert
+  if (![...ta.form.elements].some((el) => el.type === "submit" && !el.disabled)) return;
+  e.preventDefault();
+  ta.form.requestSubmit();
+});
