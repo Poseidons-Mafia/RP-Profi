@@ -6,12 +6,13 @@
 //    und Staatsanwaltschaft) in einer Tabelle mit Suche und Filter
 //  • Mandanten: Portal-Anträge und Portal-Zugänge (Recht „Mandanten lesen“,
 //    freigeben/sperren mit „Mandanten bearbeiten“)
-//  • Staatsanwaltschaft: der gemeinsame StA-Zugang (sehen mit „Staatsanwalt-
-//    schaft lesen“, verwalten mit „Personal bearbeiten“)
+//  • Staatsanwaltschaft: die Arbeit mit der StA (Handlungsbedarf, Anfragen,
+//    freigegebene Akten – früher eigener Menüpunkt „StA-Portal“) und der
+//    gemeinsame StA-Zugang (sehen mit „Staatsanwaltschaft lesen“, verwalten
+//    mit „Personal bearbeiten“)
 //  • Kanzlei-Konten: Discord-Konten und Charaktere der Mitglieder (nur Admin,
 //    früher Personal → Accounts)
-//  Die Arbeit mit Mandanten und StA (Anliegen, Nachrichten, Anfragen) bleibt
-//  unter Mandanten → Mandantenportal bzw. StA-Portal.
+//  Anliegen und Bewertungen der Mandanten bleiben unter Mandanten → Mandantenportal.
 // =============================================================
 
 ui.zugaenge = { q: "", filter: "alle" };
@@ -74,15 +75,17 @@ VIEWS.zugaenge = (route) => {
   const aktiv = reiter.find((r) => r.key === (route.id || "")) || reiter[0];
   const nMandant = mandantenAntraege().length;
   const nKanzlei = kanzleiAntraege().length;
-  const zahl = { "": nMandant + nKanzlei, mandanten: nMandant, kanzlei: nKanzlei };
+  const nSta = typeof staNavZahl === "function" ? staNavZahl() : 0;
+  const zahl = { "": nMandant + nKanzlei, mandanten: nMandant, sta: nSta, kanzlei: nKanzlei };
+  const zahlTitel = { sta: "die Staatsanwaltschaft wartet auf eine Antwort" };
   const inhalt = { "": zugaengeUebersicht, mandanten: zugaengeMandanten, sta: zugaengeSta, kanzlei: zugaengeKanzlei }[aktiv.key];
   return html`
     <div class="page zugaenge-seite">
       <div class="page-head"><div><h1>Zugänge</h1>
-        <p class="muted">Wer sich auf der Website anmelden kann – Mandanten, Staatsanwaltschaft und die Konten der Kanzlei.</p></div></div>
+        <p class="muted">Wer sich auf der Website anmelden kann – Mandanten, Staatsanwaltschaft und die Konten der Kanzlei – und die Zusammenarbeit mit der StA.</p></div></div>
       <nav class="seg-tabs gross zugaenge-reiter" aria-label="Zugänge">
         ${reiter.map((r) => html`<a class="seg-tab ${r === aktiv ? "active" : ""}" href="#/zugaenge${r.key ? "/" + r.key : ""}"${r === aktiv ? html` aria-current="page"` : ""}>
-          ${r.label}${zahl[r.key] ? html`<span class="seg-n" title="wartet auf Freigabe – steht auch oben unter „Zu erledigen“">${zahl[r.key]}</span>` : ""}</a>`)}
+          ${r.label}${zahl[r.key] ? html`<span class="seg-n" title="${zahlTitel[r.key] || "wartet auf Freigabe"} – steht auch oben unter „Zu erledigen“">${zahl[r.key]}</span>` : ""}</a>`)}
       </nav>
       ${inhalt()}
     </div>`;
@@ -172,16 +175,18 @@ function zugaengeMandanten() {
       Welche Akten ein Mandant zusätzlich sieht: in der Akte unter Beteiligte → Mandantenportal.</p>`;
 }
 
+// Arbeit mit der StA (nur mit „Staatsanwaltschaft lesen“) und darunter der gemeinsame Zugang
 function zugaengeSta() {
   if (ui.staZugaenge === null) ladeStaZugaenge();
   return html`
+    ${darf("sta_lesen") ? staArbeit() : ""}
     ${staZugangKarte()}
     <section class="card">
       <h2>Was dieser Zugang darf</h2>
       ${staSichtbarkeitsListe()}
-      <p class="small muted">Freigaben, Nachrichten, Anfragen und den Verhandlungsstand bearbeitet ihr unter <a href="#/sta">StA-Portal</a>
-        bzw. in der Akte im Reiter „Staatsanwaltschaft“.</p>
-    </section>`;
+      <p class="small muted">Freigaben, Nachrichten, Unterlagen und den Verhandlungsstand einer Akte bearbeitet ihr in der Akte im Reiter „Staatsanwaltschaft“.</p>
+    </section>
+    ${staErklaerung()}`;
 }
 
 function zugaengeKanzlei() {

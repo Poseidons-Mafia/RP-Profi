@@ -36,7 +36,6 @@ const NAV = [
   { page: "akten", label: "Akten", href: "#/akten", gruppe: "Arbeit" },
   { page: "mandanten", label: "Mandanten", href: "#/mandanten", gruppe: "Arbeit" },
   { page: "kalender", label: "Kalender", href: "#/kalender", gruppe: "Arbeit" },
-  { page: "sta", label: "StA-Portal", kurz: "StA", href: "#/sta", gruppe: "Arbeit" },
   { page: "gesetze", label: "Gesetze", href: "#/gesetze", gruppe: "Recht" },
   { page: "gesetzbuch", label: "Strafkatalog", href: "#/gesetzbuch", gruppe: "Recht" },
   { page: "nigel", label: "Nigel", href: "#/nigel", gruppe: "Recht" },
@@ -82,7 +81,6 @@ const SEITEN_RECHTE = {
   akten: "akten_lesen", mandanten: "mandanten_lesen", kalender: "termine_lesen",
   finanzen: ["rechnungen_lesen", "buchhaltung_lesen"], gesetzbuch: "gesetzbuch_lesen", gesetze: "gesetzbuch_lesen",
   nigel: "ki_sehen", // nur „Sehen“: Arbeitsbereich als zensierte Vorschau (js/nigel.js)
-  sta: "sta_lesen",
   wand: "akten_lesen",         // Ermittlungswand einer Akte (js/wand.js) – Vollbild ohne Menüpunkt
   gerichtssaal: "akten_lesen", // Gerichtssaal-Modus einer Akte (js/gerichtssaal.js) – Vollbild ohne Menüpunkt
   // Zentrale Kontoverwaltung (js/zugaenge.js): jeder Reiter prüft sein eigenes Recht
@@ -184,6 +182,8 @@ const ALTE_SEITEN = {
   buchhaltung: (id) => ({ ziel: `finanzen/${id || "bilanz"}` }),
   // Personal → Accounts ist jetzt Zugänge → Kanzlei-Konten (Link in Benachrichtigungen: #/team/konten)
   team: (id) => (id === "konten" ? { ziel: "zugaenge/kanzlei" } : null),
+  // Der Menüpunkt „StA-Portal“ ist jetzt Zugänge → Staatsanwaltschaft (Link in Benachrichtigungen: #/sta)
+  sta: () => ({ ziel: "zugaenge/sta" }),
 };
 function parseRoute() {
   let parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(safeDecode);
@@ -332,7 +332,7 @@ function renderNav(route) {
 
   // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
   $("nav").innerHTML = String(html`
-    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=95" alt="" width="46" height="46"></a>
+    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=96" alt="" width="46" height="46"></a>
     <div class="sb-gruppen">
       ${gruppen.map((g) => html`
       <div class="nav-group" role="group" aria-label="${g.name}">
@@ -341,7 +341,7 @@ function renderNav(route) {
       </div>`)}
     </div>
     <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=95" title="Leitfaden „Abhandlung einer Straftat“">
+      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=96" title="Leitfaden „Abhandlung einer Straftat“">
         ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
       <div class="sb-kopf">${charakterSwitcher()}</div>
     </div>`);
@@ -374,7 +374,7 @@ function renderNav(route) {
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=95">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=96">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
 
