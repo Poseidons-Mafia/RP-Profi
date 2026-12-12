@@ -46,11 +46,12 @@ function norm(s) {
     .trim();
 }
 
-// Alle Suchwörter müssen irgendwo vorkommen
+// Alle Suchwörter müssen irgendwo vorkommen. „§249“ findet auch „§ 249“ (und umgekehrt).
+const paragraphLuecke = (s) => s.replace(/§\s*/g, "§ ");
 function matches(query, ...fields) {
-  const q = norm(query);
+  const q = paragraphLuecke(norm(query));
   if (!q) return true;
-  const hay = norm(fields.flat().filter((f) => f !== null && f !== undefined).join(" "));
+  const hay = paragraphLuecke(norm(fields.flat().filter((f) => f !== null && f !== undefined).join(" ")));
   return q.split(" ").every((word) => hay.includes(word));
 }
 
