@@ -87,10 +87,11 @@ function akteChip(a, zusatz) {
 // Datumsfeld mit sichtbarem Platzhalter: Safari/iPadOS zeigt ein leeres
 // <input type="date"> sonst als weiße Box. Ruhezustand type="text", beim
 // Fokus type="date" (siehe Listener unten), ohne Wert zurück zu text.
-function datumPlatzhalter(name, id, placeholder = "Fällig am …") {
+function datumPlatzhalter(name, id, placeholder = "Fällig am …", wert = "") {
+  // wert: z. B. aus ui.drafts – dann gleich als Datumsfeld, damit es ein Neuzeichnen übersteht
   return html`<span class="datum-feld">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-    <input type="text" id="${id}" name="${name}" data-datum-platzhalter placeholder="${placeholder}" title="Fällig am" aria-label="Fällig am" inputmode="none" autocomplete="off">
+    <input type="${wert ? "date" : "text"}" id="${id}" name="${name}" value="${wert}" data-input="draft" data-datum-platzhalter placeholder="${placeholder}" title="Fällig am" aria-label="Fällig am" inputmode="none" autocomplete="off">
   </span>`;
 }
 
@@ -98,15 +99,18 @@ function datumPlatzhalter(name, id, placeholder = "Fällig am …") {
 ui.quickAddOffen = ui.quickAddOffen || {};
 function aufgabeSchnellForm(akteId, { klappbar = false } = {}) {
   const id = `aufgabe-${akteId || "allgemein"}`;
-  const offen = !klappbar || ui.quickAddOffen[id] || !!ui.drafts[id];
+  // Zuständig und Datum werden wie der Text als Entwurf gemerkt – sonst setzt ein Live-Update sie zurück
+  const zustaendig = ui.drafts[`${id}-zustaendig`] ?? state.me.id;
+  const faellig = ui.drafts[`${id}-faellig`] || "";
+  const offen = !klappbar || ui.quickAddOffen[id] || !!ui.drafts[id] || !!faellig;
   return html`
     <form class="quick-add ${klappbar ? "klappbar" : ""} ${offen ? "offen" : ""}" data-submit="aufgabe-schnell" data-akte="${akteId || ""}" data-klapp-id="${id}">
       <input id="${id}" name="text" data-input="draft" value="${ui.drafts[id] || ""}" required placeholder="Neue Aufgabe … z. B. Bodycam anfordern" autocomplete="off">
       <div class="quick-add-mehr">
-        <select id="${id}-zustaendig" name="zustaendig" title="Zuständig">
-          ${teamOptions().map((o) => html`<option value="${o.value}" ${o.value === state.me.id ? "selected" : ""}>${o.label}</option>`)}
+        <select id="${id}-zustaendig" name="zustaendig" data-input="draft" title="Zuständig">
+          ${teamOptions().map((o) => html`<option value="${o.value}" ${o.value === zustaendig ? "selected" : ""}>${o.label}</option>`)}
         </select>
-        ${datumPlatzhalter("faellig", `${id}-faellig`)}
+        ${datumPlatzhalter("faellig", `${id}-faellig`, "Fällig am …", faellig)}
         <button class="btn primary" type="submit" title="Aufgabe anlegen">+ Aufgabe</button>
       </div>
     </form>`;
@@ -143,13 +147,23 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   const form = e.target.closest && e.target.closest("form.quick-add.klappbar");
   if (!form) return;
-  form.reset();
-  const df = form.querySelector("input[data-datum-platzhalter]");
-  if (df) df.type = "text";
-  delete ui.drafts[form.elements.text.id];
+  quickAddLeeren(form);
   quickAddKlappen(form, false);
   e.target.blur();
 });
+
+// Leeren (nach dem Anlegen oder mit Esc): Entwürfe vergessen und Felder ausdrücklich zurücksetzen
+// (form.reset() würde auf die beim Zeichnen eingesetzten Entwurfswerte zurückspringen)
+function quickAddLeeren(form) {
+  const id = form.elements.text.id;
+  delete ui.drafts[id];
+  delete ui.drafts[`${id}-zustaendig`];
+  delete ui.drafts[`${id}-faellig`];
+  form.elements.text.value = "";
+  if (form.elements.zustaendig && state.me) form.elements.zustaendig.value = state.me.id;
+  const df = form.querySelector("input[data-datum-platzhalter]");
+  if (df) { df.value = ""; df.type = "text"; }
+}
 
 SUBMITS["aufgabe-schnell"] = async (form) => {
   const text = form.elements.text.value.trim();
@@ -158,10 +172,7 @@ SUBMITS["aufgabe-schnell"] = async (form) => {
     text, akte_id: form.dataset.akte || null, zustaendig: form.elements.zustaendig.value || null, faellig: form.elements.faellig.value || null,
   }), "Aufgabe angelegt");
   if (ok !== undefined) {
-    delete ui.drafts[form.elements.text.id];
-    form.reset();
-    const df = form.querySelector("input[data-datum-platzhalter]");
-    if (df) df.type = "text";
+    quickAddLeeren(form);
     quickAddKlappen(form, false);
     if (form.contains(document.activeElement)) document.activeElement.blur();
   }
