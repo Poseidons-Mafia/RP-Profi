@@ -654,18 +654,22 @@ CHANGES["kalender-art"] = (el) => {
 };
 // Handy ↔ Rechner: Wochenraster bzw. Tagesliste
 window.matchMedia("(max-width: 767px)").addEventListener("change", () => { if (state.loaded && parseRoute().page === "kalender") render(); });
+// Abgehakt verschwindet die Zeile oft sofort (z. B. auf „Heute“) – deshalb „Rückgängig“ in der Meldung
 CHANGES["termin-erledigt"] = async (el) => {
-  const ziel = el.checked;
+  const ziel = el.checked, id = el.dataset.id;
   el.disabled = true;
-  const ok = await attempt(() => updateRow("termine", el.dataset.id, { erledigt: ziel }), ziel ? "Termin erledigt" : null);
+  const ok = await attempt(() => updateRow("termine", id, { erledigt: ziel }));
   el.disabled = false;
-  if (ok === undefined) el.checked = !ziel;
+  if (ok === undefined) { el.checked = !ziel; return; }
+  if (ziel) toast("Termin erledigt", "ok", { aktion: { label: "Rückgängig",
+    los: () => attempt(() => updateRow("termine", id, { erledigt: false }), "Termin wieder offen") } });
 };
 CHANGES["aufgabe-erledigt"] = async (el) => {
-  const ziel = el.checked;
+  const ziel = el.checked, id = el.dataset.id;
   el.disabled = true;
-  const ok = await attempt(() => updateRow("aufgaben", el.dataset.id, { erledigt: ziel, erledigt_am: ziel ? new Date().toISOString() : null }),
-    ziel ? "Aufgabe erledigt ✓" : null);
+  const ok = await attempt(() => updateRow("aufgaben", id, { erledigt: ziel, erledigt_am: ziel ? new Date().toISOString() : null }));
   el.disabled = false;
-  if (ok === undefined) el.checked = !ziel;
+  if (ok === undefined) { el.checked = !ziel; return; }
+  if (ziel) toast("Aufgabe erledigt ✓", "ok", { aktion: { label: "Rückgängig",
+    los: () => attempt(() => updateRow("aufgaben", id, { erledigt: false, erledigt_am: null }), "Aufgabe wieder offen") } });
 };

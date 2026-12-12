@@ -567,6 +567,13 @@
   }
   [data-theme="dark"] .toast { background: #2a2f38; }
   .toast.error { border-left-color: var(--status-danger); }
+  .toast.mit-aktion { display: flex; align-items: center; gap: 12px; }
+  .toast-aktion {
+    margin-left: auto; flex: none; pointer-events: auto; cursor: pointer;
+    background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 700;
+    color: var(--brand-gold-accent); text-decoration: underline; text-underline-offset: 3px;
+  }
+  .toast-aktion:hover { color: #fff; }
 
   /* ---------- Keine Internetverbindung (js/data.js) ---------- */
   .offline-hinweis {

@@ -237,15 +237,26 @@ function parseNumber(value) {
 }
 
 // ---------- Meldungen ----------
-function toast(message, type = "ok") {
+// aktion (optional): { label, los } – z. B. „Rückgängig“; die Meldung bleibt dann etwas länger stehen
+function toast(message, type = "ok", { aktion = null } = {}) {
   const box = $("toasts");
   if (!box) return;
   const el = document.createElement("div");
   el.className = `toast ${type}`;
   el.textContent = message;
+  if (aktion) {
+    el.classList.add("mit-aktion");
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.className = "toast-aktion";
+    knopf.textContent = aktion.label;
+    knopf.addEventListener("click", () => { el.remove(); aktion.los(); }, { once: true });
+    el.append(knopf);
+  }
   box.append(el);
-  setTimeout(() => el.classList.add("hide"), type === "error" ? 6000 : 2800);
-  setTimeout(() => el.remove(), type === "error" ? 6500 : 3300);
+  const dauer = type === "error" || aktion ? 6000 : 2800;
+  setTimeout(() => el.classList.add("hide"), dauer);
+  setTimeout(() => el.remove(), dauer + 500);
 }
 
 // Fehler aus der Datenbank verständlich machen
