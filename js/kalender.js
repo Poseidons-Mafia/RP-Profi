@@ -348,7 +348,7 @@ VIEWS.kalender = () => {
           ${miniMonat()}
           <section class="kal-filter" aria-label="Anzeigen">
             <label class="check"><input type="checkbox" id="kal-meine" data-change="kalender-meine" ${k.meine ? "checked" : ""}> Nur meine Termine</label>
-            <details class="kal-arten" ${k.aus.size ? "open" : ""}>
+            <details class="kal-arten" ${k.aus.size || k.artenOffen ? "open" : ""}>
               <summary>Terminarten${k.aus.size ? html` <span class="muted">(${k.aus.size} ausgeblendet)</span>` : ""}</summary>
               ${OPTIONEN.terminArt.map((art) => html`<label class="check"><input type="checkbox" data-change="kalender-art" data-art="${art}" ${k.aus.has(art) ? "" : "checked"}> ${art}
                 <small>${state.termine.filter((t) => t.art === art && !t.erledigt && new Date(t.beginn) >= startOfDay()).length || ""}</small></label>`)}
@@ -632,6 +632,10 @@ Object.assign(ACTIONS, {
   },
 });
 
+// Auf-/Zuklappen der Terminarten merken – sonst klappt jedes Neuzeichnen (Live-Update, Minutentakt) die Liste wieder zu
+document.addEventListener("toggle", (e) => {
+  if (e.target instanceof HTMLDetailsElement && e.target.matches("#main details.kal-arten")) ui.kalender.artenOffen = e.target.open;
+}, true);
 CHANGES["kalender-meine"] = (el) => { ui.kalender.meine = el.checked; render(); };
 CHANGES["kalender-art"] = (el) => {
   if (el.checked) ui.kalender.aus.delete(el.dataset.art); else ui.kalender.aus.add(el.dataset.art);

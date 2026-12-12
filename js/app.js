@@ -304,7 +304,7 @@ function minutenTakt() {
     if (!MINUTEN_SEITEN.has(parseRoute().page)) return;
     const aktiv = document.activeElement;
     if (aktiv && aktiv.matches("input, textarea, select, [contenteditable]")) return;
-    if (document.querySelector("dialog[open], #main details[open], details.mehr[open]")) return;
+    if (document.querySelector("dialog[open], #main details[open]:not(.kal-arten), details.mehr[open]")) return;
     if (!$("nav-sheet").hidden) return;
     try { if (document.querySelector(":popover-open")) return; } catch {}
     const sel = window.getSelection && window.getSelection();
