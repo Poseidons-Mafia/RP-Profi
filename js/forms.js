@@ -88,9 +88,38 @@ function readForm(form, fields) {
   return values;
 }
 
+// ---------- Schutz vor versehentlichem Verwerfen ----------
+// Wer in einem Formular etwas geändert hat und es mit Esc, ✕ oder „Abbrechen“ schließt, wird erst gefragt.
+// Verglichen wird der Stand aller Eingabefelder (auch ohne Namen, z. B. Rechnungspositionen) mit dem beim Öffnen.
+function formStand(form) {
+  return [...form.querySelectorAll("input, select, textarea")]
+    .filter((el) => !["button", "submit", "reset", "file"].includes(el.type))
+    .map((el) => (el.type === "checkbox" || el.type === "radio" ? (el.checked ? "1" : "0") : el.value))
+    .join("\u0001");
+}
+
+// dlg._verwerfenFragen: Funktion → true, wenn ungespeicherte Änderungen da sind (nur Formular-Dialoge)
+function dialogSchliessenGeschuetzt(dlg) {
+  const geaendert = typeof dlg._verwerfenFragen === "function" && dlg._verwerfenFragen();
+  if (geaendert && !confirm("Änderungen verwerfen?\n\nDu hast in diesem Formular etwas geändert, das noch nicht gespeichert ist.")) return false;
+  dlg.close();
+  return true;
+}
+
+{
+  const dlg = $("form-dialog");
+  // Esc löst „cancel“ aus – bei ungespeicherten Änderungen erst nachfragen
+  if (dlg) dlg.addEventListener("cancel", (e) => {
+    if (typeof dlg._verwerfenFragen !== "function" || !dlg._verwerfenFragen()) return;
+    e.preventDefault();
+    dialogSchliessenGeschuetzt(dlg);
+  });
+}
+
 // ---------- Allgemeiner Dialog ----------
 function openDialog({ title, body, wide = false, id = "form-dialog", footer = "" }) {
   const dlg = $(id);
+  dlg._verwerfenFragen = null;
   const titleId = `${id}-titel`;
   dlg.className = wide ? "app-modal wide" : "app-modal";
   dlg.setAttribute("aria-labelledby", titleId);
@@ -160,7 +189,9 @@ function openForm({ title, fields, values = {}, submitLabel = "Speichern", onSub
   if (onChange) {
     form.addEventListener("change", (e) => onChange(e.target.name, form, e));
   }
-  dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
+  const ausgangsStand = formStand(form);
+  dlg._verwerfenFragen = () => form.isConnected && formStand(form) !== ausgangsStand;
+  dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dialogSchliessenGeschuetzt(dlg)));
   if (onDelete) {
     const delBtn = form.querySelector("[data-delete]");
     delBtn.addEventListener("click", async () => {

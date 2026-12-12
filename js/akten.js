@@ -467,6 +467,15 @@ function svBeenden(id) {
   render();
 }
 
+// Abbrechen (Knopf oder Esc): Geänderten Text erst nach Rückfrage verwerfen
+function svAbbrechen(id) {
+  const ta = document.getElementById(svDraftId(id));
+  const a = byId("akten", id);
+  const geaendert = ta && a && ta.value.trim() !== String(a.summary || "").trim();
+  if (geaendert && !confirm("Änderungen am Sachverhalt verwerfen?")) { ta.focus(); return; }
+  svBeenden(id);
+}
+
 async function svSpeichern(id) {
   const ta = document.getElementById(svDraftId(id));
   const a = byId("akten", id);
@@ -484,7 +493,7 @@ Object.assign(ACTIONS, {
     const ta = document.getElementById(svDraftId(d.id));
     if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   },
-  "sv-abbrechen": (d) => svBeenden(d.id),
+  "sv-abbrechen": (d) => svAbbrechen(d.id),
   "sv-speichern": (d) => svSpeichern(d.id),
   "sv-mehr": (d) => {
     const auf = !ui.akten.svOffen.has(d.id);
@@ -506,7 +515,7 @@ document.addEventListener("keydown", (e) => {
   if (!ta) return;
   const id = ta.dataset.svInput;
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); svSpeichern(id); }
-  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); svBeenden(id); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); svAbbrechen(id); }
 });
 
 // ---------- Detail: Aktendeckel (Reiter in der Farbe des Rechtsgebiets), Kopf, Status-Schritte, Reiter ----------
