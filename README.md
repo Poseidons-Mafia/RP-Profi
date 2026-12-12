@@ -150,7 +150,8 @@ und Änderungen erscheinen bei allen sofort.
     Aktenzeichen von Polizei/StA/Gericht, Haft, Ergebnis), offene Aufgaben und nächste Termine; rechts der
     **Verhandlungsstand mit der StA** (Vorschlag annehmen, ablehnen, Gegenvorschlag), der Sachverhalt und die
     **Tatvorwürfe mit Strafrechner** – die Spanne der möglichen Haft als **Skala**, auf der ein Vorschlag der StA eingezeichnet ist
-  - **Verlauf:** Einträge nach Art (Telefonat, Gericht, Polizei …), als „wichtig“ markierbar
+  - **Verlauf:** Einträge nach Art (Telefonat, Gericht, Polizei …), als „wichtig“ markierbar; ab sechs Einträgen mit
+    **Suchfeld** und Filter **„Nur wichtige“**
   - **Beteiligte:** Zeugen, Beamte, Richter, Staatsanwaltschaft, Gegenseite
   - **Beweise:** Links zu Screenshots und Clips, mit Bildvorschau
   - **Termine, Aufgaben, Rechnungen** zur Akte
@@ -167,7 +168,10 @@ und Änderungen erscheinen bei allen sofort.
   selben Stunde schon verplant ist – Fristen/Wiedervorlagen zählen nicht; speichern geht trotzdem). Im Bearbeiten-Dialog legt
   **„+ Kopie eine Woche später anlegen“** denselben Termin sieben Tage später an (für wiederkehrende Besprechungen).
   „Heute“ und der Kalender zeichnen sich zu jeder vollen Minute neu (Jetzt-Linie, Countdowns) – nie, während jemand tippt
-  oder ein Dialog offen ist.
+  oder ein Dialog offen ist. Mit `←`/`→` blättert man Woche bzw. Monat, `T` springt zu heute.
+  **Erinnerung:** 15 Minuten vor einem Termin, für den man verantwortlich ist, erscheint eine Meldung mit „Öffnen“ (im
+  Hintergrund-Tab als Desktop-Hinweis, wenn erlaubt) – nicht für Fristen und Wiedervorlagen, einmal je Termin und Uhrzeit.
+  Abgehakte Termine und Aufgaben lassen sich in der Meldung **rückgängig** machen.
 - **Finanzen** (ein Menüpunkt für Rechnungen und Buchhaltung): oben die Wahl des Bereichs (**Rechnungen** | **Buchhaltung**),
   darunter nur dessen Kennzahlen (offene/überfällige Rechnungen und Zahlungseingang bzw. Bank & Kasse, Gewinn und
   Buchungen im Jahr), Reiter und „+“-Knopf – jeder Bereich nur mit dem passenden Leserecht:
@@ -681,7 +685,10 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
   Bei Änderungen die Versionsnummer in `version.json`, `<meta name="app-version">` und
   bei den `?v=` in `index.html` erhöhen.
 - Tastenkürzel: `/` Suche, `N` neue Akte, `B` Benachrichtigungen, `K` KI-Assistent (im Arbeitsbereich: ins Eingabefeld), `Esc` Dialog bzw. KI-Assistent schließen,
-  `?` zeigt die Übersicht aller Kürzel (auch für Akte und Ermittlungswand).
+  `?` zeigt die Übersicht aller Kürzel (auch für Akte, Kalender und Ermittlungswand). `Strg`+`Enter` in einem Textfeld
+  speichert das Formular (z. B. Verlaufseintrag).
+- Betragsfelder verstehen Kurzformen: `25k` = 25.000, `1,5 Mio` = 1.500.000. Die Suche findet `§249` auch als `§ 249`.
+- Ein entfernter Tatvorwurf lässt sich in der Meldung **rückgängig** machen.
 - **Nichts Ungespeichertes verlieren:** Wer ein geändertes Formular mit Esc, ✕ oder „Abbrechen“ schließt, wird gefragt;
   ebenso beim Abbrechen des Sachverhalts. Beim Schließen/Neuladen des Tabs fragt der Browser nach, solange ein Formular
   geändert oder ein Text angefangen ist (Verlaufseintrag, Sachverhalt, Nachricht, Gerichtssaal-Notiz, Aufgabe).
