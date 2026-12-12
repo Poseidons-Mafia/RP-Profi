@@ -273,11 +273,24 @@ function render() {
   document.querySelectorAll(".topbar [data-action]").forEach((el) => { el.hidden = !erlaubt(AKTIONS_RECHTE[el.dataset.action]); });
   rechteAnwenden(main);
   if (typeof kiAktualisieren === "function") kiAktualisieren();
-  document.title = `${(NAV.find((n) => n.page === route.page) || NAV[0]).label} – Wiwang Law`;
+  document.title = `${seitenTitel(route)} – Wiwang Law`;
   liveHervorheben();
   for (const hook of RENDER_HOOKS) {
     try { hook(route); } catch (e) { console.error(e); }
   }
+}
+
+// Titel im Browser-Tab und im Verlauf: in einer Akte bzw. bei einem Mandanten deren Name statt nur „Akten“
+function seitenTitel(route) {
+  if (route.page === "akten" && route.id) {
+    const a = byId("akten", route.id);
+    if (a) return [a.number, a.title].filter(Boolean).join(" · ");
+  }
+  if (route.page === "mandanten" && route.id && route.id !== "portal") {
+    const m = byId("mandanten", route.id);
+    if (m && m.name) return m.name;
+  }
+  return (NAV.find((n) => n.page === route.page) || NAV[0]).label;
 }
 
 // ---------- Uhrzeit-abhängige Seiten aktuell halten ----------
