@@ -197,7 +197,7 @@ function transkriptZuText(htmlText) {
 }
 
 // ---------- Zustand ----------
-const auf = { akteId: null, stuecke: [], perspektive: "verteidigung", laeuft: null, ergebnis: null };
+const auf = { akteId: null, stuecke: [], perspektive: "verteidigung", mandant: "", laeuft: null, ergebnis: null };
 
 function aufMaterial() {
   return auf.stuecke.map((s, i) => {
@@ -215,7 +215,7 @@ function aufMaterialText(material) {
 function openAufnahme(akteId = null) {
   const akte = akteId ? byId("akten", akteId) : null;
   Object.assign(auf, { akteId: akte ? akte.id : null, stuecke: [{ art: "Discord-Ticket", text: "", name: "" }], ergebnis: null, laeuft: null,
-    perspektive: auf.perspektive || "verteidigung" });
+    perspektive: auf.perspektive || "verteidigung", mandant: "" });
   aufMaterialZeichnen();
 }
 
@@ -230,7 +230,11 @@ function aufMaterialZeichnen() {
           ? "Füge neues Material ein (Ticket, Polizeiakte, Notizen). Nigel gleicht es mit der Akte ab und schlägt nur vor, was neu ist."
           : "Füge alles ein, was du zum Fall hast – das ganze Discord-Ticket, die Polizeiakte, eigene Notizen. Nigel baut daraus eine Akte. Du prüfst alles, bevor gespeichert wird."}</p>
         ${akte ? "" : html`<div class="field"><label class="label" for="auf-perspektive">Wen vertreten wir?</label>
-          <select id="auf-perspektive">${AUFNAHME_PERSPEKTIVEN.map((p) => html`<option value="${p.value}" ${p.value === auf.perspektive ? "selected" : ""}>${p.label}</option>`)}</select></div>`}
+          <select id="auf-perspektive">${AUFNAHME_PERSPEKTIVEN.map((p) => html`<option value="${p.value}" ${p.value === auf.perspektive ? "selected" : ""}>${p.label}</option>`)}</select></div>
+        <div class="field"><label class="label" for="auf-mandant-hinweis">Unser Mandant <span class="muted small">(optional)</span></label>
+          <input id="auf-mandant-hinweis" value="${auf.mandant}" list="auf-mandanten-hinweis" autocomplete="off" placeholder="z. B. Erika Muster – wichtig bei Sammelakten mit mehreren Beschuldigten">
+          <datalist id="auf-mandanten-hinweis">${state.mandanten.map((m) => html`<option value="${m.name}"></option>`)}</datalist>
+          <small class="help">Nennt die Polizeiakte mehrere Beschuldigte, sagt das Nigel, wen wir vertreten – dann übernimmt er nur dessen Tatvorwürfe.</small></div>`}
         <div class="auf-stuecke">${auf.stuecke.map((s, i) => html`
           <div class="auf-stueck" data-i="${i}">
             <div class="auf-stueck-kopf">
@@ -308,6 +312,8 @@ function aufMaterialZeichnen() {
   dlg.querySelectorAll(".auf-weg").forEach((b) => b.addEventListener("click", () => { auf.stuecke.splice(+b.dataset.i, 1); aufMaterialZeichnen(); }));
   const persp = dlg.querySelector("#auf-perspektive");
   if (persp) persp.addEventListener("change", () => { auf.perspektive = persp.value; });
+  const mandHinweis = dlg.querySelector("#auf-mandant-hinweis");
+  if (mandHinweis) mandHinweis.addEventListener("input", () => { auf.mandant = mandHinweis.value; });
   dlg.querySelector("#auf-plus").addEventListener("click", () => {
     auf.stuecke.push({ art: "Polizeiakte", text: "", name: "" });
     aufMaterialZeichnen();
@@ -372,6 +378,7 @@ async function aufStarten() {
       nachrichten: [{ rolle: "nutzer", text }],
       akte_ids: auf.akteId ? [auf.akteId] : [],
       perspektive: auf.akteId ? undefined : auf.perspektive,
+      mandant: auf.akteId ? undefined : (auf.mandant || "").trim() || undefined,
       zeitzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }, lauf);
     if (auf.laeuft !== lauf) return;
@@ -472,9 +479,11 @@ function aufVorbereiten(roh, material) {
     const doppelt = vorhandeneVorwuerfe.some((x) => (g && x.gesetz_id === g.id) || (norm(x.titel) === norm(g ? g.titel : v.titel)));
     return { ...v, gesetz: g, an: !doppelt, doppelt };
   });
+  const mandantNorm = norm((roh.akte && roh.akte.mandant) || (akte ? mandantName(akte) : "") || "");
   const beteiligte = liste(roh.beteiligte).map((b) => {
     const doppelt = vorhandeneNamen.has(norm(b.name));
-    return { ...b, an: !doppelt, doppelt };
+    const istMandant = !!mandantNorm && norm(b.name) === mandantNorm;
+    return { ...b, an: !doppelt && !istMandant, doppelt, istMandant };
   });
   const beweise = liste(roh.beweise).filter((b) => !b.link || !vorhandeneLinks.has(b.link)).map((b) => ({ ...b, an: true }));
   // Links aus dem Material, die Nigel nicht aufgenommen hat, trotzdem anbieten
@@ -518,6 +527,7 @@ function aufVorschauZeichnen() {
   const zaehler = (l) => `${anzahlAn(l)} von ${l.length} ausgewählt`;
   const kopf = (titel, l, extra = "") => html`<div class="form-section auf-abschnitt"><span>${titel}</span><span class="muted small">${l ? html`<span data-zaehler="${Object.keys(r).find((k2) => r[k2] === l)}">${zaehler(l)}</span>` : ""}${extra}</span></div>`;
   const mandantInKartei = k.mandant && findMandantByName(k.mandant);
+  const beschuldigte = r.beteiligte.filter((b) => b.rolle === "Mitbeschuldigter" && b.name);
 
   // Stammdaten: neue Akte = Formular; Nachtrag = nur Abweichungen zum Übernehmen
   const stammFelder = [
@@ -543,8 +553,9 @@ function aufVorschauZeichnen() {
       <div class="form-grid auf-stammform">
         <div class="field full"><label class="label" for="auf-title">Titel / Betreff <span class="req">*</span></label><input id="auf-title" data-stamm="title" value="${k.titel || ""}" required></div>
         <div class="field half"><label class="label" for="auf-mandant">Mandant</label><input id="auf-mandant" data-stamm="mandant" value="${k.mandant || ""}" list="auf-mandanten" autocomplete="off">
-          <datalist id="auf-mandanten">${state.mandanten.map((m) => html`<option value="${m.name}"></option>`)}</datalist>
-          <small class="help">${k.mandant ? (mandantInKartei ? "✓ steht schon in der Mandantenkartei" : "wird neu in die Mandantenkartei aufgenommen") : "leer = Akte ohne Mandant"}</small></div>
+          <datalist id="auf-mandanten">${beschuldigte.map((b) => html`<option value="${b.name}">Beschuldigt laut Material</option>`)}${state.mandanten.filter((m) => !beschuldigte.some((b) => norm(b.name) === norm(m.name))).map((m) => html`<option value="${m.name}"></option>`)}</datalist>
+          <small class="help">${k.mandant ? (mandantInKartei ? "✓ steht schon in der Mandantenkartei" : "wird neu in die Mandantenkartei aufgenommen")
+            : beschuldigte.length > 1 ? `${beschuldigte.length} Beschuldigte erkannt – bitte wählen, wen die Kanzlei vertritt (leer = Akte ohne Mandant)` : "leer = Akte ohne Mandant"}</small></div>
         <div class="field half"><label class="label" for="auf-opponent">Gegenpartei</label><input id="auf-opponent" data-stamm="opponent" value="${k.gegenpartei || ""}"></div>
         <div class="field half"><label class="label" for="auf-az">Aktenzeichen Polizei / StA / Gericht</label><input id="auf-az" data-stamm="az_extern" value="${k.az_extern || ""}"></div>
         <div class="field half"><label class="label" for="auf-zustaendig">Zuständig</label><select id="auf-zustaendig" data-stamm="zustaendig_id">${teamOptions().map((o) => html`<option value="${o.value}" ${o.value === state.me.id ? "selected" : ""}>${o.label}</option>`)}</select></div>
@@ -582,7 +593,7 @@ function aufVorschauZeichnen() {
             <select data-feld="rolle" data-liste="beteiligte" data-i="${i}" aria-label="Rolle">${aufOptionen(OPTIONEN.rolle, b.rolle || "Zeuge")}</select>
             <input data-feld="name" data-liste="beteiligte" data-i="${i}" value="${b.name || ""}" aria-label="Name" class="auf-name-feld">
             <input data-feld="notiz" data-liste="beteiligte" data-i="${i}" value="${[b.kontakt, b.notiz].filter(Boolean).join(" · ")}" placeholder="Notiz" aria-label="Notiz" class="auf-grow">
-            ${b.doppelt ? html`<span class="badge">schon in der Akte</span>` : ""}</label>`)}
+            ${b.doppelt ? html`<span class="badge">schon in der Akte</span>` : ""}${b.istMandant ? html`<span class="badge">unser Mandant</span>` : ""}</label>`)}
         </div>` : ""}
 
       ${r.verlauf.length ? html`${kopf("Verlauf", r.verlauf, " · mit dem Datum aus dem Material")}
@@ -668,11 +679,14 @@ async function aufSpeichern(dlg) {
   const wert = (liste, i, name) => { const el = feld(liste, i, name); return el ? (el.type === "checkbox" ? el.checked : el.value.trim()) : ""; };
   const stamm = (name) => { const el = dlg.querySelector(`[data-stamm="${name}"]`); return el ? (el.type === "checkbox" ? el.checked : el.value.trim()) : ""; };
 
+  // Was schon gespeichert ist, merken: Scheitert ein späterer Schritt, legt „Akte anlegen“ beim zweiten Klick
+  // nichts doppelt an (früher standen nach einem Fehler alle Beteiligten mehrfach in der Akte).
+  const erledigt = r.erledigt || (r.erledigt = {});
   let akte = auf.akteId ? byId("akten", auf.akteId) : null;
-  const neu = !akte;
-  let zustaendigZiel = null;
+  const neu = !akte || !!erledigt.akte;
+  const zustaendigZiel = neu ? (stamm("zustaendig_id") || state.me.id) : null;
 
-  if (neu) {
+  if (neu && !erledigt.akte) {
     const titel = stamm("title");
     if (!titel) throw new Error("Bitte einen Titel für die Akte angeben.");
     const mandantNameText = stamm("mandant");
@@ -680,7 +694,6 @@ async function aufSpeichern(dlg) {
     if (mandantNameText) {
       mandant = darf("mandanten_schreiben") ? await mandantFuerName(mandantNameText) : findMandantByName(mandantNameText);
     }
-    zustaendigZiel = stamm("zustaendig_id") || state.me.id;
     akte = await insertRow("akten", {
       title: titel, client: mandant ? mandant.name : (mandantNameText || null), mandant_id: mandant ? mandant.id : null,
       opponent: stamm("opponent") || null, area: stamm("area") || "Strafrecht", typ: stamm("typ") || null,
@@ -693,7 +706,8 @@ async function aufSpeichern(dlg) {
     });
     // Sofort merken, damit ein erneuter Versuch bei späterem Teilfehler keine zweite Akte anlegt
     auf.akteId = akte.id;
-  } else {
+    erledigt.akte = true;
+  } else if (!neu) {
     const aenderung = {};
     for (const name of ["title", "opponent", "az_extern"]) if (an("stamm", name)) aenderung[name] = stamm(name) || null;
     if (an("stamm", "in_haft")) aenderung.in_haft = true;
@@ -716,7 +730,10 @@ async function aufSpeichern(dlg) {
     akte = await updateRow("akten", akte.id, { vorwuerfe });
   }
 
+  // Den Mandanten nicht zusätzlich als (Mit-)Beschuldigten anlegen – auch wenn er erst in der Vorschau gewählt wurde
+  const mandantNorm = norm((neu ? stamm("mandant") : mandantName(akte)) || "");
   const beteiligte = r.beteiligte.map((_, i) => an("beteiligte", i) && wert("beteiligte", i, "name")
+    && !(mandantNorm && norm(wert("beteiligte", i, "name")) === mandantNorm)
     ? { akte_id: akte.id, rolle: wert("beteiligte", i, "rolle") || "Zeuge", name: wert("beteiligte", i, "name"), notiz: wert("beteiligte", i, "notiz") || null }
     : null).filter(Boolean);
 
@@ -727,7 +744,8 @@ async function aufSpeichern(dlg) {
       ...(iso ? { created_at: iso } : {}) };
   }).filter(Boolean);
   if (r.offene_fragen.length && an("fragen", 0)) {
-    eintraege.push({ akte_id: akte.id, art: "Intern", wichtig: false,
+    // Eigenes Datum mitgeben (jetzt): alle Zeilen eines Stapels sollen dieselben Felder haben
+    eintraege.push({ akte_id: akte.id, art: "Intern", wichtig: false, created_at: new Date().toISOString(),
       text: "Offene Fragen & Widersprüche (aus dem Material, von Nigel zusammengestellt):\n" + r.offene_fragen.map((f) => `• ${f}`).join("\n") });
   }
 
@@ -752,11 +770,16 @@ async function aufSpeichern(dlg) {
     ? { akte_id: akte.id, text: wert("aufgaben", i, "text"), faellig: wert("aufgaben", i, "faellig") || null, zustaendig: zustaendigZiel || akte.zustaendig_id || state.me.id }
     : null).filter(Boolean) : [];
 
-  await insertRows("beteiligte", beteiligte);
-  await insertRows("eintraege", eintraege);
-  await insertRows("beweise", beweise);
-  if (termine.length) await insertRows("termine", termine);
-  if (aufgaben.length) await insertRows("aufgaben", aufgaben);
+  const einmal = async (schluessel, tabelle, zeilen) => {
+    if (erledigt[schluessel] || !zeilen.length) return;
+    await insertRows(tabelle, zeilen);
+    erledigt[schluessel] = true;
+  };
+  await einmal("beteiligte", "beteiligte", beteiligte);
+  await einmal("eintraege", "eintraege", eintraege);
+  await einmal("beweise", "beweise", beweise);
+  await einmal("termine", "termine", termine);
+  await einmal("aufgaben", "aufgaben", aufgaben);
   if (neu && zustaendigZiel && zustaendigZiel !== state.me.id) akte = await updateRow("akten", akte.id, { zustaendig_id: zustaendigZiel });
 
   const teile = [
