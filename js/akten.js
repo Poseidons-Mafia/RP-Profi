@@ -195,7 +195,7 @@ VIEWS.akten = (route) => {
   const laufend = state.akten.filter((a) => a.status !== "Geschlossen").length;
   return html`
     <div class="page page-breit akten-verzeichnis">
-      <div class="page-head"><div><h1>Akten</h1><p>${laufend} laufend, ${state.akten.length} insgesamt. Mit <kbd>/</kbd> suchen, mit <kbd>N</kbd> neu anlegen.</p></div>
+      <div class="page-head"><div><h1>Akten</h1><p>${laufend} laufend, ${state.akten.length} insgesamt.<span class="tasten-tipp"> Mit <kbd>/</kbd> suchen, mit <kbd>N</kbd> neu anlegen.</span></p></div>
         <div class="page-actions">
           ${darf("akten_schreiben") && darf("ki_assistent") ? html`<button type="button" class="btn" data-action="akte-aus-material" title="Discord-Ticket, Polizeiakte oder Notizen einfügen – Nigel baut daraus die Akte">${icon("nigel")}<span>Akte aus Material</span></button>` : ""}
           ${darf("akten_schreiben") ? html`<button type="button" class="btn primary" data-action="akte-neu">${navIcon("plus")}<span>Neue Akte</span></button>` : ""}

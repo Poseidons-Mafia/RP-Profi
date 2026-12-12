@@ -475,6 +475,8 @@
   .akten-zeile.zu .titel-spalte .title, .akten-zeile.zu .az { color: var(--text-secondary); }
   .akten-zeile.zu .bd-ruecken { opacity: 0.4; }
   .akten-zeile .az-spalte { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: var(--text-sm); }
+  .akten-zeile .az { white-space: nowrap; }
+  @media (hover: none) { .akten-verzeichnis .tasten-tipp { display: none; } } /* ohne Tastatur nutzlos */
   .akten-zeile .titel-spalte { display: flex; flex-direction: column; min-width: 0; }
   .akten-zeile .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
   .akten-zeile .title strong { color: var(--text-primary); font-weight: 700; }
@@ -490,7 +492,8 @@
     .akten-zeile .wer-spalte { display: none; }
   }
   @media (max-width: 899px) {
-    .akten-zeile { grid-template-columns: 4px minmax(0, 1fr) auto; padding-right: 14px; }
+    /* Aktenzeichen behält seine Breite, die Status-Marken umbrechen daneben (statt „WL-/2026-/014“) */
+    .akten-zeile { grid-template-columns: 4px auto minmax(0, 1fr); padding-right: 14px; }
     .akten-zeile .bd-ruecken { grid-row: 1 / span 4; }
     .akten-zeile .az-spalte { grid-column: 2; flex-direction: row; align-items: center; }
     .akten-zeile .status-spalte { grid-column: 3; grid-row: 1; justify-content: flex-end; }
