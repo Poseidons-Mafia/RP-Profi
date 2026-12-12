@@ -177,12 +177,22 @@ function quickAddLeeren(form) {
   if (df) { df.value = ""; df.type = "text"; }
 }
 
+// Zweimal schnell Enter legt die Aufgabe nur einmal an (das Feld wird erst nach dem Speichern geleert)
+const schnellAufgabeLaeuft = new Set();
 SUBMITS["aufgabe-schnell"] = async (form) => {
   const text = form.elements.text.value.trim();
   if (!text) return;
-  const ok = await attempt(() => insertRow("aufgaben", {
-    text, akte_id: form.dataset.akte || null, zustaendig: form.elements.zustaendig.value || null, faellig: form.elements.faellig.value || null,
-  }), "Aufgabe angelegt");
+  const schluessel = form.elements.text.id;
+  if (schnellAufgabeLaeuft.has(schluessel)) return;
+  schnellAufgabeLaeuft.add(schluessel);
+  let ok;
+  try {
+    ok = await attempt(() => insertRow("aufgaben", {
+      text, akte_id: form.dataset.akte || null, zustaendig: form.elements.zustaendig.value || null, faellig: form.elements.faellig.value || null,
+    }), "Aufgabe angelegt");
+  } finally {
+    schnellAufgabeLaeuft.delete(schluessel);
+  }
   if (ok !== undefined) {
     quickAddLeeren(form);
     quickAddKlappen(form, false);
