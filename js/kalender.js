@@ -270,7 +270,7 @@ VIEWS.kalender = () => {
   const modi = [["agenda", "Liste"], ["woche", "Woche"], ["monat", "Monat"]];
   const start = parseDate(k.woche);
   const untertitel = k.modus === "woche"
-    ? `${start.toLocaleDateString("de-DE", { day: "numeric", month: "long" })} bis ${addDays(start, 6).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`
+    ? `KW ${kalenderwoche(start)} · ${start.toLocaleDateString("de-DE", { day: "numeric", month: "long" })} bis ${addDays(start, 6).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`
     : k.modus === "monat" ? (() => { const n = termine.filter((t) => ymd(t.beginn).startsWith(k.monat)).length; return n === 1 ? "1 Termin in diesem Monat" : `${n || "Keine"} Termine in diesem Monat`; })()
     : "Alles, was ansteht – nach Tagen";
 
@@ -399,7 +399,7 @@ function wochenAnsicht(termine) {
     </div>`;
   };
   return html`<div class="kal-woche" style="--h:${H}px">
-    <div class="kw-ecke"></div>
+    <div class="kw-ecke" title="Kalenderwoche ${kalenderwoche(start)}"><span>KW</span><b>${kalenderwoche(start)}</b></div>
     ${tage.map((d) => html`<div class="kw-kopf ${sameDay(d, jetzt) ? "heute" : ""}"><span>${d.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "")}</span><b>${d.getDate()}</b></div>`)}
     <div class="kw-spur-titel">Fristen</div>
     ${tage.map((d) => html`<div class="kw-spur ${sameDay(d, jetzt) ? "heute" : ""}">${spur.filter((t) => sameDay(t.beginn, d)).map((t) => {

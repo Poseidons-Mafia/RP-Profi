@@ -967,6 +967,9 @@
   /* Wochenraster */
   .kal-woche { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
   .kw-ecke, .kw-kopf { border-bottom: 1px solid var(--border-strong); }
+  .kw-ecke { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding: 10px 8px 8px 4px; color: var(--text-muted); }
+  .kw-ecke span { font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.04em; }
+  .kw-ecke b { font-size: 1rem; font-weight: 750; font-stretch: 110%; line-height: 1.15; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .kw-kopf { display: flex; flex-direction: column; justify-content: center; padding: 10px 12px 8px; border-left: 1px solid var(--border-subtle); min-width: 0; }
   .kw-kopf span { font-size: 0.75rem; font-weight: 650; color: var(--text-muted); }
   .kw-kopf b { font-size: 1.25rem; font-weight: 800; font-stretch: 110%; line-height: 1.15; }

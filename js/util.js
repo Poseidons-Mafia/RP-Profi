@@ -119,6 +119,15 @@ function sameDay(a, b) {
   return ymd(a) === ymd(b);
 }
 
+// Kalenderwoche nach ISO 8601 (Woche mit dem ersten Donnerstag des Jahres ist KW 1)
+function kalenderwoche(date) {
+  const d = parseDate(date);
+  if (!d) return null;
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7)); // Donnerstag dieser Woche
+  return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+}
+
 // Wert für <input type="datetime-local">
 function toLocalInput(iso) {
   const d = parseDate(iso);
