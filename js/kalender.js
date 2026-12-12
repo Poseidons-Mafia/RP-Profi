@@ -152,6 +152,18 @@ document.addEventListener("keydown", (e) => {
   e.target.blur();
 });
 
+// Blättern mit der Tastatur: ← / → vorige bzw. nächste Woche (Monat), T springt zu heute
+document.addEventListener("keydown", (e) => {
+  if (!state.loaded || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  if (parseRoute().page !== "kalender" || !document.body.classList.contains("in-app")) return;
+  if (e.target.closest("input, textarea, select, [contenteditable], [role=tablist]") || document.querySelector("dialog[open]")) return;
+  const delta = { ArrowLeft: "-1", ArrowRight: "1", t: "0", T: "0" }[e.key];
+  const modus = ui.kalender.modus;
+  if (delta === undefined || (modus !== "woche" && modus !== "monat")) return;
+  e.preventDefault();
+  ACTIONS[modus]({ delta });
+});
+
 // Leeren (nach dem Anlegen oder mit Esc): Entwürfe vergessen und Felder ausdrücklich zurücksetzen
 // (form.reset() würde auf die beim Zeichnen eingesetzten Entwurfswerte zurückspringen)
 function quickAddLeeren(form) {

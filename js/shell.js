@@ -297,6 +297,9 @@ function tastenkuerzelZeigen() {
     ["In einer Akte", [
       ["[", "Aktenliste ein-/ausblenden"], ["Strg Enter", "Sachverhalt speichern (beim Bearbeiten)"],
     ]],
+    ["Im Kalender", [
+      ["← →", "Vorige bzw. nächste Woche (Monat)"], ["T", "Zu heute springen"],
+    ]],
     ["Ermittlungswand", [
       ["+ -", "Hinein- und herauszoomen"], ["0", "Ganze Wand einpassen"], ["Entf", "Gewählte Karte oder Faden abnehmen"],
     ]],
