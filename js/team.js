@@ -622,15 +622,21 @@ function funktionenKarte() {
     </div>
   </div>`;
 }
+// Kanzlei-Einstellungen (einstellungen.daten) teilweise ändern. Nacheinander, damit zwei schnell umgelegte
+// Schalter sich nicht gegenseitig überschreiben (jede Änderung baut auf dem gespeicherten Stand der vorigen auf).
+function einstellungenDatenAendern(teil) {
+  return nacheinander("einstellungen-daten", () =>
+    updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), ...teil } }));
+}
 CHANGES["wand-schalter"] = async (el) => {
   const an = el.checked;
-  const ok = await attempt(() => updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), ermittlungswand: an } }),
+  const ok = await attempt(() => einstellungenDatenAendern({ ermittlungswand: an }),
     an ? "Ermittlungswand eingeschaltet" : "Ermittlungswand ausgeschaltet");
   if (ok === undefined) el.checked = !an;
 };
 CHANGES["gerichtssaal-schalter"] = async (el) => {
   const an = el.checked;
-  const ok = await attempt(() => updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), gerichtssaal: an } }),
+  const ok = await attempt(() => einstellungenDatenAendern({ gerichtssaal: an }),
     an ? "Gerichtssaal-Modus eingeschaltet" : "Gerichtssaal-Modus ausgeschaltet");
   if (ok === undefined) el.checked = !an;
 };
@@ -949,7 +955,7 @@ Object.assign(ACTIONS, {
     values: state.settings,
     wide: true,
     onSubmit: async (v) => {
-      await updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), ...v } });
+      await einstellungenDatenAendern(v);
       toast("Einstellungen gespeichert");
     },
   }),

@@ -1907,7 +1907,7 @@ Object.assign(ACTIONS, {
           akten_werkzeuge: w.akten_werkzeuge, anweisungen: String(w.anweisungen || "").slice(0, 4000),
           discord: !!w.discord, discord_kanal: String(w.discord_kanal || "").trim().replace(/^#/, "").slice(0, 100) || "kanzlei-chat",
         };
-        await updateRow("einstellungen", 1, { daten: { ...((state.einstellungen[0] || {}).daten || {}), nigel } });
+        await einstellungenDatenAendern({ nigel });
         toast("Vorgaben gespeichert");
       },
     });
