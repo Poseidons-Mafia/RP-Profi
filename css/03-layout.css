@@ -456,9 +456,7 @@
     font-size: 10.5px; line-height: 18px; box-shadow: 0 0 0 2px var(--lack);
   }
   #portal-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 767px) {
-    #portal-name, .portal-abmelden { display: none; }
-  }
+  /* Auf dem Handy ausgeblendet: siehe @layer utilities in 04-components.css (.btn würde display hier überschreiben) */
 
   /* Anmeldung, Laden, Hinweise: Lackrot über die ganze Fläche, keine Kopfzeile */
   body:not(.in-app):not(.im-portal) .topbar { display: none; }
