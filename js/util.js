@@ -229,11 +229,14 @@ const fmt = {
 function parseNumber(value) {
   if (value === null || value === undefined) return null;
   if (typeof value === "number") return isFinite(value) ? value : null;
-  let s = String(value).replace(/[^\d,.\-]/g, "");
+  // Kurzschreibweisen wie „25k“, „2,5 Tsd.“ oder „1,5 Mio $“ – sonst würde „25k“ still als 25 gespeichert
+  const kurz = String(value).trim().match(/^(.*\d)\s*(k|tsd\.?|mio\.?)\s*[$€]?$/i);
+  const faktor = kurz ? (/^m/i.test(kurz[2]) ? 1e6 : 1e3) : 1;
+  let s = (kurz ? kurz[1] : String(value)).replace(/[^\d,.\-]/g, "");
   if (!s) return null;
   if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
   else if (/^\-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
-  const n = Number(s);
+  const n = faktor === 1 ? Number(s) : Math.round(Number(s) * faktor * 100) / 100;
   return isFinite(n) ? n : null;
 }
 

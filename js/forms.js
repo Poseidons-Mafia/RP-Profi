@@ -44,7 +44,7 @@ function renderField(f, value) {
       break;
     }
     case "money":
-      input = html`<div class="money"><span>${state.settings.waehrung}</span><input type="text" inputmode="decimal" id="${id}" name="${f.name}" value="${v === "" ? "" : fmt.zahl(v)}" placeholder="${f.placeholder || "0"}" ${req}></div>`;
+      input = html`<div class="money"><span>${state.settings.waehrung}</span><input type="text" inputmode="decimal" id="${id}" name="${f.name}" value="${v === "" ? "" : fmt.zahl(v)}" placeholder="${f.placeholder || "0"}" title="Auch Kurzformen wie 25k oder 1,5 Mio" ${req}></div>`;
       break;
     case "number":
       input = html`<input type="text" inputmode="decimal" id="${id}" name="${f.name}" value="${v === "" ? "" : fmt.zahl(v)}" placeholder="${f.placeholder || ""}" ${req}>`;
