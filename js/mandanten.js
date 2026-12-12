@@ -228,7 +228,7 @@ function mandantDetail(m) {
       <div class="dossier-spalte">
         <section class="card">
           <div class="card-head"><h2>Akten</h2><span class="muted small">${akten.length} gesamt · ${akten.filter((a) => a.status !== "Geschlossen").length} aktiv</span></div>
-          ${akten.length ? html`<div class="table-wrap"><table class="table">
+          ${akten.length ? html`<div class="table-wrap"><table class="table dossier-akten">
             <thead><tr><th>Az.</th><th>Betreff</th><th>Status</th><th>Ergebnis</th><th>Zuständig</th></tr></thead>
             <tbody>${akten.map((a) => html`<tr class="clickable" data-action="goto" data-to="akten/${a.id}">
               <td class="nowrap"><a class="mono" href="#/akten/${a.id}">${a.number}</a></td>

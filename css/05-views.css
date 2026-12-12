@@ -1067,6 +1067,16 @@
     .kal-haupt .rows > li > .grow { grid-column: 2; }
     .kal-haupt .rows > li > .tools { grid-column: 3; grid-row: 1 / span 2; }
   }
+  /* Terminzeilen außerhalb des Kalenders (Akte, Mandant) am Handy wie in der Kalender-Liste: Tag und Uhrzeit
+     über dem Titel – sonst bleibt neben Datum und zwei Knöpfen so wenig Platz, dass Titel mitten im Wort umbrechen */
+  @media (max-width: 767px) {
+    .rows > li[data-live^="termine:"] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: start; }
+    .rows > li[data-live^="termine:"] > .check-hit, .rows > li[data-live^="termine:"] > .termin-icon { grid-row: 1 / span 2; }
+    .rows > li[data-live^="termine:"] > .when { grid-column: 2; min-width: 0; }
+    .rows > li[data-live^="termine:"] > .when strong { display: inline; margin-right: 6px; }
+    .rows > li[data-live^="termine:"] > .grow { grid-column: 2; }
+    .rows > li[data-live^="termine:"] > .tools { grid-column: 3; grid-row: 1 / span 2; }
+  }
   .day-group { margin-bottom: 18px; }
   .day-group h3 { margin: 0 0 4px; padding-bottom: 6px; border-bottom: 2px solid var(--border-strong); font-size: 0.9375rem; font-weight: 750; font-stretch: var(--halbbreit); }
   .day-group.today h3 { color: var(--text-primary); border-bottom-color: var(--brand-gold-accent); }
@@ -1676,6 +1686,24 @@
   }
 
   /* ---------- Mandanten-Dossier ---------- */
+  /* Akten des Mandanten am Handy: Zeile als Karte (Az. + Status, Betreff, Ergebnis · Zuständig) */
+  @media (max-width: 767px) {
+    .dossier-akten thead { display: none; }
+    .dossier-akten, .dossier-akten tbody { display: block; }
+    .dossier-akten tr {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center;
+      padding: 10px 2px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .dossier-akten tr:last-child { border-bottom: 0; }
+    .dossier-akten td { display: block; padding: 0; border: 0; }
+    .dossier-akten td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    .dossier-akten td:nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; }
+    .dossier-akten td:nth-child(2) { grid-column: 1 / -1; }
+    .dossier-akten td:nth-child(4), .dossier-akten td:nth-child(5) { grid-column: 1 / -1; font-size: var(--text-sm); color: var(--text-secondary); }
+    .dossier-akten td:nth-child(4):empty { display: none; }
+    .dossier-akten td:nth-child(4)::before { content: "Ergebnis: "; color: var(--text-muted); }
+    .dossier-akten td:nth-child(5)::before { content: "Zuständig: "; color: var(--text-muted); }
+  }
   .dossier-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3) var(--space-4); margin-top: var(--space-2); }
   .dossier-titel { flex: 1 1 320px; min-width: 0; }
   .dossier-name-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
