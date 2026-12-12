@@ -85,6 +85,12 @@ function globaleSuche(q) {
   if (darf("termine_lesen")) {
     add("Termine", state.termine.filter((t) => matches(q, t.titel, t.ort, t.notiz, t.art)).map((t) => ({
       href: t.akte_id ? `#/akten/${t.akte_id}/termine` : "#/kalender", titel: `${t.titel} (${t.art})`, sub: fmt.datumZeit(t.beginn) })));
+    // Aufgaben (offene zuerst): führen in die Akte (Reiter „Termine & Aufgaben“) bzw. in den Kalender
+    add("Aufgaben", state.aufgaben.filter((t) => matches(q, t.text)).sort((a, b) => a.erledigt - b.erledigt).map((t) => {
+      const a = byId("akten", t.akte_id);
+      return { href: a ? `#/akten/${a.id}/termine` : "#/kalender", titel: t.text,
+        sub: [t.erledigt ? "erledigt" : t.faellig ? `fällig ${fmt.datum(t.faellig)}` : "offen", t.zustaendig ? personName(t.zustaendig) : null, a ? a.number : null].filter(Boolean).join(" · ") };
+    }));
   }
   if (darf("rechnungen_lesen")) {
     add("Rechnungen", state.rechnungen.filter((r) => matches(q, r.nummer, r.empfaenger, r.betreff)).map((r) => ({
