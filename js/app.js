@@ -333,7 +333,7 @@ function renderNav(route) {
 
   // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
   $("nav").innerHTML = String(html`
-    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=93" alt="" width="46" height="46"></a>
+    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=94" alt="" width="46" height="46"></a>
     <div class="sb-gruppen">
       ${gruppen.map((g) => html`
       <div class="nav-group" role="group" aria-label="${g.name}">
@@ -342,7 +342,7 @@ function renderNav(route) {
       </div>`)}
     </div>
     <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=93" title="Leitfaden „Abhandlung einer Straftat“">
+      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=94" title="Leitfaden „Abhandlung einer Straftat“">
         ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
       <div class="sb-kopf">${charakterSwitcher()}</div>
     </div>`);
@@ -375,7 +375,7 @@ function renderNav(route) {
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=93">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=94">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
 

@@ -162,7 +162,12 @@ und Änderungen erscheinen bei allen sofort.
   es automatisch; oben eine eigene Spur für **Fristen und Wiedervorlagen**; Jetzt-Linie; Klick in eine freie Stunde legt dort einen
   Termin an), **Liste** (Standard am Handy, nach Tagen) und **Monat**. Links eine Monatsübersicht zum Springen (Punkte = Fristen),
   „Nur meine Termine“, **Terminarten zum Ein- und Ausblenden** und die Aufgaben. Die gewählte Ansicht bleibt gespeichert.
-  Fristen-Warnung, Export in den Handy-Kalender (`.ics`).
+  Fristen-Warnung, Export in den Handy-Kalender (`.ics`, mit denselben Filtern wie auf dem Bildschirm). In der Woche steht
+  die **Kalenderwoche (KW)**. Beim Anlegen/Bearbeiten eines Termins erscheint ein **Hinweis auf Überschneidungen** (wer zur
+  selben Stunde schon verplant ist – Fristen/Wiedervorlagen zählen nicht; speichern geht trotzdem). Im Bearbeiten-Dialog legt
+  **„+ Kopie eine Woche später anlegen“** denselben Termin sieben Tage später an (für wiederkehrende Besprechungen).
+  „Heute“ und der Kalender zeichnen sich zu jeder vollen Minute neu (Jetzt-Linie, Countdowns) – nie, während jemand tippt
+  oder ein Dialog offen ist.
 - **Finanzen** (ein Menüpunkt für Rechnungen und Buchhaltung): oben die Wahl des Bereichs (**Rechnungen** | **Buchhaltung**),
   darunter nur dessen Kennzahlen (offene/überfällige Rechnungen und Zahlungseingang bzw. Bank & Kasse, Gewinn und
   Buchungen im Jahr), Reiter und „+“-Knopf – jeder Bereich nur mit dem passenden Leserecht:
@@ -675,7 +680,13 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 - Neue Versionen der Website lädt der Browser automatisch (siehe `update-check.js`).
   Bei Änderungen die Versionsnummer in `version.json`, `<meta name="app-version">` und
   bei den `?v=` in `index.html` erhöhen.
-- Tastenkürzel: `/` Suche, `N` neue Akte, `B` Benachrichtigungen, `K` KI-Assistent (im Arbeitsbereich: ins Eingabefeld), `Esc` Dialog bzw. KI-Assistent schließen.
+- Tastenkürzel: `/` Suche, `N` neue Akte, `B` Benachrichtigungen, `K` KI-Assistent (im Arbeitsbereich: ins Eingabefeld), `Esc` Dialog bzw. KI-Assistent schließen,
+  `?` zeigt die Übersicht aller Kürzel (auch für Akte und Ermittlungswand).
+- **Nichts Ungespeichertes verlieren:** Wer ein geändertes Formular mit Esc, ✕ oder „Abbrechen“ schließt, wird gefragt;
+  ebenso beim Abbrechen des Sachverhalts. Beim Schließen/Neuladen des Tabs fragt der Browser nach, solange ein Formular
+  geändert oder ein Text angefangen ist (Verlaufseintrag, Sachverhalt, Nachricht, Gerichtssaal-Notiz, Aufgabe).
+- **Ohne Internet:** Oben erscheint „Keine Internetverbindung“; kommt die Verbindung zurück, lädt die Seite alles frisch nach.
+- „Bezahlt“ an einer Rechnung fragt kurz nach (Nummer und Betrag), weil es sofort bucht und den Mandanten benachrichtigt.
 - Ab wann eine Akte als „liegen geblieben“ gilt (Standard 7 Tage), steht unter **Personal → Kanzlei & Daten**.
 
 ## Sicherheit
