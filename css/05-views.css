@@ -754,6 +754,29 @@
   .calc-bar .sum-wert strong { color: var(--brand-gold-accent); }
   .calc-bar .btn.leise { background: transparent; border-color: color-mix(in srgb, var(--on-primary) 38%, transparent); color: var(--on-primary); }
   .calc-bar .btn.leise:hover { background: color-mix(in srgb, var(--on-primary) 12%, transparent); }
+  /* Strafkatalog am Handy: jede Zeile als kleine Karte statt seitlich scrollender Tabelle */
+  @media (max-width: 767px) {
+    .law-table thead { display: none; }
+    .law-table, .law-table tbody { display: block; }
+    .law-table tr {
+      display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 2px 8px; align-items: start;
+      grid-template-areas: "wahl para aktion" "wahl delikt delikt" "wahl strafe strafe" "wahl bem bem";
+      padding: 10px 2px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .law-table tr:last-child { border-bottom: 0; }
+    .law-table td { display: block; padding: 0; border: 0; text-align: left; }
+    .law-table td:nth-child(1) { grid-area: wahl; padding-top: 2px; }
+    .law-table td:nth-child(2) { grid-area: para; }
+    .law-table td:nth-child(3) { grid-area: delikt; }
+    .law-table td:nth-child(4), .law-table td:nth-child(5) { grid-row: 3; font-size: var(--text-sm); color: var(--text-secondary); }
+    .law-table td:nth-child(4) { grid-column: 2; }
+    .law-table td:nth-child(5) { grid-column: 3; text-align: right; }
+    .law-table td:nth-child(4)::before { content: "Haft "; color: var(--text-muted); }
+    .law-table td:nth-child(5)::before { content: "Geldstrafe "; color: var(--text-muted); }
+    .law-table td:nth-child(6) { grid-area: bem; }
+    .law-table td:nth-child(6):empty { display: none; }
+    .law-table td:nth-child(7) { grid-area: aktion; justify-self: end; margin-block: -10px; }
+  }
   .delikt-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
   .delikt-badges:empty { display: none; }
   .badge.art { background: var(--bg-subtle); color: var(--text-secondary); }
