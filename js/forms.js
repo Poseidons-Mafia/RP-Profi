@@ -116,6 +116,26 @@ function dialogSchliessenGeschuetzt(dlg) {
   });
 }
 
+// Tab schließen oder neu laden: Browser fragt nach, wenn noch etwas Ungeschriebenes da ist –
+// ein geändertes Formular oder ein angefangener Text (Verlaufseintrag, Sachverhalt, Nachricht, Notiz, Aufgabe).
+const TEXT_ENTWUERFE = /^(draft-|sv-text-|sta-text-|stap-text-|saal-text-|portal-nachricht-|aufgabe-)/;
+function ungespeichertesDa() {
+  const dlg = $("form-dialog");
+  if (dlg && dlg.open && typeof dlg._verwerfenFragen === "function" && dlg._verwerfenFragen()) return true;
+  const entwuerfe = (typeof ui !== "undefined" && ui.drafts) || {};
+  return Object.entries(entwuerfe).some(([id, wert]) => {
+    if (!TEXT_ENTWUERFE.test(id) || typeof wert !== "string" || !wert.trim()) return false;
+    // Sachverhalt: nur, wenn er sich vom gespeicherten unterscheidet
+    if (id.startsWith("sv-text-")) { const a = byId("akten", id.slice(8)); return !a || wert !== String(a.summary || ""); }
+    return true;
+  });
+}
+window.addEventListener("beforeunload", (e) => {
+  if (!ungespeichertesDa()) return;
+  e.preventDefault();
+  e.returnValue = ""; // ältere Browser brauchen das zusätzlich
+});
+
 // ---------- Allgemeiner Dialog ----------
 function openDialog({ title, body, wide = false, id = "form-dialog", footer = "" }) {
   const dlg = $(id);
