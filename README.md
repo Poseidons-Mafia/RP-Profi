@@ -158,7 +158,14 @@ und Änderungen erscheinen bei allen sofort.
   - **Historie:** automatisches Änderungsprotokoll (wer hat wann was geändert)
 - **Interessenkonflikt-Prüfung:** Warnung, wenn die Gegenseite anderswo euer Mandant ist oder umgekehrt.
 - **Mandantenkartei:** Kontaktdaten, Markierungen (Stammkunde, VIP, zahlt schlecht …), alle Akten,
-  frühere Ergebnisse, offene Rechnungen.
+  frühere Ergebnisse, offene Rechnungen. Die Kartei sortiert jeden Mandanten automatisch in eine **Phase**:
+  **Aktiv** (laufende Akte, auch als Mitmandant; offene Rechnung; offenes Portal-Anliegen oder wartender Antrag; neu angelegt
+  in den letzten 14 Tagen), **Ruhend** (nichts Offenes, aber in den letzten 30 Tagen etwas passiert – Stammkunden und VIPs
+  bleiben immer hier) und **Ehemalig** (über 30 Tage nichts passiert oder „Mandat beenden“ im Dossier, das die Markierung
+  „Kein Mandat mehr“ setzt; eine neue laufende Akte holt ihn automatisch zurück nach „Aktiv“). Dazu kombinierbare Merkmale
+  (Wartet auf uns, Offene Rechnung, In Haft, Im Portal, VIP/Stammkunde, Vorsicht, Ohne Kontakt – nur die, die im Reiter
+  jemanden treffen), Sortierung (zuletzt aktiv, Name, offener Betrag, meiste Akten, neu) mit Zwischenüberschriften und bei der
+  Suche ein Hinweis auf Treffer in anderen Reitern. Reiter und Sortierung merkt sich der Browser.
 - **Kalender & Aufgaben:** drei Ansichten – **Woche** (Standard am Computer: Stundenraster ab 16 Uhr, frühere Termine erweitern
   es automatisch; oben eine eigene Spur für **Fristen und Wiedervorlagen**; Jetzt-Linie; Klick in eine freie Stunde legt dort einen
   Termin an), **Liste** (Standard am Handy, nach Tagen) und **Monat**. Links eine Monatsübersicht zum Springen (Punkte = Fristen),
