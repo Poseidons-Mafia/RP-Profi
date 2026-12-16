@@ -386,17 +386,18 @@ und Änderungen erscheinen bei allen sofort.
   den eigenen Charakter), im Menü *Ansicht* (klassisch), in der Suche (`/`: „Zum … Design wechseln“) und am Handy im „Mehr“-Menü.
   Die Wahl wird im Browser gemerkt (`localStorage` `wiwang-design` = `klassisch` | `modern`) und gilt auch für die Anmeldeseite.
   Die Portale nutzen immer das moderne Design.
-- **„Klassisches Design“ (Kanzlei-Bereich und Anmeldung, ab Version 98):** aufgebaut wie ein klassisches
-  Windows-Kanzleiprogramm. Oben eine **Menüleiste** (Datei, Bearbeiten, Akte, Ansicht, Gehe zu, Extras, ?; `F10` öffnet sie)
-  und eine **Symbolleiste** mit bunten Symbolen und der **Aktenauswahl** (zuletzt aktive Akten). Links die
-  **Programmstartleiste**: Titel des Bereichs, Feld „Einträge filtern“, ein **Baum** aller Bereiche mit Unterpunkten
-  (⊞/⊟ zum Auf- und Zuklappen, gemerkt im Browser) und darunter große **Modulknöpfe** wie in Outlook; mit × ausblendbar
-  (Ansicht → Programmstartleiste). Unten eine **Statusleiste** (Charakter, Kollegen online, Verbindung, Ort, Version, Uhrzeit).
-  Karten sind Gruppenfelder mit blauem Band, Reiter sind Karteireiter, Formulare haben die Beschriftung links vom Feld.
+- **„Klassisches Design“ (Kanzlei-Bereich und Anmeldung, ab Version 98, verschlankt ab Version 101):** aufgebaut wie ein klassisches
+  Windows-Kanzleiprogramm. Oben eine **Menüleiste** (Datei, Akte, Gehe zu, Ansicht, ?; `F10` öffnet sie)
+  und eine schlanke **Symbolleiste** (Navigationsleiste umschalten, Zurück/Vor, Aktualisieren, Neue Akte, **Akten-Schnellwahl**
+  sowie Bearbeiten/Drucken bei geöffneter Akte). Links die **Navigationsleiste**: kompaktes Filterfeld und ein gruppierter
+  **Baum** aller Bereiche (Arbeit, Recht, Kanzlei) mit Direktzielen und Zählern – ohne doppelte Modul-Leiste; per Knopf oder × ausblendbar
+  (Ansicht → Navigationsleiste). Unten eine ruhige **Statusleiste** (Charakter, Kollegen online, aktueller Ort, Verbindung).
+  Karten sind Gruppenfelder mit blauem Band, Reiter sind flache Karteireiter, Hauptaktionen sind klar blau hervorgehoben,
+  Formulare haben die Beschriftung links vom Feld.
   **Rechtsklick** auf eine Zeile (Akte, Rechnung, Termin …) öffnet ein Kontextmenü mit den Befehlen dieser Zeile
   (Umschalt + Rechtsklick: normales Browsermenü). Immer hell, Schrift Segoe UI. Die Anmeldung ist ein Programmfenster auf
   blauem Hintergrund. **Mandantenportal und StA-Portal** behalten das Design „Registratur“ mit Hell und Dunkel.
-  Am Handy gilt der Kanzlei-Bereich noch als vorläufig. Das bisherige Design liegt im Branch `backup/vor-windows-design-2026-12-16`.
+  Das bisherige Design liegt im Branch `backup/vor-windows-design-2026-12-16`.
 - **„Modernes Design“ / Registratur (wählbar im Kanzlei-Bereich, immer in Mandantenportal und StA-Portal):** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
   (Heute, Akten, Mandanten, Kalender, StA), *Recht* (Gesetze, Strafkatalog, Nigel) und *Kanzlei* (Finanzen, Personal, Zugänge);
   der aktive Bereich steckt wie ein **Registerreiter** im Aktenkarton. Unten Leitfaden und Charakter (Klick wechselt).
@@ -753,7 +754,7 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 |---|---|
 | `index.html` | Grundgerüst (Kopfzeile, Schiene, Anmeldung, Dialoge) |
 | `css/01-tokens.css` … `css/05-views.css` | Design „Registratur“: Farben und Schrift (Tokens), Grundstil, Gerüst (Schiene, Kopfzeile, Handy-Leiste), Bausteine, einzelne Seiten |
-| `css/09-windows.css`, `js/windows.js` | Design „Kanzleisoftware“ für Kanzlei-Bereich und Anmeldung (nur mit Klasse `win` auf `<html>`): Menüleiste, Symbolleiste, Programmstartleiste mit Baum, Statusleiste, Kontextmenü |
+| `css/09-windows.css`, `js/windows.js` | „Klassisches Design“ (Windows-Stil) für Kanzlei-Bereich und Anmeldung (nur mit Klasse `win` auf `<html>`): Menüleiste, Symbolleiste, Navigationsleiste mit Baum, Statusleiste, Kontextmenü |
 | `style.css` | ältere Grundregeln (unterste Ebene; die Dateien in `css/` gehen vor) |
 | `js/util.js` | Hilfsfunktionen (sicheres HTML, Datum, Geld) |
 | `js/data.js` | Laden, Live-Updates, Speichern |
