@@ -1,12 +1,13 @@
 // =============================================================
-//  Wiwang Law – Oberfläche „Kanzleisoftware“ (Windows-Stil)
+//  Wiwang Law – Oberfläche „Klassisches Design“ (Windows-Stil)
 //  Gilt für den Kanzlei-Bereich und die Anmeldung (Klasse .win auf <html>),
 //  nicht für das Mandantenportal und das Portal der StA.
-//    - Menüleiste: Datei · Bearbeiten · Akte · Ansicht · Gehe zu · Extras · ?
-//    - Symbolleiste: Neu, Öffnen, Aktualisieren, Aktenwahl, Zurück/Vor …
-//    - Programmstartleiste links: Baum aller Bereiche + Modul-Knöpfe
-//    - Statusleiste unten: Charakter, Online, Verbindung, Version, Uhrzeit
-//    - Kontextmenü (rechte Maustaste) auf Zeilen: die Knöpfe der Zeile
+//    - Menüleiste: Datei · Akte · Gehe zu · Ansicht · ? (F10)
+//    - Symbolleiste: Navigationsleiste, Zurück/Vor, Aktualisieren, Neue Akte,
+//      Akten-Schnellwahl (und bei offener Akte: Bearbeiten, Drucken)
+//    - Navigationsleiste links: gruppierter Baum aller Bereiche ohne Doppelungen
+//    - Statusleiste unten: Charakter, Kollegen online, aktueller Ort, Verbindung
+//    - Kontextmenü (rechte Maustaste) auf Zeilen: die Aktionen der Zeile
 // =============================================================
 
 // ---------- Farbige Symbole (16–24px, im Stil einer Windows-Anwendung) ----------
@@ -46,6 +47,7 @@ const WIN_SYMBOL = {
   saal: '<path d="M3 9.5 12 4l9 5.5z" fill="#cfd8dc" stroke="#546e7a" stroke-linejoin="round"/><path d="M5.5 10v8M9.5 10v8M14.5 10v8M18.5 10v8" stroke="#546e7a" stroke-width="1.8"/><path d="M3 20h18" stroke="#546e7a" stroke-width="2"/>',
   stern: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="#ffca28" stroke="#b28704" stroke-linejoin="round"/>',
   ansicht: '<rect x="2.5" y="4" width="19" height="16" rx="1" fill="#fff" stroke="#5f6a75"/><path d="M2.5 7.5h19" stroke="#5f6a75"/><rect x="2.5" y="4" width="19" height="3.5" fill="#1e88e5"/><path d="M8 7.5V20" stroke="#5f6a75"/>',
+  seitenleiste: '<rect x="2.5" y="4" width="19" height="16" rx="1" fill="#fff" stroke="#5f6a75"/><rect x="2.5" y="4" width="6.5" height="16" rx="1" fill="#cfe4fb" stroke="#1f62b3"/><path d="M4.5 8h2.5M4.5 11h2.5M4.5 14h2.5" stroke="#1f62b3" stroke-width="1.3" stroke-linecap="round"/>',
   aufgabe: '<rect x="4" y="3.5" width="16" height="17" rx="1.5" fill="#fff" stroke="#7b8590"/><path d="M7 8.5l1.5 1.5 3-3M7 14.5l1.5 1.5 3-3" fill="none" stroke="#4caf50" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 9h4M13.5 15h4" stroke="#5b8bd0" stroke-width="1.4"/>',
   haft: '<rect x="5" y="10.5" width="14" height="10" rx="1.5" fill="#ffd54f" stroke="#8d6e00"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#5f6a75" stroke-width="2"/>',
   filter: '<path d="M3 4.5h18l-7 8v6l-4 2v-8z" fill="#4a9be8" stroke="#1f62b3" stroke-linejoin="round"/>',
@@ -58,14 +60,12 @@ const WIN_BEREICH_SYMBOL = {
   uebersicht: "uebersicht", akten: "akte", mandanten: "personen", kalender: "kalender", gesetze: "gesetze",
   gesetzbuch: "waage", nigel: "nigel", finanzen: "finanzen", team: "team", zugaenge: "schluessel", leitfaden: "leitfaden",
 };
-// Bereich → Name als Modul (Programmstartleiste, Modul-Knöpfe)
+// Bereich → einheitlicher, kurzer Name (deckt sich mit den Seitentiteln)
 const WIN_MODUL = {
-  uebersicht: "Übersicht", akten: "Aktenverwaltung", mandanten: "Mandanten", kalender: "Terminverwaltung",
-  gesetze: "Gesetze", gesetzbuch: "Strafkatalog", nigel: "Nigel (KI)", finanzen: "Finanzbuchhaltung",
-  team: "Personalverwaltung", zugaenge: "Zugänge",
+  uebersicht: "Heute", akten: "Akten", mandanten: "Mandanten", kalender: "Kalender",
+  gesetze: "Gesetze", gesetzbuch: "Strafkatalog", nigel: "Nigel", finanzen: "Finanzen",
+  team: "Personal", zugaenge: "Zugänge",
 };
-// Reihenfolge der Modul-Knöpfe unten links
-const WIN_MODUL_REIHE = ["uebersicht", "akten", "kalender", "mandanten", "finanzen", "team", "gesetze", "gesetzbuch", "nigel", "zugaenge"];
 
 function winSymbol(name, groesse = 16) {
   if (name === "nigel") return new SafeHtml(`<img class="win-sym" src="assets/nigel.svg" alt="" width="${groesse}" height="${groesse}">`);
@@ -90,7 +90,7 @@ const winEinst = (() => {
 function winMerken() { try { localStorage.setItem(WIN_KEY, JSON.stringify(winEinst)); } catch {} }
 
 // =============================================================
-//  Menüleiste
+//  Menüleiste (5 klare, überschneidungsfreie Menüs)
 // =============================================================
 // Einträge: { titel, symbol, kbd, los, href, aus (deaktiviert), recht, haken } · "-" = Trennlinie
 function winAkteImBild() {
@@ -103,7 +103,15 @@ const winAktion = (name, daten = {}) => () => { if (ACTIONS[name]) ACTIONS[name]
 function winMenues() {
   const a = winAkteImBild();
   const ak = (name, extra = {}) => (a ? winAktion(name, { id: a.id, akte: a.id, ...extra }) : null);
-  const gehe = (page, href) => ({ titel: (NAV.find((n) => n.page === page) || {}).label || page, symbol: WIN_BEREICH_SYMBOL[page], href, recht: SEITEN_RECHTE[page] });
+  // Gehe zu: Bereiche nach den drei App-Gruppen (Arbeit · Recht · Kanzlei) mit Trennlinien
+  const gehePunkte = [];
+  let gruppe = null;
+  for (const n of NAV) {
+    if (!erlaubt(SEITEN_RECHTE[n.page])) continue;
+    if (gruppe && n.gruppe !== gruppe) gehePunkte.push("-");
+    gruppe = n.gruppe;
+    gehePunkte.push({ titel: WIN_MODUL[n.page] || n.label, symbol: WIN_BEREICH_SYMBOL[n.page], href: n.href });
+  }
   return [
     { key: "datei", titel: "Datei", punkte: [
       { titel: "Neue Akte", symbol: "neu", kbd: "N", los: winAktion("akte-neu"), recht: AKTIONS_RECHTE["akte-neu"] },
@@ -113,71 +121,51 @@ function winMenues() {
       { titel: "Neue Aufgabe", symbol: "aufgabe", los: winAktion("aufgabe-neu"), recht: AKTIONS_RECHTE["aufgabe-neu"] },
       { titel: "Neue Rechnung", symbol: "rechnung", los: () => ACTIONS["rechnung-neu"]({ akte: a ? a.id : undefined, mandant: a && a.mandant_id ? a.mandant_id : undefined }), recht: AKTIONS_RECHTE["rechnung-neu"] },
       "-",
-      { titel: "Aktenblatt drucken", symbol: "drucken", los: ak("aktenblatt"), aus: !a },
-      "-",
       { titel: "Charakter wechseln …", symbol: "wechseln", los: winAktion("charakter-menue") },
       { titel: "Mein Profil", symbol: "person", los: winAktion("profil-bearbeiten") },
       "-",
       { titel: "Abmelden", symbol: "abmelden", los: winAktion("logout") },
     ] },
-    { key: "bearbeiten", titel: "Bearbeiten", punkte: [
-      { titel: "Suchen …", symbol: "suchen", kbd: "Strg+K", los: () => cmdOeffnen() },
-      { titel: "Paragraph nachschlagen", symbol: "gesetze", href: "#/gesetze", recht: SEITEN_RECHTE.gesetze },
-      "-",
-      { titel: "Akte bearbeiten", symbol: "bearbeiten", los: ak("akte-bearbeiten"), aus: !a, recht: AKTIONS_RECHTE["akte-bearbeiten"] },
-      { titel: "Beteiligten hinzufügen", symbol: "personPlus", los: ak("beteiligter-neu"), aus: !a, recht: AKTIONS_RECHTE["beteiligter-neu"] },
-      { titel: "Beweismittel hinzufügen", symbol: "dokument", los: ak("beweis-neu"), aus: !a, recht: AKTIONS_RECHTE["beweis-neu"] },
-      { titel: "Wiedervorlage anlegen", symbol: "uhr", los: ak("wiedervorlage"), aus: !a, recht: AKTIONS_RECHTE.wiedervorlage },
-      "-",
-      { titel: "Link kopieren", symbol: "link", los: ak("akte-link"), aus: !a },
-    ] },
     { key: "akte", titel: "Akte", punkte: a ? [
       { titel: `${a.number} · ${a.title}`, kopf: true },
+      { titel: "Akte bearbeiten", symbol: "bearbeiten", los: ak("akte-bearbeiten"), recht: AKTIONS_RECHTE["akte-bearbeiten"] },
+      { titel: "Beteiligten hinzufügen", symbol: "personPlus", los: ak("beteiligter-neu"), recht: AKTIONS_RECHTE["beteiligter-neu"] },
+      { titel: "Beweismittel hinzufügen", symbol: "dokument", los: ak("beweis-neu"), recht: AKTIONS_RECHTE["beweis-neu"] },
+      { titel: "Wiedervorlage anlegen", symbol: "uhr", los: ak("wiedervorlage"), recht: AKTIONS_RECHTE.wiedervorlage },
+      "-",
       { titel: "Dokument erzeugen …", symbol: "dokument", los: ak("dokument-waehlen") },
+      { titel: "Aktenblatt drucken", symbol: "drucken", los: ak("aktenblatt") },
       { titel: "Mit Nigel bearbeiten", symbol: "nigel", kbd: "K", los: ak("ki-oeffnen"), recht: "ki_assistent" },
       { titel: "Checklisten-Vorlage starten", symbol: "aufgabe", los: ak("ablauf-starten"), recht: AKTIONS_RECHTE["ablauf-starten"] },
       { titel: "Material nachtragen …", symbol: "nigel", los: ak("material-nachtragen"), recht: AKTIONS_RECHTE["material-nachtragen"], recht2: "ki_assistent" },
       typeof wandAktiv === "function" && wandAktiv() ? { titel: "Ermittlungswand öffnen", symbol: "wand", los: ak("wand-oeffnen") } : null,
       typeof saalAktiv === "function" && saalAktiv() ? { titel: "Gerichtssaal-Modus", symbol: "saal", los: ak("saal-starten") } : null,
+      { titel: "Link kopieren", symbol: "link", los: ak("akte-link") },
       "-",
       ...OPTIONEN.status.map((st) => ({ titel: `Status: ${st}`, haken: a.status === st, los: ak("akte-status-setzen", { status: st }), recht: AKTIONS_RECHTE["akte-status-setzen"] })),
       "-",
       { titel: "Akte löschen", symbol: "loeschen", los: ak("akte-loeschen"), recht: AKTIONS_RECHTE["akte-loeschen"], gefahr: true },
     ] : [
       { titel: "Keine Akte geöffnet", kopf: true },
-      { titel: "Akte öffnen …", symbol: "ordner", los: () => cmdOeffnen() },
+      { titel: "Akte suchen / öffnen …", symbol: "ordner", kbd: "Strg+K", los: () => cmdOeffnen() },
       { titel: "Zum Aktenverzeichnis", symbol: "akte", href: "#/akten", recht: SEITEN_RECHTE.akten },
-    ] },
-    { key: "ansicht", titel: "Ansicht", punkte: [
-      { titel: "Programmstartleiste", haken: winEinst.psl, los: () => winPslUmschalten() },
-      { titel: "Zum Modernen Design wechseln", symbol: "ansicht", los: () => ACTIONS["design-wechseln"]() },
-      { titel: "Aktualisieren", symbol: "aktualisieren", kbd: "F5", los: () => winAktualisieren() },
-      "-",
-      { titel: "Heute: Mein Tag", symbol: "uebersicht", los: () => ACTIONS["dash-tab"] && ACTIONS["dash-tab"]({ tab: "arbeitstag" }) },
-      { titel: "Heute: Kanzlei & Statistik", symbol: "uebersicht", los: () => ACTIONS["dash-tab"] && ACTIONS["dash-tab"]({ tab: "kanzlei" }) },
-      "-",
-      { titel: "Kalender: Liste", symbol: "kalender", los: () => winKalender("agenda"), recht: SEITEN_RECHTE.kalender },
-      { titel: "Kalender: Woche", symbol: "kalender", los: () => winKalender("woche"), recht: SEITEN_RECHTE.kalender },
-      { titel: "Kalender: Monat", symbol: "kalender", los: () => winKalender("monat"), recht: SEITEN_RECHTE.kalender },
     ] },
     { key: "gehe", titel: "Gehe zu", punkte: [
       { titel: "Zurück", symbol: "zurueck", kbd: "Alt+←", los: () => history.back() },
       { titel: "Vorwärts", symbol: "vor", kbd: "Alt+→", los: () => history.forward() },
+      { titel: "Suchen …", symbol: "suchen", kbd: "Strg+K", los: () => cmdOeffnen() },
       "-",
-      ...NAV.map((n) => gehe(n.page, n.href)),
+      ...gehePunkte,
     ] },
-    { key: "extras", titel: "Extras", punkte: [
-      { titel: "Nigel fragen", symbol: "nigel", kbd: "K", los: () => (ACTIONS["ki-oeffnen"] ? ACTIONS["ki-oeffnen"]({}) : go("nigel")), recht: "ki_assistent" },
-      { titel: "Zu erledigen", symbol: "aufgabe", los: () => { const b = document.querySelector(".erledigen-knopf"); if (b) b.click(); } },
-      { titel: "Benachrichtigungen", symbol: "glocke", kbd: "B", los: () => ACTIONS.glocke && ACTIONS.glocke({}) },
-      { titel: "Team heute", symbol: "personen", href: "#/team-heute" },
+    { key: "ansicht", titel: "Ansicht", punkte: [
+      { titel: "Navigationsleiste", haken: winEinst.psl, los: () => winPslUmschalten() },
+      { titel: "Aktualisieren", symbol: "aktualisieren", kbd: "F5", los: () => winAktualisieren() },
       "-",
-      { titel: "Kanzlei-Einstellungen", symbol: "team", los: () => ACTIONS["personal-tab"] && ACTIONS["personal-tab"]({ tab: "einstellungen" }), recht: "einstellungen_schreiben" },
-      { titel: "Zugänge verwalten", symbol: "schluessel", href: "#/zugaenge", recht: SEITEN_RECHTE.zugaenge },
+      { titel: "Zum Modernen Design wechseln", symbol: "ansicht", los: () => ACTIONS["design-wechseln"]() },
     ] },
     { key: "hilfe", titel: "?", punkte: [
       { titel: "Tastenkürzel", symbol: "tastatur", kbd: "?", los: () => tastenkuerzelZeigen() },
-      { titel: "Leitfaden „Abhandlung einer Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=100" },
+      { titel: "Leitfaden „Abhandlung einer Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=101" },
       "-",
       { titel: "Über Wiwang Law …", symbol: "info", los: () => winUeber() },
     ] },
@@ -188,14 +176,20 @@ const winPunktErlaubt = (p) => p && (p === "-" || ((!p.recht || erlaubt(p.recht)
 
 function winMenueleisteZeichnen() {
   const el = $("win-menue");
-  if (!el || el.dataset.fertig) return;
-  el.dataset.fertig = "1";
-  el.innerHTML = String(html`
-    <img class="win-app-symbol" src="assets/icon.png?v=100" alt="" width="16" height="16">
-    <div class="win-menue-titel" role="menubar" aria-label="Menüleiste">
-      ${winMenues().map((m) => html`<button type="button" role="menuitem" class="win-menue-knopf" data-win-menue="${m.key}" aria-haspopup="menu" aria-expanded="false">${m.titel}</button>`)}
-    </div>
-    <span class="win-menue-rechts"><span class="win-kanzlei">${state.settings.kanzlei || "Wiwang Law"}</span> · Aktensystem</span>`);
+  if (!el) return;
+  if (!el.dataset.fertig) {
+    el.dataset.fertig = "1";
+    el.innerHTML = String(html`
+      <img class="win-app-symbol" src="assets/icon.png?v=101" alt="" width="16" height="16">
+      <div class="win-menue-titel" role="menubar" aria-label="Menüleiste">
+        ${winMenues().map((m) => html`<button type="button" role="menuitem" class="win-menue-knopf" data-win-menue="${m.key}" aria-haspopup="menu" aria-expanded="false">${m.titel}</button>`)}
+      </div>
+      <span class="win-menue-rechts"><span class="win-kanzlei"></span></span>`);
+  }
+  const k = el.querySelector(".win-kanzlei");
+  if (k) k.textContent = state.settings.kanzlei || "Wiwang Law";
+  const akteKnopf = el.querySelector('[data-win-menue="akte"]');
+  if (akteKnopf) akteKnopf.classList.toggle("hat-akte", !!winAkteImBild());
 }
 
 // Ein einziges Aufklappmenü (Popover) für alle Menüs
@@ -207,7 +201,6 @@ if (POPOVER_API) winMenuePop.popover = "auto"; else winMenuePop.hidden = true;
 document.body.append(winMenuePop);
 let winMenueOffen = null;     // key des offenen Menüs
 let winMenueFns = [];         // Aktionen der Einträge
-const winPopOffen = (pop) => (POPOVER_API ? pop.matches(":popover-open") : !pop.hidden);
 function winPopZeigen(pop) { if (POPOVER_API) { if (!pop.matches(":popover-open")) pop.showPopover(); } else pop.hidden = false; }
 function winPopZu(pop) { if (POPOVER_API) { if (pop.matches(":popover-open")) pop.hidePopover(); } else pop.hidden = true; }
 
@@ -296,7 +289,6 @@ winMenuePop.addEventListener("keydown", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (!winAn() || !state.loaded) return;
-  // Alt (allein) bzw. F10: Menüleiste ansteuern
   if (e.key === "F10" && !e.shiftKey) {
     e.preventDefault();
     const erster = document.querySelector("[data-win-menue]");
@@ -312,11 +304,6 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("resize", () => { winMenueSchliessen(); winPopZu(winKontext); });
 
 // ---------- Kleine Helfer für Menüpunkte ----------
-function winKalender(modus) {
-  ui.kalender.modus = modus;
-  try { localStorage.setItem("wiwang-kalender-modus", modus); } catch {}
-  go("kalender");
-}
 async function winAktualisieren() {
   if (!state.loaded) return;
   const knopf = document.querySelector('[data-win-werkzeug="aktualisieren"]');
@@ -330,7 +317,7 @@ function winUeber() {
   openDialog({
     title: "Über Wiwang Law",
     body: html`<div class="win-ueber">
-      <img src="assets/icon.png?v=100" alt="" width="64" height="64">
+      <img src="assets/icon.png?v=101" alt="" width="64" height="64">
       <div>
         <p><strong>${state.settings.kanzlei || "Wiwang Law"} – Aktensystem</strong></p>
         <p>Version ${version}</p>
@@ -341,218 +328,202 @@ function winUeber() {
 }
 
 // =============================================================
-//  Symbolleiste (unter der Menüleiste)
+//  Symbolleiste (schlank, ohne doppelte Suche oder Navigationsknöpfe)
 // =============================================================
 function winWerkzeugeZeichnen() {
   const el = $("win-werkzeuge");
   if (!el) return;
   const knopf = (key, symbol, titel, { text = "", action = "", extra = "" } = {}) =>
-    html`<button type="button" class="win-wz ${text ? "mit-text" : ""}" data-win-werkzeug="${key}" ${action ? html`data-action="${action}"` : ""} title="${titel}" aria-label="${titel}" ${new SafeHtml(extra)}>${winSymbol(symbol, 22)}${text ? html`<span>${text}</span>` : ""}</button>`;
+    html`<button type="button" class="win-wz ${text ? "mit-text" : ""}" data-win-werkzeug="${key}" ${action ? html`data-action="${action}"` : ""} title="${titel}" aria-label="${titel}" ${new SafeHtml(extra)}>${winSymbol(symbol, 20)}${text ? html`<span>${text}</span>` : ""}</button>`;
   if (!el.dataset.fertig) {
     el.dataset.fertig = "1";
     el.innerHTML = String(html`
       <div class="win-wz-gruppe">
-        ${knopf("neu", "neu", "Neue Akte anlegen (N)", { action: "akte-neu" })}
-        ${knopf("oeffnen", "ordner", "Akte öffnen – suchen (Strg+K)")}
-        ${knopf("drucken", "drucken", "Aktenblatt drucken")}
-        ${knopf("aktualisieren", "aktualisieren", "Aktualisieren (F5)")}
-      </div>
-      <div class="win-wz-gruppe win-aktenwahl-gruppe">
-        <label class="win-aktenwahl"><span class="sr-only">Akte wählen</span>
-          <select id="win-aktenwahl" title="Akte wählen"></select></label>
-        ${knopf("bearbeiten", "bearbeiten", "Akte bearbeiten", { action: "akte-bearbeiten" })}
-      </div>
-      <div class="win-wz-gruppe">
-        ${knopf("suchen", "suchen", "Suchen (Strg+K)")}
+        ${knopf("psl", "seitenleiste", "Navigationsleiste ein-/ausblenden", { extra: 'aria-pressed="true"' })}
         ${knopf("zurueck", "zurueck", "Zurück (Alt+←)")}
         ${knopf("vor", "vor", "Vorwärts (Alt+→)")}
+        ${knopf("aktualisieren", "aktualisieren", "Aktualisieren (F5)")}
       </div>
       <div class="win-wz-gruppe">
-        ${knopf("kalender", "kalender", "Terminverwaltung", { text: "" })}
-        ${knopf("nigel", "nigel", "Nigel fragen (K)", { text: "Nigel" })}
-        ${knopf("strafkatalog", "waage", "Strafkatalog", { text: "Strafkatalog" })}
-        ${knopf("leitfaden", "leitfaden", "Leitfaden „Abhandlung einer Straftat“", { text: "Leitfaden" })}
+        ${knopf("neu", "neu", "Neue Akte anlegen (N)", { text: "Neue Akte", action: "akte-neu" })}
+      </div>
+      <div class="win-wz-gruppe win-aktenwahl-gruppe">
+        <label class="win-aktenwahl"><span class="sr-only">Akte schnell öffnen</span>
+          <select id="win-aktenwahl" title="Akte schnell öffnen"></select></label>
+      </div>
+      <div class="win-wz-gruppe win-wz-akte" id="win-wz-akte" hidden>
+        ${knopf("bearbeiten", "bearbeiten", "Akte bearbeiten", { text: "Bearbeiten" })}
+        ${knopf("drucken", "drucken", "Aktenblatt drucken", { text: "Drucken" })}
       </div>`);
     $("win-aktenwahl").addEventListener("change", (e) => {
       const id = e.target.value;
       if (id) location.hash = `#/akten/${id}`;
     });
   }
-  // Zustand aktualisieren (ohne die Auswahlliste zu stören, während sie benutzt wird)
+  const pslBtn = el.querySelector('[data-win-werkzeug="psl"]');
+  if (pslBtn) {
+    pslBtn.classList.toggle("aktiv", !!winEinst.psl);
+    pslBtn.setAttribute("aria-pressed", winEinst.psl ? "true" : "false");
+  }
+  // Akten-Schnellwahl aktualisieren (ohne offene Auswahlliste zu stören)
   const a = winAkteImBild();
   const sel = $("win-aktenwahl");
   if (sel && document.activeElement !== sel) {
-    const liste = darf("akten_lesen") ? [...state.akten].filter((x) => x.status !== "Geschlossen")
+    const darfLesen = darf("akten_lesen");
+    const liste = darfLesen ? [...state.akten].filter((x) => x.status !== "Geschlossen")
       .sort((x, y) => zuletztAktiv(y) - zuletztAktiv(x)).slice(0, 25) : [];
     if (a && !liste.includes(a)) liste.unshift(a);
-    sel.innerHTML = String(html`<option value="">${a ? "" : "— Akte wählen —"}</option>
-      ${liste.map((x) => html`<option value="${x.id}" ${a && x.id === a.id ? "selected" : ""}>${x.number}  –  ${x.title}</option>`)}`);
+    sel.innerHTML = String(html`<option value="">${a ? "— Akte wechseln —" : "— Akte schnell öffnen —"}</option>
+      ${liste.map((x) => html`<option value="${x.id}" ${a && x.id === a.id ? "selected" : ""}>${x.number} – ${x.title}</option>`)}`);
     if (!a) sel.value = "";
-    sel.disabled = !darf("akten_lesen");
+    sel.closest(".win-aktenwahl-gruppe").hidden = !darfLesen;
   }
-  const setze = (key, an) => { const b = el.querySelector(`[data-win-werkzeug="${key}"]`); if (b) b.disabled = !an; };
-  setze("bearbeiten", !!a && darf("akten_schreiben"));
-  setze("drucken", !!a);
-  const zeigen = (key, an) => { const b = el.querySelector(`[data-win-werkzeug="${key}"]`); if (b) b.hidden = !an; };
-  zeigen("neu", erlaubt(AKTIONS_RECHTE["akte-neu"]));
-  zeigen("nigel", erlaubt("ki_assistent") || erlaubt("ki_sehen"));
-  zeigen("strafkatalog", erlaubt(SEITEN_RECHTE.gesetzbuch));
-  zeigen("kalender", erlaubt(SEITEN_RECHTE.kalender));
-  const b = el.querySelector('[data-win-werkzeug="bearbeiten"]');
-  if (b) b.dataset.id = a ? a.id : "";
+  // Akten-Werkzeuge nur sichtbar, wenn eine Akte geöffnet ist
+  const akteGruppe = $("win-wz-akte");
+  if (akteGruppe) akteGruppe.hidden = !a;
+  const bearbBtn = el.querySelector('[data-win-werkzeug="bearbeiten"]');
+  if (bearbBtn) bearbBtn.hidden = !a || !darf("akten_schreiben");
+  const neuBtn = el.querySelector('[data-win-werkzeug="neu"]');
+  if (neuBtn) {
+    const erlaubtNeu = erlaubt(AKTIONS_RECHTE["akte-neu"]);
+    neuBtn.hidden = !erlaubtNeu;
+    neuBtn.closest(".win-wz-gruppe").hidden = !erlaubtNeu;
+  }
 }
 
-// Werkzeuge ohne eigene Aktion
+// Werkzeuge ohne eigenes data-action
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-win-werkzeug]");
   if (!b || b.disabled || b.dataset.action) return;
   const a = winAkteImBild();
   switch (b.dataset.winWerkzeug) {
-    case "oeffnen": case "suchen": cmdOeffnen(); break;
-    case "drucken": if (a && ACTIONS.aktenblatt) ACTIONS.aktenblatt({ id: a.id }); break;
+    case "psl": winPslUmschalten(); break;
     case "aktualisieren": winAktualisieren(); break;
     case "zurueck": history.back(); break;
     case "vor": history.forward(); break;
-    case "kalender": go("kalender"); break;
-    case "nigel": if (ACTIONS["ki-oeffnen"] && erlaubt("ki_assistent")) ACTIONS["ki-oeffnen"]({}); else go("nigel"); break;
-    case "strafkatalog": go("gesetzbuch"); break;
-    case "leitfaden": location.href = "leitfaden/straftat.html?v=100"; break;
+    case "bearbeiten":
+      if (a && erlaubt(AKTIONS_RECHTE["akte-bearbeiten"]) && ACTIONS["akte-bearbeiten"]) ACTIONS["akte-bearbeiten"]({ id: a.id });
+      break;
+    case "drucken":
+      if (a && ACTIONS.aktenblatt) ACTIONS.aktenblatt({ id: a.id });
+      break;
   }
 });
 
 // =============================================================
-//  Programmstartleiste: Baum + Modul-Knöpfe
+//  Navigationsleiste: ein klarer, gruppierter Baum (ohne doppelte Modul-Leiste)
 // =============================================================
-// Knoten: { id, titel, symbol, href | los, aktiv, zahl, kinder }
+// Knoten: { id, titel, symbol, href | los, aktiv, zahl, zahlRot, gruppe, modul, kinder }
 function winBaum(route) {
   const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]));
+  const badges = typeof neuZahlen === "function" ? neuZahlen(route) : {};
   const hier = (page, id = null) => route.page === page && (id === null || route.id === id);
+
+  // Nur echte, nicht redundante Direktziele als Unterknoten (keine doppelten Filter-Chips, Reiter oder Neu-Knöpfe)
   const kinder = {
     uebersicht: () => [
-      { id: "heute-tag", titel: "Mein Tag", symbol: "uebersicht", los: () => ACTIONS["dash-tab"]({ tab: "arbeitstag" }), aktiv: hier("uebersicht") && ui.dash && ui.dash.reiter !== "kanzlei" },
-      { id: "heute-kanzlei", titel: "Kanzlei & Statistik", symbol: "finanzen", los: () => ACTIONS["dash-tab"]({ tab: "kanzlei" }), aktiv: hier("uebersicht") && ui.dash && ui.dash.reiter === "kanzlei" },
       { id: "heute-pinnwand", titel: "Pinnwand", symbol: "dokument", href: "#/pinnwand" },
       { id: "heute-team", titel: "Team heute", symbol: "personen", href: "#/team-heute" },
     ],
     akten: () => {
       const a = route.page === "akten" && route.id ? byId("akten", route.id) : null;
-      const filter = (status, titel, symbol, meine = false) => ({
-        id: `akten-${meine ? "meine" : status}`, titel, symbol,
-        zahl: status === "haft" ? state.akten.filter((x) => aktePasstStatus(x, "haft")).length : 0,
-        los: () => { ui.akten.status = status; ui.akten.meine = meine; go("akten"); },
-        aktiv: hier("akten") && !route.id && ui.akten.status === status && !!ui.akten.meine === meine,
-      });
-      const zuletzt = [...state.akten].filter((x) => x.status !== "Geschlossen").sort((x, y) => zuletztAktiv(y) - zuletztAktiv(x)).slice(0, 6);
+      const haftZahl = state.akten.filter((x) => aktePasstStatus(x, "haft")).length;
+      const zuletzt = [...state.akten].filter((x) => x.status !== "Geschlossen")
+        .sort((x, y) => zuletztAktiv(y) - zuletztAktiv(x)).slice(0, 6);
+      if (a && !zuletzt.includes(a)) zuletzt.unshift(a);
       return [
-        { id: "akte-neu", titel: "Akte anlegen", symbol: "neu", los: winAktion("akte-neu"), recht: AKTIONS_RECHTE["akte-neu"] },
-        { id: "akte-material", titel: "Akte aus Material", symbol: "nigel", los: winAktion("akte-aus-material"), recht: AKTIONS_RECHTE["akte-aus-material"], recht2: "ki_assistent" },
-        ...(a ? [{ id: "akte-offen", titel: `Akte ${a.number}`, symbol: "akte", aktiv: false, offen: true, kinder: [
-          ...AKTE_TABS.filter((t) => (!t.recht || darf(t.recht)) && (!t.zeigen || t.zeigen())).map((t) => ({
-            id: `akte-tab-${t.key}`, titel: t.label, symbol: { ueberblick: "akte", verlauf: "dokument", beteiligte: "personen", beweise: "dokument", wand: "wand", termine: "kalender", sta: "sta", rechnungen: "rechnung", historie: "uhr" }[t.key] || "dokument",
-            href: `#/akten/${a.id}/${t.key}`, zahl: t.count ? t.count(a.id) : 0,
-            aktiv: (AKTE_TAB_ALIAS[route.sub || ""] || route.sub || "ueberblick") === t.key,
-          })),
-          { id: "akte-bearbeiten", titel: "Akte bearbeiten", symbol: "bearbeiten", los: winAktion("akte-bearbeiten", { id: a.id }), recht: AKTIONS_RECHTE["akte-bearbeiten"] },
-          { id: "akte-beteiligter", titel: "Beteiligten einfügen", symbol: "personPlus", los: winAktion("beteiligter-neu", { akte: a.id }), recht: AKTIONS_RECHTE["beteiligter-neu"] },
-          { id: "akte-dokument", titel: "Dokument erzeugen", symbol: "dokument", los: winAktion("dokument-waehlen", { id: a.id }) },
-          { id: "akte-drucken", titel: "Aktenblatt drucken", symbol: "drucken", los: winAktion("aktenblatt", { id: a.id }) },
-        ] }] : []),
-        { id: "akten-liste", titel: "Aktenverzeichnis", symbol: "filter", offen: true, kinder: [
-          filter("aktiv", "Meine Akten", "person", true),
-          ...AKTEN_STATUS_FILTER.map(([v, l]) => filter(v, l, v === "haft" ? "haft" : v === "Geschlossen" ? "ordner" : "akte")),
-        ] },
-        ...(zuletzt.length ? [{ id: "akten-zuletzt", titel: "Zuletzt aktiv", symbol: "uhr", kinder: zuletzt.map((x) => ({
-          id: `akte-${x.id}`, titel: `${x.number} ${mandantName(x) || x.title}`, symbol: "akte", href: `#/akten/${x.id}`, aktiv: hier("akten", x.id),
-        })) }] : []),
-      ];
-    },
-    mandanten: () => {
-      const m = route.page === "mandanten" && route.id && route.id !== "portal" ? byId("mandanten", route.id) : null;
-      return [
-        { id: "mandant-neu", titel: "Mandant anlegen", symbol: "personPlus", los: winAktion("mandant-neu"), recht: AKTIONS_RECHTE["mandant-neu"] },
-        ...(m ? [{ id: "mandant-offen", titel: m.name, symbol: "person", href: `#/mandanten/${m.id}`, aktiv: true }] : []),
-        ...(typeof MANDANT_PHASEN !== "undefined" ? MANDANT_PHASEN : []).map(([k, l]) => ({
-          id: `mandanten-${k}`, titel: l, symbol: k === "alle" ? "personen" : "person",
-          los: () => { ui.mandanten.phase = k; if (typeof mandantenAnsichtMerken === "function") mandantenAnsichtMerken(); go("mandanten"); },
-          aktiv: hier("mandanten") && !route.id && ui.mandanten.phase === k,
+        ...(haftZahl ? [{
+          id: "akten-haft", titel: "In Haft", symbol: "haft", zahl: haftZahl, zahlRot: true,
+          los: () => { ui.akten.status = "haft"; ui.akten.meine = false; go("akten"); },
+          aktiv: hier("akten") && !route.id && ui.akten.status === "haft",
+        }] : []),
+        ...zuletzt.map((x) => ({
+          id: `akte-${x.id}`,
+          titel: `${x.number} · ${mandantName(x) || x.title}`,
+          suchtext: `${x.number} ${x.title || ""} ${mandantName(x) || ""}`,
+          symbol: x.in_haft ? "haft" : "akte",
+          href: `#/akten/${x.id}`,
+          aktiv: hier("akten", x.id),
         })),
-        { id: "mandanten-portal", titel: "Mandantenportal", symbol: "portal", href: "#/mandanten/portal", aktiv: hier("mandanten", "portal") },
       ];
     },
-    kalender: () => [
-      { id: "termin-neu", titel: "Termin anlegen", symbol: "neu", los: () => ACTIONS["termin-neu"]({}), recht: AKTIONS_RECHTE["termin-neu"] },
-      { id: "aufgabe-neu", titel: "Aufgabe anlegen", symbol: "aufgabe", los: winAktion("aufgabe-neu"), recht: AKTIONS_RECHTE["aufgabe-neu"] },
-      ...[["agenda", "Terminliste"], ["woche", "Wochenansicht"], ["monat", "Monatsansicht"]].map(([m, l]) => ({
-        id: `kal-${m}`, titel: l, symbol: "kalender", los: () => winKalender(m), aktiv: hier("kalender") && ui.kalender.modus === m,
+    mandanten: () => [
+      { id: "mandanten-portal", titel: "Mandantenportal", symbol: "portal", href: "#/mandanten/portal", aktiv: hier("mandanten", "portal") },
+    ],
+    gesetze: () => [...state.gesetzbuecher]
+      .sort((x, y) => (x.sortierung ?? 100) - (y.sortierung ?? 100))
+      .map((b) => ({
+        id: `buch-${b.id}`, titel: `${b.kuerzel} – ${b.titel}`, symbol: "gesetze",
+        href: `#/gesetze/${b.id}`, aktiv: hier("gesetze", b.id),
       })),
-    ],
-    gesetze: () => [...state.gesetzbuecher].sort((x, y) => (x.sortierung ?? 100) - (y.sortierung ?? 100)).map((b) => ({
-      id: `buch-${b.id}`, titel: `${b.kuerzel} – ${b.titel}`, symbol: "gesetze", href: `#/gesetze/${b.id}`, aktiv: hier("gesetze", b.id),
-    })),
-    nigel: () => [
-      { id: "nigel-bereich", titel: "Arbeitsbereich", symbol: "nigel", href: "#/nigel", aktiv: hier("nigel") },
-      { id: "nigel-handy", titel: "Nigel fragen (Handy)", symbol: "nigel", los: () => ACTIONS["ki-oeffnen"] && ACTIONS["ki-oeffnen"]({}), recht: "ki_assistent" },
-    ],
     finanzen: () => {
       const tabs = typeof finanzTabs === "function" ? finanzTabs() : [];
-      const gruppen = [...new Set(tabs.map((t) => t.gruppe))];
-      return gruppen.map((g) => ({
-        id: `fin-${g}`, titel: g === "Buchhaltung" ? "Finanzbuchhaltung" : g, symbol: g === "Buchhaltung" ? "finanzen" : "rechnung", offen: true,
-        kinder: [
-          ...(g === "Rechnungen" ? [{ id: "rechnung-neu", titel: "Rechnung schreiben", symbol: "neu", los: () => ACTIONS["rechnung-neu"]({}), recht: AKTIONS_RECHTE["rechnung-neu"] }] : []),
-          ...(g === "Buchhaltung" ? [{ id: "buchung-neu", titel: "Buchung erfassen", symbol: "neu", los: winAktion("buchung-neu"), recht: AKTIONS_RECHTE["buchung-neu"] }] : []),
-          ...tabs.filter((t) => t.gruppe === g).map((t) => ({ id: `fin-${t.key}`, titel: t.label, symbol: "dokument", href: `#/finanzen/${t.key}`,
-            aktiv: hier("finanzen") && (route.id === t.key || (!route.id && t === tabs[0])) })),
-        ],
+      return tabs.map((t) => ({
+        id: `fin-${t.key}`, titel: t.label,
+        symbol: t.gruppe === "Rechnungen" ? "rechnung" : "finanzen",
+        href: `#/finanzen/${t.key}`,
+        aktiv: hier("finanzen") && (route.id === t.key || (!route.id && t === tabs[0])),
       }));
     },
     team: () => [
       { id: "team-ich", titel: "Meine Personalakte", symbol: "person", href: `#/team/${state.me.id}`, aktiv: hier("team", state.me.id) },
-      { id: "nutzer-neu", titel: "Mitglied einstellen", symbol: "personPlus", los: winAktion("nutzer-neu"), recht: AKTIONS_RECHTE["nutzer-neu"] },
       ...[["mitglieder", "Mitglieder"], ["raenge", "Ränge & Berechtigungen"], ["einstellungen", "Kanzlei & Daten"], ...(darf("ki_verwalten") ? [["nigel", "Nigel"]] : [])]
-        .map(([k, l]) => ({ id: `team-${k}`, titel: l, symbol: k === "mitglieder" ? "personen" : k === "nigel" ? "nigel" : "team",
-          los: () => ACTIONS["personal-tab"]({ tab: k }), aktiv: hier("team") && !route.id && ui.personal && ui.personal.tab === k })),
+        .map(([k, l]) => ({
+          id: `team-${k}`, titel: l, symbol: k === "mitglieder" ? "personen" : k === "nigel" ? "nigel" : "team",
+          los: () => ACTIONS["personal-tab"]({ tab: k }),
+          aktiv: hier("team") && !route.id && ui.personal && ui.personal.tab === k,
+        })),
     ],
     zugaenge: () => (typeof zugaengeReiter === "function" ? zugaengeReiter() : [])
-      .map((t) => ({ id: `zug-${t.key || "start"}`, titel: t.label, symbol: { mandanten: "portal", sta: "sta", kanzlei: "schluessel" }[t.key] || "schluessel",
-        href: `#/zugaenge${t.key ? "/" + t.key : ""}`, aktiv: hier("zugaenge") && (route.id || "") === t.key })),
+      .map((t) => ({
+        id: `zug-${t.key || "start"}`, titel: t.label,
+        symbol: { mandanten: "portal", sta: "sta", kanzlei: "schluessel" }[t.key] || "schluessel",
+        href: `#/zugaenge${t.key ? "/" + t.key : ""}`,
+        aktiv: hier("zugaenge") && (route.id || "") === t.key,
+      })),
   };
-  const knoten = sichtbar.map((n) => {
+
+  return sichtbar.map((n) => {
     let k = [];
     try { k = kinder[n.page] ? kinder[n.page]() : []; } catch (e) { console.warn(e); }
     const kindAktiv = (l) => l.some((x) => x.aktiv || kindAktiv(x.kinder || []));
-    return { id: n.page, titel: WIN_MODUL[n.page] || n.label, symbol: WIN_BEREICH_SYMBOL[n.page], href: n.href, kinder: k, modul: true, aktiv: navAktiv(n, route) && !kindAktiv(k) };
+    return {
+      id: n.page,
+      gruppe: n.gruppe,
+      titel: WIN_MODUL[n.page] || n.label,
+      symbol: WIN_BEREICH_SYMBOL[n.page],
+      href: n.href,
+      zahl: badges[n.page] || 0,
+      zahlRot: !!badges[n.page],
+      zahlTitel: badges[n.page] && typeof neuTitel === "function" ? neuTitel(badges[n.page]) : "",
+      kinder: k,
+      modul: true,
+      aktiv: navAktiv(n, route) && !kindAktiv(k),
+    };
   });
-  knoten.push({ id: "leitfaden", titel: "Leitfaden „Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=100" });
-  return knoten;
 }
 
 let winBaumFns = new Map();
-function winBaumHtml(knoten, route, filter, tiefe = 0) {
-  const passt = (k) => !filter || (k.titel || "").toLowerCase().includes(filter) || (k.kinder || []).some(passt);
+function winBaumKnotenHtml(knoten, route, filter) {
+  const passt = (k) => !filter || (k.suchtext || k.titel || "").toLowerCase().includes(filter) || (k.kinder || []).some(passt);
   return knoten.filter((k) => winPunktErlaubt(k) && passt(k)).map((k) => {
     const kinder = (k.kinder || []).filter(winPunktErlaubt);
     const hatKinder = kinder.length > 0;
     const gemerkt = winEinst.baum[k.id];
     const imModul = k.modul && route.page === k.id;
-    const offen = hatKinder && (filter ? true : gemerkt !== undefined ? gemerkt : imModul || (!k.modul && !!k.offen));
+    const offen = hatKinder && (filter ? true : gemerkt !== undefined ? gemerkt : imModul);
     winBaumFns.set(k.id, k);
-    const inhalt = html`${winSymbol(k.symbol)}<span class="baum-titel">${k.titel}</span>${k.zahl ? html`<span class="baum-zahl">${k.zahl}</span>` : ""}`;
-    return html`<li role="treeitem" class="baum-knoten ${hatKinder ? "hat-kinder" : ""}" ${hatKinder ? html`aria-expanded="${offen ? "true" : "false"}"` : ""} aria-selected="${k.aktiv ? "true" : "false"}">
+    const inhalt = html`${winSymbol(k.symbol)}<span class="baum-titel">${k.titel}</span>${k.zahl ? html`<span class="baum-zahl ${k.zahlRot ? "rot" : ""}"${k.zahlTitel ? html` title="${k.zahlTitel}"` : ""}>${k.zahl}</span>` : ""}`;
+    return html`<li role="treeitem" class="baum-knoten ${k.modul ? "baum-modul" : ""} ${hatKinder ? "hat-kinder" : ""}" ${hatKinder ? html`aria-expanded="${offen ? "true" : "false"}"` : ""} aria-selected="${k.aktiv ? "true" : "false"}">
       <div class="baum-zeile ${k.aktiv ? "aktiv" : ""}">
         ${hatKinder ? html`<button type="button" class="baum-schalter" data-baum-schalter="${k.id}" aria-label="${offen ? "Zuklappen" : "Aufklappen"}" tabindex="-1"></button>`
           : html`<span class="baum-schalter leer" aria-hidden="true"></span>`}
-        ${k.href ? html`<a class="baum-eintrag" href="${k.href}" data-baum="${k.id}" title="${k.titel}">${inhalt}</a>`
+        ${k.href ? html`<a class="baum-eintrag" href="${k.href}" data-baum="${k.id}" title="${k.titel}"${k.aktiv ? html` aria-current="page"` : ""}>${inhalt}</a>`
           : html`<button type="button" class="baum-eintrag" data-baum="${k.id}" title="${k.titel}">${inhalt}</button>`}
       </div>
-      ${hatKinder && offen ? html`<ul role="group">${winBaumHtml(kinder, route, filter, tiefe + 1)}</ul>` : ""}
+      ${hatKinder && offen ? html`<ul role="group">${winBaumKnotenHtml(kinder, route, filter)}</ul>` : ""}
     </li>`;
   });
-}
-
-function winModulAktiv(route) {
-  const n = NAV.find((x) => navAktiv(x, route));
-  return n ? n.page : "uebersicht";
 }
 
 function winNavZeichnen(route) {
@@ -561,42 +532,46 @@ function winNavZeichnen(route) {
   if (!nav.querySelector(".psl")) {
     nav.innerHTML = String(html`
       <div class="psl">
-        <div class="psl-kopf"><span>Programmstartleiste</span>
-          <button type="button" class="psl-zu" data-action="psl-umschalten" title="Programmstartleiste ausblenden" aria-label="Programmstartleiste ausblenden">×</button></div>
-        <div class="psl-modul" id="psl-modul"></div>
-        <section class="psl-sektion psl-filter">
-          <button type="button" class="psl-sektion-kopf" data-psl-sektion="filter" aria-expanded="true"><span>Einträge filtern</span></button>
-          <div class="psl-sektion-inhalt"><input type="search" id="psl-filter" placeholder="" aria-label="Einträge filtern" autocomplete="off" spellcheck="false"></div>
-        </section>
-        <section class="psl-sektion psl-eintraege">
-          <button type="button" class="psl-sektion-kopf" data-psl-sektion="eintraege" aria-expanded="true"><span>Einträge</span></button>
-          <div class="psl-sektion-inhalt psl-baum-rahmen" data-scroll="psl-baum"><ul class="baum" role="tree" aria-label="Einträge" id="psl-baum"></ul></div>
-        </section>
-        <div class="psl-griff" aria-hidden="true"></div>
-        <div class="psl-module" id="psl-module" role="navigation" aria-label="Module"></div>
+        <div class="psl-kopf">
+          <span>Navigation</span>
+          <button type="button" class="psl-zu" data-action="psl-umschalten" title="Navigationsleiste ausblenden" aria-label="Navigationsleiste ausblenden">×</button>
+        </div>
+        <div class="psl-filter">
+          <input type="search" id="psl-filter" placeholder="Bereich oder Akte filtern …" aria-label="Navigation filtern" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="psl-baum-rahmen" data-scroll="psl-baum" id="psl-baum-wrap"></div>
+        <div class="psl-fuss">
+          <a class="psl-fuss-link" href="leitfaden/straftat.html?v=101" title="Leitfaden „Abhandlung einer Straftat“">${winSymbol("leitfaden")}<span>Leitfaden „Straftat“</span></a>
+        </div>
       </div>`);
-    $("psl-filter").addEventListener("input", debounce(() => winNavZeichnen(parseRoute()), 80));
+    const inp = $("psl-filter");
+    inp.addEventListener("input", debounce(() => winNavZeichnen(parseRoute()), 80));
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && inp.value) {
+        e.preventDefault();
+        inp.value = "";
+        winNavZeichnen(parseRoute());
+      } else if (e.key === "Enter") {
+        const erstes = nav.querySelector(".psl-baum-rahmen .baum-eintrag");
+        if (erstes) { e.preventDefault(); erstes.click(); }
+      }
+    });
   }
-  const modul = winModulAktiv(route);
-  $("psl-modul").textContent = WIN_MODUL[modul] || "";
   const filter = ($("psl-filter").value || "").trim().toLowerCase();
   winBaumFns = new Map();
-  const baum = $("psl-baum");
-  const scroll = baum.parentElement.scrollTop;
-  baum.innerHTML = String(html`${winBaumHtml(winBaum(route), route, filter)}`);
-  if (!baum.children.length) baum.innerHTML = String(html`<li class="baum-leer">Keine Einträge für „${filter}“.</li>`);
-  baum.parentElement.scrollTop = scroll;
-
-  // Modul-Knöpfe: groß, so viele wie Platz ist; der Rest als kleine Symbole darunter
-  const badges = typeof neuZahlen === "function" ? neuZahlen(route) : {};
-  const module = WIN_MODUL_REIHE.map((p) => NAV.find((n) => n.page === p)).filter((n) => n && erlaubt(SEITEN_RECHTE[n.page]));
-  const gross = innerHeight >= 940 ? 7 : innerHeight >= 820 ? 5 : innerHeight >= 700 ? 3 : 1;
-  const z = (n) => (badges[n.page] ? html`<span class="psl-zahl" title="${neuTitel(badges[n.page])}">${badges[n.page]}</span>` : "");
-  $("psl-module").innerHTML = String(html`
-    ${module.slice(0, gross).map((n) => html`<a class="psl-modul-knopf ${n.page === modul ? "aktiv" : ""}" href="${n.href}"${n.page === modul ? html` aria-current="page"` : ""}>
-      ${winSymbol(WIN_BEREICH_SYMBOL[n.page], 24)}<span>${WIN_MODUL[n.page]}</span>${z(n)}</a>`)}
-    ${module.length > gross ? html`<div class="psl-module-klein">${module.slice(gross).map((n) => html`<a class="psl-modul-klein ${n.page === modul ? "aktiv" : ""}" href="${n.href}" title="${WIN_MODUL[n.page]}" aria-label="${WIN_MODUL[n.page]}"${n.page === modul ? html` aria-current="page"` : ""}>
-      ${winSymbol(WIN_BEREICH_SYMBOL[n.page], 20)}${z(n)}</a>`)}</div>` : ""}`);
+  const wrap = $("psl-baum-wrap");
+  const scroll = wrap.scrollTop;
+  const alle = winBaum(route);
+  const gruppen = [...new Set(alle.map((k) => k.gruppe))];
+  const bloecke = gruppen.map((g) => {
+    const items = winBaumKnotenHtml(alle.filter((k) => k.gruppe === g), route, filter);
+    return items.length ? html`<div class="psl-gruppe" role="group" aria-label="${g}">
+      <div class="psl-gruppe-titel">${g}</div>
+      <ul class="baum" role="tree" aria-label="${g}">${items}</ul>
+    </div>` : "";
+  }).filter(Boolean);
+  wrap.innerHTML = String(bloecke.length ? html`${bloecke}` : html`<p class="baum-leer">Keine Einträge für „${filter}“.</p>`);
+  wrap.scrollTop = scroll;
 }
 
 // Baum: auf-/zuklappen, Einträge ausführen
@@ -614,8 +589,6 @@ document.addEventListener("click", (e) => {
   if (eintrag) {
     const k = winBaumFns.get(eintrag.dataset.baum);
     if (!k) return;
-    // Modul-Knoten: anklicken öffnet den Bereich und klappt ihn auf
-    if (k.modul && (k.kinder || []).length) { winEinst.baum[k.id] = true; winMerken(); }
     if (k.href) {
       if (location.hash === k.href) { e.preventDefault(); render(); }
       return;
@@ -623,12 +596,6 @@ document.addEventListener("click", (e) => {
     e.preventDefault();
     if (k.recht && !erlaubt(k.recht)) return keinRecht();
     if (k.los) k.los();
-  }
-  const sektion = e.target.closest("[data-psl-sektion]");
-  if (sektion) {
-    const offen = sektion.getAttribute("aria-expanded") !== "true";
-    sektion.setAttribute("aria-expanded", offen ? "true" : "false");
-    sektion.parentElement.classList.toggle("zu", !offen);
   }
 });
 // Doppelklick auf einen Knoten mit Kindern klappt ihn um (wie im Windows-Explorer)
@@ -643,43 +610,60 @@ function winPslUmschalten() {
   winEinst.psl = !winEinst.psl;
   winMerken();
   document.documentElement.classList.toggle("psl-aus", !winEinst.psl);
+  const pslBtn = document.querySelector('[data-win-werkzeug="psl"]');
+  if (pslBtn) {
+    pslBtn.classList.toggle("aktiv", !!winEinst.psl);
+    pslBtn.setAttribute("aria-pressed", winEinst.psl ? "true" : "false");
+  }
 }
 ACTIONS["psl-umschalten"] = () => winPslUmschalten();
 document.documentElement.classList.toggle("psl-aus", !winEinst.psl);
-window.addEventListener("resize", debounce(() => { if (state.loaded && winAn()) winNavZeichnen(parseRoute()); }, 200));
 
 // =============================================================
-//  Statusleiste
+//  Statusleiste (kompakt: Charakter, Online-Kollegen, Ort, Verbindung)
 // =============================================================
+function winOrtText(route) {
+  const n = NAV.find((x) => navAktiv(x, route));
+  const basis = n ? WIN_MODUL[n.page] || n.label : "";
+  let detail = "";
+  if (route.id) {
+    if (route.page === "akten" || route.page === "wand" || route.page === "gerichtssaal") {
+      const a = byId("akten", route.id);
+      if (a) detail = a.title ? `${a.number} · ${a.title}` : a.number;
+    } else if (route.page === "mandanten") {
+      const m = byId("mandanten", route.id);
+      detail = m ? m.name : route.id === "portal" ? "Mandantenportal" : "";
+    } else if (route.page === "gesetze") {
+      const b = byId("gesetzbuecher", route.id);
+      detail = b ? `${b.kuerzel} – ${b.titel}` : "";
+    } else if (route.page === "team") {
+      const p = profileOf(route.id);
+      detail = p ? personName(route.id) : "";
+    } else if (route.page === "finanzen") {
+      detail = { rechnungen: "Rechnungen", bilanz: "Bilanz", guv: "GuV", grundbuch: "Grundbuch", hauptbuch: "Hauptbuch", konten: "Konten", gebuehren: "Gebühren" }[route.id] || "";
+    } else if (route.page === "zugaenge") {
+      detail = { mandanten: "Mandanten", sta: "Staatsanwaltschaft", kanzlei: "Kanzlei-Konten" }[route.id] || "";
+    }
+  }
+  return [basis, detail].filter(Boolean).join(" › ");
+}
+
 function winStatusZeichnen(route) {
   const el = $("win-status");
   if (!el || !state.me) return;
   const p = myProfile();
   const rang = (p && rangName(p)) || (state.isAdmin ? "Admin" : "Mitglied");
   const andere = typeof onlineAndere === "function" ? onlineAndere() : [];
-  const version = (document.querySelector('meta[name="app-version"]') || {}).content || "";
-  const n = NAV.find((x) => navAktiv(x, route));
-  const a = route.page === "akten" && route.id ? byId("akten", route.id) : null;
-  const ort = [n ? WIN_MODUL[n.page] : "", a ? a.number : ""].filter(Boolean).join(" › ");
+  const live = typeof liveVerbunden !== "undefined" && liveVerbunden;
   el.innerHTML = String(html`
-    <button type="button" class="win-status-feld win-status-ich" popovertarget="char-pop" aria-haspopup="menu" aria-expanded="false" title="Charakter wechseln, Profil, Abmelden">
+    <button type="button" class="win-status-feld win-status-ich" popovertarget="char-pop" aria-haspopup="menu" aria-expanded="false" title="Charakter wechseln, Design, Profil, Abmelden">
       ${winSymbol("person", 14)}<span>${myName() || "Mein Konto"}</span><span class="win-status-leise">(${rang})</span></button>
     <button type="button" class="win-status-feld" popovertarget="online-pop" aria-haspopup="true" aria-expanded="false" title="Wer gerade online ist">
       <span class="win-led ${andere.length ? "an" : ""}"></span><span>${andere.length === 1 ? "1 Kollege online" : `${andere.length} Kollegen online`}</span></button>
-    <span class="win-status-feld" title="${typeof liveVerbunden !== "undefined" && liveVerbunden ? "Live-Aktualisierung aktiv" : "Live-Aktualisierung getrennt"}">
-      <span class="win-led ${typeof liveVerbunden !== "undefined" && liveVerbunden ? "an" : "aus"}"></span>${typeof liveVerbunden !== "undefined" && liveVerbunden ? "Verbunden" : "Getrennt"}</span>
-    <span class="win-status-feld win-status-ort">${ort}</span>
-    <span class="win-status-feld win-status-rechts">Version ${version}</span>
-    <span class="win-status-feld" id="win-uhr"></span>`);
-  winUhr();
+    <span class="win-status-feld win-status-ort">${winOrtText(route)}</span>
+    <span class="win-status-feld win-status-rechts" title="${live ? "Live-Aktualisierung aktiv" : "Live-Aktualisierung getrennt"}">
+      <span class="win-led ${live ? "an" : "aus"}"></span><span>${live ? "Verbunden" : "Getrennt"}</span></span>`);
 }
-function winUhr() {
-  const u = $("win-uhr");
-  if (!u) return;
-  const d = new Date();
-  u.textContent = `${d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })}  ${d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
-}
-setInterval(winUhr, 20000);
 
 // =============================================================
 //  Kontextmenü (rechte Maustaste) auf Zeilen
@@ -718,7 +702,7 @@ document.addEventListener("contextmenu", (e) => {
   const link = zeile.matches("a[href]") ? zeile : zeile.querySelector(":scope > a[href]");
   if (link && link.getAttribute("href")) {
     punkte.push({ titel: "Öffnen", symbol: "ordner", href: link.getAttribute("href"), fett: true });
-    gesehen.add("Öffnen");
+    gesehen.add("öffnen");
     // Zeile einer Akte: die üblichen Akten-Befehle wie im Menü „Akte“
     const m = /^#\/akten\/([0-9a-f-]{36})$/i.exec(link.getAttribute("href"));
     const a = m && byId("akten", m[1]);
@@ -728,7 +712,7 @@ document.addEventListener("contextmenu", (e) => {
         { titel: "Dokument erzeugen", symbol: "dokument", los: winAktion("dokument-waehlen", { id: a.id }) },
         { titel: "Neuer Termin", symbol: "kalender", los: () => ACTIONS["termin-neu"]({ akte: a.id }), recht: AKTIONS_RECHTE["termin-neu"] },
         { titel: "Aktenblatt drucken", symbol: "drucken", los: winAktion("aktenblatt", { id: a.id }) },
-      ].filter(winPunktErlaubt).forEach((p) => { punkte.push(p); gesehen.add(p.titel); });
+      ].filter(winPunktErlaubt).forEach((p) => { punkte.push(p); gesehen.add(p.titel.toLowerCase()); });
     }
   }
   zeile.querySelectorAll("[data-action], a[href]").forEach((el) => {
@@ -736,8 +720,9 @@ document.addEventListener("contextmenu", (e) => {
     const eigene = el.closest("li, tr, [data-live]");
     if (eigene && eigene !== zeile && zeile.contains(eigene)) return; // Knöpfe verschachtelter Zeilen nicht
     const titel = winKontextBeschriftung(el);
-    if (!titel || gesehen.has(titel) || /^[✕×✓·…⋯]$/.test(titel)) return;
-    gesehen.add(titel);
+    const norm = titel.toLowerCase();
+    if (!titel || gesehen.has(norm) || /^[✕×✓·…⋯]$/.test(titel)) return;
+    gesehen.add(norm);
     if (el.matches("a[href]") && !el.dataset.action) {
       if (/^(https?:|mailto:|tel:)/.test(el.getAttribute("href"))) return;
       punkte.push({ titel, symbol: winKontextSymbol(titel) || "ordner", href: el.getAttribute("href") });
