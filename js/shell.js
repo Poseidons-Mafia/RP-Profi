@@ -17,6 +17,8 @@ const SHELL_ICON = {
   pfeil: "M5 12h14M13 6l6 6-6 6",
   haken: "M5 12.5l4.5 4.5L19 7.5",
   design: "M4 5h16v11H4zM9 20h6M12 16v4M4 9h16",
+  sonne: "M12 4V2.5M12 21.5V20M4 12H2.5M21.5 12H20M6.3 6.3 5.2 5.2M18.8 18.8l-1.1-1.1M6.3 17.7l-1.1 1.1M18.8 5.2l-1.1 1.1M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+  mond: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
 };
 function shellIcon(name, cls = "nav-icon") {
   return new SafeHtml(`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SHELL_ICON[name] || NAV_ICON_PFADE[name] || ""}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
@@ -211,9 +213,11 @@ function cmdAktionen() {
     { titel: "Nigel fragen", sub: "KI-Butler – auch mit K", kbd: "K", icon: "nigel", recht: "ki_assistent", los: () => { if (ACTIONS["ki-oeffnen"]) ACTIONS["ki-oeffnen"]({}); else go("nigel"); } },
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
     // Hell/Dunkel gilt für beide Designs und die Portale
-    { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", los: () => ACTIONS["theme-umschalten"]() },
+    { titel: typeof themeAktuell === "function" && themeAktuell() === "dark" ? "Helles Design einschalten" : "Dunkles Design einschalten",
+      sub: "Hell / Dunkel (Design umschalten)", icon: typeof themeAktuell === "function" && themeAktuell() === "dark" ? "sonne" : "mond",
+      los: () => ACTIONS["theme-umschalten"]() },
     { titel: designModern() ? "Zum Klassischen Design wechseln" : "Zum Modernen Design wechseln",
-      sub: "Klassisches Design (Windows-Stil) oder Modernes Design (mit Hell/Dunkel)", icon: "uebersicht", los: () => ACTIONS["design-wechseln"]() },
+      sub: "Klassisches Design (Windows-Stil) oder Modernes Design (Registratur)", icon: "design", los: () => ACTIONS["design-wechseln"]() },
   ];
   const win = document.documentElement.classList.contains("win");
   return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)) && !(a.ohneWin && win));

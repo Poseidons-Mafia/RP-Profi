@@ -232,9 +232,10 @@
     border-left: 1px solid #d0d0d0; box-shadow: inset 1px 0 0 #fff;
   }
   .win .topbar-actions .btn.icon-only { width: 28px; height: 28px; min-height: 28px; }
-  .win .btn.glocke, .win .btn.glocke.hat-neue { border-color: transparent; background: none; }
-  .win .btn.glocke:hover { background: linear-gradient(#f4f9fe, #e1effb); border-color: #9cc6ea; }
+  .win .btn.glocke, .win .btn.glocke.hat-neue, .win .theme-btn { border-color: transparent; background: none; }
+  .win .btn.glocke:hover, .win .theme-btn:hover { background: linear-gradient(#f4f9fe, #e1effb); border-color: #9cc6ea; }
   .win .glocke svg { width: 17px; height: 17px; }
+  .win .theme-btn svg { width: 16px; height: 16px; }
   .win .glocke-zahl { box-shadow: 0 0 0 1px #fff; top: 1px; right: 1px; min-width: 15px; height: 15px; line-height: 15px; font-size: 10px; }
   .win .btn.erledigen-knopf { height: 28px; min-height: 28px; padding: 0 7px; border-color: transparent; background: none; font-size: 12px; font-weight: 400; }
   .win .btn.erledigen-knopf:hover { background: linear-gradient(#f4f9fe, #e1effb); border-color: #9cc6ea; }
@@ -505,7 +506,7 @@
   .win .grid-2, .win .grid-3 { gap: 10px; }
 
   /* Knöpfe: eckig, klare Unterscheidung von Hauptaktion (Blau) und Standard (Grau) */
-  .win .btn {
+  .win .btn, .win .btn.secondary {
     min-height: 26px; padding: 0 10px; gap: 5px;
     border: 1px solid var(--win-knopf-rand); border-radius: 2px;
     background: linear-gradient(var(--win-knopf-oben), var(--win-knopf-unten));
@@ -522,7 +523,6 @@
   .win .btn.primary svg, .win .btn-primary svg { color: currentColor; }
   .win .btn.primary:hover, .win .btn-primary:hover { background: linear-gradient(#0f74ca, #005a9e); border-color: #004578; color: #fff; }
   .win .btn.primary:active, .win .btn-primary:active { background: #005499; border-color: #003e6b; color: #fff; }
-  .win .btn.secondary { background: linear-gradient(var(--win-knopf-oben), var(--win-knopf-unten)); border-color: var(--win-knopf-rand); }
   .win .btn.ghost, .win .btn-ghost, .win .btn.ruhig { background: none; border-color: transparent; color: #1b1b1b; }
   .win .btn.ghost:hover, .win .btn-ghost:hover, .win .btn.ruhig:hover { background: linear-gradient(#f4f9fe, #e1effb); border-color: #9cc6ea; }
   .win .btn.gold { background: linear-gradient(#fff8dc, #f6e3a0); border-color: #c9a227; color: #000; }
@@ -623,7 +623,7 @@
     color: #000; font-weight: 600;
   }
   .win .tabs .count { border-radius: 2px; background: #e4e7ec; color: #333; font-weight: 600; }
-  .win .tabs a.active .count { background: #dcecfc; color: var(--win-blau-tief); }
+  .win .tabs a.active .count:not(.rot) { background: #dcecfc; color: var(--win-blau-tief); }
   .win .tabs .count.rot { background: var(--status-danger); color: #fff; }
   .win .tab-body { padding: 12px 14px; }
 
@@ -646,28 +646,33 @@
   .win .table tbody tr:nth-child(even) td { background: #f9fafb; }
   .win .table tr.clickable:hover td, .win .table tbody tr:hover td { background: var(--win-hover); }
 
-  /* Eingabefelder: eckig, feiner grauer Rand, blauer Fokus */
-  .win input[type="text"], .win input[type="search"], .win input[type="email"], .win input[type="password"], .win input[type="url"],
-  .win input[type="tel"], .win input[type="date"], .win input[type="datetime-local"], .win input[type="number"], .win input:not([type]),
-  .win select, .win textarea {
+  /* Eingabefelder: eckig, feiner grauer Rand, blauer Fokus
+     (Nigel-Handy .ki-phone und Papier-Vorschau .doc-preview bleiben immer im eigenen hellen Stil) */
+  .win :is(input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="url"],
+    input[type="tel"], input[type="date"], input[type="datetime-local"], input[type="number"], input:not([type]),
+    select, textarea):not(:where(.ki-phone *)):not(:where(.doc-preview *)) {
     min-height: 25px; padding: 2px 6px;
     border: 1px solid var(--win-feld-rand); border-radius: 0;
     background-color: #fff; color: #000;
     font-family: var(--font-sans); font-size: 13px;
     box-shadow: none;
   }
-  .win textarea { padding: 4px 6px; line-height: 1.45; }
-  .win input:hover, .win select:hover, .win textarea:hover { border-color: #5f9bd4; }
-  .win input:focus, .win select:focus, .win textarea:focus { outline: 0; border-color: var(--win-blau); box-shadow: none; }
-  .win select {
-    padding-right: 22px;
-    background-image: linear-gradient(#f3f3f3, #e3e3e3), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23333'/%3E%3C/svg%3E");
+  .win textarea:not(:where(.ki-phone *)):not(:where(.doc-preview *)) { padding: 4px 6px; line-height: 1.45; }
+  .win :is(input, select, textarea):not(:where(.ki-phone *)):not(:where(.doc-preview *)):hover { border-color: #5f9bd4; }
+  .win :is(input, select, textarea):not(:where(.ki-phone *)):not(:where(.doc-preview *)):focus { outline: 0; border-color: var(--win-blau); box-shadow: none; }
+  .win select:not(:where(.ki-phone *)):not(:where(.doc-preview *)) {
+    padding-right: 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23333'/%3E%3C/svg%3E"), linear-gradient(#f3f3f3, #e3e3e3);
     background-repeat: no-repeat, no-repeat;
-    background-position: right 0 top 0, right 5px center;
-    background-size: 17px 100%, 7px 5px;
+    background-position: right 5px center, right 0 top 0;
+    background-size: 7px 5px, 17px 100%;
   }
-  .win select[multiple] { background-image: none; padding-right: 6px; }
-  .win input[type="checkbox"], .win input[type="radio"] { accent-color: var(--win-blau); }
+  .win select[multiple]:not(:where(.ki-phone *)):not(:where(.doc-preview *)) { background-image: none; padding-right: 6px; }
+  .win :is(input[type="checkbox"], input[type="radio"]):not(:where(.ki-phone *)):not(:where(.doc-preview *)) { accent-color: var(--win-blau); }
+  /* Eingebettete Chat-Eingabe in Nigels Arbeitsbereich ohne doppelten Innenrahmen */
+  .win .nw-eingabe-feld textarea, .win .nw-eingabe-feld textarea:hover, .win .nw-eingabe-feld textarea:focus {
+    min-height: 0; padding: 4px 0; border: 0; background: transparent; color: inherit; outline: 0; box-shadow: none;
+  }
   .win .search::before { left: 7px; width: 14px; height: 14px; }
   .win .search input, .win .search input[type="search"] { padding-left: 25px; }
   .win .datum-feld input { min-height: 25px; padding-left: 28px; }
@@ -820,7 +825,8 @@
   .win body.in-app #toasts { bottom: calc(var(--status-hoehe) + 10px); }
   .win .toast { border-radius: 0; box-shadow: 2px 3px 10px rgba(0, 0, 0, 0.22); font-size: 12px; }
   @media (min-width: 768px) {
-    .win body.in-app .ki-phone:not(.offen) { bottom: calc(var(--status-hoehe) + 8px); }
+    .win body.in-app .ki-lasche { bottom: calc(var(--status-hoehe) + 10px); }
+    .win body.in-app .ki-phone { bottom: calc(var(--status-hoehe) + 12px); --H: min(580px, calc(100dvh - var(--kopf) - var(--status-hoehe) - 24px)); }
     .win body.in-app .calc-bar { bottom: calc(var(--status-hoehe) + 12px); }
     .win body.in-app .nw {
       --nw-oben: calc(var(--kopf) + var(--status-hoehe));
@@ -853,7 +859,8 @@
   .win .nw-liste-fuss .ki-balken { background: #e3e3e3; }
   .win .nw-liste-fuss .ki-balken span { background: var(--win-blau); }
   .win .nw-handy { border-color: var(--win-linie); background: #f7f7f7; border-radius: 2px; }
-  .win .nw-bubble, .win .nw-msg-inhalt, .win .nw-eingabe-feld, .win .nw-dokument, .win .nw-akte-karte, .win .nw-segment { border-radius: 2px; }
+  .win .nw-bubble, .win .nw-msg-inhalt, .win .nw-eingabe-feld, .win .nw-dokument, .win .nw-modus-karte,
+  .win .nw-akte-karte, .win .nw-para, .win .nw-treffer, .win .nw-vorlage, .win .nw-entwurf-vorschau, .win .nw-segment { border-radius: 2px; }
 
   /* Über-Dialog */
   .win-ueber { display: flex; gap: 16px; align-items: flex-start; }

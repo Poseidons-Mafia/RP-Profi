@@ -400,7 +400,7 @@ und Änderungen erscheinen bei allen sofort.
   Karten sind Gruppenfelder mit blauem Band, Reiter sind flache Karteireiter, Hauptaktionen sind klar blau hervorgehoben,
   Formulare haben die Beschriftung links vom Feld.
   **Rechtsklick** auf eine Zeile (Akte, Rechnung, Termin …) öffnet ein Kontextmenü mit den Befehlen dieser Zeile
-  (Umschalt + Rechtsklick: normales Browsermenü). Immer hell, Schrift Segoe UI. Die Anmeldung ist ein Programmfenster auf
+  (Umschalt + Rechtsklick: normales Browsermenü). Hell und Dunkel (Outlook-Dunkelpalette), Schrift Segoe UI. Die Anmeldung ist ein Programmfenster auf
   blauem Hintergrund. **Mandantenportal und StA-Portal** behalten das Design „Registratur“ mit Hell und Dunkel.
   Das bisherige Design liegt im Branch `backup/vor-windows-design-2026-12-16`.
 - **„Modernes Design“ / Registratur (wählbar im Kanzlei-Bereich, immer in Mandantenportal und StA-Portal):** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
