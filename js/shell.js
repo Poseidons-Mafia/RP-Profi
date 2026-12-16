@@ -208,9 +208,11 @@ function cmdAktionen() {
     { titel: "Kalender öffnen", sub: "Termine, Fristen, Aufgaben", icon: "kalender", recht: SEITEN_RECHTE.kalender, los: () => go("kalender") },
     { titel: "Nigel fragen", sub: "KI-Butler – auch mit K", kbd: "K", icon: "nigel", recht: "ki_assistent", los: () => { if (ACTIONS["ki-oeffnen"]) ACTIONS["ki-oeffnen"]({}); else go("nigel"); } },
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
-    { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", los: () => ACTIONS["theme-umschalten"]() },
+    // Die Kanzlei (Windows-Oberfläche) ist immer hell – Umschalten nur in den Portalen
+    { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", ohneWin: true, los: () => ACTIONS["theme-umschalten"]() },
   ];
-  return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)));
+  const win = document.documentElement.classList.contains("win");
+  return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)) && !(a.ohneWin && win));
 }
 // Akte bzw. Mandant der gerade offenen Seite (für „Neuer Termin“/„Neue Rechnung“ aus der Suchleiste)
 function cmdAkteId() { const r = parseRoute(); return r.page === "akten" && r.id && byId("akten", r.id) ? r.id : null; }
@@ -309,6 +311,8 @@ function tastenkuerzelZeigen() {
   const gruppen = [
     ["Überall", [
       ["/", "Suchen: Suchfeld der Seite – sonst Such- & Befehlsleiste"], ["Strg K", "Such- & Befehlsleiste öffnen"],
+      ["F10", "Menüleiste öffnen (mit ← → zwischen den Menüs wechseln)"], ["F5", "Daten aktualisieren"],
+      ["Alt ←", "Zurück"], ["Alt →", "Vorwärts"], ["Rechtsklick", "Auf einer Zeile (Akte, Termin, Beteiligter …): Kontextmenü mit ihren Aktionen"],
       ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
       ["Strg Enter", "Im Textfeld: Formular absenden bzw. speichern"], ["Esc", "Dialog, Menü oder Handy schließen"], ["?", "Diese Übersicht"],
     ]],

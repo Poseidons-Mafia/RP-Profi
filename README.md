@@ -381,7 +381,18 @@ und Änderungen erscheinen bei allen sofort.
   - Auf dem **Tablet** Protokoll und Nigel nebeneinander (Akte über den Reiter unten), auf dem **Handy** Reiter Protokoll · Nigel · Akte;
     neue Hinweise melden sich dort als Zahl am Reiter. Wer Akten nur lesen darf, sieht alles live mit.
     Allgemein liest Nigel bei Akten jetzt die **neuesten** Verlaufseinträge (vorher die ältesten 200).
-- **Design „Registratur“:** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
+- **Design „Kanzleisoftware“ (Kanzlei-Bereich und Anmeldung, ab Version 98):** aufgebaut wie ein klassisches
+  Windows-Kanzleiprogramm. Oben eine **Menüleiste** (Datei, Bearbeiten, Akte, Ansicht, Gehe zu, Extras, ?; `F10` öffnet sie)
+  und eine **Symbolleiste** mit bunten Symbolen und der **Aktenauswahl** (zuletzt aktive Akten). Links die
+  **Programmstartleiste**: Titel des Bereichs, Feld „Einträge filtern“, ein **Baum** aller Bereiche mit Unterpunkten
+  (⊞/⊟ zum Auf- und Zuklappen, gemerkt im Browser) und darunter große **Modulknöpfe** wie in Outlook; mit × ausblendbar
+  (Ansicht → Programmstartleiste). Unten eine **Statusleiste** (Charakter, Kollegen online, Verbindung, Ort, Version, Uhrzeit).
+  Karten sind Gruppenfelder mit blauem Band, Reiter sind Karteireiter, Formulare haben die Beschriftung links vom Feld.
+  **Rechtsklick** auf eine Zeile (Akte, Rechnung, Termin …) öffnet ein Kontextmenü mit den Befehlen dieser Zeile
+  (Umschalt + Rechtsklick: normales Browsermenü). Immer hell, Schrift Segoe UI. Die Anmeldung ist ein Programmfenster auf
+  blauem Hintergrund. **Mandantenportal und StA-Portal** behalten das Design „Registratur“ mit Hell und Dunkel.
+  Am Handy gilt der Kanzlei-Bereich noch als vorläufig. Das bisherige Design liegt im Branch `backup/vor-windows-design-2026-12-16`.
+- **Design „Registratur“ (heute Mandantenportal und StA-Portal):** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
   (Heute, Akten, Mandanten, Kalender, StA), *Recht* (Gesetze, Strafkatalog, Nigel) und *Kanzlei* (Finanzen, Personal, Zugänge);
   der aktive Bereich steckt wie ein **Registerreiter** im Aktenkarton. Unten Leitfaden und Charakter (Klick wechselt).
   Auf dem Handy eine Lackleiste unten mit Heute, Akten, dem goldenen **„+ Neu“** (Akte, Akte aus Material, Termin, Aufgabe,
@@ -737,6 +748,7 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 |---|---|
 | `index.html` | Grundgerüst (Kopfzeile, Schiene, Anmeldung, Dialoge) |
 | `css/01-tokens.css` … `css/05-views.css` | Design „Registratur“: Farben und Schrift (Tokens), Grundstil, Gerüst (Schiene, Kopfzeile, Handy-Leiste), Bausteine, einzelne Seiten |
+| `css/09-windows.css`, `js/windows.js` | Design „Kanzleisoftware“ für Kanzlei-Bereich und Anmeldung (nur mit Klasse `win` auf `<html>`): Menüleiste, Symbolleiste, Programmstartleiste mit Baum, Statusleiste, Kontextmenü |
 | `style.css` | ältere Grundregeln (unterste Ebene; die Dateien in `css/` gehen vor) |
 | `js/util.js` | Hilfsfunktionen (sicheres HTML, Datum, Geld) |
 | `js/data.js` | Laden, Live-Updates, Speichern |
