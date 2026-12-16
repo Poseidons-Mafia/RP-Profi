@@ -7,15 +7,18 @@
 // =============================================================
 
 const THEME_KEY = "wiwang-theme";
-// Design des Kanzlei-Bereichs: „Klassisches Design“ (Windows-Stil, Standard) oder „Modernes Design“ (Registratur)
+// Design des Kanzlei-Bereichs: „Modernes Design“ (Registratur, Standard) oder „Klassisches Design“ (Windows-Stil)
 const DESIGN_KEY = "wiwang-design";
-function designModern() { try { return localStorage.getItem(DESIGN_KEY) === "modern"; } catch { return false; } }
+// Standard ist das Moderne Design – das Klassische nur, wenn man es selbst gewählt hat
+function designModern() { try { return localStorage.getItem(DESIGN_KEY) !== "klassisch"; } catch { return true; } }
 const DESIGN_NAME = { klassisch: "Klassisches Design", modern: "Modernes Design" };
 ACTIONS["design-wechseln"] = () => {
   const modern = !designModern();
   try { localStorage.setItem(DESIGN_KEY, modern ? "modern" : "klassisch"); } catch {}
   document.documentElement.classList.add("theme-wechsel");
   if (typeof winMenueSchliessen === "function") winMenueSchliessen();
+  const cp = $("char-pop");
+  if (cp && POPOVER_API && cp.matches(":popover-open")) cp.hidePopover();
   if (typeof navSheet === "function" && !$("nav-sheet").hidden) navSheet(false);
   if (typeof winBereich === "function") winBereich(!document.body.classList.contains("im-portal"));
   if (state.loaded) { renderNav(parseRoute()); render(); }
