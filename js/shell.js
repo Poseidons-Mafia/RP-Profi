@@ -210,8 +210,8 @@ function cmdAktionen() {
     { titel: "Kalender öffnen", sub: "Termine, Fristen, Aufgaben", icon: "kalender", recht: SEITEN_RECHTE.kalender, los: () => go("kalender") },
     { titel: "Nigel fragen", sub: "KI-Butler – auch mit K", kbd: "K", icon: "nigel", recht: "ki_assistent", los: () => { if (ACTIONS["ki-oeffnen"]) ACTIONS["ki-oeffnen"]({}); else go("nigel"); } },
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
-    // Die Kanzlei (Windows-Oberfläche) ist immer hell – Umschalten nur in den Portalen
-    { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", ohneWin: true, los: () => ACTIONS["theme-umschalten"]() },
+    // Hell/Dunkel gilt für beide Designs und die Portale
+    { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", los: () => ACTIONS["theme-umschalten"]() },
     { titel: designModern() ? "Zum Klassischen Design wechseln" : "Zum Modernen Design wechseln",
       sub: "Klassisches Design (Windows-Stil) oder Modernes Design (mit Hell/Dunkel)", icon: "uebersicht", los: () => ACTIONS["design-wechseln"]() },
   ];

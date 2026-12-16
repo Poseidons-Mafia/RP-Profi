@@ -75,7 +75,7 @@ function winSymbol(name, groesse = 16) {
 const WIN_DESKTOP = window.matchMedia("(min-width: 768px)");
 const winAn = () => document.documentElement.classList.contains("win");
 
-// Kanzlei-Bereich und Anmeldung: Windows-Oberfläche (immer hell). Portale: bisheriges Design.
+// Kanzlei-Bereich und Anmeldung: Windows-Oberfläche (hell oder dunkel). Portale: bisheriges Design.
 function winBereich(an) {
   // Nur im „Klassischen Design“ – wer das „Moderne Design“ gewählt hat, bleibt bei der Registratur
   document.documentElement.classList.toggle("win", !!an && !(typeof designModern === "function" && designModern()));
@@ -161,11 +161,12 @@ function winMenues() {
       { titel: "Navigationsleiste", haken: winEinst.psl, los: () => winPslUmschalten() },
       { titel: "Aktualisieren", symbol: "aktualisieren", kbd: "F5", los: () => winAktualisieren() },
       "-",
+      { titel: "Dunkles Design", haken: themeAktuell() === "dark", los: () => ACTIONS["theme-umschalten"]() },
       { titel: "Zum Modernen Design wechseln", symbol: "ansicht", los: () => ACTIONS["design-wechseln"]() },
     ] },
     { key: "hilfe", titel: "?", punkte: [
       { titel: "Tastenkürzel", symbol: "tastatur", kbd: "?", los: () => tastenkuerzelZeigen() },
-      { titel: "Leitfaden „Abhandlung einer Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=101" },
+      { titel: "Leitfaden „Abhandlung einer Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=102" },
       "-",
       { titel: "Über Wiwang Law …", symbol: "info", los: () => winUeber() },
     ] },
@@ -180,7 +181,7 @@ function winMenueleisteZeichnen() {
   if (!el.dataset.fertig) {
     el.dataset.fertig = "1";
     el.innerHTML = String(html`
-      <img class="win-app-symbol" src="assets/icon.png?v=101" alt="" width="16" height="16">
+      <img class="win-app-symbol" src="assets/icon.png?v=102" alt="" width="16" height="16">
       <div class="win-menue-titel" role="menubar" aria-label="Menüleiste">
         ${winMenues().map((m) => html`<button type="button" role="menuitem" class="win-menue-knopf" data-win-menue="${m.key}" aria-haspopup="menu" aria-expanded="false">${m.titel}</button>`)}
       </div>
@@ -317,7 +318,7 @@ function winUeber() {
   openDialog({
     title: "Über Wiwang Law",
     body: html`<div class="win-ueber">
-      <img src="assets/icon.png?v=101" alt="" width="64" height="64">
+      <img src="assets/icon.png?v=102" alt="" width="64" height="64">
       <div>
         <p><strong>${state.settings.kanzlei || "Wiwang Law"} – Aktensystem</strong></p>
         <p>Version ${version}</p>
@@ -541,7 +542,7 @@ function winNavZeichnen(route) {
         </div>
         <div class="psl-baum-rahmen" data-scroll="psl-baum" id="psl-baum-wrap"></div>
         <div class="psl-fuss">
-          <a class="psl-fuss-link" href="leitfaden/straftat.html?v=101" title="Leitfaden „Abhandlung einer Straftat“">${winSymbol("leitfaden")}<span>Leitfaden „Straftat“</span></a>
+          <a class="psl-fuss-link" href="leitfaden/straftat.html?v=102" title="Leitfaden „Abhandlung einer Straftat“">${winSymbol("leitfaden")}<span>Leitfaden „Straftat“</span></a>
         </div>
       </div>`);
     const inp = $("psl-filter");

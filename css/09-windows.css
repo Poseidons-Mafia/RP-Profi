@@ -151,7 +151,7 @@
     border-bottom: 1px solid #c9c9c9;
   }
   .win body.in-app .topbar > .kopf-kontext,
-  .win .neu-akte, .win .theme-btn, .win [data-action="theme-umschalten"] { display: none !important; }
+  .win .neu-akte { display: none !important; }
 
   /* Desktop/Tablet: klassische Menüleiste + Symbolleiste */
   @media (min-width: 768px) {
