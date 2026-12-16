@@ -1,8 +1,9 @@
 // =============================================================
 //  Wiwang Law – Hell/Dunkel („Registratur Tag“ / „Registratur Nacht“)
-//  Das Attribut data-theme auf <html> setzt schon ein kleines Skript
-//  im <head> (kein Aufblitzen). Hier: Umschalter, Merken im Browser,
-//  Folgen der Systemeinstellung, solange nichts gewählt wurde.
+//  Gilt nur noch für die Portale (Mandant, StA). Der Kanzlei-Bereich und die
+//  Anmeldung (Windows-Oberfläche, Klasse .win) sind immer hell.
+//  Hier: Umschalter, Merken im Browser, Folgen der Systemeinstellung,
+//  solange nichts gewählt wurde.
 // =============================================================
 
 const THEME_KEY = "wiwang-theme";
@@ -10,10 +11,18 @@ const THEME_KEY = "wiwang-theme";
 const THEME_FARBE = { light: "#e6e8e3", dark: "#13161b" };
 // Anmeldung und Zugang stehen auf der Lack-Bühne: dort die Lackfarbe
 const THEME_FARBE_BUEHNE = { light: "#a30000", dark: "#6b0a0f" };
+// Windows-Oberfläche: Fenstergrau (bzw. Anmeldung: Blau des Desktops)
+const THEME_FARBE_WIN = { app: "#f0f0f0", buehne: "#1d4f8c" };
+const themeWin = () => document.documentElement.classList.contains("win");
 function themeFarbeSetzen() {
   const meta = document.querySelector('meta[name="theme-color"]');
   const t = themeAktuell();
-  if (meta) meta.setAttribute("content", (document.body && document.body.classList.contains("auf-buehne") ? THEME_FARBE_BUEHNE : THEME_FARBE)[t]);
+  const buehne = document.body && document.body.classList.contains("auf-buehne");
+  if (meta) meta.setAttribute("content", themeWin() ? THEME_FARBE_WIN[buehne ? "buehne" : "app"] : (buehne ? THEME_FARBE_BUEHNE : THEME_FARBE)[t]);
+}
+// Beim Wechsel zwischen Kanzlei und Portal (showScreen): Kanzlei immer hell, Portal wie gewählt
+function themeFuerBereich() {
+  themeSetzen(themeWin() ? "light" : themeGewaehlt() || themeSystem());
 }
 const THEME_ICON = {
   // Sonne (zum Hellmodus wechseln) bzw. Mond (zum Dunkelmodus wechseln)
@@ -68,7 +77,7 @@ ACTIONS["theme-umschalten"] = () => {
 // Systemeinstellung ändert sich (z. B. iPhone abends automatisch dunkel) – nur folgen, wenn nichts gewählt wurde
 if (window.matchMedia) {
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-    if (!themeGewaehlt()) themeSetzen(themeSystem());
+    if (!themeGewaehlt() && !themeWin()) themeSetzen(themeSystem());
   });
 }
 

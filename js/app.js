@@ -28,9 +28,8 @@ const RENDER_HOOKS = [];
 
 // Seiten (von den Seiten-Dateien befüllt)
 const VIEWS = {};
-// Hauptmenü in drei Gruppen – auf großen Bildschirmen und Tablets als Lackschiene links,
-// auf dem Handy als Lackleiste unten (die Punkte aus TABBAR, in der Mitte „Neu“) plus „Mehr“-Kachelmenü.
-// kurz = Beschriftung in der schmalen Schiene (voller Name als Tooltip)
+// Hauptmenü in drei Gruppen – auf großen Bildschirmen und Tablets als Programmstartleiste links (Baum, js/windows.js),
+// auf dem Handy als Leiste unten (die Punkte aus TABBAR, in der Mitte „Neu“) plus „Mehr“-Kachelmenü.
 const NAV = [
   { page: "uebersicht", label: "Heute", href: "#/", gruppe: "Arbeit" },
   { page: "akten", label: "Akten", href: "#/akten", gruppe: "Arbeit" },
@@ -330,21 +329,8 @@ function renderNav(route) {
   const link = (n, kurz = false) => html`<a href="${n.href}" title="${n.label}" class="nav-item ${navAktiv(n, route) ? "active" : ""}"${navAktiv(n, route) ? html` aria-current="page"` : ""}>
       ${navIcon(n.page)}<span class="nav-label">${kurz && n.kurz ? n.kurz : n.label}</span>${badge(n)}</a>`;
 
-  // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
-  $("nav").innerHTML = String(html`
-    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=96" alt="" width="46" height="46"></a>
-    <div class="sb-gruppen">
-      ${gruppen.map((g) => html`
-      <div class="nav-group" role="group" aria-label="${g.name}">
-        <span class="nav-titel">${g.name}</span>
-        ${g.items.map((n) => link(n, true))}
-      </div>`)}
-    </div>
-    <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=96" title="Leitfaden „Abhandlung einer Straftat“">
-        ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
-      <div class="sb-kopf">${charakterSwitcher()}</div>
-    </div>`);
+  // Desktop & Tablet: Programmstartleiste mit Baum und Modul-Knöpfen (js/windows.js)
+  winNavZeichnen(route);
 
   // Handy: die wichtigsten Bereiche unten, in der Mitte „Neu“, alles andere im „Mehr“-Menü
   // (immer da: dort stehen auch Charakter, Profil und Abmelden)
@@ -451,6 +437,10 @@ function showScreen(name, variant = "mandant") {
   for (const s of ["setup", "login", "loading", "update", "konto"]) $(`${s}-screen`).hidden = s !== name;
   const inApp = name === "app";
   const imPortal = name === "portal";
+  // Kanzlei-Bereich und Anmeldung: Windows-Oberfläche (js/windows.js) – die Portale behalten ihr Design
+  if (typeof winBereich === "function") winBereich(!imPortal);
+  $("win-status").hidden = !inApp;
+  $("win-werkzeuge").hidden = !inApp;
   $("main").hidden = !inApp;
   $("nav").hidden = !inApp;
   $("tabbar").hidden = !inApp && !imPortal; // Handy: untere Leiste auch im Mandantenportal

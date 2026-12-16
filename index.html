@@ -4,16 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Wiwang Law – Aktensystem</title>
-  <meta name="theme-color" content="#e6e8e3">
-  <!-- Hell/Dunkel vor dem ersten Zeichnen setzen (kein Aufblitzen). Gemerkt im Browser, sonst Systemeinstellung. -->
+  <meta name="theme-color" content="#f0f0f0">
+  <!-- Kanzlei-Bereich und Anmeldung im Windows-Stil (Klasse „win“, immer hell) – vor dem ersten Zeichnen setzen.
+       Die Portale (Mandant, StA) schalten beim Start auf ihr eigenes Design mit Hell/Dunkel um (js/theme.js). -->
   <script>
     (function () {
-      var t = null;
-      try { t = localStorage.getItem("wiwang-theme"); } catch (e) {}
-      if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", t);
-      var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute("content", t === "dark" ? "#13161b" : "#e6e8e3");
+      document.documentElement.classList.add("win");
+      document.documentElement.setAttribute("data-theme", "light");
     })();
   </script>
   <link rel="icon" type="image/png" href="assets/icon.png">
@@ -25,33 +22,38 @@
   <meta name="apple-mobile-web-app-title" content="Wiwang Law">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
-  <meta name="app-version" content="97">
+  <meta name="app-version" content="98">
   <!-- Verbindungen zu Datenbank und CDN schon aufbauen, während die Seite noch lädt -->
   <link rel="preconnect" href="https://btpgnraeumxortphkpgz.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <!-- Designsystem „Registratur“: Cascade Layers (Reihenfolge in 00-layers.css).
-       style.css ist die bisherige Gestaltung (Layer legacy) und wird schrittweise abgelöst. -->
+  <!-- Designsystem: Cascade Layers (Reihenfolge in 00-layers.css).
+       style.css ist die bisherige Gestaltung (Layer legacy). 09-windows.css legt die Windows-Oberfläche
+       der Kanzlei-Software darüber (nur mit Klasse .win, die Portale behalten „Registratur“). -->
   <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/00-layers.css?v=97">
-  <link rel="stylesheet" href="css/01-tokens.css?v=97">
-  <link rel="stylesheet" href="css/02-base.css?v=97">
-  <link rel="stylesheet" href="style.css?v=97">
-  <link rel="stylesheet" href="css/03-layout.css?v=97">
-  <link rel="stylesheet" href="css/04-components.css?v=97">
-  <link rel="stylesheet" href="css/05-views.css?v=97">
-  <link rel="stylesheet" href="css/06-gerichtssaal.css?v=97">
-  <link rel="stylesheet" href="css/07-wand.css?v=97">
-  <link rel="stylesheet" href="css/08-buero.css?v=97">
+  <link rel="stylesheet" href="css/00-layers.css?v=98">
+  <link rel="stylesheet" href="css/01-tokens.css?v=98">
+  <link rel="stylesheet" href="css/02-base.css?v=98">
+  <link rel="stylesheet" href="style.css?v=98">
+  <link rel="stylesheet" href="css/03-layout.css?v=98">
+  <link rel="stylesheet" href="css/04-components.css?v=98">
+  <link rel="stylesheet" href="css/05-views.css?v=98">
+  <link rel="stylesheet" href="css/06-gerichtssaal.css?v=98">
+  <link rel="stylesheet" href="css/07-wand.css?v=98">
+  <link rel="stylesheet" href="css/08-buero.css?v=98">
+  <link rel="stylesheet" href="css/09-windows.css?v=98">
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
-  <!-- Kopfzeile: links Kontext (Handy: Logo), Mitte Such-/Befehlsleiste, rechts Online, Neue Akte, Glocke, Hell/Dunkel -->
+  <!-- Kopfzeile. Kanzlei (Windows-Stil): oben die Menüleiste, darunter die Symbolleiste mit Aktenwahl, Suche,
+       Online, „Zu erledigen“ und Glocke. Portale: Marke, Hell/Dunkel, Name, Abmelden. -->
   <header id="topbar" class="topbar">
+    <div id="win-menue" class="win-menueleiste"></div>
     <a class="brand" href="#/" aria-label="Wiwang Law – zur Übersicht">
-      <img class="brand-mark" src="assets/icon.png?v=97" alt="" width="32" height="32">
+      <img class="brand-mark" src="assets/icon.png?v=98" alt="" width="32" height="32">
       <span class="brand-text"><span class="brand-name">Wiwang Law</span><span id="brand-sub" class="brand-sub">Aktensystem</span></span>
     </a>
     <nav id="kopf-kontext" class="kopf-kontext" aria-label="Brotkrumen" hidden></nav>
+    <div id="win-werkzeuge" class="win-werkzeuge" role="toolbar" aria-label="Symbolleiste" hidden></div>
     <button type="button" id="cmd-btn" class="cmd-bar" data-action="cmd-oeffnen" hidden aria-haspopup="dialog" aria-keyshortcuts="/ Control+K"
       title="Suchen und Schnellaktionen (/ oder Strg+K)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20.5 20.5 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -68,9 +70,6 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span id="glocke-zahl" class="glocke-zahl" hidden></span>
       </button>
-      <button type="button" class="btn ghost icon-only theme-btn" data-action="theme-umschalten" aria-label="Design umschalten" title="Design umschalten">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
     </div>
     <!-- Mandantenportal: Hell/Dunkel, Name (Meine Daten), Abmelden · Portal der StA: Hell/Dunkel, Name der schreibenden Person, Abmelden -->
     <div id="portal-actions" class="topbar-actions" hidden>
@@ -85,7 +84,7 @@
       <button class="btn ghost portal-abmelden" data-action="logout">Abmelden</button>
     </div>
   </header>
-  <!-- Seitenleiste: Charakter-Switcher, Bereiche nach Gruppen, Leitfaden, Einklappen -->
+  <!-- Programmstartleiste: Baum aller Bereiche und Modul-Knöpfe (js/windows.js) -->
   <nav id="nav" class="nav sidebar" hidden aria-label="Hauptmenü"></nav>
   <!-- Handy: feste Leiste unten + Bottom Sheet „Mehr“ mit allen Bereichen -->
   <nav id="tabbar" class="tabbar" hidden aria-label="Hauptmenü"></nav>
@@ -138,8 +137,10 @@
   <!-- Login: Lack-Bühne mit Mappe und drei Reitern (Kanzlei · Mandant · Staatsanwaltschaft) -->
   <section id="login-screen" class="center-screen anmelde-buehne" hidden>
     <div class="anmelde-spalte">
+      <div class="win-fenster-titel" aria-hidden="true"><img src="assets/icon.png?v=98" alt="" width="16" height="16"><span>Wiwang Law – Anmeldung</span>
+        <span class="win-fenster-knoepfe"><span>─</span><span>□</span><span>✕</span></span></div>
       <div class="anmelde-marke">
-        <img src="assets/icon.png?v=97" alt="" width="60" height="60">
+        <img src="assets/icon.png?v=98" alt="" width="60" height="60">
         <div><strong>Wiwang Law</strong><span>Aktensystem der Kanzlei</span></div>
       </div>
       <form id="login-form" class="anmelde-mappe" data-reiter="kanzlei">
@@ -179,15 +180,17 @@
           <button class="btn primary full ohne-mandant" type="submit">Anmelden</button>
         </div>
       </form>
-      <a class="anmelde-leitfaden" href="leitfaden/straftat.html?v=97">Öffentlicher Leitfaden: Abhandlung einer Straftat</a>
+      <a class="anmelde-leitfaden" href="leitfaden/straftat.html?v=98">Öffentlicher Leitfaden: Abhandlung einer Straftat</a>
     </div>
   </section>
 
   <!-- Discord-Konto ohne aktiven Charakter: Registrierung, Freigabe, Charakter wählen -->
   <section id="konto-screen" class="center-screen anmelde-buehne" hidden>
     <div class="anmelde-spalte breit">
+      <div class="win-fenster-titel" aria-hidden="true"><img src="assets/icon.png?v=98" alt="" width="16" height="16"><span>Wiwang Law – Dein Zugang</span>
+        <span class="win-fenster-knoepfe"><span>─</span><span>□</span><span>✕</span></span></div>
       <div class="anmelde-marke">
-        <img src="assets/icon.png?v=97" alt="" width="60" height="60">
+        <img src="assets/icon.png?v=98" alt="" width="60" height="60">
         <div><strong>Wiwang Law</strong><span>Dein Zugang</span></div>
       </div>
       <div class="anmelde-mappe konto-card">
@@ -197,6 +200,8 @@
   </section>
 
   <main id="main" hidden></main>
+  <!-- Statusleiste (Kanzlei): Charakter, Online, Verbindung, Ort, Version, Uhrzeit -->
+  <footer id="win-status" class="win-statusleiste" hidden></footer>
   <!-- Mandantenportal (angemeldet als Mandanten-Charakter) -->
   <main id="portal" hidden></main>
 
@@ -214,40 +219,41 @@
   <!-- KI-Antworten: Markdown → HTML (Showdown) und Bereinigung (DOMPurify) -->
   <script src="https://cdn.jsdelivr.net/npm/showdown@2.1.0/dist/showdown.min.js" integrity="sha384-GP2+CwBlakZSDJUr+E4JvbxpM75i1i8+RKkieQxzuyDZLG+5105E1OfHIjzcXyWH" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
-  <script src="config.js?v=97"></script>
-  <script src="update-check.js?v=97"></script>
-  <script src="js/util.js?v=97"></script>
-  <script src="js/data.js?v=97"></script>
-  <script src="js/forms.js?v=97"></script>
-  <script src="js/app.js?v=97"></script>
-  <script src="js/theme.js?v=97"></script>
-  <script src="js/shell.js?v=97"></script>
-  <script src="js/konto.js?v=97"></script>
-  <script src="js/dokumente.js?v=97"></script>
-  <script src="js/google-docs.js?v=97"></script>
-  <script src="js/akten.js?v=97"></script>
-  <script src="js/aufnahme.js?v=97"></script>
-  <script src="js/uebersicht.js?v=97"></script>
-  <script src="js/mandanten.js?v=97"></script>
-  <script src="js/kalender.js?v=97"></script>
-  <script src="js/rechnungen.js?v=97"></script>
-  <script src="js/gesetzbuch.js?v=97"></script>
-  <script src="js/gesetze.js?v=97"></script>
-  <script src="js/team.js?v=97"></script>
-  <script src="js/buchhaltung.js?v=97"></script>
-  <script src="js/finanzen.js?v=97"></script>
-  <script src="js/zusammenarbeit.js?v=97"></script>
-  <script src="js/pinnwand.js?v=97"></script>
-  <script src="js/ablaeufe.js?v=97"></script>
-  <script src="js/assistent.js?v=97"></script>
-  <script src="js/nigel.js?v=97"></script>
-  <script src="js/gerichtssaal.js?v=97"></script>
-  <script src="js/wand.js?v=97"></script>
-  <script src="js/portal-verwaltung.js?v=97"></script>
-  <script src="js/portal.js?v=97"></script>
-  <script src="js/sta-verwaltung.js?v=97"></script>
-  <script src="js/sta-portal.js?v=97"></script>
-  <script src="js/zugaenge.js?v=97"></script>
-  <script src="js/stand.js?v=97"></script>
+  <script src="config.js?v=98"></script>
+  <script src="update-check.js?v=98"></script>
+  <script src="js/util.js?v=98"></script>
+  <script src="js/data.js?v=98"></script>
+  <script src="js/forms.js?v=98"></script>
+  <script src="js/app.js?v=98"></script>
+  <script src="js/theme.js?v=98"></script>
+  <script src="js/shell.js?v=98"></script>
+  <script src="js/konto.js?v=98"></script>
+  <script src="js/dokumente.js?v=98"></script>
+  <script src="js/google-docs.js?v=98"></script>
+  <script src="js/akten.js?v=98"></script>
+  <script src="js/aufnahme.js?v=98"></script>
+  <script src="js/uebersicht.js?v=98"></script>
+  <script src="js/mandanten.js?v=98"></script>
+  <script src="js/kalender.js?v=98"></script>
+  <script src="js/rechnungen.js?v=98"></script>
+  <script src="js/gesetzbuch.js?v=98"></script>
+  <script src="js/gesetze.js?v=98"></script>
+  <script src="js/team.js?v=98"></script>
+  <script src="js/buchhaltung.js?v=98"></script>
+  <script src="js/finanzen.js?v=98"></script>
+  <script src="js/zusammenarbeit.js?v=98"></script>
+  <script src="js/pinnwand.js?v=98"></script>
+  <script src="js/ablaeufe.js?v=98"></script>
+  <script src="js/assistent.js?v=98"></script>
+  <script src="js/nigel.js?v=98"></script>
+  <script src="js/gerichtssaal.js?v=98"></script>
+  <script src="js/wand.js?v=98"></script>
+  <script src="js/portal-verwaltung.js?v=98"></script>
+  <script src="js/portal.js?v=98"></script>
+  <script src="js/sta-verwaltung.js?v=98"></script>
+  <script src="js/sta-portal.js?v=98"></script>
+  <script src="js/zugaenge.js?v=98"></script>
+  <script src="js/stand.js?v=98"></script>
+  <script src="js/windows.js?v=98"></script>
 </body>
 </html>
