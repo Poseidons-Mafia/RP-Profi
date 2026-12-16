@@ -16,6 +16,7 @@ const SHELL_ICON = {
   tastatur: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 9h.01M11 9h.01M15 9h.01M7 13h.01M17 13h.01M9 16h6",
   pfeil: "M5 12h14M13 6l6 6-6 6",
   haken: "M5 12.5l4.5 4.5L19 7.5",
+  design: "M4 5h16v11H4zM9 20h6M12 16v4M4 9h16",
 };
 function shellIcon(name, cls = "nav-icon") {
   return new SafeHtml(`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SHELL_ICON[name] || NAV_ICON_PFADE[name] || ""}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
@@ -128,6 +129,7 @@ function charakterPopoverInhalt() {
     : k && k.art === "mitglied" ? html`
       <button type="button" role="menuitem" class="pop-zeile" data-action="charakter-menue">${shellIcon("wechseln")}<span>Mit Discord verknüpfen …</span></button>` : ""}
     <hr>
+    <button type="button" role="menuitem" class="pop-zeile" data-action="design-wechseln">${shellIcon("design")}<span>${designModern() ? "Zum Klassischen Design wechseln" : "Zum Modernen Design wechseln"}</span></button>
     <button type="button" role="menuitem" class="pop-zeile" data-action="profil-bearbeiten">${shellIcon("profil")}<span>Mein Profil</span></button>
     <button type="button" role="menuitem" class="pop-zeile danger" data-action="logout">${shellIcon("abmelden")}<span>Abmelden</span></button>`;
 }

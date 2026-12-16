@@ -381,10 +381,11 @@ und Änderungen erscheinen bei allen sofort.
   - Auf dem **Tablet** Protokoll und Nigel nebeneinander (Akte über den Reiter unten), auf dem **Handy** Reiter Protokoll · Nigel · Akte;
     neue Hinweise melden sich dort als Zahl am Reiter. Wer Akten nur lesen darf, sieht alles live mit.
     Allgemein liest Nigel bei Akten jetzt die **neuesten** Verlaufseinträge (vorher die ältesten 200).
-- **Zwei Designs zur Wahl (ab Version 99):** Im Kanzlei-Bereich kann jeder zwischen **„Klassisches Design“** (Windows-Stil,
-  Standard) und **„Modernes Design“** (Registratur mit Hell/Dunkel) wechseln – im Menü *Ansicht → Zum Modernen Design wechseln*,
-  in der Suche (`/` bzw. `Strg+K`: „Zum … Design wechseln“) und am Handy im „Mehr“-Menü. Die Wahl wird im Browser gemerkt
-  (`localStorage` `wiwang-design` = `klassisch` | `modern`) und gilt auch für die Anmeldeseite. Die Portale nutzen immer das moderne Design.
+- **Zwei Designs zur Wahl (ab Version 99):** Im Kanzlei-Bereich kann jeder zwischen **„Modernes Design“** (Registratur mit
+  Hell/Dunkel, **Standard** seit Version 100) und **„Klassisches Design“** (Windows-Stil) wechseln – im Charakter-Menü (Klick auf
+  den eigenen Charakter), im Menü *Ansicht* (klassisch), in der Suche (`/`: „Zum … Design wechseln“) und am Handy im „Mehr“-Menü.
+  Die Wahl wird im Browser gemerkt (`localStorage` `wiwang-design` = `klassisch` | `modern`) und gilt auch für die Anmeldeseite.
+  Die Portale nutzen immer das moderne Design.
 - **„Klassisches Design“ (Kanzlei-Bereich und Anmeldung, ab Version 98):** aufgebaut wie ein klassisches
   Windows-Kanzleiprogramm. Oben eine **Menüleiste** (Datei, Bearbeiten, Akte, Ansicht, Gehe zu, Extras, ?; `F10` öffnet sie)
   und eine **Symbolleiste** mit bunten Symbolen und der **Aktenauswahl** (zuletzt aktive Akten). Links die

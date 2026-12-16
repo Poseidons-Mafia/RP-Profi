@@ -177,7 +177,7 @@ function winMenues() {
     ] },
     { key: "hilfe", titel: "?", punkte: [
       { titel: "Tastenkürzel", symbol: "tastatur", kbd: "?", los: () => tastenkuerzelZeigen() },
-      { titel: "Leitfaden „Abhandlung einer Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=99" },
+      { titel: "Leitfaden „Abhandlung einer Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=100" },
       "-",
       { titel: "Über Wiwang Law …", symbol: "info", los: () => winUeber() },
     ] },
@@ -191,7 +191,7 @@ function winMenueleisteZeichnen() {
   if (!el || el.dataset.fertig) return;
   el.dataset.fertig = "1";
   el.innerHTML = String(html`
-    <img class="win-app-symbol" src="assets/icon.png?v=99" alt="" width="16" height="16">
+    <img class="win-app-symbol" src="assets/icon.png?v=100" alt="" width="16" height="16">
     <div class="win-menue-titel" role="menubar" aria-label="Menüleiste">
       ${winMenues().map((m) => html`<button type="button" role="menuitem" class="win-menue-knopf" data-win-menue="${m.key}" aria-haspopup="menu" aria-expanded="false">${m.titel}</button>`)}
     </div>
@@ -330,7 +330,7 @@ function winUeber() {
   openDialog({
     title: "Über Wiwang Law",
     body: html`<div class="win-ueber">
-      <img src="assets/icon.png?v=99" alt="" width="64" height="64">
+      <img src="assets/icon.png?v=100" alt="" width="64" height="64">
       <div>
         <p><strong>${state.settings.kanzlei || "Wiwang Law"} – Aktensystem</strong></p>
         <p>Version ${version}</p>
@@ -416,7 +416,7 @@ document.addEventListener("click", (e) => {
     case "kalender": go("kalender"); break;
     case "nigel": if (ACTIONS["ki-oeffnen"] && erlaubt("ki_assistent")) ACTIONS["ki-oeffnen"]({}); else go("nigel"); break;
     case "strafkatalog": go("gesetzbuch"); break;
-    case "leitfaden": location.href = "leitfaden/straftat.html?v=99"; break;
+    case "leitfaden": location.href = "leitfaden/straftat.html?v=100"; break;
   }
 });
 
@@ -523,7 +523,7 @@ function winBaum(route) {
     const kindAktiv = (l) => l.some((x) => x.aktiv || kindAktiv(x.kinder || []));
     return { id: n.page, titel: WIN_MODUL[n.page] || n.label, symbol: WIN_BEREICH_SYMBOL[n.page], href: n.href, kinder: k, modul: true, aktiv: navAktiv(n, route) && !kindAktiv(k) };
   });
-  knoten.push({ id: "leitfaden", titel: "Leitfaden „Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=99" });
+  knoten.push({ id: "leitfaden", titel: "Leitfaden „Straftat“", symbol: "leitfaden", href: "leitfaden/straftat.html?v=100" });
   return knoten;
 }
 
