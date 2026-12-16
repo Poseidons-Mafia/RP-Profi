@@ -7,6 +7,21 @@
 // =============================================================
 
 const THEME_KEY = "wiwang-theme";
+// Design des Kanzlei-Bereichs: „Klassisches Design“ (Windows-Stil, Standard) oder „Modernes Design“ (Registratur)
+const DESIGN_KEY = "wiwang-design";
+function designModern() { try { return localStorage.getItem(DESIGN_KEY) === "modern"; } catch { return false; } }
+const DESIGN_NAME = { klassisch: "Klassisches Design", modern: "Modernes Design" };
+ACTIONS["design-wechseln"] = () => {
+  const modern = !designModern();
+  try { localStorage.setItem(DESIGN_KEY, modern ? "modern" : "klassisch"); } catch {}
+  document.documentElement.classList.add("theme-wechsel");
+  if (typeof winMenueSchliessen === "function") winMenueSchliessen();
+  if (typeof navSheet === "function" && !$("nav-sheet").hidden) navSheet(false);
+  if (typeof winBereich === "function") winBereich(!document.body.classList.contains("im-portal"));
+  if (state.loaded) { renderNav(parseRoute()); render(); }
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("theme-wechsel")));
+  toast(`${modern ? DESIGN_NAME.modern : DESIGN_NAME.klassisch} ist eingeschaltet.`);
+};
 // Farbe der Browserleiste (Handy): Archivkarton bzw. Tintenschwarz
 const THEME_FARBE = { light: "#e6e8e3", dark: "#13161b" };
 // Anmeldung und Zugang stehen auf der Lack-Bühne: dort die Lackfarbe

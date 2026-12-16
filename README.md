@@ -381,7 +381,11 @@ und Änderungen erscheinen bei allen sofort.
   - Auf dem **Tablet** Protokoll und Nigel nebeneinander (Akte über den Reiter unten), auf dem **Handy** Reiter Protokoll · Nigel · Akte;
     neue Hinweise melden sich dort als Zahl am Reiter. Wer Akten nur lesen darf, sieht alles live mit.
     Allgemein liest Nigel bei Akten jetzt die **neuesten** Verlaufseinträge (vorher die ältesten 200).
-- **Design „Kanzleisoftware“ (Kanzlei-Bereich und Anmeldung, ab Version 98):** aufgebaut wie ein klassisches
+- **Zwei Designs zur Wahl (ab Version 99):** Im Kanzlei-Bereich kann jeder zwischen **„Klassisches Design“** (Windows-Stil,
+  Standard) und **„Modernes Design“** (Registratur mit Hell/Dunkel) wechseln – im Menü *Ansicht → Zum Modernen Design wechseln*,
+  in der Suche (`/` bzw. `Strg+K`: „Zum … Design wechseln“) und am Handy im „Mehr“-Menü. Die Wahl wird im Browser gemerkt
+  (`localStorage` `wiwang-design` = `klassisch` | `modern`) und gilt auch für die Anmeldeseite. Die Portale nutzen immer das moderne Design.
+- **„Klassisches Design“ (Kanzlei-Bereich und Anmeldung, ab Version 98):** aufgebaut wie ein klassisches
   Windows-Kanzleiprogramm. Oben eine **Menüleiste** (Datei, Bearbeiten, Akte, Ansicht, Gehe zu, Extras, ?; `F10` öffnet sie)
   und eine **Symbolleiste** mit bunten Symbolen und der **Aktenauswahl** (zuletzt aktive Akten). Links die
   **Programmstartleiste**: Titel des Bereichs, Feld „Einträge filtern“, ein **Baum** aller Bereiche mit Unterpunkten
@@ -392,7 +396,7 @@ und Änderungen erscheinen bei allen sofort.
   (Umschalt + Rechtsklick: normales Browsermenü). Immer hell, Schrift Segoe UI. Die Anmeldung ist ein Programmfenster auf
   blauem Hintergrund. **Mandantenportal und StA-Portal** behalten das Design „Registratur“ mit Hell und Dunkel.
   Am Handy gilt der Kanzlei-Bereich noch als vorläufig. Das bisherige Design liegt im Branch `backup/vor-windows-design-2026-12-16`.
-- **Design „Registratur“ (heute Mandantenportal und StA-Portal):** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
+- **„Modernes Design“ / Registratur (wählbar im Kanzlei-Bereich, immer in Mandantenportal und StA-Portal):** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
   (Heute, Akten, Mandanten, Kalender, StA), *Recht* (Gesetze, Strafkatalog, Nigel) und *Kanzlei* (Finanzen, Personal, Zugänge);
   der aktive Bereich steckt wie ein **Registerreiter** im Aktenkarton. Unten Leitfaden und Charakter (Klick wechselt).
   Auf dem Handy eine Lackleiste unten mit Heute, Akten, dem goldenen **„+ Neu“** (Akte, Akte aus Material, Termin, Aufgabe,

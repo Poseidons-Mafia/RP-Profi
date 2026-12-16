@@ -210,6 +210,8 @@ function cmdAktionen() {
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
     // Die Kanzlei (Windows-Oberfläche) ist immer hell – Umschalten nur in den Portalen
     { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", ohneWin: true, los: () => ACTIONS["theme-umschalten"]() },
+    { titel: designModern() ? "Zum Klassischen Design wechseln" : "Zum Modernen Design wechseln",
+      sub: "Klassisches Design (Windows-Stil) oder Modernes Design (mit Hell/Dunkel)", icon: "uebersicht", los: () => ACTIONS["design-wechseln"]() },
   ];
   const win = document.documentElement.classList.contains("win");
   return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)) && !(a.ohneWin && win));
