@@ -386,6 +386,11 @@ und Änderungen erscheinen bei allen sofort.
   den eigenen Charakter), im Menü *Ansicht* (klassisch), in der Suche (`/`: „Zum … Design wechseln“) und am Handy im „Mehr“-Menü.
   Die Wahl wird im Browser gemerkt (`localStorage` `wiwang-design` = `klassisch` | `modern`) und gilt auch für die Anmeldeseite.
   Die Portale nutzen immer das moderne Design.
+- **Dunkelmodus im Klassischen Design (ab Version 102):** Hell/Dunkel gilt jetzt in beiden Designs (Mond/Sonne oben rechts,
+  *Ansicht → Dunkles Design* oder Suche „Design umschalten“; ohne eigene Wahl folgt es der Systemeinstellung). Die dunklen
+  Farben orientieren sich an Outlook (Flächen #202020/#2d2d2d, Akzent #479ef5, Hauptknopf #0f6cbd). `css/10-windows-dunkel.css`
+  wird **automatisch** aus `css/09-windows.css` erzeugt: nach jeder Änderung dort `python3 tools/windows-dunkel.py` ausführen
+  und die erzeugte Datei mit committen. Handgemachte Ausnahmen stehen im Skript unter `EXTRA`.
 - **„Klassisches Design“ (Kanzlei-Bereich und Anmeldung, ab Version 98, verschlankt ab Version 101):** aufgebaut wie ein klassisches
   Windows-Kanzleiprogramm. Oben eine **Menüleiste** (Datei, Akte, Gehe zu, Ansicht, ?; `F10` öffnet sie)
   und eine schlanke **Symbolleiste** (Navigationsleiste umschalten, Zurück/Vor, Aktualisieren, Neue Akte, **Akten-Schnellwahl**
@@ -395,7 +400,7 @@ und Änderungen erscheinen bei allen sofort.
   Karten sind Gruppenfelder mit blauem Band, Reiter sind flache Karteireiter, Hauptaktionen sind klar blau hervorgehoben,
   Formulare haben die Beschriftung links vom Feld.
   **Rechtsklick** auf eine Zeile (Akte, Rechnung, Termin …) öffnet ein Kontextmenü mit den Befehlen dieser Zeile
-  (Umschalt + Rechtsklick: normales Browsermenü). Immer hell, Schrift Segoe UI. Die Anmeldung ist ein Programmfenster auf
+  (Umschalt + Rechtsklick: normales Browsermenü). Hell und Dunkel (Outlook-Dunkelpalette), Schrift Segoe UI. Die Anmeldung ist ein Programmfenster auf
   blauem Hintergrund. **Mandantenportal und StA-Portal** behalten das Design „Registratur“ mit Hell und Dunkel.
   Das bisherige Design liegt im Branch `backup/vor-windows-design-2026-12-16`.
 - **„Modernes Design“ / Registratur (wählbar im Kanzlei-Bereich, immer in Mandantenportal und StA-Portal):** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
@@ -754,6 +759,7 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 |---|---|
 | `index.html` | Grundgerüst (Kopfzeile, Schiene, Anmeldung, Dialoge) |
 | `css/01-tokens.css` … `css/05-views.css` | Design „Registratur“: Farben und Schrift (Tokens), Grundstil, Gerüst (Schiene, Kopfzeile, Handy-Leiste), Bausteine, einzelne Seiten |
+| `css/10-windows-dunkel.css`, `tools/windows-dunkel.py` | Dunkelmodus des Klassischen Designs – die CSS-Datei wird vom Skript aus `09-windows.css` erzeugt |
 | `css/09-windows.css`, `js/windows.js` | „Klassisches Design“ (Windows-Stil) für Kanzlei-Bereich und Anmeldung (nur mit Klasse `win` auf `<html>`): Menüleiste, Symbolleiste, Navigationsleiste mit Baum, Statusleiste, Kontextmenü |
 | `style.css` | ältere Grundregeln (unterste Ebene; die Dateien in `css/` gehen vor) |
 | `js/util.js` | Hilfsfunktionen (sicheres HTML, Datum, Geld) |

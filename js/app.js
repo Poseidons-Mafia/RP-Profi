@@ -381,6 +381,7 @@ function renderNav(route) {
     </div>`);
 
   kopfKontext(route);
+  if (typeof themeKnoepfe === "function") themeKnoepfe();
 }
 
 // ---------- Handy: „Neu“-Knopf in der Mitte der unteren Leiste ----------
