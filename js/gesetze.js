@@ -70,6 +70,12 @@ function nachAbschnitt(list) {
 
 // ---------- Seite ----------
 VIEWS.gesetze = (route) => {
+  // Die Gesetzestexte kommen kurz nach dem Start im Hintergrund (js/data.js, NACHLADEN)
+  if (!state.nachgeladen) {
+    nachgeladen().catch(() => {});
+    return html`<div class="page"><div class="card empty-state loading" role="status">
+      <span class="spinner" aria-hidden="true"></span><p>Gesetzestexte werden geladen …</p></div></div>`;
+  }
   if (route.id) {
     const buch = byId("gesetzbuecher", route.id);
     return buch ? gesetzbuchAnsicht(buch, route.sub)
@@ -347,6 +353,7 @@ Object.assign(ACTIONS, {
       fields: paragraphFelder(b.id),
       wide: true,
       onSubmit: async (v) => {
+        await nachgeladen();
         if (nummerDoppelt(b.id, v.nummer)) throw new Error(`${v.nummer} gibt es in ${b.kuerzel} schon.`);
         const neu = await insertRow("paragraphen", { ...v, gesetzbuch_id: b.id });
         toast(`${paragraphZitat(neu)} gespeichert`);

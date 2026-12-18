@@ -681,9 +681,8 @@ async function onSession(session) {
 
   $("loading-text").textContent = "Akten werden geladen …";
   try {
-    await loadAll();
-    if (lauf !== sessionLauf) return;
-    const { data: admin, error: adminErr } = await db.rpc("is_admin");
+    // Daten und Admin-Status gleichzeitig abfragen (spart eine Runde zur Datenbank)
+    const [, { data: admin, error: adminErr }] = await Promise.all([loadAll(), db.rpc("is_admin")]);
     if (lauf !== sessionLauf) return;
     if (adminErr) throw adminErr;
     state.isAdmin = admin === true;
