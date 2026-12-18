@@ -381,29 +381,11 @@ und Änderungen erscheinen bei allen sofort.
   - Auf dem **Tablet** Protokoll und Nigel nebeneinander (Akte über den Reiter unten), auf dem **Handy** Reiter Protokoll · Nigel · Akte;
     neue Hinweise melden sich dort als Zahl am Reiter. Wer Akten nur lesen darf, sieht alles live mit.
     Allgemein liest Nigel bei Akten jetzt die **neuesten** Verlaufseinträge (vorher die ältesten 200).
-- **Zwei Designs zur Wahl (ab Version 99):** Im Kanzlei-Bereich kann jeder zwischen **„Modernes Design“** (Registratur mit
-  Hell/Dunkel, **Standard** seit Version 100) und **„Klassisches Design“** (Windows-Stil) wechseln – im Charakter-Menü (Klick auf
-  den eigenen Charakter), im Menü *Ansicht* (klassisch), in der Suche (`/`: „Zum … Design wechseln“) und am Handy im „Mehr“-Menü.
-  Die Wahl wird im Browser gemerkt (`localStorage` `wiwang-design` = `klassisch` | `modern`) und gilt auch für die Anmeldeseite.
-  Die Portale nutzen immer das moderne Design.
-- **Dunkelmodus im Klassischen Design (ab Version 102):** Hell/Dunkel gilt jetzt in beiden Designs (Mond/Sonne oben rechts,
-  *Ansicht → Dunkles Design* oder Suche „Design umschalten“; ohne eigene Wahl folgt es der Systemeinstellung). Die dunklen
-  Farben orientieren sich an Outlook (Flächen #202020/#2d2d2d, Akzent #479ef5, Hauptknopf #0f6cbd). `css/10-windows-dunkel.css`
-  wird **automatisch** aus `css/09-windows.css` erzeugt: nach jeder Änderung dort `python3 tools/windows-dunkel.py` ausführen
-  und die erzeugte Datei mit committen. Handgemachte Ausnahmen stehen im Skript unter `EXTRA`.
-- **„Klassisches Design“ (Kanzlei-Bereich und Anmeldung, ab Version 98, verschlankt ab Version 101):** aufgebaut wie ein klassisches
-  Windows-Kanzleiprogramm. Oben eine **Menüleiste** (Datei, Akte, Gehe zu, Ansicht, ?; `F10` öffnet sie)
-  und eine schlanke **Symbolleiste** (Navigationsleiste umschalten, Zurück/Vor, Aktualisieren, Neue Akte, **Akten-Schnellwahl**
-  sowie Bearbeiten/Drucken bei geöffneter Akte). Links die **Navigationsleiste**: kompaktes Filterfeld und ein gruppierter
-  **Baum** aller Bereiche (Arbeit, Recht, Kanzlei) mit Direktzielen und Zählern – ohne doppelte Modul-Leiste; per Knopf oder × ausblendbar
-  (Ansicht → Navigationsleiste). Unten eine ruhige **Statusleiste** (Charakter, Kollegen online, aktueller Ort, Verbindung).
-  Karten sind Gruppenfelder mit blauem Band, Reiter sind flache Karteireiter, Hauptaktionen sind klar blau hervorgehoben,
-  Formulare haben die Beschriftung links vom Feld.
-  **Rechtsklick** auf eine Zeile (Akte, Rechnung, Termin …) öffnet ein Kontextmenü mit den Befehlen dieser Zeile
-  (Umschalt + Rechtsklick: normales Browsermenü). Hell und Dunkel (Outlook-Dunkelpalette), Schrift Segoe UI. Die Anmeldung ist ein Programmfenster auf
-  blauem Hintergrund. **Mandantenportal und StA-Portal** behalten das Design „Registratur“ mit Hell und Dunkel.
-  Das bisherige Design liegt im Branch `backup/vor-windows-design-2026-12-16`.
-- **„Modernes Design“ / Registratur (wählbar im Kanzlei-Bereich, immer in Mandantenportal und StA-Portal):** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
+- **„Klassisches Design“ (Windows-Stil) – eingestellt:** Von Version 98 bis 102 gab es zusätzlich ein Design im Stil eines
+  Windows-Kanzleiprogramms. Es wurde mit Version 103 vollständig entfernt und wird **bei künftigen Änderungen nicht mehr
+  berücksichtigt**. Der letzte Stand liegt in der Git-Historie (Commit `dd9f637`, PRs #138–#142) und ließe sich bei Bedarf
+  von dort zurückholen.
+- **Design „Registratur“:** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
   (Heute, Akten, Mandanten, Kalender, StA), *Recht* (Gesetze, Strafkatalog, Nigel) und *Kanzlei* (Finanzen, Personal, Zugänge);
   der aktive Bereich steckt wie ein **Registerreiter** im Aktenkarton. Unten Leitfaden und Charakter (Klick wechselt).
   Auf dem Handy eine Lackleiste unten mit Heute, Akten, dem goldenen **„+ Neu“** (Akte, Akte aus Material, Termin, Aufgabe,
@@ -759,8 +741,6 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 |---|---|
 | `index.html` | Grundgerüst (Kopfzeile, Schiene, Anmeldung, Dialoge) |
 | `css/01-tokens.css` … `css/05-views.css` | Design „Registratur“: Farben und Schrift (Tokens), Grundstil, Gerüst (Schiene, Kopfzeile, Handy-Leiste), Bausteine, einzelne Seiten |
-| `css/10-windows-dunkel.css`, `tools/windows-dunkel.py` | Dunkelmodus des Klassischen Designs – die CSS-Datei wird vom Skript aus `09-windows.css` erzeugt |
-| `css/09-windows.css`, `js/windows.js` | „Klassisches Design“ (Windows-Stil) für Kanzlei-Bereich und Anmeldung (nur mit Klasse `win` auf `<html>`): Menüleiste, Symbolleiste, Navigationsleiste mit Baum, Statusleiste, Kontextmenü |
 | `style.css` | ältere Grundregeln (unterste Ebene; die Dateien in `css/` gehen vor) |
 | `js/util.js` | Hilfsfunktionen (sicheres HTML, Datum, Geld) |
 | `js/data.js` | Laden, Live-Updates, Speichern |

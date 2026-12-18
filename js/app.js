@@ -28,8 +28,9 @@ const RENDER_HOOKS = [];
 
 // Seiten (von den Seiten-Dateien befüllt)
 const VIEWS = {};
-// Hauptmenü in drei Gruppen – auf großen Bildschirmen und Tablets als Programmstartleiste links (Baum, js/windows.js),
-// auf dem Handy als Leiste unten (die Punkte aus TABBAR, in der Mitte „Neu“) plus „Mehr“-Kachelmenü.
+// Hauptmenü in drei Gruppen – auf großen Bildschirmen und Tablets als Lackschiene links,
+// auf dem Handy als Lackleiste unten (die Punkte aus TABBAR, in der Mitte „Neu“) plus „Mehr“-Kachelmenü.
+// kurz = Beschriftung in der schmalen Schiene (voller Name als Tooltip)
 const NAV = [
   { page: "uebersicht", label: "Heute", href: "#/", gruppe: "Arbeit" },
   { page: "akten", label: "Akten", href: "#/akten", gruppe: "Arbeit" },
@@ -329,11 +330,9 @@ function renderNav(route) {
   const link = (n, kurz = false) => html`<a href="${n.href}" title="${n.label}" class="nav-item ${navAktiv(n, route) ? "active" : ""}"${navAktiv(n, route) ? html` aria-current="page"` : ""}>
       ${navIcon(n.page)}<span class="nav-label">${kurz && n.kurz ? n.kurz : n.label}</span>${badge(n)}</a>`;
 
-  // Desktop & Tablet: im „Klassischen Design“ die Programmstartleiste mit Baum und Modul-Knöpfen (js/windows.js),
-  // im „Modernen Design“ die Lackschiene: Marke, Bereiche nach Gruppen, Leitfaden, Charakter
-  if (typeof winAn === "function" && winAn()) winNavZeichnen(route);
-  else $("nav").innerHTML = String(html`
-    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=100" alt="" width="46" height="46"></a>
+  // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
+  $("nav").innerHTML = String(html`
+    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=96" alt="" width="46" height="46"></a>
     <div class="sb-gruppen">
       ${gruppen.map((g) => html`
       <div class="nav-group" role="group" aria-label="${g.name}">
@@ -342,7 +341,7 @@ function renderNav(route) {
       </div>`)}
     </div>
     <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=100" title="Leitfaden „Abhandlung einer Straftat“">
+      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=96" title="Leitfaden „Abhandlung einer Straftat“">
         ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
       <div class="sb-kopf">${charakterSwitcher()}</div>
     </div>`);
@@ -375,13 +374,11 @@ function renderNav(route) {
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <button type="button" class="sheet-zeile" data-action="design-wechseln">${navIcon("uebersicht")}<span>${designModern() ? "Zum Klassischen Design wechseln" : "Zum Modernen Design wechseln"}</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=100">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=96">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
 
   kopfKontext(route);
-  if (typeof themeKnoepfe === "function") themeKnoepfe();
 }
 
 // ---------- Handy: „Neu“-Knopf in der Mitte der unteren Leiste ----------
@@ -454,10 +451,6 @@ function showScreen(name, variant = "mandant") {
   for (const s of ["setup", "login", "loading", "update", "konto"]) $(`${s}-screen`).hidden = s !== name;
   const inApp = name === "app";
   const imPortal = name === "portal";
-  // Kanzlei-Bereich und Anmeldung: Windows-Oberfläche (js/windows.js) – die Portale behalten ihr Design
-  if (typeof winBereich === "function") winBereich(!imPortal);
-  $("win-status").hidden = !inApp;
-  $("win-werkzeuge").hidden = !inApp;
   $("main").hidden = !inApp;
   $("nav").hidden = !inApp;
   $("tabbar").hidden = !inApp && !imPortal; // Handy: untere Leiste auch im Mandantenportal
