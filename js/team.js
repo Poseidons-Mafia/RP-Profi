@@ -3,7 +3,7 @@
 //  Berechtigungen, Kanzlei-Einstellungen
 // =============================================================
 
-ui.personal = { tab: "mitglieder", filter: "aktiv" };
+ui.personal = { filter: "aktiv" };
 const VERMERK_ARTEN = ["Notiz", "Gespräch", "Lob", "Beförderung", "Fortbildung", "Abmahnung"];
 
 function randomPassword() {
@@ -159,30 +159,34 @@ function einstellungFields() {
 }
 
 // ---------- Seite ----------
+// Team: Mitglieder · Ränge & Rechte · Konten (nur Admin) – jede Ansicht mit eigener Adresse (#/team, #/team/raenge, #/team/konten);
+// #/team/<user_id> ist die Personalakte. Kanzlei-Einstellungen und Nigel-Budget stehen unter Einstellungen (js/einstellungen.js).
 VIEWS.team = (route) => {
   if (darf("personal_verwalten") && ui.adminUsers === null) ladeAdminUsers();
-  if (route.id) {
+  const reiter = BEREICH_REITER.team.some((r) => r.id && r.id === route.id);
+  if (route.id && !reiter) {
     const p = profileOf(route.id);
     return html`<div class="page">${p ? personalDetail(p)
-      : html`<div class="card empty-state"><h2>Mitglied nicht gefunden</h2><a class="btn" href="#/team">Zur Übersicht</a></div>`}</div>`;
+      : html`<div class="card empty-state"><h2>Mitglied nicht gefunden</h2><a class="btn" href="#/team">Zum Team</a></div>`}</div>`;
   }
-  // Die Accounts (Discord-Konten & Charaktere) stehen jetzt unter Zugänge → Kanzlei-Konten (js/zugaenge.js)
-  const tabs = [["mitglieder", "Mitglieder"], ["raenge", "Ränge & Berechtigungen"], ["einstellungen", "Kanzlei & Daten"],
-    ...(darf("ki_verwalten") ? [["nigel", "Nigel"]] : [])];
-  const tab = tabs.some(([k]) => k === ui.personal.tab) ? ui.personal.tab : "mitglieder";
+  const aktiv = aktiverReiter("team", route.id);
+  const nKonten = typeof kanzleiAntraege === "function" ? kanzleiAntraege().length : 0;
+  if (aktiv.id === "konten" && ui.konten === null && typeof ladeKonten === "function") ladeKonten();
+  const n = state.profiles.filter((p) => p.status !== "Ausgeschieden").length;
   return html`
     <div class="page">
       <div class="page-head">
-        <div><h1>Personal</h1><p class="muted">${(() => { const n = state.profiles.filter((p) => p.status !== "Ausgeschieden").length; return n === 1 ? "1 aktives Mitglied" : `${n} aktive Mitglieder`; })()} bei ${state.settings.kanzlei}</p></div>
+        <div><h1>Team</h1><p class="muted">${n === 1 ? "1 aktives Mitglied" : `${n} aktive Mitglieder`} bei ${state.settings.kanzlei}</p></div>
         <div class="actions-row">
           <a class="btn" href="#/team/${state.me.id}">Meine Personalakte</a>
           ${darf("personal_verwalten") ? html`<button class="btn primary" data-action="nutzer-neu">${navIcon("plus")}<span>Mitglied einstellen</span></button>` : ""}
         </div>
       </div>
-      <nav class="tabs" style="margin:0 0 16px;padding:0">
-        ${tabs.map(([k, l]) => html`<a href="#/team" data-action="personal-tab" data-tab="${k}" class="${k === tab ? "active" : ""}">${l}</a>`)}
-      </nav>
-      ${tab === "raenge" ? tabRaenge() : tab === "einstellungen" ? tabEinstellungen() : tab === "nigel" ? tabNigel() : tabMitglieder()}
+      ${reiterLeiste("team", aktiv, { zahlen: { konten: nKonten }, titel: { konten: "Registrierungen und Charaktere warten auf Freigabe" } })}
+      ${aktiv.id === "raenge" ? tabRaenge() : aktiv.id === "konten" ? html`
+        <p class="small muted" style="margin-top:0">Discord-Konten der Mitglieder mit ihren Charakteren – freigeben, sperren, Admin-Rechte.
+          Rang und Status eines Charakters vergebt ihr in seiner Personalakte, die Rechte der Ränge unter <a href="#/team/raenge">Ränge & Rechte</a>.</p>
+        ${tabKonten()}` : tabMitglieder()}
     </div>`;
 };
 
@@ -261,7 +265,7 @@ function tabRaenge() {
     <div class="card">
       <div class="card-head">
         <div><h2>Ränge & Berechtigungen</h2>
-          <p class="muted small" style="margin:0">Für jeden Bereich gestuft: <strong>Lesen</strong> (ansehen) → <strong>Bearbeiten</strong> (anlegen, ändern) → bei Akten zusätzlich <strong>Löschen</strong>; bei Nigel <strong>Sehen</strong> → <strong>Verwenden</strong> → <strong>Verwalten</strong> (KI-Budget und Kanzlei-Vorgaben, siehe Personal → Nigel). Jede Stufe schließt die vorherigen ein.
+          <p class="muted small" style="margin:0">Für jeden Bereich gestuft: <strong>Lesen</strong> (ansehen) → <strong>Bearbeiten</strong> (anlegen, ändern) → bei Akten zusätzlich <strong>Löschen</strong>; bei Nigel <strong>Sehen</strong> → <strong>Verwenden</strong> → <strong>Verwalten</strong> (KI-Budget und Kanzlei-Vorgaben, siehe Einstellungen → Nigel). Jede Stufe schließt die vorherigen ein.
             Die Datenbank prüft jede Aktion selbst. Der Admin (Inhaber) hat immer alle Rechte. ${admin ? "" : "Ändern kann nur der Admin."}</p></div>
         ${admin ? html`<button class="btn small primary" data-action="rang-neu">+ Rang</button>` : ""}
       </div>
@@ -292,7 +296,7 @@ function tabRaenge() {
         ${BEREICHE.map((b) => html`<li><strong>${b.label}</strong>: ${b.text}</li>`)}
         <li><strong>Ohne eigenes Recht</strong>: Pinnwand lesen, Beiträge schreiben und bestätigen, „Team heute“ und das eigene Profil – das darf jedes Mitglied.</li>
         <li>Nigel beantwortet ausschließlich Rechtsfragen (KI-Modell über OpenRouter) und schlägt dafür in den Gesetzen nach. Er sieht nur Daten, die das Mitglied selbst lesen darf; die Inhalte gehen dafür an den KI-Anbieter.</li>
-        <li><strong>Nigel verwalten</strong>: KI-Budget in echtem Geld (US-Dollar pro Monat je Mitglied, darüber der Deckel der Kanzlei), Kanzlei-Vorgaben und Kanzlei-Vorlagen für Nigel – eingestellt unter Personal → Nigel. Die Dollarbeträge sieht nur, wer Nigel verwalten darf.</li>
+        <li><strong>Nigel verwalten</strong>: KI-Budget in echtem Geld (US-Dollar pro Monat je Mitglied, darüber der Deckel der Kanzlei), Kanzlei-Vorgaben und Kanzlei-Vorlagen für Nigel – eingestellt unter Einstellungen → Nigel. Die Dollarbeträge sieht nur, wer Nigel verwalten darf.</li>
         <li>Wer einen Bereich nicht lesen darf, sieht ihn auch nicht im Menü, auf der Übersicht oder in der Suche.</li>
         <li>Personal verwalten (= Personalakten bearbeiten): Man kann nur Ränge vergeben, deren Rechte man selbst hat, und nie den eigenen.</li>
       </ul>
@@ -560,36 +564,6 @@ ACTIONS["ki-budget-verteilen"] = async () => {
 
 ACTIONS["ki-nutzung-neu"] = () => ladeKiNutzungMonat();
 
-function tabEinstellungen() {
-  const st = state.settings;
-  return html`
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-head"><h2>Kanzlei-Einstellungen</h2>
-          ${darf("einstellungen") ? html`<button class="btn small" data-action="einstellungen-bearbeiten">Bearbeiten</button>` : ""}</div>
-        <dl class="facts">
-          <div><dt>Kanzlei</dt><dd>${st.kanzlei}</dd></div>
-          <div><dt>Ort</dt><dd>${st.ort}</dd></div>
-          <div><dt>Telefon</dt><dd>${st.telefon || "–"}</dd></div>
-          <div><dt>Währung</dt><dd>${st.waehrung}</dd></div>
-          <div><dt>Haft-Einheit</dt><dd>${st.haft_einheit}</dd></div>
-          <div><dt>Zahlungsziel</dt><dd>${st.zahlungsziel_tage} Tage</dd></div>
-          <div><dt>Liegen geblieben nach</dt><dd>${st.liegezeit_tage} Tagen</dd></div>
-        </dl>
-        <p class="small muted" style="margin:0">Rechnungstext: „${truncate(st.rechnung_einleitung, 120)}“</p>
-      </div>
-      ${funktionenKarte()}
-      <div class="card">
-        <h2 style="margin-top:0">Daten sichern</h2>
-        <p class="muted">Lädt alle Daten, die du sehen darfst, als Datei herunter.</p>
-        <button class="btn" data-action="export-alles">Komplettsicherung herunterladen</button>
-        <h3 class="section-title" style="margin-top:22px">Tastenkürzel</h3>
-        <p class="small" style="margin:0"><code>/</code> Suche · <code>N</code> neue Akte · <code>B</code> Benachrichtigungen · <code>K</code> Nigel (KI-Butler) · <code>Esc</code> schließen</p>
-      </div>
-    </div>
-    ${ablaeufeKarte()}`;
-}
-
 // ---------- Funktionen der Kanzlei an/aus (wirkt sofort für alle) ----------
 function funktionenKarte() {
   const an = state.settings.gerichtssaal === true;
@@ -664,7 +638,7 @@ function personalDetail(p) {
   const aktivitaet = state.protokoll.filter((x) => isMe2(x.benutzer, p.email)).slice(0, 8);
 
   return html`
-    <a class="back-link" style="display:inline-block" href="#/team">← Personal</a>
+    <a class="back-link" style="display:inline-block" href="#/team">← Team</a>
     <div class="detail-card">
       <div class="detail-head" style="padding-bottom:12px">
         <div class="top">
@@ -916,7 +890,7 @@ Object.assign(ACTIONS, {
         : html`Weiterer Charakter von <strong>${p.discord_name || "dieser Person"}</strong>.`,
       fields: [{ name: "rang_id", label: "Rang", type: "select", emptyLabel: "— kein Rang (keine Rechte) —",
         options: () => vergebbareRaenge().map((r) => ({ value: r.id, label: r.name })),
-        help: "Kann später unter Personal geändert werden." }],
+        help: "Kann später in der Personalakte (Team) geändert werden." }],
       submitLabel: "Freigeben",
       onSubmit: (v) => kontoAktion("admin_charakter", { p_charakter: c.id, p_aktion: "freigeben", p_rang: v.rang_id || null },
         `${c.name} ist freigegeben`),
@@ -945,7 +919,8 @@ Object.assign(ACTIONS, {
     if (!confirm(`${c.name} ${frage}?`)) return;
     await attempt(() => kontoAktion("admin_charakter", { p_charakter: d.id, p_aktion: d.aktion }, `${c.name} ${fertig}`));
   },
-  "personal-tab": (d) => { ui.personal.tab = d.tab; if (parseRoute().page !== "team" || parseRoute().id) go("team"); else render(); },
+  // Frühere Reiter von „Personal“ (alte Knöpfe): Einstellungen und Nigel stehen jetzt unter Einstellungen
+  "personal-tab": (d) => go({ raenge: "team/raenge", konten: "team/konten", einstellungen: "einstellungen/kanzlei", nigel: "einstellungen/nigel" }[d.tab] || "team"),
   "personal-filter": (d) => { ui.personal.filter = d.filter; render(); },
   "profil-bearbeiten": () => openProfilForm(state.me.id),
   "personal-bearbeiten": (d) => openPersonalForm(d.id),

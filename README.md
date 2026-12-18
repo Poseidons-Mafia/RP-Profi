@@ -9,15 +9,15 @@ und Änderungen erscheinen bei allen sofort.
 ## Was das System kann
 
 - **Anmeldung mit Discord & mehrere Charaktere:** Wer auf dem Wiwang-Discord-Server ist, registriert sich mit Discord
-  und legt seinen RP-Charakter an; ein Admin gibt die Registrierung frei (**Zugänge → Kanzlei-Konten**). Danach meldet man sich
+  und legt seinen RP-Charakter an; ein Admin gibt die Registrierung frei (**Team → Konten**). Danach meldet man sich
   mit Discord an und landet direkt im zuletzt gespielten Charakter. Weitere Charaktere lassen sich beantragen (ebenfalls mit
   Freigabe) und per Klick aufs **Logo** wechseln. Jeder Charakter hat eigenen Rang, eigene Rechte, Aufgaben,
   Benachrichtigungen und Nigel-Chats – man sieht immer nur, was der aktive Charakter sehen darf. Optional ein eigenes
   Passwort für die Anmeldung ohne Discord. Bestehende Mitglieder übernehmen ihren Charakter einmalig mit den alten
-  Zugangsdaten. Admin-Rechte gelten für die Person (alle ihre Charaktere). Der Admin sieht unter **Zugänge → Kanzlei-Konten** alle
+  Zugangsdaten. Admin-Rechte gelten für die Person (alle ihre Charaktere). Der Admin sieht unter **Team → Konten** alle
   Discord-Konten mit ihren Charakteren, gibt frei, lehnt ab, sperrt und ernennt Admins.
 - **Mandantenportal:** Auch **Mandanten** registrieren sich mit Discord („Ich bin Mandant“ – ohne Pflicht, auf dem
-  Discord-Server zu sein). Wer Mandanten bearbeiten darf, gibt den Zugang unter **Zugänge → Mandanten** frei und
+  Discord-Server zu sein). Wer Mandanten bearbeiten darf, gibt den Zugang unter **Portale → Mandantenportal** frei und
   ordnet ihn dabei einem Eintrag der Kartei zu (gleichnamige Einträge werden vorgeschlagen). Der Mandant sieht danach
   ausschließlich sein eigenes Portal:
   - **seine Akten** (als Mandant oder weil er für eine Akte freigeschaltet wurde – Mitmandant, Vertreter, Firma …;
@@ -46,12 +46,12 @@ und Änderungen erscheinen bei allen sofort.
     „Festgenommen? Das sollten Sie wissen“.
   - **Rückruf / Gespräch** (optional zu einer Akte): geht an die/den Zuständige/n, sonst an die Mandantenpflege.
   - **Neue Angelegenheit** (Mandat anfragen): geht an alle, die Mandanten bearbeiten dürfen; dort mit „Akte anlegen“.
-  - Die Kanzlei bearbeitet Anliegen unter **Mandanten → Mandantenportal** (Übernehmen, Antworten, Erledigt); der Mandant
+  - Die Kanzlei bearbeitet Anliegen unter **Portale → Mandantenportal** (Übernehmen, Antworten, Erledigt); der Mandant
     sieht den Stand und die Antwort und wird benachrichtigt.
   - **„Ich habe bezahlt“** an offenen Rechnungen: wer Rechnungen bearbeiten darf, wird benachrichtigt; in der Rechnungsliste
     steht „Zahlung gemeldet“. Wird die Rechnung als bezahlt markiert, erfährt der Mandant das.
   - **Bewertung** abgeschlossener Akten (1–5 Sterne + Kommentar). Die/der Zuständige wird benachrichtigt; alle
-    Bewertungen mit Durchschnitt stehen unter **Mandanten → Mandantenportal**.
+    Bewertungen mit Durchschnitt stehen unter **Portale → Mandantenportal**.
 
   Interne Notizen, Sachverhalt, Aufgaben, Historie, Beteiligte und alles andere sieht er nie – ein Mandanten-Charakter hat
   kein Profil und keine Rechte; die Datenbank gibt ihm nur über `portal_daten()` genau diese Auswahl heraus. Er kann der
@@ -79,27 +79,28 @@ und Änderungen erscheinen bei allen sofort.
     übernimmt, antwortet, lehnt ab oder **bestätigt den Termin** (legt „Termin mit StA“ im Kalender bzw. in der Akte an).
   - **Überblick für beide Seiten:** Die StA hat eine Übersicht mit „Handlungsbedarf“ je Akte (neue Nachrichten, Vorschläge, die auf
     sie warten, neue Unterlagen, Termine heute/morgen), Kennzahlen, Akten (Filter Handlungsbedarf/Laufend/Alle), Termine mit
-    `.ics`-Export und Anfragen. Die Kanzlei findet die Arbeit mit der StA unter **Zugänge → Staatsanwaltschaft** (früher eigener
-    Menüpunkt „StA-Portal“, alte Links leiten um; Zähler am Reiter = Akten, in denen die StA wartet, plus offene
+    `.ics`-Export und Anfragen. Die Kanzlei findet die Arbeit mit der StA unter **Portale → Staatsanwaltschaft** (früher „StA-Portal“
+    bzw. „Zugänge → Staatsanwaltschaft“, alte Links leiten um; Zähler am Reiter = Akten, in denen die StA wartet, plus offene
     Anfragen ohne Akte) mit Handlungsbedarf, Anfragen, allen freigegebenen Akten und dem Zugang; auf „Heute“ steht unter
     „Braucht dich“ ein Hinweis, solange etwas offen ist. Benachrichtigungen (Glocke) gehen an die/den Zuständige/n der Akte, sonst an alle mit
     „Staatsanwaltschaft bearbeiten“. Freigaben, Unterlagen und Vorschläge stehen in der Historie der Akte.
-  - **Rechte:** neuer Bereich **Staatsanwaltschaft** (Lesen/Bearbeiten) unter Personal → Ränge & Berechtigungen. Beim ersten
+  - **Rechte:** neuer Bereich **Staatsanwaltschaft** (Lesen/Bearbeiten) unter Team → Ränge & Rechte. Beim ersten
     Ausführen von Update 22 bekommt ihn jeder Rang, der Akten lesen bzw. bearbeiten darf. Den **Zugang der StA** (anlegen,
-    neues Passwort, sperren, löschen) verwaltet, wer „Personal bearbeiten“ darf: Menü **Zugänge → Staatsanwaltschaft**.
+    neues Passwort, sperren, löschen) verwaltet, wer „Personal bearbeiten“ darf: Menü **Portale → Staatsanwaltschaft**.
     Sperren wirkt sofort. Hinweis: Wer das gemeinsame Passwort kennt, kommt hinein – bei Bedarf einfach ein neues setzen.
   - **Nigel im StA-Portal (Update 23):** abgespecktes iFruit-Handy unten rechts. Nigel beantwortet dort nur Fragen zu den
     freigegebenen Akten – mit genau den Daten, die die StA im Portal sieht (`sta_daten()` mit dem Login der StA), ohne Gesetze,
     Werkzeuge, Arbeitsbereich oder Übernahme in die Akte. Die KI ist die **kostenlose Gemini-API** (Secret `GEMINI_API_KEY`),
     nicht OpenRouter und nicht das Kanzlei-Budget. Limit: **100 beantwortete Fragen pro Tag** (deutsche Zeit) je StA-Zugang;
     es wird nicht angezeigt – ist es erreicht, bittet Nigel höflich, es morgen erneut zu versuchen.
-- **Zugänge (zentrale Kontoverwaltung):** Menüpunkt **Zugänge** in der Gruppe Kanzlei – alle Anmeldungen an einem Ort.
-  **Übersicht** mit „Wartet auf Freigabe“ (Portal-Anträge der Mandanten, für den Admin auch neue Registrierungen und Charaktere
-  der Kanzlei – direkt freigeben oder ablehnen) und **„Alle Fremdzugänge“** (Mandanten und Staatsanwaltschaft in einer Tabelle mit
-  Suche und Filter Mandanten/Staatsanwaltschaft/Gesperrt, mit „Verwalten“). Reiter **Mandanten** (Portal-Anträge und -Zugänge),
-  **Staatsanwaltschaft** (Arbeit mit der StA und gemeinsamer StA-Zugang) und **Kanzlei-Konten** (nur Admin; früher Personal → Accounts, alte Links leiten
-  um). Jeder Reiter nur mit dem passenden Recht; der Zähler am Menüpunkt zeigt offene Freigaben. Die Arbeit bleibt, wo sie hingehört:
-  Anliegen und Bewertungen unter Mandanten → Mandantenportal, Nachrichten/Unterlagen/Verhandlungsstand der StA in der Akte.
+- **Portale:** Menüpunkt **Portale** in der Gruppe Kanzlei (früher „Zugänge“) – alles, was über das Mandantenportal und das
+  Portal der Staatsanwaltschaft hereinkommt, und wer dort Zugang hat. **Übersicht** mit je einer Karte (Kennzahlen) für
+  Mandantenportal und Staatsanwaltschaft, „Wartet auf Freigabe“ (Portal-Anträge der Mandanten) und **„Alle Zugänge“** (Mandanten und
+  Staatsanwaltschaft in einer Tabelle mit Suche und Filter Mandanten/Staatsanwaltschaft/Gesperrt, mit „Verwalten“). Reiter
+  **Mandantenportal** (Anliegen und Notrufe, Portal-Anträge, Bewertungen, Portal-Zugänge – früher teils unter Mandanten) und
+  **Staatsanwaltschaft** (Arbeit mit der StA und gemeinsamer StA-Zugang). Jeder Reiter nur mit dem passenden Recht; die Zahl am
+  Reiter zeigt, was auf eine Handlung wartet. Die Konten der Kanzlei-Mitglieder stehen unter **Team → Konten**; Nachrichten,
+  Unterlagen und Verhandlungsstand der StA bleiben in der Akte. Alte Links (`#/zugaenge/…`, `#/mandanten/portal`, `#/sta`) leiten um.
 - **Heute** (Startseite, früher „Übersicht“) mit zwei Reitern:
   - **Mein Tag:** ganz oben ein offener **Notruf** eines Mandanten (rot, mit „Notruf übernehmen“), darunter **„Braucht dich“** –
     alles, was auf eine Handlung wartet, nach *Jetzt*, *Heute* und *Diese Woche* geordnet (Anliegen, StA-Nachrichten,
@@ -107,7 +108,7 @@ und Änderungen erscheinen bei allen sofort.
     „Wiedervorlage“) – umschaltbar zwischen *Für mich* und *Ganzes Team*. Rechts die **Lage** in vier Kacheln, der
     **Tagesablauf** als Zeitleiste mit Jetzt-Linie und **Akten im Blick** (Haft, dringend). Darunter **Pinnwand** und **Team heute**.
   - **Kanzlei & Statistik:** letzte Aktivitäten im Team, Erfolgsquote, Umsatz, Akten nach Rechtsgebiet (in dessen Farbe) und Team.
-  Dazu eine **Suche über alles** (Taste `/`) – Akten, Mandanten, Kollegen, Verlauf, Termine, Aufgaben, Rechnungen, Gesetze. Die Seite zeigt nur, was der Rang lesen darf; der gewählte Reiter bleibt gespeichert.
+  Dazu eine **Suche über alles** (Taste `/`) – Akten, Mandanten, Kollegen, Verlauf, Termine, Aufgaben, Rechnungen, Gesetze. Die Seite zeigt nur, was der Rang lesen darf. Jeder Reiter hat eine eigene Adresse (`#/` = Mein Tag, `#/heute/kanzlei`).
 - **Benachrichtigungen** (Glocke oben rechts, Taste `B`): wenn dir jemand eine Akte, Aufgabe oder einen Termin
   gibt, einen Termin verschiebt, deine Aufgabe erledigt, in deiner Akte etwas einträgt, dich mit **@Name**
   erwähnt oder etwas an die Pinnwand hängt. Live, mit Meldung und auf Wunsch als Desktop-Hinweis, wenn der
@@ -226,12 +227,16 @@ und Änderungen erscheinen bei allen sofort.
   Empfänger nach den Gesetzen des Servers (Office of the San Andreas Attorney General, District Court, Court of Appeals).
   Im Dokumentfenster: offene gelbe Lücken zählen und der Reihe nach anspringen (anklicken und lostippen ersetzt sie),
   **Text kopieren** (für Discord oder ingame), **Drucken / PDF** mit Warnung bei offenen Lücken.
-- **Personal:** Ränge mit Rechte-Matrix, gruppiert nach Fallarbeit, Finanzen, Recht & KI und Verwaltung – je Bereich
-  gestuft **Lesen** → **Bearbeiten** (bei Akten zusätzlich → **Löschen**, bei Nigel **Sehen** → **Verwenden**); jede Stufe
-  schließt die vorherigen ein (z. B. alles sehen, nichts ändern). Rang „Sonstiges“ mit
-  selbst gewähltem Namen, Status (Aktiv, Urlaub, Krank, Ausgeschieden), Eintritt, Personalnummer,
-  vertrauliche Personalakte (Gehalt, Notizen, Vermerke wie Lob oder Abmahnung), Zugang sperren,
-  Kanzlei-Einstellungen, Komplettsicherung. Die Datenbank prüft jedes Recht selbst.
+- **Team** (früher „Personal“), drei Reiter: **Mitglieder** (Rang, Status Aktiv/Urlaub/Krank/Ausgeschieden, Eintritt,
+  Personalnummer; Klick öffnet die vertrauliche Personalakte mit Gehalt, Notizen, Vermerken wie Lob oder Abmahnung, Arbeit
+  übergeben, Zugang sperren), **Ränge & Rechte** (Rechte-Matrix, gruppiert nach Fallarbeit, Finanzen, Recht & KI und
+  Verwaltung – je Bereich gestuft **Lesen** → **Bearbeiten**, bei Akten zusätzlich → **Löschen**, bei Nigel **Sehen** →
+  **Verwenden** → **Verwalten**; jede Stufe schließt die vorherigen ein; Rang „Sonstiges“ mit selbst gewähltem Namen) und
+  **Konten** (nur Admin: Discord-Konten und Charaktere freigeben, sperren, Admins ernennen). Die Datenbank prüft jedes Recht selbst.
+- **Einstellungen** (unten in der Menüleiste, Taste `G` `E`), vier Reiter: **Persönlich** (Mein Profil, Darstellung
+  Hell/Dunkel/Wie das System, Desktop-Hinweise, Charakter wechseln, Abmelden, Tastenkürzel), **Kanzlei** (Kanzleidaten,
+  Funktionen wie Gerichtssaal und Ermittlungswand, Komplettsicherung), **Abläufe** (Vorlagen) und **Nigel** (KI-Budget,
+  Kanzlei-Vorgaben und -Vorlagen; Recht „Nigel verwalten“).
 - **KI-Assistent „Nigel“** – ein britischer Butler und Jurist, der jeden mit „Sir“ anspricht (genau **ein** Modell über
   **OpenRouter**, derzeit DeepSeek V4.1 Flash, keine Ausweich-Modelle): beantwortet
   **Rechtsfragen** zu den Gesetzen des Servers (auch zu einer gewählten Akte: Rechtslage, Tatbestände,
@@ -258,7 +263,7 @@ und Änderungen erscheinen bei allen sofort.
   **Anrede:** Im **Mein Profil** wählt jeder Herr, Frau oder Keine Anrede – Nigel sagt dann „Sir“, „Madam“ bzw. nichts –
   pro Charakter, und auch bei „Nigel sehen“.
   **KI-Budget:** US-Dollar pro Kalendermonat – Grundwert je Rang plus Abweichung je Mitglied (+/−), darüber ein
-  **Kanzlei-Deckel** (Standard 10 $), alles unter **Personal → Nigel** einstellbar (Recht **Nigel verwalten**).
+  **Kanzlei-Deckel** (Standard 10 $), alles unter **Einstellungen → Nigel** einstellbar (Recht **Nigel verwalten**).
   Die Dollar-Beträge sieht nur, wer Nigel verwalten darf; alle anderen sehen ihr Kontingent in Prozent.
   Die Übersicht zeigt, was im schlimmsten Fall ausgegeben wird („Wenn alle ausschöpfen“), den bisherigen Verbrauch mit
   Hochrechnung und was eine Anfrage im Schnitt kostet. Der Assistent ist ein faltbares Smartphone der fiktiven Marke „iFruit“, das zugeklappt
@@ -299,11 +304,11 @@ und Änderungen erscheinen bei allen sofort.
   - **Persönliche Einstellungen** (Zahnrad oben in der Arbeitsfläche; gelten auch fürs Handy): Antwortlänge, Gründlichkeit, Paragraphen-Wortlaut zitieren,
     Standardmodus, Senden mit Enter oder Strg+Enter, Kosten-Anzeige (Prozent/Dollar). Der Ton ist immer der Butler;
     die Anrede kommt aus „Mein Profil“ (Herr → Sir, Frau → Madam, Keine Anrede).
-  - **Kanzlei-Vorgaben** (Recht „Nigel verwalten“, unter **Personal → Nigel**): freigegebene Modi (auch *Organisatorisch*), Discord-Nachrichten an/aus und Kanal, höchste Gründlichkeit (Kostenbremse), Akten-Suche an/aus, **Hausregeln** für alle Antworten und
+  - **Kanzlei-Vorgaben** (Recht „Nigel verwalten“, unter **Einstellungen → Nigel**): freigegebene Modi (auch *Organisatorisch*), Discord-Nachrichten an/aus und Kanal, höchste Gründlichkeit (Kostenbremse), Akten-Suche an/aus, **Hausregeln** für alle Antworten und
     **maximale Kosten pro Anfrage** (US-Dollar, gilt auch fürs Handy). Nigel rechnet vor jedem Schritt mit den Preisen des Modells:
     Wird es knapp, schlägt er weniger nach, denkt kürzer und begrenzt die Antwortlänge; reicht das Budget gar nicht, lehnt er ab,
     bevor Geld ausgegeben wird. Dieselbe Bremse greift, wenn das restliche Monatsbudget (eigenes oder das der Kanzlei) kleiner ist.
-    Die tatsächlichen Kosten stehen an jeder Antwort, unter „Einstellungen“ (Monat) und für alle mit „Nigel verwalten“ je Mitglied unter Personal → Nigel.
+    Die tatsächlichen Kosten stehen an jeder Antwort, unter „Einstellungen“ (Monat) und für alle mit „Nigel verwalten“ je Mitglied unter Einstellungen → Nigel.
   - In jeder Akte führt „Mit Nigel bearbeiten“ direkt in eine neue Aufgabe mit dieser Akte als Kontext.
   - **Abschlussplädoyer mit Nigel:** In der Akte **⋯ → „Abschlussplädoyer mit Nigel“**; an Tagen mit einem Termin der Art
     „Verhandlung“ steht zusätzlich oben im Reiter **Verlauf** ein Hinweis mit Knopf, und neue Einträge sind dort auf die Art
@@ -322,7 +327,7 @@ und Änderungen erscheinen bei allen sofort.
     der Schlussvortrag der Anklage.
 - **Ermittlungswand (Update 25):** Korkwand je Akte im Vollbild (`#/wand/<akte>`), Einstieg über den Reiter **„Ermittlungswand“**
   der Akte (Vorschau der Wand mit Kennzahlen und Nigels Lagebild) oder **⋯ → „Ermittlungswand öffnen“**. An- und ausschalten unter
-  **Personal → Kanzlei & Daten → Funktionen** (`ermittlungswand` in den Kanzlei-Einstellungen, **Standard: an**).
+  **Einstellungen → Kanzlei → Funktionen** (`ermittlungswand` in den Kanzlei-Einstellungen, **Standard: an**).
   - **Ermittlungsraum:** Die Wand hängt in einem Detektivbüro bei Nacht (alles mit CSS/SVG gezeichnet, keine Bilddateien,
     `css/08-buero.css`): Damast-Tapete mit Flecken und Rissen, Kassetten-Vertäfelung, Tür mit Milchglas und gespiegelter Kanzlei-Schrift
     (Flurlicht, ab und zu geht ein Schatten vorbei), Garderobe mit Hut, Trenchcoat und Schal, Wanduhr mit echter Uhrzeit, Bilderleuchte über
@@ -350,7 +355,7 @@ und Änderungen erscheinen bei allen sofort.
     rekonstruierte **Tathergang** (belegt / behauptet / strittig; antippen hebt die Karten hervor). Intern Modus `wand` der Edge Function
     (immer frei wie die Rechtsfrage, Gründlichkeit höchstens „medium“, nur Gesetze nachschlagen, Antwort als JSON); Befunde in `wand_analysen`.
 - **Gerichtssaal-Modus (Update 24):** Vollbild für die Hauptverhandlung (`#/gerichtssaal/<akte>`). **An- und ausschalten** unter
-  **Personal → Kanzlei & Daten → Funktionen** (Recht „Kanzlei-Einstellungen bearbeiten“, gespeichert als `gerichtssaal` in den
+  **Einstellungen → Kanzlei → Funktionen** (Recht „Kanzlei-Einstellungen bearbeiten“, gespeichert als `gerichtssaal` in den
   Kanzlei-Einstellungen; **Standard: aus**). Ausgeschaltet verschwinden alle Einstiege, der Saal zeigt „Gerichtssaal geschlossen“ und die
   Edge Function lehnt den Modus `verhandlung` ab. Starten über den Knopf
   **„Gerichtssaal-Modus“** im Hinweis „Heute Verhandlung“ (Reiter Verlauf) oder **⋯ → „Gerichtssaal-Modus starten“**; je Akte läuft
@@ -386,8 +391,15 @@ und Änderungen erscheinen bei allen sofort.
   berücksichtigt**. Der letzte Stand liegt in der Git-Historie (Commit `dd9f637`, PRs #138–#142) und ließe sich bei Bedarf
   von dort zurückholen.
 - **Design „Registratur“:** eine schmale **Lackschiene** links (Kanzleirot) mit allen Bereichen in drei Gruppen – *Arbeit*
-  (Heute, Akten, Mandanten, Kalender, StA), *Recht* (Gesetze, Strafkatalog, Nigel) und *Kanzlei* (Finanzen, Personal, Zugänge);
-  der aktive Bereich steckt wie ein **Registerreiter** im Aktenkarton. Unten Leitfaden und Charakter (Klick wechselt).
+  (Heute, Akten, Mandanten, Kalender), *Recht* (Gesetze, Strafkatalog, Nigel) und *Kanzlei* (Finanzen, Team, Portale);
+  der aktive Bereich steckt wie ein **Registerreiter** im Aktenkarton. Unten **Einstellungen** und das **Ich-Menü** (Monogramm:
+  Charakter wechseln, Mein Profil, Meine Personalakte, Einstellungen, Hell/Dunkel, Tastenkürzel, Abmelden).
+- **Mühelos navigieren:** Jeder Reiter eines Bereichs hat eine eigene Adresse (Zurück-Knopf und Lesezeichen funktionieren).
+  Oben links klickbare **Brotkrumen** (z. B. *Kanzlei / Portale / Staatsanwaltschaft*). Oben rechts **„+ Neu“** für alles
+  Anlegbare – in einer Akte gleich mit Bezug zur Akte. Die **Suche** (`/` oder `Strg`+`K`) findet unter **„Gehe zu“** jede Seite
+  und jeden Reiter (z. B. „ränge“, „budget“, „sta“) und zeigt ohne Eingabe die **zuletzt geöffneten** Akten, Mandanten und Seiten.
+  Per Tastatur `G` und dann ein Buchstabe springt in einen Bereich (`G A` Akten, `G T` Team, `G P` Portale …).
+  Der Leitfaden „Abhandlung einer Straftat“ steht als Kachel unter Gesetze und in der Suche.
   Auf dem Handy eine Lackleiste unten mit Heute, Akten, dem goldenen **„+ Neu“** (Akte, Akte aus Material, Termin, Aufgabe,
   Mandant, Rechnung) sowie Kalender und **„Mehr“**. Schrift durchgehend **Archivo** (Überschriften breit, Aktenzeichen schmal);
   Dokumente und Gesetzestexte in Newsreader. Farbregeln: **Rot nur für den Ernstfall** (Haft, Notruf, überfällig),
@@ -399,7 +411,7 @@ und Änderungen erscheinen bei allen sofort.
   startet, sieht bei der Registrierung gleich „Ich bin Mandant“) und **Staatsanwaltschaft** (gemeinsamer Zugang mit E-Mail und
   Passwort). Der zuletzt gewählte Reiter bleibt gespeichert.
 - **iPhone & iPad:** Alle Seiten passen sich an Handy und Tablet an (große Tippflächen, kein Hineinzoomen in Eingabefelder,
-  Menüleiste unten in Daumennähe, Rücksicht auf Notch und Home-Leiste). Breite Tabellen (Mandanten, Rechnungen, Personal,
+  Menüleiste unten in Daumennähe, Rücksicht auf Notch und Home-Leiste). Breite Tabellen (Mandanten, Rechnungen, Team,
   Strafkatalog, Akten beim Mandanten) werden am Handy zu Kartenlisten statt seitlich zu scrollen. Tipp: In Safari über **Teilen → „Zum Home-Bildschirm“**
   ablegen – dann startet das Aktensystem wie eine App ohne Browserleisten (einmalig neu anmelden).
 
@@ -420,7 +432,7 @@ Mandanten werden in die Kartei übernommen, bestehende Rechnungen automatisch na
 3. Unter **Authentication → Sign In / Providers** den Schalter „Allow new users to sign up“ ausschalten
    (für den Discord-Login wird er später eingeschaltet – erst nachdem der Hook aus „Discord-Login einrichten“ aktiv ist).
 4. Unter **Authentication → Users → Add user** den ersten Account anlegen (Haken bei „Auto Confirm User“).
-   Dieser erste Account ist Admin. Weitere Mitglieder legt der Admin danach direkt im Aktensystem unter **Personal** an.
+   Dieser erste Account ist Admin. Weitere Mitglieder legt der Admin danach direkt im Aktensystem unter **Team** an.
 5. **Project URL** und **anon/publishable Key** (Project Settings → API) in [`config.js`](config.js) eintragen.
    Den **service_role/secret Key niemals** eintragen.
 
@@ -445,7 +457,7 @@ Mitglieder. Beim Wechsel prüft die Datenbank (`charakter_zugang`), dass der Cha
 und die Person auf dem Server ist, und gibt einen Einmal-Zugang aus, der direkt nach der Anmeldung wieder ungültig wird.
 Die Server-Mitgliedschaft wird bei jeder Discord-Anmeldung neu geprüft; wer den Server verlässt, behält den Zugang bis
 zur nächsten Discord-Anmeldung – oder bis ein Admin ihn sperrt. Mitglieder lassen sich weiterhin auch ohne Discord unter
-**Personal → Mitglied einstellen** anlegen.
+**Team → Mitglied einstellen** anlegen.
 
 Test (nur lokal, nie gegen die Live-Datenbank): `PGHOST=… ./tools/test-konten/run.sh` spielt alle SQL-Dateien in eine
 lokale Postgres-Datenbank ein und prüft Registrierung, Freigabe, Wechsel, Übernahme, Sperren und Rechte – fürs
@@ -495,7 +507,7 @@ Damit Nigel Kollegen auf Discord Bescheid geben kann:
 2. Die Edge Function **`ki-assistent` neu bereitstellen** (Code aus [`supabase/functions/ki-assistent`](supabase/functions/ki-assistent/index.ts)).
 3. Der Bot muss im Kanal schreiben dürfen. **GitHub → Actions → „Discord-Server einrichten“ → ausfuehren** gibt der Rolle des Bots
    Lesen/Schreiben in den geschlossenen Kategorien (u. a. 🏛️ Kanzlei). Alternativ von Hand in den Kanal-Einstellungen.
-4. Unter **Personal → Nigel → Kanzlei-Vorgaben** lassen sich der Modus, Discord-Nachrichten und der Kanal (Standard
+4. Unter **Einstellungen → Nigel → Kanzlei-Vorgaben** lassen sich der Modus, Discord-Nachrichten und der Kanal (Standard
    `kanzlei-chat`) ein- und ausschalten bzw. ändern. Keine Datenbank-Änderung nötig.
 5. Für Mitglieder **ohne verknüpftes Discord-Konto**: im [Discord Developer Portal](https://discord.com/developers/applications)
    → Anwendung → **Bot** → **Server Members Intent** einschalten. Dann darf der Bot die Mitgliederliste des Servers lesen und
@@ -649,8 +661,8 @@ eine Fehlermeldung. **Secrets** (Supabase → Edge Functions → Secrets):
 | `GEMINI_API_KEY` | nur für Nigel im **Portal der Staatsanwaltschaft**: kostenloser Schlüssel aus <https://aistudio.google.com/apikey> (ohne Abrechnung anlegen, dann bleibt er gratis) |
 | `GEMINI_MODELL` | optional: Gemini-Modell für das StA-Portal (Standard `gemini-flash-latest`) |
 
-Weitere Ränge schaltet der Admin unter **Personal → Ränge & Berechtigungen → Nigel (Sehen / Verwenden / Verwalten)** frei.
-Wer **Nigel verwalten** darf (und der Admin), legt unter **Personal → Nigel** das **KI-Budget pro Monat** fest: den **Kanzlei-Deckel** (Standard 10 $), je Rang einen Grundwert in US-Dollar (Standard 2,50 $)
+Weitere Ränge schaltet der Admin unter **Team → Ränge & Rechte → Nigel (Sehen / Verwenden / Verwalten)** frei.
+Wer **Nigel verwalten** darf (und der Admin), legt unter **Einstellungen → Nigel** das **KI-Budget pro Monat** fest: den **Kanzlei-Deckel** (Standard 10 $), je Rang einen Grundwert in US-Dollar (Standard 2,50 $)
 und je Mitglied eine **Abweichung** (z. B. −1,00 oder +2,50; ein Budget von 0 sperrt die KI für dieses Mitglied). „Deckel gleichmäßig
 verteilen“ teilt den Deckel auf alle Mitglieder mit KI-Recht auf. Gespeichert wird der Deckel in `einstellungen.ki_budget_monat`,
 der Grundwert in `raenge.ki_budget_monat`, die Abweichung in `profiles.ki_budget_offset`. Unter **Gesetze** die Gesetzbücher anlegen
@@ -698,11 +710,11 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 
 - Im kostenlosen Supabase-Tarif wird ein Projekt nach einer Woche ohne Nutzung pausiert.
   Im Supabase-Dashboard lässt es sich mit „Restore“ wieder starten, die Daten bleiben erhalten.
-- Ab und zu unter **Team → Komplettsicherung herunterladen** eine Sicherung ziehen.
+- Ab und zu unter **Einstellungen → Kanzlei → Daten sichern** eine Sicherung ziehen.
 - Neue Versionen der Website lädt der Browser automatisch (siehe `update-check.js`).
   Bei Änderungen die Versionsnummer in `version.json`, `<meta name="app-version">` und
   bei den `?v=` in `index.html` erhöhen.
-- Tastenkürzel: `/` Suche, `N` neue Akte, `B` Benachrichtigungen, `K` KI-Assistent (im Arbeitsbereich: ins Eingabefeld), `Esc` Dialog bzw. KI-Assistent schließen,
+- Tastenkürzel: `/` oder `Strg`+`K` Suche und „Gehe zu“, `G` + Buchstabe Bereich wechseln (`G H` Heute, `G A` Akten, `G M` Mandanten, `G K` Kalender, `G G` Gesetze, `G S` Strafkatalog, `G N` Nigel, `G F` Finanzen, `G T` Team, `G P` Portale, `G E` Einstellungen), `N` neue Akte, `B` Benachrichtigungen, `K` KI-Assistent (im Arbeitsbereich: ins Eingabefeld), `Esc` Dialog bzw. KI-Assistent schließen,
   `?` zeigt die Übersicht aller Kürzel (auch für Akte, Kalender und Ermittlungswand). `Strg`+`Enter` in einem Textfeld
   speichert das Formular (z. B. Verlaufseintrag).
 - Betragsfelder verstehen Kurzformen: `25k` = 25.000, `1,5 Mio` = 1.500.000. Die Suche findet `§249` auch als `§ 249`.
@@ -712,7 +724,7 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
   geändert oder ein Text angefangen ist (Verlaufseintrag, Sachverhalt, Nachricht, Gerichtssaal-Notiz, Aufgabe).
 - **Ohne Internet:** Oben erscheint „Keine Internetverbindung“; kommt die Verbindung zurück, lädt die Seite alles frisch nach.
 - „Bezahlt“ an einer Rechnung fragt kurz nach (Nummer und Betrag), weil es sofort bucht und den Mandanten benachrichtigt.
-- Ab wann eine Akte als „liegen geblieben“ gilt (Standard 7 Tage), steht unter **Personal → Kanzlei & Daten**.
+- Ab wann eine Akte als „liegen geblieben“ gilt (Standard 7 Tage), steht unter **Einstellungen → Kanzlei**.
 
 ## Sicherheit
 
@@ -750,8 +762,10 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 | `js/portal.js` | Mandantenportal (was ein angemeldeter Mandant sieht: Akten, Termine, Dokumente, Nachrichten, Rechnungen, Anliegen/Notruf, Bewertung, Kontaktdaten) |
 | `js/portal-verwaltung.js` | Mandantenportal aus Sicht der Kanzlei: Zugänge freigeben/zuordnen/sperren, Mitmandanten je Akte, „für Mandant sichtbar“, Anliegen/Notrufe bearbeiten, Bewertungen |
 | `js/sta-portal.js` | Portal der Staatsanwaltschaft (was der StA-Zugang sieht: Übersicht mit Handlungsbedarf, Akten, Nachrichten, Verhandlungsstand, Unterlagen, Termine, Anfragen; Name der schreibenden Person) |
-| `js/zugaenge.js` | Zugänge: zentrale Kontoverwaltung (Übersicht der Fremdzugänge, Mandanten-Portal-Zugänge, StA-Zugang, Kanzlei-Konten) |
-| `js/sta-verwaltung.js` | Portal der Staatsanwaltschaft aus Sicht der Kanzlei: Reiter „Staatsanwaltschaft“ in der Akte, Zugänge → Staatsanwaltschaft (Arbeit und Zugang der StA) |
+| `js/portale.js` | Portale: Übersicht (beide Portale, Freigaben, alle Fremdzugänge), Mandantenportal (Anliegen, Anträge, Bewertungen, Zugänge), Staatsanwaltschaft |
+| `js/einstellungen.js` | Einstellungen: Persönlich, Kanzlei (Daten, Funktionen, Sicherung), Abläufe, Nigel |
+| `js/shell.js` | App-Hülle: Ich-Menü, Brotkrumen, Suche mit „Gehe zu“ und „Zuletzt geöffnet“, „+ Neu“, Tastenkürzel `G` + Buchstabe |
+| `js/sta-verwaltung.js` | Portal der Staatsanwaltschaft aus Sicht der Kanzlei: Reiter „Staatsanwaltschaft“ in der Akte, Portale → Staatsanwaltschaft (Arbeit und Zugang der StA) |
 | `js/akten.js`, `js/mandanten.js`, `js/kalender.js`, `js/rechnungen.js`, `js/gesetzbuch.js`, `js/team.js`, `js/uebersicht.js` | die einzelnen Seiten |
 | `js/gesetze.js` | Gesetze: Kachel-Übersicht, Gesetzbuch mit Paragraphen, Massenimport |
 | `js/buchhaltung.js` | Buchhaltung: Grundbuch, Hauptbuch, Bilanz, GuV |

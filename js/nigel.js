@@ -105,7 +105,7 @@ function nwSetzen(el, inhalt) {
   return true;
 }
 
-// ---------- Kanzlei-Vorgaben (Personal → Kanzlei & Daten bzw. hier unter Einstellungen) ----------
+// ---------- Kanzlei-Vorgaben (Einstellungen → Nigel) ----------
 function nwVorgaben() {
   const v = (state.settings && state.settings.nigel) || {};
   const alle = NW_MODI_SCHALTBAR;
@@ -698,7 +698,7 @@ const NW_VORSCHAU_BEISPIEL = {
 
 const NW_VORSCHAU_KANN = [
   ["§", "Beantwortet Rechtsfragen und schlägt dafür selbst in Gesetzen und Strafkatalog nach"],
-  ["?", "Weiß über alle Inhalte der Website Bescheid: Mandanten, Kalender, Rechnungen, Buchhaltung, Pinnwand, Personal – und wie man sie bedient"],
+  ["?", "Weiß über alle Inhalte der Website Bescheid: Mandanten, Kalender, Rechnungen, Buchhaltung, Pinnwand, Team – und wie man sie bedient"],
   ["G", "Prüft die Tatvorwürfe einer Akte im Gutachtenstil, mit Strafrahmen"],
   ["S", "Entwirft Schriftsätze und überarbeitet sie auf Anweisung"],
   ["F", "Analysiert Fälle: Stärken, Risiken, Beweislage, nächste Schritte"],
@@ -1114,7 +1114,7 @@ const NW_WERKZEUG = {
   pinnwand_beitrag: ["P", "Pinnwand"], termine_ansehen: ["T", "Kalender angesehen"], discord_nachricht: ["@", "Discord"],
   mandanten_suchen: ["M", "Mandanten"], kalender_ansehen: ["T", "Kalender angesehen"], rechnungen_suchen: ["R", "Rechnungen"],
   gebuehren_ansehen: ["R", "Gebührenkatalog"], buchhaltung_ansehen: ["B", "Buchhaltung"], pinnwand_lesen: ["P", "Pinnwand gelesen"],
-  ablaeufe_lesen: ["✓", "Abläufe"], team_ansehen: ["P", "Personal"], personalakte_lesen: ["P", "Personalakte"],
+  ablaeufe_lesen: ["✓", "Abläufe"], team_ansehen: ["T", "Team"], personalakte_lesen: ["P", "Personalakte"],
   portal_ansehen: ["M", "Mandantenportal"], protokoll_lesen: ["H", "Änderungsprotokoll"], leitfaden_lesen: ["L", "Leitfaden"], website_hilfe: ["?", "Anleitung"],
 };
 function nwSchrittZeile(s, neu = false) {
@@ -1512,11 +1512,11 @@ function nwEinstellungenZeichnen() {
     ${darf("ki_verwalten") ? html`<section class="nw-block">
       <h3>Für die ganze Kanzlei</h3>
       <p class="nw-hilfe">KI-Budget (Deckel, Grundwert je Rang, Budget je Mitglied) und Kanzlei-Vorgaben für Nigel stellen Sie an einem Ort ein.</p>
-      <a class="btn small" href="#/team" data-action="personal-tab" data-tab="nigel">Personal → Nigel öffnen</a>
+      <a class="btn small" href="#/einstellungen/nigel">Einstellungen → Nigel öffnen</a>
     </section>` : ""}`);
 }
 
-// Kanzlei-Vorgaben für Nigel als Karte (Personal → Nigel; nur mit „Nigel verwalten“)
+// Kanzlei-Vorgaben für Nigel als Karte (Einstellungen → Nigel; nur mit „Nigel verwalten“)
 function nwVorgabenKarte() {
   const v = nwVorgaben();
   const stufen = { low: "Schnell", medium: "Gründlich", high: "Sehr gründlich" };

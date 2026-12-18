@@ -55,7 +55,7 @@ ui.saal = {
 };
 
 const saalBereit = () => !FEHLENDE_TABELLEN.has("verhandlungen") && !FEHLENDE_TABELLEN.has("verhandlung_notizen");
-// Schalter der Kanzlei (Personal → Kanzlei & Daten, Recht „Kanzlei-Einstellungen bearbeiten“) – ohne Eintrag aus
+// Schalter der Kanzlei (Einstellungen → Kanzlei, Recht „Kanzlei-Einstellungen bearbeiten“) – ohne Eintrag aus
 const saalAn = () => state.settings.gerichtssaal === true;
 const saalAktiv = () => saalBereit() && saalAn();
 const saalDarfSchreiben = () => darf("akten_schreiben");
@@ -130,7 +130,7 @@ async function saalStarten(akteId) {
   const a = byId("akten", akteId);
   if (!a) return;
   if (!saalBereit()) return toast("Für den Gerichtssaal fehlt noch ein Datenbank-Update (supabase-update-24.sql).", "error");
-  if (!saalAn()) return toast("Der Gerichtssaal-Modus ist in der Kanzlei ausgeschaltet (Personal → Kanzlei & Daten).", "error");
+  if (!saalAn()) return toast("Der Gerichtssaal-Modus ist in der Kanzlei ausgeschaltet (Einstellungen → Kanzlei).", "error");
   if (laufendeVerhandlung(a.id) || !saalDarfSchreiben()) return go(`gerichtssaal/${a.id}`);
   const termin = typeof verhandlungHeute === "function" ? verhandlungHeute(a) : null;
   try {
@@ -181,8 +181,8 @@ function saalGeruest(route) {
       <div class="saal-siegel" aria-hidden="true">${saalIcon("hammer")}</div>
       <h1>Gerichtssaal geschlossen</h1>
       <p>Der Gerichtssaal-Modus ist in der Kanzlei derzeit ausgeschaltet.</p>
-      <p class="saal-lobby-zuletzt">Einschalten lässt er sich unter <strong>Personal → Kanzlei & Daten</strong> – mit dem Recht „Kanzlei-Einstellungen bearbeiten“.</p>
-      ${darf("einstellungen_schreiben") ? html`<div class="saal-lobby-aktionen"><a class="btn" href="#/team" data-action="personal-tab" data-tab="einstellungen">Zum Schalter</a></div>` : ""}
+      <p class="saal-lobby-zuletzt">Einschalten lässt er sich unter <strong>Einstellungen → Kanzlei</strong> – mit dem Recht „Kanzlei-Einstellungen bearbeiten“.</p>
+      ${darf("einstellungen_schreiben") ? html`<div class="saal-lobby-aktionen"><a class="btn" href="#/einstellungen/kanzlei">Zum Schalter</a></div>` : ""}
     </div></div>`;
   }
   if (!a) {

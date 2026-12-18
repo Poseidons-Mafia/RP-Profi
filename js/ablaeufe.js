@@ -192,7 +192,7 @@ function openAblaufForm(ablauf) {
   });
 }
 
-// Karte für „Personal → Kanzlei & Daten“
+// Karte für Einstellungen → Abläufe
 function ablaeufeKarte() {
   const list = ablaeufeSortiert();
   const verwalten = darf("einstellungen_schreiben");

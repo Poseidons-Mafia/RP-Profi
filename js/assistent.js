@@ -14,7 +14,7 @@
 //  Rechte: "ki_assistent" (= Nigel verwenden) bzw. "ki_sehen" (= nur sehen): Wer Nigel nur
 //  sehen darf, bekommt dasselbe Handy, aber gesperrt (kein Chat, nichts wird geladen).
 //  Budget: US-Dollar pro Monat (Grundwert des Rangs + Abweichung) des Mitglieds
-//  (Personal → Ränge & Berechtigungen); die Beträge sieht nur, wer „Nigel verwalten“ darf (Personal → Nigel).
+//  (Team → Ränge & Rechte); die Beträge sieht nur, wer „Nigel verwalten“ darf (Einstellungen → Nigel).
 //  Für größere Aufgaben gibt es Nigels Arbeitsbereich (js/nigel.js, #/nigel);
 //  das Handy bleibt das schnelle Nachschlage-Werkzeug.
 //
@@ -648,7 +648,7 @@ function kiGesperrtZeichnen() {
       <p class="ki-leise">Den Arbeitsbereich können Sie sich ansehen – Inhalte bleiben ausgeblendet.</p>
       <div class="ki-karte-aktionen"><button type="button" class="ki-knopf" data-action="ki-ansehen">Arbeitsbereich ansehen</button></div>
     </section>
-    <div class="ki-panel-fuss"><p class="ki-leise">Freischalten kann der Admin unter Personal → Ränge & Berechtigungen.</p></div>`);
+    <div class="ki-panel-fuss"><p class="ki-leise">Freischalten kann der Admin unter Team → Ränge & Rechte.</p></div>`);
 }
 
 // =============================================================

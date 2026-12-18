@@ -208,25 +208,16 @@ function mandantGruppe(x, sort) {
   return null;
 }
 
-function mandantenZaehler() {
-  return offeneAnliegen().filter((x) => x.status === "offen").length;
-}
-
-// Kopf mit Umschalter „Mandantenkartei | Mandantenportal“
-function mandantenKopf(reiter, lagen = null) {
-  const n = mandantenZaehler();
+// Kopf der Kartei: Titel, Phasen-Zahlen, „Neuer Mandant“ und – falls im Mandantenportal etwas wartet – ein Link dorthin
+// (Anliegen, Bewertungen und Portal-Zugänge stehen unter Portale → Mandantenportal)
+function mandantenKopf(lagen) {
   const z = (k) => lagen.filter((x) => x.phase === k).length;
-  const unterzeile = reiter === "portal" ? "Anliegen und Bewertungen aus dem Mandantenportal"
-    : lagen ? `${z("aktiv")} aktiv, ${z("ruhend")} ruhend, ${z("ehemalig")} ehemalig – ${anzahl(lagen.length, "Eintrag", "Einträge")} in der Kartei.`
-    : "Kartei aller Personen, die wir vertreten";
+  const n = typeof mandantenportalOffen === "function" ? mandantenportalOffen() : 0;
   return html`<div class="page-head mandanten-kopf">
-    <div><h1>Mandanten</h1><p class="muted">${unterzeile}</p></div>
+    <div><h1>Mandanten</h1><p class="muted">${z("aktiv")} aktiv, ${z("ruhend")} ruhend, ${z("ehemalig")} ehemalig – ${anzahl(lagen.length, "Eintrag", "Einträge")} in der Kartei.</p></div>
     <div class="mandanten-kopf-rechts">
-      <nav class="seg-tabs gross" aria-label="Mandanten">
-        <a class="seg-tab ${reiter === "kartei" ? "active" : ""}" href="#/mandanten" ${reiter === "kartei" ? new SafeHtml('aria-current="page"') : ""}>Mandantenkartei</a>
-        <a class="seg-tab ${reiter === "portal" ? "active" : ""}" href="#/mandanten/portal" ${reiter === "portal" ? new SafeHtml('aria-current="page"') : ""}>Mandantenportal${n ? html`<span class="seg-n" title="offene Anliegen und Notrufe – stehen auch oben unter „Zu erledigen“">${n}</span>` : ""}</a>
-      </nav>
-      ${reiter === "kartei" ? html`<button class="btn primary" data-action="mandant-neu">${navIcon("plus")}<span>Neuer Mandant</span></button>` : ""}
+      ${n ? html`<a class="btn portal-hinweis" href="#/portale/mandanten" title="Anliegen und Anträge aus dem Mandantenportal">${navIcon("portale")}<span>Mandantenportal</span><span class="seg-n">${n}</span></a>` : ""}
+      <button class="btn primary" data-action="mandant-neu">${navIcon("plus")}<span>Neuer Mandant</span></button>
     </div>
   </div>`;
 }
@@ -281,7 +272,7 @@ function mandantenListe() {
   }
 
   return html`
-    ${mandantenKopf("kartei", alleLagen)}
+    ${mandantenKopf(alleLagen)}
     <div class="crm-phasen">
       <div class="chips crm-phasen-chips" role="group" aria-label="Mandanten nach Phase">
         ${MANDANT_PHASEN.map(([k, l, tip]) => html`<button type="button" class="chip ${phase === k ? "active" : ""} phase-${k}" aria-pressed="${phase === k}"
@@ -338,11 +329,10 @@ function mandantenListe() {
 
 VIEWS.mandanten = (route) => {
   if (ui.portalZugaenge === null) ladePortalZugaenge();
-  const m = route.id && route.id !== "portal" ? byId("mandanten", route.id) : null;
+  const m = route.id ? byId("mandanten", route.id) : null;
   return html`
     <div class="page mandanten-seite">
-      ${route.id === "portal" ? html`${mandantenKopf("portal")}${portalZugaengeSeite()}`
-        : route.id ? m ? mandantDetail(m)
+      ${route.id ? m ? mandantDetail(m)
           : html`<a class="zurueck-link" href="#/mandanten">← Alle Mandanten</a><div class="card empty-state"><h2>Mandant nicht gefunden</h2><a class="btn" href="#/mandanten">Zur Kartei</a></div>`
         : mandantenListe()}
     </div>`;

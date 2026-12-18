@@ -2009,3 +2009,75 @@
     min-height: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; background: transparent; padding: 7px 0;
   }
 }
+
+/* =============================================================
+   Neue Navigation: Bereichs-Reiter, Portale, Einstellungen,
+   „+ Neu“-Menü, „Gehe zu“-Hinweis (Tastenkürzel G)
+   ============================================================= */
+@layer views {
+  /* Reiter eines Bereichs (Team, Portale, Einstellungen, Heute) – eigene Adresse je Reiter */
+  .page-head + .bereich-reiter { margin: calc(-1 * var(--space-2)) 0 var(--space-5); }
+  .bereich-reiter .seg-n { margin-left: 2px; }
+  .bereich-reiter .seg-tab:not(.active) .seg-n { background: var(--status-warning-soft, var(--bg-subtle)); color: var(--status-warning-text, var(--text-secondary)); }
+
+  /* Portale → Übersicht: zwei Karten nebeneinander */
+  .portal-paar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+  .portal-paar > .card { margin: 0; }
+  .portal-karte .card-head h2 { display: flex; align-items: center; gap: 8px; }
+  .portal-karte .card-head h2 .nav-icon { width: 20px; height: 20px; color: var(--text-secondary); }
+  .portal-karte .kpi-reihe { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: var(--space-3); }
+  .portal-karte .kpi-kachel { padding: 12px 14px; }
+  .portal-karte > p:last-child { margin-bottom: 0; }
+
+  /* Mandanten: Hinweis auf offene Portal-Anliegen im Kopf */
+  .portal-hinweis { display: inline-flex; align-items: center; gap: 6px; }
+  .portal-hinweis .seg-n { background: var(--status-warning-soft, var(--bg-subtle)); color: var(--status-warning-text, var(--text-secondary)); }
+
+  /* Einstellungen */
+  .einstellungen-raster { align-items: start; }
+  .einstellungen-raster + .einstellungen-raster { margin-top: var(--space-4); }
+  .einst-person { display: flex; align-items: center; gap: 12px; margin-bottom: var(--space-3); }
+  .einst-person strong { font-size: var(--text-base, 1rem); }
+  .kuerzel-liste.kompakt > div { grid-template-columns: 118px minmax(0, 1fr); padding: 6px 0; }
+  .kuerzel-liste.kompakt dt { white-space: nowrap; font-size: var(--text-sm); color: var(--text-secondary); }
+  .einst-knoepfe { margin-top: var(--space-3); }
+  .einstellungen-seite .btn .nav-icon { width: 16px; height: 16px; }
+  .kuerzel-liste.spalten { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); column-gap: 18px; }
+  .kuerzel-liste.spalten > div { grid-template-columns: 52px minmax(0, 1fr); }
+  .kuerzel-liste.spalten > div:last-child { border-bottom: 1px solid var(--border-subtle); }
+
+  /* Gesetze: Leitfaden-Kachel */
+  .gb-kachel-leitfaden { --gb: var(--text-muted); }
+  .gb-kachel-leitfaden .gb-kuerzel { color: var(--text-secondary); }
+}
+
+@layer layout {
+  /* Lackschiene unten: Einstellungen über dem Ich-Menü */
+  .sb-fuss .nav-item { margin-left: 3px; margin-bottom: 2px; letter-spacing: -0.01em; }
+  .sb-fuss .nav-item:not(.active) { margin-right: 3px; }
+
+  /* „+ Neu ▾“ in der Kopfleiste */
+  .neu-akte .neu-pfeil { width: 14px; height: 14px; margin-left: -2px; opacity: 0.85; }
+  .neu-akte[aria-expanded="true"] .neu-pfeil { transform: rotate(180deg); }
+  .neu-pop { min-width: 290px; }
+  .neu-pop .pop-zeile .nav-icon { width: 18px; height: 18px; }
+
+  /* Tastenkürzel im Menü */
+  .pop-kbd { margin-left: auto; flex: none; font-size: 0.7rem; color: var(--text-muted); }
+
+  /* Nach „G“: kurze Übersicht der Sprungziele */
+  .g-hinweis {
+    position: fixed; left: 50%; bottom: 28px; z-index: 1200; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; max-width: min(92vw, 980px);
+    padding: 10px 16px; border-radius: var(--radius-lg);
+    background: #1e2229; color: #f4f1ea; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    font-size: var(--text-sm); animation: g-hinweis-ein 0.12s ease-out;
+  }
+  .g-hinweis > strong { flex: none; color: var(--brand-gold-accent); }
+  .g-ziele { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .g-ziele > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .g-ziele kbd { min-width: 20px; text-align: center; background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+  @keyframes g-hinweis-ein { from { opacity: 0; transform: translate(-50%, 6px); } }
+  @media (prefers-reduced-motion: reduce) { .g-hinweis { animation: none; } }
+  @media (max-width: 767px) { .g-hinweis { display: none; } }
+}

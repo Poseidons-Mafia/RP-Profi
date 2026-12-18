@@ -332,7 +332,7 @@ Object.assign(ACTIONS, {
     }
     openForm({
       title: "Neuen Charakter beantragen",
-      intro: "Mitarbeiter gibt ein Admin frei, Mandanten-Zugänge die Kanzlei (sie ordnet dich deiner Mandantenakte zu). Danach wechselst du über das Logo oben links.",
+      intro: "Mitarbeiter gibt ein Admin frei, Mandanten-Zugänge die Kanzlei (sie ordnet dich deiner Mandantenakte zu). Danach wechselst du über dein Monogramm unten in der Menüleiste.",
       fields: [
         { name: "art", label: "Art", type: "select", options: arten, required: true },
         { name: "name", label: "Name des Charakters", required: true, placeholder: "z. B. Lisa Lustig" },

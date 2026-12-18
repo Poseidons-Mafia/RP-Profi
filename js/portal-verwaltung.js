@@ -1,7 +1,7 @@
 // =============================================================
 //  Wiwang Law – Mandantenportal aus Sicht der Kanzlei
 //  • Portal-Zugänge freigeben, mit der Kartei verknüpfen, sperren
-//    (Recht "Mandanten bearbeiten"; Seite #/mandanten/portal)
+//    (Recht "Mandanten bearbeiten"; Seite #/portale/mandanten)
 //  • Weitere Mandanten mit Einblick in eine Akte (Mitmandanten)
 //  • Hilfen für "für Mandant sichtbar" in Verlauf und Beweisen
 // =============================================================
@@ -28,7 +28,7 @@ const findeZugang = (id) => portalZugaenge().find((z) => z.id === id);
   const vorher = LIVE_HOOKS.benachrichtigungen;
   LIVE_HOOKS.benachrichtigungen = (p) => {
     if (vorher) vorher(p);
-    if (p.eventType === "INSERT" && p.new && state.me && p.new.user_id === state.me.id && p.new.link === "#/mandanten/portal") ladePortalZugaenge();
+    if (p.eventType === "INSERT" && p.new && state.me && p.new.user_id === state.me.id && p.new.link === "#/portale/mandanten") ladePortalZugaenge();
   };
 }
 
@@ -64,21 +64,7 @@ function discordZeile(z) {
     <span>${z.discord_name || "–"}${z.discord_benutzer ? html`<div class="small muted">@${z.discord_benutzer}</div>` : ""}</span></span>`;
 }
 
-// ---------- Seite: Mandanten → Mandantenportal (Arbeit: Anliegen, Bewertungen) ----------
-// Anträge und Zugänge selbst stehen zentral unter „Zugänge“ (js/zugaenge.js)
-function portalZugaengeSeite() {
-  if (ui.portalZugaenge === null) ladePortalZugaenge();
-  const offen = portalAntraege();
-  return html`
-    ${offen.length ? html`<a class="box warning zugaenge-hinweis" href="#/zugaenge/mandanten">
-      <strong>${offen.length === 1 ? "1 Portal-Antrag wartet" : `${offen.length} Portal-Anträge warten`} auf Freigabe</strong>
-      <span>Freigeben unter Zugänge → Mandanten →</span></a>` : ""}
-    ${anliegenKarte()}
-    ${bewertungenKarte()}
-    <p class="small muted">Wer Zugang zum Mandantenportal hat, steht unter <a href="#/zugaenge/mandanten">Zugänge → Mandanten</a>.</p>`;
-}
-
-// Bausteine für „Zugänge → Mandanten“
+// Bausteine für Portale → Mandantenportal (js/portale.js)
 function portalAntraegeKarte() {
   if (ui.portalZugaenge === null) { ladePortalZugaenge(); return html`<div class="card"><p class="muted">Portal-Zugänge werden geladen …</p></div>`; }
   const offen = portalAntraege();
@@ -152,7 +138,7 @@ function mandantPortalBlock(m) {
           ${zugaenge.length ? html`Mit diesem Discord-Konto meldet sich <strong>${m.name}</strong> im Mandantenportal an
             und sieht dort die eigenen Akten, Termine, Rechnungen und alles, was ihr „für Mandant sichtbar“ macht.`
           : html`So geht's: Der Mandant registriert sich auf der Startseite mit Discord („Ich bin Mandant“).
-            Der Antrag erscheint dann unter <a href="#/zugaenge/mandanten">Zugänge → Mandanten</a> und hier – einmal auf „Freigeben“ klicken, fertig.`}
+            Der Antrag erscheint dann unter <a href="#/portale/mandanten">Portale → Mandantenportal</a> und hier – einmal auf „Freigeben“ klicken, fertig.`}
         </div>
       </div>
       ${zugaenge.length ? html`<ul class="zugang-liste">${zugaenge.map((z) => html`<li>
@@ -393,7 +379,7 @@ function notrufBanner() {
   return html`<div class="box notruf-banner">
     <strong>🚨 ${n.length === 1 ? "Offener Notruf" : `${n.length} offene Notrufe`} aus dem Mandantenportal</strong>
     <ul>${n.map((x) => html`<li><strong>${anliegenVonText(x) || "Mandant"}</strong>${x.erreichbar ? html` – ${x.erreichbar}` : ""} · ${fmt.relativ(x.created_at)}: ${truncate(x.text, 120)}</li>`)}</ul>
-    <div class="actions-row"><a class="btn small primary" href="#/mandanten/portal">Ansehen und übernehmen</a></div>
+    <div class="actions-row"><a class="btn small primary" href="#/portale/mandanten">Ansehen und übernehmen</a></div>
   </div>`;
 }
 

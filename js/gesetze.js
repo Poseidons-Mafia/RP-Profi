@@ -132,6 +132,12 @@ function gesetzeUebersicht() {
           <span class="gb-beschreibung">Delikte mit Geldstrafe und Haft – Strafmaß ausrechnen und in eine Akte übernehmen.</span>
           <span class="gb-fuss">${state.gesetze.length} Delikte</span>
         </a>
+        <a class="gb-kachel gb-kachel-katalog gb-kachel-leitfaden" href="leitfaden/straftat.html?v=104">
+          <span class="gb-kuerzel">→ ⚖</span>
+          <span class="gb-titel">Leitfaden „Abhandlung einer Straftat“</span>
+          <span class="gb-beschreibung">Der Ablauf von der Festnahme bis zum Urteil – öffentlich, auch für Mandanten und Beamte.</span>
+          <span class="gb-fuss">Eigene Seite</span>
+        </a>
         ${schreiben ? html`
           <button type="button" class="gb-kachel gb-kachel-neu" data-action="gesetzbuch-neu">
             <span class="gb-plus">+</span><span class="gb-titel">Gesetzbuch anlegen</span>
