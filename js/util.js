@@ -48,10 +48,22 @@ function norm(s) {
 
 // Alle Suchwörter müssen irgendwo vorkommen. „§249“ findet auch „§ 249“ (und umgekehrt).
 const paragraphLuecke = (s) => s.replace(/§\s*/g, "§ ");
+// Aufbereitete Suchtexte merken: Die Suche läuft bei jedem Tastendruck über alle Zeilen (z. B. alle
+// Gesetzestexte) – das Aufbereiten (Kleinschreibung, Akzente, Leerraum) passiert so nur einmal je Text.
+const suchText = new Map();
+function suchTextVon(roh) {
+  let t = suchText.get(roh);
+  if (t === undefined) {
+    if (suchText.size >= 20000) suchText.clear();
+    t = paragraphLuecke(norm(roh));
+    suchText.set(roh, t);
+  }
+  return t;
+}
 function matches(query, ...fields) {
-  const q = paragraphLuecke(norm(query));
+  const q = suchTextVon(String(query ?? ""));
   if (!q) return true;
-  const hay = paragraphLuecke(norm(fields.flat().filter((f) => f !== null && f !== undefined).join(" ")));
+  const hay = suchTextVon(fields.flat().filter((f) => f !== null && f !== undefined).join(" "));
   return q.split(" ").every((word) => hay.includes(word));
 }
 

@@ -61,6 +61,11 @@ const AKTE_KINDER = ["eintraege", "beteiligte", "beweise", "termine", "aufgaben"
 // Tabellen, die es in der Datenbank (noch) nicht gibt – für sie keine Live-Updates anmelden
 const FEHLENDE_TABELLEN = new Set();
 const PROTOKOLL_LIMIT = 500;
+// Große Tabellen, die der erste Bildschirm nicht braucht: Sie werden erst nach dem Start im Hintergrund
+// geladen (die Gesetzestexte sind rund zwei Drittel aller Startdaten). Bis dahin ist state[t] leer.
+const NACHLADEN = ["paragraphen"];
+let nachladenLauf = null;
+let datenGeneration = 0; // steigt beim Abmelden – verspätete Antworten werden dann verworfen
 const BENACHRICHTIGUNG_LIMIT = 200;
 
 // Tabellen, die nicht komplett geladen werden (nur die neuesten Zeilen)
@@ -150,6 +155,7 @@ const state = {
   me: null,          // { id, email }
   isAdmin: false,
   loaded: false,
+  nachgeladen: false, // große Tabellen (NACHLADEN) sind da
   settings: { ...DEFAULT_SETTINGS },
   protokoll: [],
 };
@@ -167,6 +173,9 @@ function resetDataState() {
   state.protokoll = [];
   state.settings = { ...DEFAULT_SETTINGS };
   state.rechteSig = undefined;
+  state.nachgeladen = false;
+  datenGeneration++;
+  nachladenLauf = null;
   aktivCache = null;
   liveFrisch.clear();
   for (const k of Object.keys(INDEX)) delete INDEX[k];
@@ -190,19 +199,48 @@ async function loadAll() {
     // Alle Tabellen und das Protokoll gleichzeitig laden (nicht nacheinander)
     const protokoll = db.from("protokoll").select("*")
       .order("id", { ascending: false }).limit(PROTOKOLL_LIMIT);
+    const sofort = TABLES.filter((t) => !NACHLADEN.includes(t));
     const [results, { data, error }] = await Promise.all([
-      Promise.all(TABLES.map((t) => (LADER[t] || fetchAll)(t))),
+      Promise.all(sofort.map((t) => (LADER[t] || fetchAll)(t))),
       protokoll,
     ]);
     if (error) throw error;
-    TABLES.forEach((t, i) => (state[t] = results[i]));
+    sofort.forEach((t, i) => (state[t] = results[i]));
     aktivCache = null;
     state.protokoll = data;
     applySettings();
     state.loaded = true;
     state.rechteSig = RECHTE.map((r) => (darf(r.key) ? 1 : 0)).join("");
+    // Die großen Tabellen jetzt im Hintergrund holen – die Seite wartet nicht darauf
+    nachladen();
   })();
   try { return await loadAllLauf; } finally { loadAllLauf = null; }
+}
+
+// Große Tabellen (NACHLADEN) im Hintergrund laden; danach wird neu gezeichnet
+function nachladen() {
+  const gen = datenGeneration;
+  const lauf = (async () => {
+    const results = await Promise.all(NACHLADEN.map((t) => (LADER[t] || fetchAll)(t)));
+    if (gen !== datenGeneration || lauf !== nachladenLauf) return;
+    NACHLADEN.forEach((t, i) => (state[t] = results[i]));
+    state.nachgeladen = true;
+    aktivCache = null;
+    scheduleRender();
+  })();
+  nachladenLauf = lauf;
+  lauf.catch((e) => {
+    console.warn(e);
+    // Fehlgeschlagen (z. B. kurz offline): beim nächsten Bedarf erneut versuchen
+    if (lauf === nachladenLauf) nachladenLauf = null;
+  });
+  return lauf;
+}
+
+// Wartet, bis die großen Tabellen da sind (z. B. vor einer Dublettenprüfung beim Import)
+function nachgeladen() {
+  if (state.nachgeladen) return Promise.resolve();
+  return nachladenLauf || nachladen();
 }
 
 // Einzelne Tabellen frisch laden (z. B. nach einer Übergabe, die viele Zeilen ändert)
