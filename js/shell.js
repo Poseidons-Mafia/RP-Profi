@@ -1,8 +1,12 @@
 // =============================================================
 //  Wiwang Law – App-Shell
-//  - Kopfzeile: Brotkrumen (Kontext), Such-/Befehlsleiste
-//  - Charakter-Switcher (Seitenleiste oben bzw. „Mehr“ auf dem Handy)
+//  - Kopfzeile: Brotkrumen (Gruppe / Bereich / Reiter bzw. Akte – anklickbar),
+//    Such- & Befehlsleiste mit „Gehe zu“ (jede Seite, jeder Reiter) und
+//    „Zuletzt geöffnet“, „+ Neu“-Menü
+//  - Ich-Menü am Charakter (unten in der Lackschiene bzw. „Mehr“ auf dem Handy):
+//    Charakter wechseln, Profil, Personalakte, Einstellungen, Design, Abmelden
 //  - Online-Liste (Avatar-Stapel in der Kopfzeile)
+//  - Tastenkürzel „G, dann Buchstabe“ springt in einen Bereich
 //  Aufklappmenüs nutzen die native Popover-API (popover="auto"):
 //  Klick daneben oder Esc schließt sie von selbst.
 // =============================================================
@@ -116,6 +120,7 @@ function charakterPopoverInhalt() {
     </button>`;
   };
   const prof = myProfile();
+  const ziel = themeAktuell() === "dark" ? "Helles Design" : "Dunkles Design";
   return html`
     <div class="pop-kopf">
       ${avatar(state.me && state.me.id, { gross: true, punkt: false })}
@@ -129,6 +134,11 @@ function charakterPopoverInhalt() {
       <button type="button" role="menuitem" class="pop-zeile" data-action="charakter-menue">${shellIcon("wechseln")}<span>Mit Discord verknüpfen …</span></button>` : ""}
     <hr>
     <button type="button" role="menuitem" class="pop-zeile" data-action="profil-bearbeiten">${shellIcon("profil")}<span>Mein Profil</span></button>
+    ${prof ? html`<a role="menuitem" class="pop-zeile" href="#/team/${state.me.id}">${shellIcon("team")}<span>Meine Personalakte</span></a>` : ""}
+    <a role="menuitem" class="pop-zeile" href="#/einstellungen">${shellIcon("einstellungen")}<span>Einstellungen</span><kbd class="pop-kbd">G E</kbd></a>
+    <button type="button" role="menuitem" class="pop-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">${ziel}</span></button>
+    <button type="button" role="menuitem" class="pop-zeile" data-action="tastenkuerzel">${shellIcon("tastatur")}<span>Tastenkürzel</span><kbd class="pop-kbd">?</kbd></button>
+    <hr>
     <button type="button" role="menuitem" class="pop-zeile danger" data-action="logout">${shellIcon("abmelden")}<span>Abmelden</span></button>`;
 }
 
@@ -166,23 +176,33 @@ popoverEinrichten($("online-pop"), (pop) => {
 });
 
 // ---------- Brotkrumen in der Kopfzeile ----------
+// Gruppe / Bereich / Reiter oder Datensatz – Bereich und Reiter sind Links (eine Ebene zurück mit einem Klick)
+function brotkrumenDetail(route) {
+  if (!route.id) return null;
+  const p = route.page;
+  if (p === "akten") { const a = byId("akten", route.id); return a ? { text: html`<span class="mono">${a.number}</span>` } : null; }
+  if (p === "mandanten") { const m = byId("mandanten", route.id); return m ? { text: m.name } : null; }
+  if (p === "gesetze") { const b = byId("gesetzbuecher", route.id); return b ? { text: b.kuerzel } : null; }
+  if (p === "team" && profileOf(route.id)) return { text: personName(route.id), vor: { text: "Mitglieder", href: "#/team" } };
+  if (p === "finanzen" && typeof FINANZ_TABS !== "undefined") {
+    const t = FINANZ_TABS.find((x) => x.key === route.id);
+    return t ? { text: t.label, vor: { text: t.gruppe, href: `#/finanzen/${FINANZ_TABS.find((x) => x.gruppe === t.gruppe).key}` } } : null;
+  }
+  if (BEREICH_REITER[p]) { const r = aktiverReiter(p, route.id); return r && r.id ? { text: r.label } : null; }
+  return null;
+}
+
 function kopfKontext(route) {
   const el = $("kopf-kontext");
   if (!el) return;
   const n = NAV.find((x) => x.page === route.page) || NAV[0];
-  let detail = null;
-  if (route.id) {
-    if (route.page === "akten") { const a = byId("akten", route.id); detail = a ? html`<span class="mono">${a.number}</span>` : null; }
-    else if (route.page === "mandanten") { const m = byId("mandanten", route.id); detail = m ? m.name : route.id === "portal" ? "Mandantenportal" : null; }
-    else if (route.page === "gesetze") { const b = byId("gesetzbuecher", route.id); detail = b ? b.kuerzel : null; }
-    else if (route.page === "team") { const p = profileOf(route.id); detail = p ? personName(route.id) : null; }
-    else if (route.page === "zugaenge") detail = { mandanten: "Mandanten", sta: "Staatsanwaltschaft", kanzlei: "Kanzlei-Konten" }[route.id] || null;
-    else if (route.page === "finanzen") detail = { rechnungen: "Rechnungen", bilanz: "Bilanz", guv: "GuV", grundbuch: "Grundbuch", hauptbuch: "Hauptbuch", konten: "Konten", gebuehren: "Gebühren" }[route.id] || null;
-  }
+  const detail = brotkrumenDetail(route);
   const sep = html`<span class="crumb-sep" aria-hidden="true">/</span>`;
   el.innerHTML = String(html`
-    <span class="crumb-gruppe">${n.gruppe}</span>${sep}
-    ${detail ? html`<a class="crumb" href="${n.href}">${n.label}</a>${sep}<span class="crumb aktuell" aria-current="page">${detail}</span>`
+    ${n.unten ? "" : html`<span class="crumb-gruppe">${n.gruppe}</span>${sep}`}
+    ${detail ? html`<a class="crumb" href="${n.href}">${n.label}</a>${sep}
+        ${detail.vor ? html`<a class="crumb" href="${detail.vor.href}">${detail.vor.text}</a>${sep}` : ""}
+        <span class="crumb aktuell" aria-current="page">${detail.text}</span>`
       : html`<span class="crumb aktuell" aria-current="page">${n.label}</span>`}`);
 }
 
@@ -198,7 +218,7 @@ function cmdAktionen() {
     { titel: "Neuen Termin anlegen", sub: "Verhandlung, Frist, Gespräch …", icon: "kalender", recht: AKTIONS_RECHTE["termin-neu"], nurBeiSuche: true,
       los: () => ACTIONS["termin-neu"]({ akte: cmdAkteId() }) },
     { titel: "Neue Aufgabe anlegen", sub: "Für dich oder jemanden im Team", icon: "dokument", recht: "termine_schreiben", nurBeiSuche: true,
-      los: () => ACTIONS["aufgabe-neu"]({}) },
+      los: () => ACTIONS["aufgabe-neu"]({ akte: cmdAkteId() }) },
     { titel: "Neuen Mandanten anlegen", sub: "In die Mandantenkartei", icon: "mandanten", recht: AKTIONS_RECHTE["mandant-neu"], nurBeiSuche: true,
       los: () => ACTIONS["mandant-neu"]({}) },
     { titel: "Neue Rechnung schreiben", sub: "Im Briefkopf der Kanzlei", icon: "rechnung", recht: AKTIONS_RECHTE["rechnung-neu"], nurBeiSuche: true,
@@ -208,7 +228,9 @@ function cmdAktionen() {
     { titel: "Kalender öffnen", sub: "Termine, Fristen, Aufgaben", icon: "kalender", recht: SEITEN_RECHTE.kalender, los: () => go("kalender") },
     { titel: "Nigel fragen", sub: "KI-Butler – auch mit K", kbd: "K", icon: "nigel", recht: "ki_assistent", los: () => { if (ACTIONS["ki-oeffnen"]) ACTIONS["ki-oeffnen"]({}); else go("nigel"); } },
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
-    { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", los: () => ACTIONS["theme-umschalten"]() },
+    { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "einstellungen", los: () => ACTIONS["theme-umschalten"]() },
+    { titel: "Mein Profil bearbeiten", sub: "Anzeigename, Telefon, Anrede", icon: "profil", nurBeiSuche: true, los: () => ACTIONS["profil-bearbeiten"]({}) },
+    { titel: "Charakter wechseln", sub: "Charaktere verwalten", icon: "wechseln", nurBeiSuche: true, los: () => ACTIONS["charakter-menue"]({}) },
   ];
   return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)));
 }
@@ -221,17 +243,93 @@ function cmdMandantId() {
   return a && a.mandant_id ? a.mandant_id : null;
 }
 
+// ---------- „Gehe zu“: jede Seite und jeder Reiter (nach Rechten) ----------
+function cmdSeiten() {
+  const liste = [];
+  const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page]);
+  for (const n of sichtbar) {
+    liste.push({ titel: n.label, sub: n.unten ? "Bereich" : `Bereich · ${n.gruppe}`, href: n.href, icon: n.page, worte: n.worte, kbd: n.taste ? `G ${n.taste.toUpperCase()}` : "" });
+    for (const r of bereichReiter(n.page).filter((x) => x.id)) {
+      liste.push({ titel: `${n.label} → ${r.label}`, sub: "Reiter", href: `${n.page === "uebersicht" ? "#/heute" : n.href}/${r.id}`, icon: n.page, worte: `${r.worte || ""} ${n.worte || ""}` });
+    }
+    if (n.page === "einstellungen") liste.push({ titel: "Einstellungen → Persönlich", sub: "Profil, Darstellung, Charakter", href: n.href, icon: n.page, worte: BEREICH_REITER.einstellungen[0].worte });
+    if (n.page === "team") liste.push({ titel: "Team → Mitglieder", sub: "Reiter", href: n.href, icon: n.page, worte: BEREICH_REITER.team[0].worte });
+  }
+  if (sichtbar.some((n) => n.page === "finanzen") && typeof finanzTabs === "function") {
+    for (const t of finanzTabs()) liste.push({ titel: `Finanzen → ${t.label}`, sub: t.gruppe, href: `#/finanzen/${t.key}`, icon: "finanzen", worte: `${t.gruppe} ${t.key === "bilanz" ? "guv gewinn verlust" : ""}` });
+  }
+  const ich = profileOf(state.me && state.me.id);
+  if (ich) liste.push({ titel: "Meine Personalakte", sub: "Team", href: `#/team/${state.me.id}`, icon: "team", worte: "ich mein personal vermerke urlaub übergabe" });
+  liste.push(
+    { titel: "Pinnwand", sub: "Heute · Ankündigungen und Dienstanweisungen", href: "#/pinnwand", icon: "uebersicht", worte: "ankündigung dienstanweisung lesebestätigung schwarzes brett" },
+    { titel: "Team heute", sub: "Heute · wer ist da, wer hat was", href: "#/team-heute", icon: "uebersicht", worte: "online urlaub arbeitslast" },
+    { titel: "Leitfaden „Abhandlung einer Straftat“", sub: "Öffentliche Anleitung (eigene Seite)", extern: "leitfaden/straftat.html?v=104", icon: "leitfaden", worte: "anleitung ablauf festnahme straftat" },
+  );
+  return liste;
+}
+
+// ---------- Zuletzt geöffnet (je Konto im Browser gemerkt) ----------
+const VERLAUF_PREFIX = "wiwang-zuletzt-";
+const VERLAUF_MAX = 12;
+function verlaufLaden() {
+  if (!state.me) return [];
+  try { return JSON.parse(localStorage.getItem(VERLAUF_PREFIX + state.me.id) || "[]") || []; } catch { return []; }
+}
+// Adresse auf ihren Kern kürzen: Akte statt Akte/Reiter, Wand und Gerichtssaal zählen als die Akte
+function verlaufSchluessel(route) {
+  if (["akten", "wand", "gerichtssaal"].includes(route.page)) return route.id ? `#/akten/${route.id}` : "#/akten";
+  if (route.page === "uebersicht") return route.id ? `#/heute/${route.id}` : null; // „Heute“ ist ohnehin ein Klick entfernt
+  if (!VIEWS[route.page]) return null;
+  return `#/${route.page}${route.id ? `/${route.id}` : ""}`;
+}
+let verlaufZuletzt = null;
+RENDER_HOOKS.push((route) => {
+  if (!state.me || document.body.classList.contains("im-portal")) return;
+  const key = verlaufSchluessel(route);
+  if (!key || key === verlaufZuletzt) return;
+  verlaufZuletzt = key;
+  const liste = [{ h: key, t: Date.now() }, ...verlaufLaden().filter((x) => x.h !== key)].slice(0, VERLAUF_MAX);
+  try { localStorage.setItem(VERLAUF_PREFIX + state.me.id, JSON.stringify(liste)); } catch {}
+});
+// Was hinter einer gemerkten Adresse steckt (null, wenn es sie nicht mehr gibt oder sie nicht erlaubt ist)
+function verlaufZiel(h) {
+  const [page, id] = h.replace(/^#\//, "").split("/");
+  const seite = SEITEN_ALIAS[page] || page;
+  if (!erlaubt(SEITEN_RECHTE[seite]) || !VIEWS[seite]) return null;
+  if (seite === "akten" && id) {
+    const a = byId("akten", id);
+    return a ? { titel: `${a.number} · ${a.title}`, sub: `Akte · ${mandantName(a)} · ${a.status}`, icon: "akten" } : null;
+  }
+  if (seite === "mandanten" && id) { const m = byId("mandanten", id); return m ? { titel: m.name, sub: "Mandant", icon: "mandanten" } : null; }
+  if (seite === "gesetze" && id) { const b = byId("gesetzbuecher", id); return b ? { titel: `${b.kuerzel} – ${b.titel}`, sub: "Gesetzbuch", icon: "gesetze" } : null; }
+  if (seite === "team" && id && profileOf(id)) return { titel: personName(id), sub: "Personalakte", icon: "team" };
+  const n = NAV.find((x) => x.page === seite);
+  if (!n) return null;
+  const detail = brotkrumenDetail({ page: seite, id: id || null });
+  if (id && !detail) return null;
+  return { titel: detail ? `${n.label} → ${typeof detail.text === "string" ? detail.text : n.label}` : n.label, sub: "Seite", icon: seite };
+}
+function verlaufEintraege(max = 6) {
+  const jetzt = verlaufSchluessel(parseRoute());
+  return verlaufLaden().filter((x) => x.h !== jetzt)
+    .map((x) => { const z = verlaufZiel(x.h); return z ? { ...z, href: x.h, gruppe: "Zuletzt geöffnet" } : null; })
+    .filter(Boolean).slice(0, max);
+}
+
 function cmdEintraege(q) {
   const aktionen = cmdAktionen().filter((a) => (q || !a.nurBeiSuche) && matches(q, a.titel, a.sub)).map((a) => ({ ...a, gruppe: "Schnellaktionen" }));
   if (!q) {
-    const zuletzt = darf("akten_lesen") ? [...state.akten].filter((a) => a.status !== "Geschlossen")
+    const zuletzt = verlaufEintraege();
+    // Noch nichts geöffnet (neuer Browser): die zuletzt aktiven Akten der Kanzlei
+    const aktiv = !zuletzt.length && darf("akten_lesen") ? [...state.akten].filter((a) => a.status !== "Geschlossen")
       .sort((a, b) => zuletztAktiv(b) - zuletztAktiv(a)).slice(0, 5)
       .map((a) => ({ gruppe: "Zuletzt aktive Akten", titel: `${a.number} · ${a.title}`, sub: `${mandantName(a)} · ${a.status}`, href: `#/akten/${a.id}`, icon: "akten" })) : [];
-    return [...aktionen, ...zuletzt];
+    return [...zuletzt, ...aktiv, ...aktionen];
   }
+  const seiten = cmdSeiten().filter((x) => matches(q, x.titel, x.sub, x.worte)).slice(0, 6).map((x) => ({ ...x, gruppe: "Gehe zu" }));
   const treffer = typeof globaleSuche === "function" ? globaleSuche(q) : [];
   const icons = { Akten: "akten", Mandanten: "mandanten", Beteiligte: "mandanten", Kollegen: "team", Verlauf: "dokument", Beweismittel: "dokument", Termine: "kalender", Aufgaben: "kalender", Rechnungen: "rechnung", Gesetze: "gesetze", Strafkatalog: "gesetzbuch" };
-  return [...aktionen, ...treffer.flatMap((g) => g.items.map((i) => ({ gruppe: g.titel, titel: i.titel, sub: i.sub, href: i.href, icon: icons[g.titel] || "dokument" })))];
+  return [...seiten, ...aktionen, ...treffer.flatMap((g) => g.items.map((i) => ({ gruppe: g.titel, titel: i.titel, sub: i.sub, href: i.href, icon: icons[g.titel] || "dokument" })))];
 }
 
 function cmdZeichnen() {
@@ -257,7 +355,8 @@ function cmdAusfuehren(i) {
   const it = cmd.items[i];
   if (!it) return;
   $("cmd-dialog").close();
-  if (it.href) { if (location.hash === it.href) render(); else location.hash = it.href; }
+  if (it.extern) location.href = it.extern;
+  else if (it.href) { if (location.hash === it.href) render(); else location.hash = it.href; }
   else if (it.los) it.los();
 }
 
@@ -269,7 +368,7 @@ function cmdOeffnen(start = "") {
   dlg.innerHTML = String(html`
     <div class="cmd-kopf">
       ${shellIcon("suche")}
-      <input id="cmd-q" type="search" value="${start}" placeholder="Akten, Mandanten, Paragraphen suchen – oder Befehl …" autocomplete="off" spellcheck="false"
+      <input id="cmd-q" type="search" value="${start}" placeholder="Akte, Mandant, Paragraph, Seite … oder Befehl" autocomplete="off" spellcheck="false"
         role="combobox" aria-expanded="true" aria-controls="cmd-liste" aria-label="Suchen oder Befehl">
       <button type="button" class="btn ghost small cmd-zu" data-close aria-label="Schließen"><kbd>Esc</kbd></button>
     </div>
@@ -312,6 +411,8 @@ function tastenkuerzelZeigen() {
       ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
       ["Strg Enter", "Im Textfeld: Formular absenden bzw. speichern"], ["Esc", "Dialog, Menü oder Handy schließen"], ["?", "Diese Übersicht"],
     ]],
+    ["Gehe zu (erst G, dann der Buchstabe)", NAV.filter((n) => n.taste && erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page])
+      .map((n) => [`G ${n.taste.toUpperCase()}`, n.label])],
     ["In einer Akte", [
       ["[", "Aktenliste ein-/ausblenden"], ["Strg Enter", "Sachverhalt speichern (beim Bearbeiten)"],
     ]],
@@ -325,7 +426,7 @@ function tastenkuerzelZeigen() {
   openDialog({
     title: "Tastenkürzel",
     body: html`${gruppen.map(([titel, zeilen]) => html`<h3 class="kuerzel-titel">${titel}</h3>
-      <dl class="kuerzel-liste">${zeilen.map(([k, t]) => html`<div><dt>${k.split(" ").map((x) => html`<kbd>${x}</kbd>`)}</dt><dd>${t}</dd></div>`)}</dl>`)}`,
+      <dl class="kuerzel-liste ${zeilen.length > 6 && titel.startsWith("Gehe") ? "spalten" : ""}">${zeilen.map(([k, t]) => html`<div><dt>${k.split(" ").map((x) => html`<kbd>${x}</kbd>`)}</dt><dd>${t}</dd></div>`)}</dl>`)}`,
   });
 }
 
@@ -342,3 +443,74 @@ document.addEventListener("keydown", (e) => {
   const dlg = $("cmd-dialog");
   if (dlg.open) dlg.close(); else { closeDialogs(); cmdOeffnen(); }
 });
+
+// ---------- „+ Neu“ in der Kopfleiste: alles Anlegbare an einer Stelle ----------
+// In einer Akte bzw. bei einem Mandanten geht der Bezug gleich mit (Termin zur Akte, Rechnung an den Mandanten …).
+const NEU_MIT_AKTE = ["termin-neu", "aufgabe-neu", "rechnung-neu"];
+function neuPopInhalt() {
+  const akteId = cmdAkteId();
+  const mandantId = cmdMandantId();
+  const akte = akteId && byId("akten", akteId);
+  const mandant = mandantId && byId("mandanten", mandantId);
+  const bezug = (p) => {
+    if (akte && NEU_MIT_AKTE.includes(p.action)) return { akte: akte.id, mandant: p.action === "rechnung-neu" ? mandantId : null, text: `zur Akte ${akte.number}` };
+    if (!akte && mandant && p.action === "rechnung-neu") return { mandant: mandant.id, text: `an ${mandant.name}` };
+    if (!akte && mandant && p.action === "akte-neu") return { mandant: mandant.id, text: `für ${mandant.name}` };
+    return null;
+  };
+  return html`<div class="pop-titel">Neu anlegen</div>
+    ${schnellNeuPunkte().map((p) => {
+      const b = bezug(p);
+      return html`<button type="button" role="menuitem" class="pop-zeile" data-action="${p.action}"${b && b.akte ? html` data-akte="${b.akte}"` : ""}${b && b.mandant ? html` data-mandant="${b.mandant}"` : ""}>
+        ${navIcon(p.icon)}<span class="pop-text"><strong>${p.titel}</strong><small>${b ? b.text : p.sub}</small></span>
+        ${p.action === "akte-neu" ? html`<kbd class="pop-kbd">N</kbd>` : ""}</button>`;
+    })}`;
+}
+if ($("neu-pop")) popoverEinrichten($("neu-pop"), (pop) => { pop.innerHTML = String(neuPopInhalt()); });
+// Knopf nur zeigen, wenn es etwas anzulegen gibt
+RENDER_HOOKS.push(() => { const b = $("neu-btn"); if (b) b.hidden = !schnellNeuPunkte().length; });
+
+// ---------- Tastenkürzel „G, dann Buchstabe“: zu jedem Bereich springen ----------
+// G H Heute · G A Akten · G M Mandanten · G K Kalender · G G Gesetze · G S Strafkatalog · G N Nigel
+// G F Finanzen · G T Team · G P Portale · G E Einstellungen. Nach G erscheint kurz eine Übersicht.
+const gSprung = { aktiv: false, timer: null };
+function gSprungEnde() {
+  gSprung.aktiv = false;
+  clearTimeout(gSprung.timer);
+  const h = $("g-hinweis");
+  if (h) h.remove();
+}
+function gSprungZiele() {
+  return NAV.filter((n) => n.taste && erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page]);
+}
+function gSprungStart() {
+  gSprung.aktiv = true;
+  clearTimeout(gSprung.timer);
+  gSprung.timer = setTimeout(gSprungEnde, 1800);
+  let h = $("g-hinweis");
+  if (!h) { h = document.createElement("div"); h.id = "g-hinweis"; h.className = "g-hinweis"; h.setAttribute("role", "status"); document.body.appendChild(h); }
+  h.innerHTML = String(html`<strong>Gehe zu …</strong>
+    <span class="g-ziele">${gSprungZiele().map((n) => html`<span><kbd>${n.taste.toUpperCase()}</kbd>${n.label}</span>`)}</span>`);
+}
+document.addEventListener("keydown", (e) => {
+  if (!state.loaded || !document.body.classList.contains("in-app") || document.body.classList.contains("im-portal")) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) { if (gSprung.aktiv) gSprungEnde(); return; }
+  if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (document.querySelector("dialog[open]")) return;
+  const taste = (e.key || "").toLowerCase();
+  if (gSprung.aktiv) {
+    if (["shift", "capslock"].includes(taste)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation(); // nicht zusätzlich N, K, B, T … auslösen
+    gSprungEnde();
+    const ziel = gSprungZiele().find((n) => n.taste === taste);
+    if (ziel) { if (location.hash === ziel.href || (ziel.href === "#/" && !location.hash)) render(); else location.hash = ziel.href; }
+    return;
+  }
+  if (taste === "g" && !e.shiftKey && !e.repeat) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    gSprungStart();
+  }
+}, true);
+window.addEventListener("blur", () => { if (gSprung.aktiv) gSprungEnde(); });

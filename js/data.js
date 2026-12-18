@@ -39,8 +39,8 @@ const DEFAULT_SETTINGS = {
   rechnung_einleitung: "für die von uns geleisteten Dienste stellen wir Ihnen, wie in §2 Ihres Mandatsvertrags festgelegt, folgende Kostenpunkte in Rechnung:",
   rechnung_hinweis: "Bitte begleichen Sie den Betrag innerhalb von 7 Tagen.",
   liegezeit_tage: 7,
-  gerichtssaal: false, // Gerichtssaal-Modus (Personal → Kanzlei & Daten): erst an, wenn die Kanzlei ihn einschaltet
-  ermittlungswand: true, // Ermittlungswand (Personal → Kanzlei & Daten): an, bis die Kanzlei sie abschaltet
+  gerichtssaal: false, // Gerichtssaal-Modus (Einstellungen → Kanzlei): erst an, wenn die Kanzlei ihn einschaltet
+  ermittlungswand: true, // Ermittlungswand (Einstellungen → Kanzlei): an, bis die Kanzlei sie abschaltet
 };
 
 // ---------- Zustand ----------
@@ -509,7 +509,7 @@ function teamOptions() {
 
 // ---------- Ränge & Berechtigungen ----------
 // Bereiche mit gestuften Rechten: Lesen → Bearbeiten (→ Löschen). Jede Stufe schließt die vorherigen ein.
-// Die Gruppen ordnen die Rechte-Tabelle (Personal → Ränge & Berechtigungen).
+// Die Gruppen ordnen die Rechte-Tabelle (Team → Ränge & Rechte).
 const BEREICHE = [
   { key: "akten", gruppe: "Fallarbeit", label: "Akten",
     extra: [{ key: "akten_loeschen", label: "Löschen", lang: "Akten löschen" }],
@@ -519,7 +519,7 @@ const BEREICHE = [
   { key: "termine", gruppe: "Fallarbeit", label: "Termine & Aufgaben",
     text: "Lesen = Kalender und Aufgaben ansehen. Bearbeiten = anlegen, verschieben, erledigen, Abläufe in Akten starten" },
   { key: "sta", gruppe: "Fallarbeit", label: "Staatsanwaltschaft",
-    text: "Lesen = Freigaben, Nachrichten, Unterlagen und Verhandlungsstand mit der Staatsanwaltschaft ansehen (Reiter „Staatsanwaltschaft“ der Akte, Zugänge → Staatsanwaltschaft). Bearbeiten = Akten für die StA freigeben, Unterlagen freigeben und zurückziehen, der StA schreiben, Vorschläge machen und beantworten, Anfragen bearbeiten" },
+    text: "Lesen = Freigaben, Nachrichten, Unterlagen und Verhandlungsstand mit der Staatsanwaltschaft ansehen (Reiter „Staatsanwaltschaft“ der Akte, Portale → Staatsanwaltschaft). Bearbeiten = Akten für die StA freigeben, Unterlagen freigeben und zurückziehen, der StA schreiben, Vorschläge machen und beantworten, Anfragen bearbeiten" },
   { key: "rechnungen", gruppe: "Finanzen", label: "Rechnungen",
     text: "Lesen = Rechnungen und Gebührenkatalog ansehen. Bearbeiten = Rechnungen erstellen, ändern, als bezahlt markieren" },
   { key: "buchhaltung", gruppe: "Finanzen", label: "Buchhaltung",
@@ -529,7 +529,7 @@ const BEREICHE = [
   // Nigel hat eigene Namen: "ki_assistent" (= Verwenden) gab es schon vor "ki_sehen" und wird in der Datenbank geprüft
   { key: "ki", gruppe: "Recht & KI", label: "Nigel (KI-Butler)", lesen: "ki_sehen", schreiben: "ki_assistent", lesenLabel: "Sehen", schreibenLabel: "Verwenden",
     extra: [{ key: "ki_verwalten", label: "Verwalten", lang: "Nigel verwalten" }],
-    text: "Sehen = das iFruit-Handy herausholen (nur Sperrbildschirm) und den Arbeitsbereich ansehen – Inhalte bleiben zensiert. Verwenden = Nigel Aufträge geben. Verwalten = alles an Nigel einstellen, was die ganze Kanzlei betrifft: KI-Budget in echtem Geld (Deckel, Grundwert je Rang, Budget je Mitglied), Kanzlei-Vorgaben und Kanzlei-Vorlagen – unter Personal → Nigel" },
+    text: "Sehen = das iFruit-Handy herausholen (nur Sperrbildschirm) und den Arbeitsbereich ansehen – Inhalte bleiben zensiert. Verwenden = Nigel Aufträge geben. Verwalten = alles an Nigel einstellen, was die ganze Kanzlei betrifft: KI-Budget in echtem Geld (Deckel, Grundwert je Rang, Budget je Mitglied), Kanzlei-Vorgaben und Kanzlei-Vorlagen – unter Einstellungen → Nigel" },
   { key: "personal", gruppe: "Verwaltung", label: "Personalakten",
     text: "Lesen = Personalakten aller ansehen (Gehalt, Vermerke). Bearbeiten = Personal verwalten: Mitglieder einstellen, Rang und Status ändern, Zugang sperren" },
   { key: "einstellungen", gruppe: "Verwaltung", label: "Kanzlei-Einstellungen", nurSchreiben: true,

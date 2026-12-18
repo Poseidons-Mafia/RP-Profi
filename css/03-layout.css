@@ -208,9 +208,8 @@
   }
   .sidebar .nav-item.active .nav-badge { box-shadow: 0 0 0 2px var(--bg-canvas); }
 
-  /* Fuß: Leitfaden und Charakter */
+  /* Fuß: Einstellungen und Ich-Menü (Charakter) */
   .sb-fuss { margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-  .sb-leitfaden .nav-label small { display: none; }
 
   /* Charakter-Switcher: in der Schiene als Monogramm mit Goldring */
   .char-switch {

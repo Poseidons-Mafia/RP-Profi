@@ -6,8 +6,8 @@
 //    Akte freigeben, Nachrichten, Verhandlungsstand (Vorschläge),
 //    Unterlagen (befristet, widerrufbar, Öffnen wird protokolliert),
 //    Anfragen der StA zu dieser Akte
-//  • Zugänge → Staatsanwaltschaft (#/zugaenge/sta, früher Menüpunkt
-//    „StA-Portal“): Handlungsbedarf über alle Akten, Anfragen,
+//  • Portale → Staatsanwaltschaft (#/portale/sta, früher „StA-Portal“
+//    bzw. Zugänge): Handlungsbedarf über alle Akten, Anfragen,
 //    freigegebene Akten, Zugang der StA
 //  Die StA selbst sieht nur das, was sta_daten() herausgibt (js/sta-portal.js).
 // =============================================================
@@ -69,7 +69,7 @@ function staSlot() {
   if (!n) return "";
   const akten = staAktenMitBedarf().length;
   const anfragen = state.sta_anfragen.filter((x) => x.status === "offen").length;
-  return html`<a class="box sta-slot" href="#/zugaenge/sta">${navIcon("sta")}
+  return html`<a class="box sta-slot" href="#/portale/sta">${navIcon("sta")}
     <span><strong>Staatsanwaltschaft</strong> · ${joinHtml([
       akten ? anzahl(akten, "Akte wartet", "Akten warten") + " auf Antwort" : null,
       anfragen ? anzahl(anfragen, "offene Anfrage", "offene Anfragen") : null].filter(Boolean))}</span>
@@ -351,7 +351,7 @@ function staAnfrageZeile(x, { akte = true } = {}) {
 }
 
 // =============================================================
-//  Zugänge → Staatsanwaltschaft (#/zugaenge/sta)
+//  Portale → Staatsanwaltschaft (#/portale/sta)
 // =============================================================
 ui.staZugaenge = null;
 async function ladeStaZugaenge() {
@@ -364,7 +364,7 @@ async function ladeStaZugaenge() {
   scheduleRender();
 }
 
-// Arbeit mit der StA – steht unter Zugänge → Staatsanwaltschaft (früher eigener Menüpunkt „StA-Portal“, #/sta leitet dorthin um)
+// Arbeit mit der StA – steht unter Portale → Staatsanwaltschaft (alte Links #/sta und #/zugaenge/sta leiten dorthin um)
 function staArbeit() {
   const bedarf = staAktenMitBedarf();
   const anfragen = staAnfragenOffen().sort((x, y) => (x.status === "offen" ? 0 : 1) - (y.status === "offen" ? 0 : 1) || new Date(y.created_at) - new Date(x.created_at));
@@ -375,10 +375,10 @@ function staArbeit() {
   return html`
     <div class="sta-seite">
       <div class="kpi-reihe" role="list">
-        <div role="listitem">${kpiKachel({ label: "Akten mit Handlungsbedarf", n: bedarf.length, ton: "danger", href: "#/zugaenge/sta", hinweis: "StA wartet auf Antwort", ruhigText: "Nichts offen" })}</div>
-        <div role="listitem">${kpiKachel({ label: "Offene Anfragen", n: state.sta_anfragen.filter((x) => x.status === "offen").length, ton: "warning", href: "#/zugaenge/sta", hinweis: "Termin- und Kontaktanfragen", ruhigText: "Keine offenen Anfragen" })}</div>
-        <div role="listitem">${kpiKachel({ label: "Offene Vorschläge", n: offeneVorschlaege.length, ton: "warning", href: "#/zugaenge/sta", hinweis: `${offeneVorschlaege.filter((v) => v.von_sta).length} von der StA`, ruhigText: "Keine laufenden Verhandlungen" })}</div>
-        <div role="listitem">${kpiKachel({ label: "Für die StA freigegeben", n: freigaben.filter((x) => x.a.status !== "Geschlossen").length, ton: "info", href: "#/zugaenge/sta", hinweis: "laufende Akten", ruhigText: "Keine laufende Akte freigegeben" })}</div>
+        <div role="listitem">${kpiKachel({ label: "Akten mit Handlungsbedarf", n: bedarf.length, ton: "danger", href: "#/portale/sta", hinweis: "StA wartet auf Antwort", ruhigText: "Nichts offen" })}</div>
+        <div role="listitem">${kpiKachel({ label: "Offene Anfragen", n: state.sta_anfragen.filter((x) => x.status === "offen").length, ton: "warning", href: "#/portale/sta", hinweis: "Termin- und Kontaktanfragen", ruhigText: "Keine offenen Anfragen" })}</div>
+        <div role="listitem">${kpiKachel({ label: "Offene Vorschläge", n: offeneVorschlaege.length, ton: "warning", href: "#/portale/sta", hinweis: `${offeneVorschlaege.filter((v) => v.von_sta).length} von der StA`, ruhigText: "Keine laufenden Verhandlungen" })}</div>
+        <div role="listitem">${kpiKachel({ label: "Für die StA freigegeben", n: freigaben.filter((x) => x.a.status !== "Geschlossen").length, ton: "info", href: "#/portale/sta", hinweis: "laufende Akten", ruhigText: "Keine laufende Akte freigegeben" })}</div>
       </div>
       <div class="grid-2">
         <section class="card">
@@ -429,7 +429,7 @@ function staErklaerung() {
           <li><strong>Unterlagen</strong> lassen sich befristen und jederzeit zurückziehen; jedes Öffnen wird mit Zeit und Namen protokolliert.</li>
           <li>Die StA kann <strong>Termine und Kontakt anfragen</strong>, Unterlagen übermitteln (z. B. die Ermittlungsakte) und <strong>Vorschläge</strong> machen oder beantworten.
             Ihr bekommt dafür Benachrichtigungen (Glocke) – an die/den Zuständige/n der Akte, sonst an alle mit dem Recht „Staatsanwaltschaft bearbeiten“.</li>
-          <li>Wer was darf, steht unter Personal → Ränge & Berechtigungen → <strong>Staatsanwaltschaft</strong>. Den Zugang der StA (oben auf dieser Seite) verwaltet, wer „Personal bearbeiten“ darf.</li>
+          <li>Wer was darf, steht unter Team → Ränge & Rechte → <strong>Staatsanwaltschaft</strong>. Den Zugang der StA (oben auf dieser Seite) verwaltet, wer „Personal bearbeiten“ darf.</li>
         </ul></details>`;
 }
 

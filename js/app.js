@@ -28,21 +28,78 @@ const RENDER_HOOKS = [];
 
 // Seiten (von den Seiten-Dateien befüllt)
 const VIEWS = {};
-// Hauptmenü in drei Gruppen – auf großen Bildschirmen und Tablets als Lackschiene links,
-// auf dem Handy als Lackleiste unten (die Punkte aus TABBAR, in der Mitte „Neu“) plus „Mehr“-Kachelmenü.
-// kurz = Beschriftung in der schmalen Schiene (voller Name als Tooltip)
+// ---------- Wegweiser: Wo liegt was? ----------
+// Jede Funktion hat genau ein Zuhause – dort, wo man sie bei der Arbeit sucht:
+//  • Arbeit (täglich):      Heute, Akten, Mandanten, Kalender
+//  • Recht (nachschlagen):  Gesetze (mit Leitfaden), Strafkatalog, Nigel
+//  • Kanzlei (führen):      Finanzen, Team (Mitglieder, Ränge, Konten), Portale (Mandantenportal, Staatsanwaltschaft)
+//  • unten:                 Einstellungen (persönlich und für die Kanzlei) und das Ich-Menü (Charakter, Profil, Abmelden)
+// Auf großen Bildschirmen und Tablets als Lackschiene links, auf dem Handy als Lackleiste unten
+// (die Punkte aus TABBAR, in der Mitte „Neu“) plus „Mehr“-Kachelmenü.
+// taste = zweite Taste nach „G“ (G A → Akten …); unten = steht in der Schiene unten statt in einer Gruppe
 const NAV = [
-  { page: "uebersicht", label: "Heute", href: "#/", gruppe: "Arbeit" },
-  { page: "akten", label: "Akten", href: "#/akten", gruppe: "Arbeit" },
-  { page: "mandanten", label: "Mandanten", href: "#/mandanten", gruppe: "Arbeit" },
-  { page: "kalender", label: "Kalender", href: "#/kalender", gruppe: "Arbeit" },
-  { page: "gesetze", label: "Gesetze", href: "#/gesetze", gruppe: "Recht" },
-  { page: "gesetzbuch", label: "Strafkatalog", href: "#/gesetzbuch", gruppe: "Recht" },
-  { page: "nigel", label: "Nigel", href: "#/nigel", gruppe: "Recht" },
-  { page: "finanzen", label: "Finanzen", href: "#/finanzen", gruppe: "Kanzlei" },
-  { page: "team", label: "Personal", href: "#/team", gruppe: "Kanzlei" },
-  { page: "zugaenge", label: "Zugänge", href: "#/zugaenge", gruppe: "Kanzlei" },
+  { page: "uebersicht", label: "Heute", href: "#/", gruppe: "Arbeit", taste: "h", worte: "start übersicht dashboard mein tag" },
+  { page: "akten", label: "Akten", href: "#/akten", gruppe: "Arbeit", taste: "a", worte: "fälle verzeichnis aktenliste" },
+  { page: "mandanten", label: "Mandanten", href: "#/mandanten", gruppe: "Arbeit", taste: "m", worte: "kartei kunden klienten crm" },
+  { page: "kalender", label: "Kalender", href: "#/kalender", gruppe: "Arbeit", taste: "k", worte: "termine aufgaben fristen wiedervorlage woche monat" },
+  { page: "gesetze", label: "Gesetze", href: "#/gesetze", gruppe: "Recht", taste: "g", worte: "gesetzbücher paragraphen stgb stpo bgb verfassung leitfaden" },
+  { page: "gesetzbuch", label: "Strafkatalog", href: "#/gesetzbuch", gruppe: "Recht", taste: "s", worte: "strafrechner delikte bußgeld haft geldstrafe strafmaß" },
+  { page: "nigel", label: "Nigel", href: "#/nigel", gruppe: "Recht", taste: "n", worte: "ki butler arbeitsbereich assistent chat gutachten schriftsatz" },
+  { page: "finanzen", label: "Finanzen", href: "#/finanzen", gruppe: "Kanzlei", taste: "f", worte: "rechnungen buchhaltung geld" },
+  { page: "team", label: "Team", href: "#/team", gruppe: "Kanzlei", taste: "t", worte: "personal mitglieder kollegen mitarbeiter personalakte" },
+  { page: "portale", label: "Portale", href: "#/portale", gruppe: "Kanzlei", taste: "p", worte: "zugänge mandantenportal staatsanwaltschaft sta anliegen anfragen" },
+  { page: "einstellungen", label: "Einstellungen", href: "#/einstellungen", gruppe: "Konto", taste: "e", unten: true, worte: "optionen konfiguration profil darstellung" },
 ];
+
+// Reiter der Bereiche – eine Quelle für die Reiterleiste der Seite, die Brotkrumen und die Suche („Gehe zu“).
+// id "" = erster Reiter (Adresse ohne Zusatz). recht/zeigen: wer den Reiter sieht. worte: Suchbegriffe.
+const BEREICH_REITER = {
+  uebersicht: [
+    { id: "", label: "Mein Tag", worte: "braucht dich pinnwand team heute tagesablauf notruf" },
+    { id: "kanzlei", label: "Kanzlei & Statistik", kurz: "Kanzlei", worte: "statistik aktivitäten protokoll erfolgsquote umsatz" },
+  ],
+  team: [
+    { id: "", label: "Mitglieder", worte: "personal personalakte mitarbeiter kollegen einstellen urlaub" },
+    { id: "raenge", label: "Ränge & Rechte", kurz: "Ränge", worte: "berechtigungen rang rechte matrix" },
+    { id: "konten", label: "Konten", recht: "admin", worte: "discord charaktere freigabe registrierung accounts admin sperren" },
+  ],
+  portale: [
+    { id: "", label: "Übersicht", worte: "zugänge fremdzugänge gesperrt alle zugänge" },
+    { id: "mandanten", label: "Mandantenportal", kurz: "Mandanten", recht: "mandanten_lesen", worte: "anliegen notruf rückruf bewertungen portal-anträge zugang mandant" },
+    { id: "sta", label: "Staatsanwaltschaft", kurz: "StA", recht: ["sta_lesen", "personal_schreiben"], zeigen: () => typeof staBereit !== "function" || staBereit(),
+      worte: "sta anfragen handlungsbedarf freigegebene akten zugang passwort" },
+  ],
+  einstellungen: [
+    { id: "", label: "Persönlich", worte: "profil anrede anzeigename darstellung hell dunkel design tastenkürzel charakter" },
+    { id: "kanzlei", label: "Kanzlei", worte: "kanzleidaten währung haft-einheit zahlungsziel rechnungstext funktionen gerichtssaal ermittlungswand sicherung export" },
+    { id: "ablaeufe", label: "Abläufe", worte: "checklisten vorlagen strafverteidigung haftprüfung" },
+    { id: "nigel", label: "Nigel", recht: "ki_verwalten", worte: "ki budget kosten deckel vorgaben hausregeln modi discord kanzlei-vorlagen" },
+  ],
+};
+// Sichtbare Reiter eines Bereichs (nach Rechten)
+function bereichReiter(page) {
+  return (BEREICH_REITER[page] || []).filter((r) => erlaubt(r.recht) && (!r.zeigen || r.zeigen()));
+}
+// Aktiver Reiter zur Adresse – unbekannte oder nicht erlaubte Reiter fallen auf den ersten zurück
+function aktiverReiter(page, id) {
+  const liste = bereichReiter(page);
+  return liste.find((r) => r.id === (id || "")) || liste[0] || null;
+}
+// Reiterleiste eines Bereichs (Heute, Team, Portale, Einstellungen): echte Links, Browser-Zurück funktioniert
+function reiterLeiste(page, aktiv, { zahlen = {}, titel = {} } = {}) {
+  const liste = bereichReiter(page);
+  if (liste.length < 2) return "";
+  const basis = page === "uebersicht" ? "#/heute" : `#/${page}`;
+  const nav = NAV.find((n) => n.page === page);
+  return html`<nav class="seg-tabs gross bereich-reiter" aria-label="${nav ? nav.label : "Bereiche"}">
+    ${liste.map((r) => {
+      const an = aktiv && r.id === aktiv.id;
+      const href = r.id ? `${basis}/${r.id}` : page === "uebersicht" ? "#/" : basis;
+      return html`<a class="seg-tab ${an ? "active" : ""}" href="${href}"${an ? html` aria-current="page"` : ""}>
+        ${r.kurz ? html`<span class="tab-lang">${r.label}</span><span class="tab-kurz">${r.kurz}</span>` : r.label}${zahlen[r.id] ? html`<span class="seg-n" title="${titel[r.id] || "wartet auf eine Handlung – steht auch unter „Zu erledigen“"}">${zahlen[r.id]}</span>` : ""}</a>`;
+    })}
+  </nav>`;
+}
 // Handy: diese Bereiche (sofern erlaubt) stehen direkt in der unteren Leiste – zwei links, zwei rechts vom „Neu“-Knopf
 const TABBAR = ["uebersicht", "akten", "kalender", "mandanten"];
 const TABBAR_PLAETZE = 3;
@@ -53,6 +110,8 @@ const NAV_ICON_PFADE = {
   kalender: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 2.5v3M16 2.5v3",
   sta: "M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18",
   zugaenge: "M14.5 14a5 5 0 1 0-4.6-3L3 17.9V21h3.1v-2h2v-2h2l1.6-1.6A5 5 0 0 0 14.5 14zM16 8h.01",
+  portale: "M5 21V4.5A1.5 1.5 0 0 1 6.5 3h8A1.5 1.5 0 0 1 16 4.5V21M3 21h18M12.5 12.5h.01M16 6h2.5A1.5 1.5 0 0 1 20 7.5V21",
+  einstellungen: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4",
   gesetze: "M5 4.5A1.5 1.5 0 0 1 6.5 3H19v14H6.5A1.5 1.5 0 0 0 5 18.5zM5 18.5A1.5 1.5 0 0 0 6.5 20H19M9 7h6",
   gesetzbuch: "M12 4v16M8 20h8M4 7h16M6 7l-3 7h6zM18 7l-3 7h6z",
   nigel: "M4 5h16v11H9l-5 4zM9 10.5h.01M12 10.5h.01M15 10.5h.01",
@@ -83,8 +142,9 @@ const SEITEN_RECHTE = {
   nigel: "ki_sehen", // nur „Sehen“: Arbeitsbereich als zensierte Vorschau (js/nigel.js)
   wand: "akten_lesen",         // Ermittlungswand einer Akte (js/wand.js) – Vollbild ohne Menüpunkt
   gerichtssaal: "akten_lesen", // Gerichtssaal-Modus einer Akte (js/gerichtssaal.js) – Vollbild ohne Menüpunkt
-  // Zentrale Kontoverwaltung (js/zugaenge.js): jeder Reiter prüft sein eigenes Recht
-  zugaenge: ["mandanten_lesen", "sta_lesen", "personal_schreiben", "admin"],
+  // Portale (js/portale.js): Mandantenportal und Staatsanwaltschaft – jeder Reiter prüft sein eigenes Recht
+  portale: ["mandanten_lesen", "sta_lesen", "personal_schreiben", "admin"],
+  // Team und Einstellungen sieht jedes Mitglied (Reiter wie Konten oder Nigel prüfen ihr eigenes Recht)
 };
 const AKTIONS_RECHTE = {
   "akte-neu": "akten_schreiben", "aufgabe-neu": "termine_schreiben", "akte-bearbeiten": "akten_schreiben", "akte-status-setzen": "akten_schreiben",
@@ -173,22 +233,28 @@ function rechteAnwenden(root = document) {
 }
 
 // ---------- Routing ----------
-// Frühere eigene Seiten, die jetzt Teil einer anderen sind (alte Links, Lesezeichen, Benachrichtigungen):
-// Pinnwand und „Team heute“ stehen auf der Übersicht, Rechnungen und Buchhaltung unter Finanzen.
+// Frühere Adressen, die jetzt woanders liegen (alte Links, Lesezeichen, Benachrichtigungen aus der Datenbank):
+// Pinnwand und „Team heute“ stehen auf „Heute“, Rechnungen und Buchhaltung unter Finanzen,
+// die frühere Seite „Zugänge“ ist aufgeteilt auf Portale (Mandantenportal, Staatsanwaltschaft) und Team → Konten,
+// Anliegen und Bewertungen aus dem Mandantenportal stehen unter Portale → Mandantenportal.
 const ALTE_SEITEN = {
   pinnwand: () => ({ ziel: "", anker: "pinnwand" }),
   "team-heute": () => ({ ziel: "", anker: "team-heute" }),
   rechnungen: () => ({ ziel: "finanzen/rechnungen" }),
   buchhaltung: (id) => ({ ziel: `finanzen/${id || "bilanz"}` }),
-  // Personal → Accounts ist jetzt Zugänge → Kanzlei-Konten (Link in Benachrichtigungen: #/team/konten)
-  team: (id) => (id === "konten" ? { ziel: "zugaenge/kanzlei" } : null),
-  // Der Menüpunkt „StA-Portal“ ist jetzt Zugänge → Staatsanwaltschaft (Link in Benachrichtigungen: #/sta)
-  sta: () => ({ ziel: "zugaenge/sta" }),
+  zugaenge: (id) => ({ ziel: { kanzlei: "team/konten", mandanten: "portale/mandanten", sta: "portale/sta" }[id] || "portale" }),
+  sta: () => ({ ziel: "portale/sta" }),
+  mandanten: (id) => (id === "portal" ? { ziel: "portale/mandanten" } : null),
+  // „Personal“ heißt jetzt „Team“; Kanzlei-Einstellungen und Nigel-Budget stehen unter Einstellungen
+  personal: (id) => ({ ziel: { einstellungen: "einstellungen/kanzlei", nigel: "einstellungen/nigel" }[id] || (id ? `team/${id}` : "team") }),
 };
+// Kurze Adressen: #/heute/… = Übersicht, #/strafkatalog = Strafkatalog
+const SEITEN_ALIAS = { heute: "uebersicht", strafkatalog: "gesetzbuch" };
 function parseRoute() {
   let parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(safeDecode);
   // Nur im Aktensystem – das Mandantenportal hat eigene Adressen (u. a. #/rechnungen)
-  const alt = state.loaded && !document.body.classList.contains("im-portal") && ALTE_SEITEN[parts[0]];
+  const imSystem = state.loaded && !document.body.classList.contains("im-portal");
+  const alt = imSystem && ALTE_SEITEN[parts[0]];
   const umleitung = alt && alt(parts[1]);
   if (umleitung) {
     const { ziel, anker } = umleitung;
@@ -196,6 +262,7 @@ function parseRoute() {
     if (anker) ui.anker = anker;
     parts = ziel.split("/").filter(Boolean);
   }
+  if (imSystem && SEITEN_ALIAS[parts[0]]) parts[0] = SEITEN_ALIAS[parts[0]];
   return { page: parts[0] || "uebersicht", id: parts[1] || null, sub: parts[2] || null };
 }
 
@@ -308,16 +375,23 @@ function seitenTitel(route) {
     const a = byId("akten", route.id);
     if (a) return [a.number, a.title].filter(Boolean).join(" · ");
   }
-  if (route.page === "mandanten" && route.id && route.id !== "portal") {
+  if (route.page === "mandanten" && route.id) {
     const m = byId("mandanten", route.id);
     if (m && m.name) return m.name;
   }
-  return (NAV.find((n) => n.page === route.page) || NAV[0]).label;
+  if (route.page === "team" && route.id && profileOf(route.id)) return personName(route.id);
+  const n = NAV.find((x) => x.page === route.page) || NAV[0];
+  // Reiter dazu (z. B. „Ränge & Rechte · Team“), damit Verlauf und Tabs unterscheidbar sind
+  const r = BEREICH_REITER[n.page] && route.id ? aktiverReiter(n.page, route.id) : null;
+  return r && r.id ? `${r.label} · ${n.label}` : n.label;
 }
 
 function navAktiv(n, route) {
   return route.page === n.page || (n.page === "uebersicht" && !VIEWS[route.page]);
 }
+
+// Tooltip im Menü: Name und Tastenkürzel (G, dann Buchstabe)
+const navTitel = (n) => (n.taste ? `${n.label} (G, dann ${n.taste.toUpperCase()})` : n.label);
 
 function renderNav(route) {
   // Zahl am Bereich = nur „neu für dich“ seit dem letzten Besuch des Bereichs (js/stand.js) – verschwindet beim Öffnen.
@@ -325,14 +399,16 @@ function renderNav(route) {
   const badges = typeof neuZahlen === "function" ? neuZahlen(route) : {};
   const badge = (n) => (badges[n.page]
     ? html`<span class="nav-badge neu" title="${neuTitel(badges[n.page])}" aria-label="${badges[n.page]} neu">${badges[n.page]}</span>` : "");
-  const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]));
-  const gruppen = [...new Set(sichtbar.map((n) => n.gruppe))].map((g) => ({ name: g, items: sichtbar.filter((n) => n.gruppe === g) }));
-  const link = (n, kurz = false) => html`<a href="${n.href}" title="${n.label}" class="nav-item ${navAktiv(n, route) ? "active" : ""}"${navAktiv(n, route) ? html` aria-current="page"` : ""}>
+  const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page]);
+  const oben = sichtbar.filter((n) => !n.unten);
+  const unten = sichtbar.filter((n) => n.unten);
+  const gruppen = [...new Set(oben.map((n) => n.gruppe))].map((g) => ({ name: g, items: oben.filter((n) => n.gruppe === g) }));
+  const link = (n, kurz = false) => html`<a href="${n.href}" title="${navTitel(n)}" class="nav-item ${navAktiv(n, route) ? "active" : ""}"${navAktiv(n, route) ? html` aria-current="page"` : ""}>
       ${navIcon(n.page)}<span class="nav-label">${kurz && n.kurz ? n.kurz : n.label}</span>${badge(n)}</a>`;
 
-  // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen, Leitfaden, Charakter
+  // Lackschiene (Desktop & Tablet): Marke, Bereiche nach Gruppen; unten Einstellungen und Charakter (Ich-Menü)
   $("nav").innerHTML = String(html`
-    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=96" alt="" width="46" height="46"></a>
+    <a class="schiene-marke" href="#/" title="${state.settings.kanzlei || "Wiwang Law"} – Heute" aria-label="${state.settings.kanzlei || "Wiwang Law"} – zu Heute"><img src="assets/icon.png?v=104" alt="" width="46" height="46"></a>
     <div class="sb-gruppen">
       ${gruppen.map((g) => html`
       <div class="nav-group" role="group" aria-label="${g.name}">
@@ -341,15 +417,14 @@ function renderNav(route) {
       </div>`)}
     </div>
     <div class="sb-fuss">
-      <a class="nav-item sb-leitfaden" href="leitfaden/straftat.html?v=96" title="Leitfaden „Abhandlung einer Straftat“">
-        ${navIcon("leitfaden")}<span class="nav-label">Leitfaden</span></a>
+      ${unten.map((n) => link(n, true))}
       <div class="sb-kopf">${charakterSwitcher()}</div>
     </div>`);
 
   // Handy: die wichtigsten Bereiche unten, in der Mitte „Neu“, alles andere im „Mehr“-Menü
-  // (immer da: dort stehen auch Charakter, Profil und Abmelden)
-  const direkt = [...TABBAR.map((p) => sichtbar.find((n) => n.page === p)).filter(Boolean),
-    ...sichtbar.filter((n) => !TABBAR.includes(n.page))].slice(0, TABBAR_PLAETZE);
+  // (immer da: dort stehen auch Charakter, Einstellungen und Abmelden)
+  const direkt = [...TABBAR.map((p) => oben.find((n) => n.page === p)).filter(Boolean),
+    ...oben.filter((n) => !TABBAR.includes(n.page))].slice(0, TABBAR_PLAETZE);
   const rest = sichtbar.filter((n) => !direkt.includes(n));
   const restAktiv = rest.some((n) => navAktiv(n, route)) || document.body.classList.contains("nav-sheet-offen");
   const restBadges = rest.reduce((t, n) => t + (badges[n.page] || 0), 0);
@@ -361,7 +436,7 @@ function renderNav(route) {
     ${html`<button type="button" class="nav-item ${restAktiv ? "active" : ""}" data-action="nav-sheet" aria-haspopup="dialog" aria-expanded="${document.body.classList.contains("nav-sheet-offen")}">
       ${navIcon("mehr")}<span class="nav-label">Mehr</span>${restBadges ? html`<span class="nav-badge neu" title="${neuTitel(restBadges)}" aria-label="${restBadges} neu">${restBadges}</span>` : ""}</button>`}`);
 
-  // Bottom Sheet „Mehr“ (nur Handy): Charakter, übrige Bereiche, Darstellung, Leitfaden, Profil, Abmelden
+  // Bottom Sheet „Mehr“ (nur Handy): Charakter, übrige Bereiche nach Gruppen, dann Konto & Darstellung
   const kachel = (n) => html`<a href="${n.href}" class="nav-kachel ${navAktiv(n, route) ? "active" : ""}">
         ${navIcon(n.page)}<span class="nav-label">${n.label}</span>${badge(n)}</a>`;
   const restGruppen = gruppen.map((g) => ({ ...g, items: g.items.filter((n) => rest.includes(n)) })).filter((g) => g.items.length);
@@ -372,9 +447,10 @@ function renderNav(route) {
       <div class="nav-kacheln">${g.items.map(kachel)}</div>`)}
     <h3 class="nav-sheet-titel">Konto & Darstellung</h3>
     <div class="sheet-liste">
+      <a class="sheet-zeile" href="#/einstellungen">${navIcon("einstellungen")}<span>Einstellungen</span></a>
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
-      <a class="sheet-zeile" href="leitfaden/straftat.html?v=96">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
+      <a class="sheet-zeile" href="leitfaden/straftat.html?v=104">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
 
@@ -405,10 +481,10 @@ ACTIONS["schnell-neu"] = () => {
     ACTIONS[b.dataset.neu]({});
   }));
 };
-ACTIONS["aufgabe-neu"] = () => openForm({
+ACTIONS["aufgabe-neu"] = (d = {}) => openForm({
   title: "Neue Aufgabe",
   fields: aufgabeFields().filter((f) => f.name !== "erledigt"),
-  values: { zustaendig: state.me.id },
+  values: { zustaendig: state.me.id, ...(d.akte ? { akte_id: d.akte } : {}) },
   submitLabel: "Aufgabe anlegen",
   onSubmit: async (v) => { await insertRow("aufgaben", v); toast("Aufgabe angelegt"); },
 });

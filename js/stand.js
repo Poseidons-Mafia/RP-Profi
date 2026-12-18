@@ -74,16 +74,15 @@ const NEU_QUELLEN = {
     }
     return zeiten;
   },
-  mandanten: () => (darf("mandanten_lesen") ? [
-    ...state.mandanten.filter(vonAnderen).map((m) => m.created_at),
-    ...(typeof portalAnliegen === "function" ? portalAnliegen().map((x) => x.created_at) : []),
-  ] : []),
-  zugaenge: () => [
+  mandanten: () => (darf("mandanten_lesen") ? state.mandanten.filter(vonAnderen).map((m) => m.created_at) : []),
+  // Portale: Anliegen und Anträge aus dem Mandantenportal, Anfragen der StA ohne Akte
+  portale: () => [
+    ...(darf("mandanten_lesen") && typeof portalAnliegen === "function" ? portalAnliegen().map((x) => x.created_at) : []),
     ...(typeof mandantenAntraege === "function" ? mandantenAntraege().map((z) => z.created_at) : []),
-    ...(typeof kanzleiAntraege === "function" ? kanzleiAntraege().map(({ c }) => c.created_at) : []),
-    // Anfragen der StA ohne Akte (die Arbeit mit der StA steht unter Zugänge → Staatsanwaltschaft)
     ...(staDa() ? state.sta_anfragen.filter((x) => !x.akte_id).map((x) => x.created_at) : []),
   ],
+  // Team: neue Registrierungen und Charaktere der Kanzlei (nur Admin, freigeben unter Team → Konten)
+  team: () => (typeof kanzleiAntraege === "function" ? kanzleiAntraege().map(({ c }) => c.created_at) : []),
   finanzen: () => (darf("rechnungen_lesen") ? state.rechnungen.filter((r) => r.zahlung_gemeldet_am).map((r) => r.zahlung_gemeldet_am) : []),
 };
 
@@ -127,7 +126,7 @@ function erledigenPunkte() {
         gruppe: notruf ? "Notfall" : "Mandanten warten auf Antwort", ton: notruf ? "danger" : "warning",
         titel: html`${notruf ? "🚨 Notruf: " : ""}<strong>${anliegenVonText(x) || "Mandant"}</strong> – ${notruf ? "festgenommen" : (typeof ANLIEGEN_ART !== "undefined" && ANLIEGEN_ART[x.art]?.label) || "Anliegen"}`,
         tun: notruf ? "Sofort übernehmen und dich beim Mandanten melden." : "Übernehmen, damit der Mandant sieht, dass sich jemand kümmert.",
-        zeit: x.created_at, href: "#/mandanten/portal",
+        zeit: x.created_at, href: "#/portale/mandanten",
         knopf: anliegenRecht ? html`<button type="button" class="btn small ${notruf ? "danger" : "primary"}" data-action="anliegen-status" data-id="${x.id}" data-status="angenommen">Übernehmen</button>` : "",
       });
     }
@@ -147,7 +146,7 @@ function erledigenPunkte() {
       add({
         gruppe: "Staatsanwaltschaft wartet", ton: "warning",
         titel: html`<strong>${(typeof STA_ANFRAGE_ART !== "undefined" && STA_ANFRAGE_ART[x.art]) || "Anfrage"}</strong> der StA`,
-        tun: "Annehmen oder ablehnen und einer Akte zuordnen.", zeit: x.created_at, href: "#/zugaenge/sta",
+        tun: "Annehmen oder ablehnen und einer Akte zuordnen.", zeit: x.created_at, href: "#/portale/sta",
       });
     }
   }
@@ -184,13 +183,13 @@ function erledigenPunkte() {
   if (typeof mandantenAntraege === "function") {
     for (const z of mandantenAntraege()) {
       add({ gruppe: "Freigaben", ton: "warning", titel: html`Zugangsantrag von <strong>${z.name}</strong> (Mandant)`,
-        tun: "Einem Mandanten in der Kartei zuordnen und freigeben – oder ablehnen.", zeit: z.created_at, href: "#/zugaenge/mandanten" });
+        tun: "Einem Mandanten in der Kartei zuordnen und freigeben – oder ablehnen.", zeit: z.created_at, href: "#/portale/mandanten" });
     }
   }
   if (typeof kanzleiAntraege === "function") {
     for (const { p, c } of kanzleiAntraege()) {
       add({ gruppe: "Freigaben", ton: "warning", titel: html`Neuer Charakter <strong>${c.name || p.discord_name || "?"}</strong> (Kanzlei)`,
-        tun: "Freigeben oder ablehnen.", zeit: c.created_at, href: "#/zugaenge/kanzlei" });
+        tun: "Freigeben oder ablehnen.", zeit: c.created_at, href: "#/team/konten" });
     }
   }
 

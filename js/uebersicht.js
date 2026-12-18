@@ -153,11 +153,10 @@ function statistik() {
 }
 
 // ---------- Seite ----------
-// Zwei Reiter: „Mein Tag“ (Standard) und „Kanzlei & Statistik“.
-const DASH_KEY = "wiwang-dash-reiter";
+// Zwei Reiter mit eigener Adresse: „Mein Tag“ (#/, Start) und „Kanzlei & Statistik“ (#/heute/kanzlei).
 const HEUTE_WER_KEY = "wiwang-heute-wer";
 ui.dash = {
-  reiter: (() => { try { return localStorage.getItem(DASH_KEY) === "kanzlei" ? "kanzlei" : "arbeitstag"; } catch { return "arbeitstag"; } })(),
+  reiter: "arbeitstag",
   wer: (() => { try { return localStorage.getItem(HEUTE_WER_KEY) === "team" ? "team" : "ich"; } catch { return "ich"; } })(),
 };
 
@@ -195,7 +194,7 @@ function notrufSlot() {
         <p>${x.erreichbar ? `${x.erreichbar}, gemeldet` : "Gemeldet"} ${fmt.relativ(x.created_at).replace(/\.$/, "")}. Noch hat niemand übernommen.${x.text ? html` <span class="notruf-text">„${truncate(x.text, 160)}“</span>` : ""}</p>
       </div>
       <div class="notruf-aktionen">
-        <a class="btn notruf-link" href="#/mandanten/portal">Details</a>
+        <a class="btn notruf-link" href="#/portale/mandanten">Details</a>
         ${darfUebernehmen ? html`<button type="button" class="btn notruf-btn" data-action="anliegen-status" data-id="${x.id}" data-status="angenommen">Notruf übernehmen</button>` : ""}
       </div>
     </li>`)}</ul>
@@ -408,14 +407,15 @@ function aktenImBlick(d) {
   </section>`;
 }
 
-VIEWS.uebersicht = () => {
+VIEWS.uebersicht = (route) => {
   const d = dashDaten();
   const profil = myProfile();
   const stunde = d.now.getHours();
   // Nachts (bis 5 Uhr) noch „Guten Abend“ – wie bei Nigel (js/assistent.js)
   const gruss = stunde < 5 ? "Guten Abend" : stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend";
-  // Sprungmarken (#/pinnwand, #/team-heute) liegen im ersten Reiter
-  if (ui.anker === "pinnwand" || ui.anker === "team-heute") ui.dash.reiter = "arbeitstag";
+  // Reiter aus der Adresse; Sprungmarken (#/pinnwand, #/team-heute) liegen im ersten Reiter
+  const aktiv = aktiverReiter("uebersicht", ui.anker === "pinnwand" || ui.anker === "team-heute" ? "" : route && route.id);
+  ui.dash.reiter = aktiv && aktiv.id === "kanzlei" ? "kanzlei" : "arbeitstag";
   const reiter = ui.dash.reiter;
   const datum = d.now.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
@@ -424,10 +424,7 @@ VIEWS.uebersicht = () => {
       <div class="page-head">
         <div><h1>Heute</h1>
           <p>${gruss}${profil && rufName(profil) ? `, ${rufName(profil)}` : ""}. ${datum}.</p></div>
-        <div class="seg-tabs gross" role="tablist" aria-label="Heute">
-          <button type="button" role="tab" class="seg-tab ${reiter === "arbeitstag" ? "active" : ""}" aria-selected="${reiter === "arbeitstag"}" data-action="dash-tab" data-tab="arbeitstag">Mein Tag</button>
-          <button type="button" role="tab" class="seg-tab ${reiter === "kanzlei" ? "active" : ""}" aria-selected="${reiter === "kanzlei"}" data-action="dash-tab" data-tab="kanzlei"><span class="tab-lang">Kanzlei & Statistik</span><span class="tab-kurz">Kanzlei</span></button>
-        </div>
+        ${reiterLeiste("uebersicht", aktiv)}
       </div>
 
       ${profil && !profil.anzeigename ? html`
@@ -458,7 +455,7 @@ VIEWS.uebersicht = () => {
     </div>`;
 };
 
-// Kennzahl-Kachel (auch im StA-Portal der Kanzlei und unter Zugänge): 0 = ruhig mit Häkchen, > 0 = farbiger Akzent + Direktfilter
+// Kennzahl-Kachel (auch unter Portale): 0 = ruhig mit Häkchen, > 0 = farbiger Akzent + Direktfilter
 function kpiKachel({ label, n, ton, href, aktion, hinweis, ruhigText = "Alles im Griff" }) {
   const aktiv = n > 0;
   return html`<a class="kpi-kachel ${aktiv ? `aktiv ${ton}` : "ruhig"}" href="${href}" ${aktion ? new SafeHtml(aktion) : ""}>
@@ -469,11 +466,7 @@ function kpiKachel({ label, n, ton, href, aktion, hinweis, ruhigText = "Alles im
 }
 
 Object.assign(ACTIONS, {
-  "dash-tab": (d) => {
-    ui.dash.reiter = d.tab === "kanzlei" ? "kanzlei" : "arbeitstag";
-    try { localStorage.setItem(DASH_KEY, ui.dash.reiter); } catch {}
-    if (parseRoute().page !== "uebersicht") go(""); else render();
-  },
+  "dash-tab": (d) => go(d.tab === "kanzlei" ? "heute/kanzlei" : ""),
   "heute-wer": (d) => {
     ui.dash.wer = d.wer === "team" ? "team" : "ich";
     try { localStorage.setItem(HEUTE_WER_KEY, ui.dash.wer); } catch {}

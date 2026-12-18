@@ -362,7 +362,7 @@ function wandHinweisSeite(schluessel, titel, text, ziel, knopf) {
 function wandGeruest(route) {
   const schluessel = wandSchluessel(route);
   if (!wandBereit()) return wandHinweisSeite(schluessel, "Ermittlungswand", html`Für die Ermittlungswand fehlt noch ein Datenbank-Update (<code>supabase-update-25.sql</code>).`, `#/akten/${route.id || ""}`, "Zurück zur Akte");
-  if (!wandAn()) return wandHinweisSeite(schluessel, "Ermittlungswand abgeschaltet", "Die Ermittlungswand ist in der Kanzlei derzeit ausgeschaltet. Einschalten lässt sie sich unter Personal → Kanzlei & Daten.", `#/akten/${route.id || ""}`, "Zurück zur Akte");
+  if (!wandAn()) return wandHinweisSeite(schluessel, "Ermittlungswand abgeschaltet", "Die Ermittlungswand ist in der Kanzlei derzeit ausgeschaltet. Einschalten lässt sie sich unter Einstellungen → Kanzlei.", `#/akten/${route.id || ""}`, "Zurück zur Akte");
   const a = byId("akten", route.id);
   if (!a) return wandHinweisSeite(schluessel, "Akte nicht gefunden", "Die Akte gibt es nicht (mehr) oder du darfst sie nicht sehen.", "#/akten", "Zu den Akten");
   const schreiben = wandSchreiben();
