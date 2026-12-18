@@ -1,46 +1,19 @@
 // =============================================================
 //  Wiwang Law – Hell/Dunkel („Registratur Tag“ / „Registratur Nacht“)
-//  Gilt für beide Designs des Kanzlei-Bereichs (Modern und Klassisch, dort in der
-//  Outlook-Dunkelpalette: css/10-windows-dunkel.css) und für die Portale.
-//  Hier: Umschalter, Merken im Browser, Folgen der Systemeinstellung,
-//  solange nichts gewählt wurde.
+//  Das Attribut data-theme auf <html> setzt schon ein kleines Skript
+//  im <head> (kein Aufblitzen). Hier: Umschalter, Merken im Browser,
+//  Folgen der Systemeinstellung, solange nichts gewählt wurde.
 // =============================================================
 
 const THEME_KEY = "wiwang-theme";
-// Design des Kanzlei-Bereichs: „Modernes Design“ (Registratur, Standard) oder „Klassisches Design“ (Windows-Stil)
-const DESIGN_KEY = "wiwang-design";
-// Standard ist das Moderne Design – das Klassische nur, wenn man es selbst gewählt hat
-function designModern() { try { return localStorage.getItem(DESIGN_KEY) !== "klassisch"; } catch { return true; } }
-const DESIGN_NAME = { klassisch: "Klassisches Design", modern: "Modernes Design" };
-ACTIONS["design-wechseln"] = () => {
-  const modern = !designModern();
-  try { localStorage.setItem(DESIGN_KEY, modern ? "modern" : "klassisch"); } catch {}
-  document.documentElement.classList.add("theme-wechsel");
-  if (typeof winMenueSchliessen === "function") winMenueSchliessen();
-  const cp = $("char-pop");
-  if (cp && POPOVER_API && cp.matches(":popover-open")) cp.hidePopover();
-  if (typeof navSheet === "function" && !$("nav-sheet").hidden) navSheet(false);
-  if (typeof winBereich === "function") winBereich(!document.body.classList.contains("im-portal"));
-  if (state.loaded) { renderNav(parseRoute()); render(); }
-  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("theme-wechsel")));
-  toast(`${modern ? DESIGN_NAME.modern : DESIGN_NAME.klassisch} ist eingeschaltet.`);
-};
 // Farbe der Browserleiste (Handy): Archivkarton bzw. Tintenschwarz
 const THEME_FARBE = { light: "#e6e8e3", dark: "#13161b" };
 // Anmeldung und Zugang stehen auf der Lack-Bühne: dort die Lackfarbe
 const THEME_FARBE_BUEHNE = { light: "#a30000", dark: "#6b0a0f" };
-// Windows-Oberfläche: Fenstergrau (bzw. Anmeldung: Blau des Desktops)
-const THEME_FARBE_WIN = { light: { app: "#f0f0f0", buehne: "#1d4f8c" }, dark: { app: "#2d2d2d", buehne: "#0e2a4d" } };
-const themeWin = () => document.documentElement.classList.contains("win");
 function themeFarbeSetzen() {
   const meta = document.querySelector('meta[name="theme-color"]');
   const t = themeAktuell();
-  const buehne = document.body && document.body.classList.contains("auf-buehne");
-  if (meta) meta.setAttribute("content", themeWin() ? THEME_FARBE_WIN[t][buehne ? "buehne" : "app"] : (buehne ? THEME_FARBE_BUEHNE : THEME_FARBE)[t]);
-}
-// Beim Wechsel zwischen Kanzlei und Portal (showScreen): überall die gewählte Helligkeit
-function themeFuerBereich() {
-  themeSetzen(themeGewaehlt() || themeSystem());
+  if (meta) meta.setAttribute("content", (document.body && document.body.classList.contains("auf-buehne") ? THEME_FARBE_BUEHNE : THEME_FARBE)[t]);
 }
 const THEME_ICON = {
   // Sonne (zum Hellmodus wechseln) bzw. Mond (zum Dunkelmodus wechseln)

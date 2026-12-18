@@ -4,10 +4,7 @@
 
    reset, tokens, base  → Grundlagen (Farben, Schriften, Elemente)
    legacy               → die bisherige style.css (wird Schritt für Schritt abgelöst)
-   layout … views       → das Designsystem „Registratur“ (Portale);
+   layout … utilities   → das neue Designsystem „Editorial Legal“;
                           überschreibt die alte style.css ohne !important-Kämpfe
-   win                  → Windows-Oberfläche der Kanzlei-Software (css/09-windows.css),
-                          gilt nur mit Klasse .win auf <html> (Kanzlei-Bereich, Anmeldung)
-   utilities            → Hilfsklassen
    ============================================================= */
-@layer reset, tokens, base, legacy, layout, components, views, win, utilities;
+@layer reset, tokens, base, legacy, layout, components, views, utilities;

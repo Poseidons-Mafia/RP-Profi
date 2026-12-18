@@ -16,9 +16,6 @@ const SHELL_ICON = {
   tastatur: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 9h.01M11 9h.01M15 9h.01M7 13h.01M17 13h.01M9 16h6",
   pfeil: "M5 12h14M13 6l6 6-6 6",
   haken: "M5 12.5l4.5 4.5L19 7.5",
-  design: "M4 5h16v11H4zM9 20h6M12 16v4M4 9h16",
-  sonne: "M12 4V2.5M12 21.5V20M4 12H2.5M21.5 12H20M6.3 6.3 5.2 5.2M18.8 18.8l-1.1-1.1M6.3 17.7l-1.1 1.1M18.8 5.2l-1.1 1.1M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
-  mond: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
 };
 function shellIcon(name, cls = "nav-icon") {
   return new SafeHtml(`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SHELL_ICON[name] || NAV_ICON_PFADE[name] || ""}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
@@ -131,7 +128,6 @@ function charakterPopoverInhalt() {
     : k && k.art === "mitglied" ? html`
       <button type="button" role="menuitem" class="pop-zeile" data-action="charakter-menue">${shellIcon("wechseln")}<span>Mit Discord verknüpfen …</span></button>` : ""}
     <hr>
-    <button type="button" role="menuitem" class="pop-zeile" data-action="design-wechseln">${shellIcon("design")}<span>${designModern() ? "Zum Klassischen Design wechseln" : "Zum Modernen Design wechseln"}</span></button>
     <button type="button" role="menuitem" class="pop-zeile" data-action="profil-bearbeiten">${shellIcon("profil")}<span>Mein Profil</span></button>
     <button type="button" role="menuitem" class="pop-zeile danger" data-action="logout">${shellIcon("abmelden")}<span>Abmelden</span></button>`;
 }
@@ -212,15 +208,9 @@ function cmdAktionen() {
     { titel: "Kalender öffnen", sub: "Termine, Fristen, Aufgaben", icon: "kalender", recht: SEITEN_RECHTE.kalender, los: () => go("kalender") },
     { titel: "Nigel fragen", sub: "KI-Butler – auch mit K", kbd: "K", icon: "nigel", recht: "ki_assistent", los: () => { if (ACTIONS["ki-oeffnen"]) ACTIONS["ki-oeffnen"]({}); else go("nigel"); } },
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
-    // Hell/Dunkel gilt für beide Designs und die Portale
-    { titel: typeof themeAktuell === "function" && themeAktuell() === "dark" ? "Helles Design einschalten" : "Dunkles Design einschalten",
-      sub: "Hell / Dunkel (Design umschalten)", icon: typeof themeAktuell === "function" && themeAktuell() === "dark" ? "sonne" : "mond",
-      los: () => ACTIONS["theme-umschalten"]() },
-    { titel: designModern() ? "Zum Klassischen Design wechseln" : "Zum Modernen Design wechseln",
-      sub: "Klassisches Design (Windows-Stil) oder Modernes Design (Registratur)", icon: "design", los: () => ACTIONS["design-wechseln"]() },
+    { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "uebersicht", los: () => ACTIONS["theme-umschalten"]() },
   ];
-  const win = document.documentElement.classList.contains("win");
-  return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)) && !(a.ohneWin && win));
+  return liste.filter((a) => erlaubt(a.recht) && (!a.recht2 || erlaubt(a.recht2)));
 }
 // Akte bzw. Mandant der gerade offenen Seite (für „Neuer Termin“/„Neue Rechnung“ aus der Suchleiste)
 function cmdAkteId() { const r = parseRoute(); return r.page === "akten" && r.id && byId("akten", r.id) ? r.id : null; }
@@ -319,8 +309,6 @@ function tastenkuerzelZeigen() {
   const gruppen = [
     ["Überall", [
       ["/", "Suchen: Suchfeld der Seite – sonst Such- & Befehlsleiste"], ["Strg K", "Such- & Befehlsleiste öffnen"],
-      ["F10", "Menüleiste öffnen (mit ← → zwischen den Menüs wechseln)"], ["F5", "Daten aktualisieren"],
-      ["Alt ←", "Zurück"], ["Alt →", "Vorwärts"], ["Rechtsklick", "Auf einer Zeile (Akte, Termin, Beteiligter …): Kontextmenü mit ihren Aktionen"],
       ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
       ["Strg Enter", "Im Textfeld: Formular absenden bzw. speichern"], ["Esc", "Dialog, Menü oder Handy schließen"], ["?", "Diese Übersicht"],
     ]],
