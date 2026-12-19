@@ -138,6 +138,7 @@ function kawaiiWahl() {
         <button type="button" class="btn small" data-action="kawaii-probe" style="margin-top:8px">♪ Probehören</button>` : ""}
       <p class="small muted">Plopp beim Klicken, Glöckchen beim Seitenwechsel, Boing bei Reitern, Tasten-Ticks beim Tippen, Blubb bei Fenstern,
         Bling bei Meldungen, Ding-Dong wenn Nigel fertig ist, Mochi quietscht und kichert – und noch viel mehr.</p>
+      <a class="btn primary" href="#/boxen" style="margin:6px 0 4px">🎁 Zu den Glücksboxen – Designs, Mochi-Outfits und mehr freischalten</a>
       ${typeof kawaiiStickerAlbum === "function" ? kawaiiStickerAlbum() : ""}` : ""}`;
 }
 

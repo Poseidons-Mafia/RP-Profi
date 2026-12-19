@@ -44,6 +44,11 @@ const KAWAII_STICKER = [
   { id: "konfetti", emoji: "🎉", name: "Konfetti", text: "Etwas Neues angelegt", tipp: "Leg etwas Neues an." },
   { id: "kaching", emoji: "🪙", name: "Ka-Ching", text: "Rechnung als bezahlt markiert", tipp: "Wenn Geld reinkommt …" },
   { id: "flink", emoji: "⌨️", name: "Flinke Finger", text: "Richtig schnell getippt", tipp: "Tipp mal so schnell du kannst." },
+  { id: "erstebox", emoji: "🎁", name: "Auspacken!", text: "Die erste Glücksbox geöffnet", tipp: "Schau mal in die Glücksboxen." },
+  { id: "boxsammler", emoji: "🗃️", name: "Kistenstapler", text: "50 Glücksboxen geöffnet", tipp: "Öffne 50 Glücksboxen." },
+  { id: "mythfund", emoji: "🌈", name: "Mythischer Fund", text: "Etwas Mythisches gezogen", tipp: "Das Seltenste vom Seltenen …" },
+  { id: "jackpot", emoji: "🎰", name: "Jackpot!", text: "Den Jackpot geknackt", tipp: "Glücksrad oder Spielautomat – ganz oben gewinnen." },
+  { id: "glueckstag", emoji: "📅", name: "Treue Seele", text: "7 Tage Tagesbonus am Stück", tipp: "Hol dir eine Woche lang jeden Tag den Tagesbonus." },
   { id: "sammler", emoji: "🏆", name: "Sammelfieber", text: "20 Sticker gesammelt", tipp: "Sammle 20 Sticker." },
 ];
 
@@ -83,6 +88,7 @@ function kawaiiSticker(id) {
     const r = kwStickerEl.getBoundingClientRect();
     kawaiiFunken(r.left + 30, r.top + r.height / 2, { anzahl: 12, weite: 70 });
   }, 120);
+  if (typeof kawaiiGlitzer === "function") setTimeout(() => kawaiiGlitzer(40), 400);
   if (liste.length >= 20) setTimeout(() => kawaiiSticker("sammler"), 4000);
   if (typeof parseRoute === "function" && parseRoute().page === "einstellungen" && typeof render === "function") setTimeout(render, 50);
   return true;
@@ -145,6 +151,16 @@ const KAWAII_FREUNDE = {
     sprueche: ["Eilsache! Ich beeil mich ja schon … 🐌", "Akte wird zugestellt! Ankunft: bald.", "Fristwahrend? Ähm … ✿", "Langsam, aber gründlich ♡"],
     svg: `<svg viewBox="0 0 92 60" aria-hidden="true"><path d="M6 55Q6 47 18 47L66 47Q76 47 78 37L80 27Q82 22 84 27L85 47Q85 55 74 55Z" fill="#c8f0b8" stroke="#8fd17a" stroke-width="2" stroke-linejoin="round"/><path d="M80 27L75 12M84 27L89 13" stroke="#8fd17a" stroke-width="2.2" stroke-linecap="round"/><circle cx="75" cy="11" r="3.4" fill="#4a2a44"/><circle cx="89" cy="12" r="3.4" fill="#4a2a44"/><circle cx="76" cy="10" r="1.1" fill="#fff"/><circle cx="90" cy="11" r="1.1" fill="#fff"/><path d="M79 38q3 3 6 0" fill="none" stroke="#4a2a44" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="78" cy="42" rx="2.4" ry="1.4" fill="#ffb3d1"/><circle cx="40" cy="33" r="17" fill="#ffc6df" stroke="#f29cc4" stroke-width="2"/><path d="M40 33m0-3a3 3 0 1 1-3 3a6.5 6.5 0 1 1 6.5 6.5a11 11 0 1 1-11-11" fill="none" stroke="#f29cc4" stroke-width="2" stroke-linecap="round"/><g class="kw-f-akte"><rect x="28" y="6" width="9" height="4" rx="1" fill="#e0b85a"/><rect x="28" y="9" width="24" height="15" rx="2" fill="#ffd98a" stroke="#e0b85a" stroke-width="1.5"/><text x="36" y="21" font-size="10" font-weight="800" fill="#8a5d00" font-family="serif">§</text></g></svg>`,
   },
+  frosti: {
+    name: "Frosti", breite: 58, dauer: 18, gang: "watscheln", ton: "quak", gesperrt: "fr-frosti",
+    sprueche: ["Brrr, ist das kalt hier! 🐧", "Ich rutsch gleich los! ❄️", "Hast du Fisch? 🐟", "Watschel, watschel ♡"],
+    svg: `<svg viewBox="0 0 60 66" aria-hidden="true"><g class="kw-f-ente"><ellipse cx="30" cy="38" rx="20" ry="24" fill="#3b3f58" stroke="#2a2d40" stroke-width="2"/><ellipse cx="30" cy="42" rx="13" ry="18" fill="#fff"/><circle cx="24" cy="26" r="3" fill="#2a2d40"/><circle cx="36" cy="26" r="3" fill="#2a2d40"/><circle cx="25" cy="25" r="1" fill="#fff"/><circle cx="37" cy="25" r="1" fill="#fff"/><path d="M27 31l3 4 3-4z" fill="#ff9f43"/><ellipse cx="20" cy="33" rx="3" ry="1.8" fill="#ffb3d1"/><ellipse cx="40" cy="33" rx="3" ry="1.8" fill="#ffb3d1"/><path d="M10 38q-6 8-2 14M50 38q6 8 2 14" fill="none" stroke="#3b3f58" stroke-width="5" stroke-linecap="round"/><path d="M14 16q16-12 32 0" fill="none" stroke="#ff8cc6" stroke-width="5" stroke-linecap="round"/><path d="M22 61l-4 4M38 61l4 4" stroke="#ff9f43" stroke-width="4" stroke-linecap="round"/></g></svg>`,
+  },
+  glitzerhuf: {
+    name: "Glitzerhuf", breite: 104, dauer: 16, gang: "huepfen", ton: "magie", gesperrt: "fr-glitzerhuf", funkeln: true,
+    sprueche: ["Ich bin ein echtes Einhorn! 🦄✨", "Regenbogen gefällig? 🌈", "Glitzer für alle! ✦✦✦", "Du hast mich gefunden ♡"],
+    svg: `<svg viewBox="0 0 108 76" aria-hidden="true"><path d="M18 34q-14 2-12 20 6-6 10-4" fill="none" stroke="url(#kwRegen)" stroke-width="7" stroke-linecap="round"/><defs><linearGradient id="kwRegen" x1="0" x2="1"><stop offset="0" stop-color="#ff6fb0"/><stop offset=".33" stop-color="#ffd36b"/><stop offset=".66" stop-color="#7ee0c3"/><stop offset="1" stop-color="#9cc7ff"/></linearGradient></defs><g fill="#fff" stroke="#e3d6ea" stroke-width="1.5"><rect x="26" y="46" width="8" height="22" rx="4"/><rect x="38" y="46" width="8" height="22" rx="4"/><rect x="58" y="46" width="8" height="22" rx="4"/><rect x="70" y="46" width="8" height="22" rx="4"/></g><path d="M26 66h8M38 66h8M58 66h8M70 66h8" stroke="#c4aeff" stroke-width="4"/><ellipse cx="52" cy="42" rx="32" ry="16" fill="#fff" stroke="#e3d6ea" stroke-width="2"/><path d="M76 34L82 14Q92 10 96 20L98 34Q96 42 86 42Z" fill="#fff" stroke="#e3d6ea" stroke-width="2" stroke-linejoin="round"/><path d="M88 13L94 -4L95 14Z" fill="#ffd36b" stroke="#e0a800" stroke-width="1.2"/><path d="M80 14q-8 8-4 20M84 13q-6 10-2 18" fill="none" stroke="url(#kwRegen)" stroke-width="5" stroke-linecap="round"/><circle cx="90" cy="24" r="2.4" fill="#4a2a44"/><circle cx="91" cy="23" r=".8" fill="#fff"/><ellipse cx="92" cy="30" rx="3" ry="1.8" fill="#ffb3d1"/></svg>`,
+  },
   flausch: {
     name: "Flausch", breite: 110, dauer: 32, gang: "schweben", ton: "wolke", sticker: "flausch", oben: true,
     sprueche: ["Flausch-Alarm! ☁️", "Ich regne nur Herzchen ♡", "Wolke 7 meldet sich! ✧", "Huiii, hier oben ist's schön!"],
@@ -171,16 +187,31 @@ function kawaiiFreund(id, { rueckwaerts = Math.random() < 0.5 } = {}) {
     const r = knopf.getBoundingClientRect();
     kawaiiFunken(r.left + r.width / 2, r.top + 10, { anzahl: 12, weite: 60, oben: 30 });
     if (id === "flausch") kawaiiKonfetti(26, { zeichen: ["♥", "♡", "💧", "✦"], groesse: [12, 20] });
-    kawaiiSticker(f.sticker);
+    if (f.funkeln) kawaiiKonfetti(40, { zeichen: ["★", "♥", "✦", "🌈"], groesse: [14, 24] });
+    if (f.sticker) kawaiiSticker(f.sticker);
+    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(f.gesperrt ? 30 : 10, { passiv: true, x: r.left + r.width / 2, y: r.top });
     clearTimeout(pause);
     pause = setTimeout(() => el.classList.remove("pause", "spricht"), 2800);
   });
   el.addEventListener("animationend", (e) => { if (e.target === el) el.remove(); });
   document.body.append(el);
+  // Das Einhorn hinterlässt eine Glitzerspur
+  if (f.funkeln) {
+    const spur = setInterval(() => {
+      if (!el.isConnected) return clearInterval(spur);
+      if (el.classList.contains("pause")) return;
+      const r = knopf.getBoundingClientRect();
+      kawaiiFunken(r.left + (el.classList.contains("rueckwaerts") ? r.width - 10 : 10), r.top + r.height * 0.5, { anzahl: 3, zeichen: ["✦", "★", "♥"], farben: ["#ff6fb0", "#ffd36b", "#7ee0c3", "#9cc7ff"], weite: 20, oben: -6 });
+    }, 220);
+  }
   return el;
 }
+// Freunde, die man schon hat (Frosti und Glitzerhuf gibt es nur aus Glücksboxen)
+function kawaiiFreundeVerfuegbar() {
+  return Object.keys(KAWAII_FREUNDE).filter((id) => !KAWAII_FREUNDE[id].gesperrt || (typeof schatzBesitzt === "function" && schatzBesitzt(KAWAII_FREUNDE[id].gesperrt)));
+}
 function kawaiiParade() {
-  Object.keys(KAWAII_FREUNDE).forEach((id, i) => setTimeout(() => kawaiiFreund(id, { rueckwaerts: false }), i * 1400));
+  kawaiiFreundeVerfuegbar().forEach((id, i) => setTimeout(() => kawaiiFreund(id, { rueckwaerts: false }), i * 1400));
 }
 
 // ---------- Glücksherzen ----------
@@ -199,6 +230,7 @@ function kawaiiGlueck() {
     const n = kawaiiGlueckZahl() + 1;
     try { localStorage.setItem(KAWAII_GLUECK_KEY, String(n)); } catch {}
     kawaiiTon("fangen");
+    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(25, { x: r.left + r.width / 2, y: r.top });
     kawaiiFunken(r.left + r.width / 2, r.top + r.height / 2, { anzahl: 16, zeichen: ["♥", "✦", "★", "✧"], farben: ["#ffd36b", "#ffb703", "#fff3b0", "#ff8cc6"], weite: 80 });
     if (typeof mochiSagt === "function") mochiSagt(n === 1 ? "Du hast ein Glücksherz gefangen! 💛" : `Glücksherz Nr. ${n}! ✧`, 2800);
     if (typeof mochiStimmung === "function") mochiStimmung("froh", 1600);
@@ -219,7 +251,7 @@ function kawaiiGlueck() {
   }
   function planeFreund(ms) {
     setTimeout(() => {
-      if (frei() && !document.querySelector(".kw-freund")) kawaiiFreund(kwAus(Object.keys(KAWAII_FREUNDE)));
+      if (frei() && !document.querySelector(".kw-freund")) kawaiiFreund(kwAus(kawaiiFreundeVerfuegbar()));
       planeFreund(kwZufall(110000, 240000));
     }, ms);
   }

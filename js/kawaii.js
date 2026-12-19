@@ -150,7 +150,11 @@ function kawaiiAktualisieren() {
     if (!kawaiiAn() || e.button !== 0) return;
     const ziel = e.target instanceof Element ? e.target : null;
     if (ziel && ziel.closest("input, textarea, select, [contenteditable='true'], .kw-mochi")) return;
-    kawaiiFunken(e.clientX, e.clientY, { anzahl: 6, zeichen: ["♥", "♡", "♥", "✦"], weite: 42, oben: 16 });
+    // Glitzer-Effekt aus den Glücksboxen (js/kawaii-schatz.js), sonst Herzchen
+    const eff = typeof kawaiiEffekt === "function" ? kawaiiEffekt() : null;
+    kawaiiFunken(e.clientX, e.clientY, eff
+      ? { anzahl: 6 + (eff.extra || 0), zeichen: eff.zeichen, farben: eff.farben, weite: 42 + (eff.extra || 0) * 6, oben: 16 }
+      : { anzahl: 6, zeichen: ["♥", "♡", "♥", "✦"], weite: 42, oben: 16 });
   }, { passive: true });
 
   // ---------- Funkelspur hinter der Maus ----------
@@ -166,10 +170,11 @@ function kawaiiAktualisieren() {
       const s = document.createElement("span");
       s.className = "kw-spur";
       s.setAttribute("aria-hidden", "true");
-      s.textContent = Math.random() < 0.5 ? "✦" : Math.random() < 0.5 ? "⋆" : "♡";
+      const eff = typeof kawaiiEffekt === "function" ? kawaiiEffekt() : null;
+      s.textContent = eff ? kwAus(eff.zeichen) : Math.random() < 0.5 ? "✦" : Math.random() < 0.5 ? "⋆" : "♡";
       s.style.left = e.clientX + 8 + "px";
       s.style.top = e.clientY + 10 + "px";
-      s.style.setProperty("--c", KAWAII_FARBEN[Math.floor(Math.random() * KAWAII_FARBEN.length)]);
+      s.style.setProperty("--c", kwAus(eff ? eff.farben : KAWAII_FARBEN));
       s.style.setProperty("--s", (9 + Math.random() * 7).toFixed(0) + "px");
       document.body.append(s);
       spuren++;
@@ -212,7 +217,8 @@ function kawaiiAktualisieren() {
         if (id === "main" && typeof myName === "function" && state.me) name = myName();
         else if (typeof portal === "object" && portal && portal.daten) name = portal.daten.name || "";
       } catch {}
-      const vorname = String(name || "").split(" ")[0];
+      const titel = typeof schatzTitel === "function" ? schatzTitel() : "";
+      const vorname = [titel, String(name || "").split(" ")[0]].filter(Boolean).join(" ");
       setTimeout(() => mochiSagt(vorname ? `Hallo ${vorname}! Schön, dass du da bist ♡` : "Hallo! Schön, dass du da bist ♡", 4200), 900);
     }).observe(bereich, { attributes: true, attributeFilter: ["hidden"] });
   });

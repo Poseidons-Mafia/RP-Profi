@@ -37,6 +37,7 @@ const VIEWS = {};
 // Auf großen Bildschirmen und Tablets als Lackschiene links, auf dem Handy als Lackleiste unten
 // (die Punkte aus TABBAR, in der Mitte „Neu“) plus „Mehr“-Kachelmenü.
 // taste = zweite Taste nach „G“ (G A → Akten …); unten = steht in der Schiene unten statt in einer Gruppe
+// zeigen = Funktion: Menüpunkt nur, wenn sie true liefert (z. B. Glücksboxen nur im Kawaii-Modus; die Suche findet sie immer)
 const NAV = [
   { page: "uebersicht", label: "Heute", href: "#/", gruppe: "Arbeit", taste: "h", worte: "start übersicht dashboard mein tag" },
   { page: "akten", label: "Akten", href: "#/akten", gruppe: "Arbeit", taste: "a", worte: "fälle verzeichnis aktenliste" },
@@ -399,7 +400,7 @@ function renderNav(route) {
   const badges = typeof neuZahlen === "function" ? neuZahlen(route) : {};
   const badge = (n) => (badges[n.page]
     ? html`<span class="nav-badge neu" title="${neuTitel(badges[n.page])}" aria-label="${badges[n.page]} neu">${badges[n.page]}</span>` : "");
-  const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page]);
+  const sichtbar = NAV.filter((n) => erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page] && (!n.zeigen || n.zeigen()));
   const oben = sichtbar.filter((n) => !n.unten);
   const unten = sichtbar.filter((n) => n.unten);
   const gruppen = [...new Set(oben.map((n) => n.gruppe))].map((g) => ({ name: g, items: oben.filter((n) => n.gruppe === g) }));
