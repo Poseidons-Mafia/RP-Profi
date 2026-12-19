@@ -413,8 +413,10 @@ und Änderungen erscheinen bei allen sofort.
   „Bewegung reduzieren“ am Gerät ohnehin aus (`css/09-animationen.css`, `js/animationen.js`).
 - **Kawaii-Modus ♡:** Pastellfarben (hell und dunkel), runde Schriften (Nunito, Fredoka), Bonbon-Schiene, Herzchen-Muster,
   Schleifchen an Logo und Nigel, ✿ an Überschriften, Kaomoji in Meldungen, Herz-Mauszeiger, schwebende Herzchen, Herzchen beim
-  Klicken, Funkelspur, Funken bei Meldungen und das Maskottchen **Mochi** (unten links, gibt bei Klick liebe Sprüche). Optional
-  **süße Töne**. Einschalten unter **Einstellungen → Darstellung**, im Ich-Menü, im „Mehr“-Menü (Handy), über das Herz oben
+  Klicken, Funkelspur, Funken bei Meldungen und das Maskottchen **Mochi** (unten links, gibt bei Klick liebe Sprüche). Nigels
+  Arbeitsbereich wird ebenfalls pastellig. **Süße Töne** (im Kawaii-Modus standardmäßig an, Lautstärke leise/mittel/laut, „Probehören“):
+  Plopp, Glöckchen beim Seitenwechsel, Boing, Tasten-Ticks, Blubb bei Fenstern, Bling/Wah-wah bei Meldungen, Ding-Dong wenn Nigel
+  fertig ist, Mochi quietscht und kichert – alles live erzeugt (`js/kawaii-toene.js`, keine Tondateien). Einschalten unter **Einstellungen → Darstellung**, im Ich-Menü, im „Mehr“-Menü (Handy), über das Herz oben
   rechts (auch in den Portalen) oder in der Suche („Kawaii“). Gilt je Browser; Dokument-Vorschau und Druck bleiben seriös
   (`css/10-kawaii.css`, `js/kawaii.js`).
 - **Anmeldung:** eine Mappe mit drei Reitern – **Kanzlei** (Discord oder E-Mail und Passwort), **Mandant** (Discord; wer hier
@@ -791,5 +793,5 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 | `tools/test-konten/` | lokaler Test für Update 11, 12, 20 und 22 (Nachbau der Supabase-Umgebung + Szenarien) |
 | `supabase/functions/ki-assistent/` | Edge Function: Anmeldung, Rechte, KI-Budget, Arbeitsmodi, Kontext, Werkzeuge (Gesetze/Paragraphen/Akten finden), Anfrage an das eingestellte Modell (OpenRouter), Live-Fortschritt als Stream |
 | `css/09-animationen.css`, `js/animationen.js` | Animationen (Seitenwechsel, Knöpfe, Meldungen, Kreis beim Design-Wechsel), Schalter „Animationen“ |
-| `css/10-kawaii.css`, `js/kawaii.js` | Kawaii-Modus: Farben, Deko, Herzchen, Funkelspur, Maskottchen Mochi, süße Töne |
+| `css/10-kawaii.css`, `js/kawaii.js`, `js/kawaii-toene.js` | Kawaii-Modus: Farben, Deko, Herzchen, Funkelspur, Maskottchen Mochi, süße Töne (Web Audio) |
 | `assets/fonts/` | Archivo (Oberfläche), Newsreader (Dokumente und Gesetzestexte), JetBrains Mono, die Schreibschrift „Great Vibes“ für Unterschriften sowie Nunito und Fredoka für den Kawaii-Modus (alle SIL Open Font License) |

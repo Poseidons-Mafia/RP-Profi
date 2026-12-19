@@ -1,0 +1,264 @@
+// =============================================================
+//  Wiwang Law – Kawaii-Töne ♪ (nur im Kawaii-Modus)
+//
+//  Alle Geräusche entstehen live mit der Web-Audio-API – keine Tondateien.
+//  Ein/aus und Lautstärke: Einstellungen → Darstellung (im Kawaii-Modus
+//  standardmäßig an). Browser spielen erst nach dem ersten Klick Töne ab.
+//
+//  Klick → Plopp · Navigation → Glöckchen-Arpeggio · Reiter/Schalter → Boing
+//  Häkchen → Plipp · Tippen → Tasten-Tick · Darüberfahren → leises Ticken
+//  Dialog/Menü auf/zu → Blubb · Löschen → Oje · Hell/Dunkel → Wusch
+//  Meldung → Bling bzw. Wah-wah · Nigel fertig → Ding-Dong · Glocke → Bimmeln
+//  Kopieren → Blip-Blip · Mochi → Quietschen/Kichern/Hüpfen · Kawaii an → Magie
+// =============================================================
+
+const KAWAII_TOENE_KEY = "wiwang-kawaii-toene";        // "aus" = stumm (Standard: an)
+const KAWAII_LAUT_KEY = "wiwang-kawaii-lautstaerke";   // "leise" | "mittel" | "laut"
+const KAWAII_LAUT = { leise: 0.45, mittel: 1, laut: 1.7 };
+
+function kawaiiToeneAn() { try { return localStorage.getItem(KAWAII_TOENE_KEY) !== "aus"; } catch { return true; } }
+function kawaiiLautstaerke() {
+  try { const l = localStorage.getItem(KAWAII_LAUT_KEY); return KAWAII_LAUT[l] ? l : "mittel"; } catch { return "mittel"; }
+}
+
+let kwAudio = null;
+let kwMaster = null;
+let kwRauschPuffer = null;
+function kwKontext() {
+  if (!kwAudio) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { kwAudio = new AC(); } catch { return null; }
+    // Kompressor: viele Töne gleichzeitig übersteuern nicht
+    const komp = kwAudio.createDynamicsCompressor();
+    komp.threshold.value = -20; komp.knee.value = 12; komp.ratio.value = 6;
+    kwMaster = kwAudio.createGain();
+    kwMaster.connect(komp);
+    komp.connect(kwAudio.destination);
+  }
+  if (kwAudio.state === "suspended") kwAudio.resume().catch(() => {});
+  kwMaster.gain.value = 0.22 * KAWAII_LAUT[kawaiiLautstaerke()];
+  return kwAudio;
+}
+
+const kwHz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+const kwZufall = (a, b) => a + Math.random() * (b - a);
+const kwAus = (liste) => liste[Math.floor(Math.random() * liste.length)];
+
+// Ein Ton: Frequenz (auf Wunsch gleitend), weiche Hüllkurve, Wellenform, Vibrato
+function kwNote(ac, { f, bis, t = 0, d = 0.12, typ = "sine", vol = 0.5, vib = 0, vibF = 18, an = 0.008 }) {
+  const start = ac.currentTime + t;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = typ;
+  o.frequency.setValueAtTime(f, start);
+  if (bis) o.frequency.exponentialRampToValueAtTime(bis, start + d);
+  if (vib) {
+    const lfo = ac.createOscillator();
+    const tiefe = ac.createGain();
+    lfo.frequency.value = vibF;
+    tiefe.gain.value = vib;
+    lfo.connect(tiefe).connect(o.frequency);
+    lfo.start(start);
+    lfo.stop(start + d + 0.05);
+  }
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(vol, start + an);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + d);
+  o.connect(g).connect(kwMaster);
+  o.start(start);
+  o.stop(start + d + 0.05);
+}
+
+// Rauschen durch einen wandernden Filter („Wusch“)
+function kwRauschen(ac, { t = 0, d = 0.35, von = 400, bis = 3000, q = 2, vol = 0.35 }) {
+  if (!kwRauschPuffer) {
+    kwRauschPuffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const daten = kwRauschPuffer.getChannelData(0);
+    for (let i = 0; i < daten.length; i++) daten[i] = Math.random() * 2 - 1;
+  }
+  const start = ac.currentTime + t;
+  const quelle = ac.createBufferSource();
+  quelle.buffer = kwRauschPuffer;
+  const filter = ac.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(von, start);
+  filter.frequency.exponentialRampToValueAtTime(bis, start + d);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(vol, start + d * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + d);
+  quelle.connect(filter).connect(g).connect(kwMaster);
+  quelle.start(start);
+  quelle.stop(start + d + 0.05);
+}
+
+const KAWAII_KLAENGE = {
+  // Klicks und Tasten
+  pop: (ac) => { const f = kwZufall(520, 720); kwNote(ac, { f, bis: f * 1.9, d: 0.07, vol: 0.55 }); },
+  tick: (ac) => kwNote(ac, { f: kwZufall(1800, 2200), typ: "triangle", d: 0.03, vol: 0.1 }),
+  tipp: (ac) => kwNote(ac, { f: kwAus([1250, 1400, 1550, 1700, 1850]), typ: "triangle", d: 0.035, vol: 0.13 }),
+  loeschen: (ac) => kwNote(ac, { f: 820, bis: 600, typ: "triangle", d: 0.05, vol: 0.13 }),
+  enter: (ac) => { kwNote(ac, { f: 880, bis: 1320, d: 0.06, vol: 0.35 }); kwNote(ac, { f: 1760, t: 0.05, d: 0.1, vol: 0.2 }); },
+  funkeln: (ac) => { kwNote(ac, { f: kwHz(96 + Math.floor(Math.random() * 8)), d: 0.09, vol: 0.12 }); kwNote(ac, { f: kwHz(100 + Math.floor(Math.random() * 6)), t: 0.06, d: 0.12, vol: 0.09 }); },
+  // Reiter, Schalter, Häkchen
+  boing: (ac) => { kwNote(ac, { f: 260, bis: 780, d: 0.09, vol: 0.45 }); kwNote(ac, { f: 780, bis: 420, t: 0.08, d: 0.18, vol: 0.35, vib: 30, vibF: 22 }); },
+  haken: (ac) => { kwNote(ac, { f: 660, bis: 1000, d: 0.08, vol: 0.4 }); kwNote(ac, { f: 1320, t: 0.06, d: 0.1, vol: 0.22 }); },
+  hakenAus: (ac) => kwNote(ac, { f: 1000, bis: 560, d: 0.11, vol: 0.32 }),
+  klapp: (ac) => kwNote(ac, { f: 700, bis: 950, d: 0.06, vol: 0.22 }),
+  // Fenster und Menüs
+  auf: (ac) => { kwNote(ac, { f: 420, bis: 980, d: 0.11, vol: 0.42 }); kwNote(ac, { f: 980, bis: 1400, t: 0.08, d: 0.1, vol: 0.25 }); },
+  zu: (ac) => kwNote(ac, { f: 980, bis: 380, d: 0.15, vol: 0.36 }),
+  plink: (ac) => { kwNote(ac, { f: 1568, typ: "triangle", d: 0.09, vol: 0.3 }); kwNote(ac, { f: 2093, typ: "triangle", t: 0.05, d: 0.13, vol: 0.22 }); },
+  // Seitenwechsel: kleines Glöckchen-Arpeggio, jedes Mal etwas anders
+  seite: (ac) => {
+    const lauf = kwAus([[72, 76, 79], [74, 79, 83], [79, 76, 84], [72, 79, 84], [76, 79, 83, 88]]);
+    lauf.forEach((n, i) => {
+      kwNote(ac, { f: kwHz(n), typ: "triangle", t: i * 0.055, d: 0.16, vol: 0.28 });
+      kwNote(ac, { f: kwHz(n + 12), t: i * 0.055, d: 0.12, vol: 0.08 });
+    });
+  },
+  // Meldungen
+  bling: (ac) => {
+    [84, 88, 91, 96].forEach((n, i) => kwNote(ac, { f: kwHz(n), t: i * 0.06, d: 0.28, vol: 0.32 }));
+    kwNote(ac, { f: kwHz(103), t: 0.28, d: 0.1, vol: 0.1 });
+    kwNote(ac, { f: kwHz(100), t: 0.34, d: 0.12, vol: 0.08 });
+  },
+  traurig: (ac) => {
+    [67, 66, 65].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: i * 0.24, d: 0.22, vol: 0.32, vib: 5, vibF: 6 }));
+    kwNote(ac, { f: kwHz(64), typ: "triangle", t: 0.72, d: 0.6, vol: 0.32, vib: 12, vibF: 7 });
+  },
+  oje: (ac) => kwNote(ac, { f: 620, bis: 300, typ: "triangle", d: 0.32, vol: 0.34, vib: 14, vibF: 9 }),
+  // Hell/Dunkel, Senden, Kopieren
+  wusch: (ac) => { kwRauschen(ac, { d: 0.42, von: 300, bis: 4200, vol: 0.4 }); kwNote(ac, { f: 600, bis: 1300, d: 0.3, vol: 0.12 }); },
+  senden: (ac) => { kwRauschen(ac, { d: 0.3, von: 700, bis: 5200, vol: 0.22 }); kwNote(ac, { f: 500, bis: 1500, d: 0.2, vol: 0.3 }); },
+  kopieren: (ac) => { kwNote(ac, { f: 1400, d: 0.05, vol: 0.3 }); kwNote(ac, { f: 1760, t: 0.07, d: 0.07, vol: 0.3 }); },
+  // Nigel ist fertig, Glocke
+  fertig: (ac) => {
+    kwNote(ac, { f: 1318.5, d: 0.55, vol: 0.38 }); kwNote(ac, { f: 2637, d: 0.3, vol: 0.06 });
+    kwNote(ac, { f: 1046.5, t: 0.22, d: 0.8, vol: 0.34 }); kwNote(ac, { f: 2093, t: 0.22, d: 0.4, vol: 0.06 });
+  },
+  glocke: (ac) => {
+    [0, 0.16].forEach((t) => { kwNote(ac, { f: 2093, t, d: 0.7, vol: 0.22 }); kwNote(ac, { f: 3136, t, d: 0.4, vol: 0.08 }); });
+  },
+  // Mochi
+  quietschen: (ac) => { kwNote(ac, { f: 900, bis: 1900, d: 0.08, vol: 0.38 }); kwNote(ac, { f: 1900, bis: 1300, t: 0.07, d: 0.1, vol: 0.3 }); },
+  kichern: (ac) => {
+    [1300, 1560, 1250, 1500, 1200].forEach((f, i) => kwNote(ac, { f, t: i * 0.075, d: 0.065, vol: 0.34 - i * 0.05, vib: 40, vibF: 30 }));
+  },
+  huepfer: (ac) => { kwNote(ac, { f: 300, bis: 900, d: 0.12, vol: 0.4 }); kwNote(ac, { f: 900, bis: 520, t: 0.12, d: 0.1, vol: 0.25 }); },
+  hm: (ac) => kwNote(ac, { f: 600, bis: 760, d: 0.09, vol: 0.18 }),
+  hallo: (ac) => [79, 83, 86, 91].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: i * 0.09, d: 0.2, vol: 0.32 })),
+  // Kawaii an/aus
+  magie: (ac) => {
+    kwNote(ac, { f: 400, bis: 2200, d: 0.45, vol: 0.28, vib: 15, vibF: 12 });
+    for (let i = 0; i < 9; i++) kwNote(ac, { f: kwHz(94 + Math.floor(Math.random() * 14)), t: 0.2 + i * 0.05, d: 0.12, vol: 0.14 });
+  },
+  tschuess: (ac) => { kwNote(ac, { f: 1400, bis: 300, d: 0.55, vol: 0.28, vib: 8, vibF: 8 }); kwNote(ac, { f: kwHz(72), t: 0.45, d: 0.3, vol: 0.12 }); },
+};
+
+// Mindestabstand je Klang, damit schnelle Folgen nicht knattern
+const KAWAII_ABSTAND = { tick: 70, tipp: 28, loeschen: 40, pop: 30, funkeln: 60, seite: 150, glocke: 400 };
+const kwZuletzt = {};
+function kawaiiTon(name, { trotzdem = false } = {}) {
+  if (!trotzdem && (!kawaiiAn() || !kawaiiToeneAn())) return;
+  if (document.hidden || !KAWAII_KLAENGE[name]) return;
+  const jetzt = performance.now();
+  if (jetzt - (kwZuletzt[name] || 0) < (KAWAII_ABSTAND[name] || 40)) return;
+  kwZuletzt[name] = jetzt;
+  const ac = kwKontext();
+  if (!ac) return;
+  try { KAWAII_KLAENGE[name](ac); } catch (e) { console.warn(e); }
+}
+
+// Kleines Konzert zum Probehören
+function kawaiiProbe() {
+  [["hallo", 0], ["pop", 520], ["boing", 820], ["haken", 1180], ["bling", 1500], ["kichern", 2100], ["magie", 2650]]
+    .forEach(([name, ms]) => setTimeout(() => kawaiiTon(name, { trotzdem: true }), ms));
+}
+
+(function () {
+  const aktiv = () => kawaiiAn() && kawaiiToeneAn();
+
+  // Welcher Klang passt zu einem Klick?
+  function klickKlang(el) {
+    if (el.closest(".kw-mochi, [data-action^='kawaii-']")) return null;                         // eigene Töne
+    if (el.closest("input, textarea, select, [contenteditable='true'], label")) return null;      // Häkchen/Tippen eigens
+    if (el.closest(".btn.danger, .danger, .gefahr, [data-action*='loeschen'], [data-action*='entfernen']")) return "oje";
+    if (el.closest(".theme-btn, [data-action='theme-umschalten'], [data-action='design-waehlen']")) return "wusch";
+    if (el.closest(".glocke")) return "glocke";
+    if (el.closest("[data-action*='kopieren']")) return "kopieren";
+    if (el.closest(".nw-senden, .ki-senden")) return "senden";
+    if (el.closest(".seg-tab, .nw-segment button, [role='tab'], .tabs a, .nw-reiter, .mappe-reiter button, .schalter")) return "boing";
+    if (el.closest("summary")) return "klapp";
+    if (el.closest("a[href^='#']:not([data-action])")) return null;                               // Seitenwechsel klingt selbst
+    if (el.closest(".btn, button, [data-action], a[href], [role='button'], [role='menuitem'], .klickbar")) return "pop";
+    return "funkeln";                                                                             // Klick ins Leere funkelt
+  }
+
+  document.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !aktiv() || !(e.target instanceof Element)) return;
+    kwKontext(); // Audio im Klick freischalten (iPhone)
+    const klang = klickKlang(e.target);
+    if (klang) kawaiiTon(klang);
+  }, { passive: true, capture: true });
+
+  // Häkchen, Auswahlfelder
+  document.addEventListener("change", (e) => {
+    if (!aktiv() || !(e.target instanceof Element)) return;
+    if (e.target.matches("input[type='checkbox']")) kawaiiTon(e.target.checked ? "haken" : "hakenAus");
+    else if (e.target.matches("input[type='radio'], select")) kawaiiTon("plink");
+  }, true);
+
+  // Tippen
+  document.addEventListener("keydown", (e) => {
+    if (!aktiv() || e.ctrlKey || e.metaKey || e.altKey || !(e.target instanceof Element)) return;
+    if (!e.target.matches("input, textarea, [contenteditable='true']")) return;
+    if (e.key === "Backspace" || e.key === "Delete") kawaiiTon("loeschen");
+    else if (e.key === "Enter") kawaiiTon("enter");
+    else if (e.key.length === 1) kawaiiTon("tipp");
+  }, true);
+
+  // Leises Ticken beim Darüberfahren (nur Maus)
+  let zuletztDrueber = null;
+  document.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse" || !aktiv() || !(e.target instanceof Element)) return;
+    const el = e.target.closest(".btn, .nav-item, .seg-tab, .nav-kachel, .kpi-kachel, a.card, .pop-zeile, .sheet-zeile, .nw-chat-item, .nw-modus-karte, .kw-mochi");
+    if (!el || el === zuletztDrueber) return;
+    zuletztDrueber = el;
+    kawaiiTon(el.classList.contains("kw-mochi") ? "hm" : "tick");
+  }, { passive: true });
+
+  // Dialoge auf/zu
+  new MutationObserver((liste) => {
+    if (!aktiv()) return;
+    for (const m of liste) {
+      if (m.target.tagName !== "DIALOG") continue;
+      kawaiiTon(m.target.hasAttribute("open") ? "auf" : "zu");
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ["open"], subtree: true });
+
+  // Aufklappmenüs (Popover)
+  document.addEventListener("toggle", (e) => {
+    if (!aktiv() || !(e.target instanceof Element) || !e.target.hasAttribute("popover")) return;
+    if (e.newState === "open") kawaiiTon("plink");
+  }, true);
+
+  // Seitenwechsel
+  window.addEventListener("hashchange", () => { if (aktiv()) kawaiiTon("seite"); });
+
+  // Nigel ist fertig (Arbeitsbereich und Handy)
+  document.addEventListener("nigel-fertig", () => kawaiiTon("fertig"));
+
+  // Neue Benachrichtigung: die Glocke bimmelt
+  const glocke = document.getElementById("btn-glocke");
+  if (glocke) {
+    new MutationObserver(() => { if (glocke.classList.contains("klingelt")) kawaiiTon("glocke"); })
+      .observe(glocke, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  // Kopieren und Einfügen
+  document.addEventListener("copy", () => kawaiiTon("kopieren"));
+  document.addEventListener("paste", () => kawaiiTon("funkeln"));
+})();

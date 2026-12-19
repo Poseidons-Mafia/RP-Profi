@@ -155,7 +155,8 @@
       input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea {
         transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
       }
-      input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible, select:focus-visible, textarea:focus-visible {
+      /* Ohne Rand gestaltete Felder (Nigels Eingabe, Handy, Suche, Verlaufseintrag) leuchten über ihren Rahmen, nicht selbst */
+      :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(:is(.nw-eingabe-feld, .ki-eingabe, .cmd-kopf, .entry-form) *):focus-visible {
         box-shadow: 0 0 0 4px var(--brand-gold-soft);
       }
       input[type="checkbox"], input[type="radio"] { transition: transform 0.2s var(--feder); }

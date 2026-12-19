@@ -1253,6 +1253,8 @@
   .nw-dokument { border-color: var(--gold-rand); border-radius: 12px; }
   .nw-dokument-kopf { background: var(--brand-gold-soft); color: var(--brand-gold-text); font-size: 0.8125rem; }
   .nw-dokument-text, .nw-entwurf-feld, .nw-entwurf-vorschau { font-family: var(--font-serif); }
+  /* Entwurf als richtiges Blatt (sonst gewinnt textarea { min-height: 0 } aus den Komponenten) */
+  .nw-entwurf-feld { min-height: 46vh; }
   .nw-msg-fusszeile { border-top-color: var(--border-subtle); }
   .nw-schritt-zeichen { color: var(--text-primary); }
   .nw-schritt-treffer { color: var(--status-success); }
