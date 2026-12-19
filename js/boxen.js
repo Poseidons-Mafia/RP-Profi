@@ -21,9 +21,10 @@ BEREICH_REITER.boxen = [
   { id: "rad", label: "Glücksrad", kurz: "Rad", worte: "drehen gratis täglich" },
   { id: "automat", label: "Spielautomat", kurz: "Automat", worte: "slots einarmiger bandit einsatz" },
   { id: "sammlung", label: "Sammlung", worte: "ausrüsten designs mochi fell hut effekte klänge titel statistik" },
+  { id: "konten", label: "Konten", recht: "glitzer_lesen", worte: "glitzer aufladen abziehen verwaltung accounts guthaben spielstand" },
 ];
 
-const bx = { laeuft: false, frisch: false, einsatz: 25, radWinkel: 0, letzteBox: null, automatText: "" };
+const bx = { konten: { zeit: 0 }, laeuft: false, frisch: false, einsatz: 25, radWinkel: 0, letzteBox: null, automatText: "" };
 
 const bxTon = (name) => { if (typeof kawaiiTon === "function") kawaiiTon(name, { trotzdem: typeof kawaiiToeneAn === "function" && kawaiiToeneAn() }); };
 const bxBewegung = () => typeof animationenAn !== "function" || animationenAn();
@@ -83,7 +84,7 @@ function bxSeite(route) {
   const aktiv = aktiverReiter("boxen", route.id);
   const s = schatz();
   const titel = schatzTitel();
-  const inhalt = { "": bxTabBoxen, rad: bxTabRad, automat: bxTabAutomat, sammlung: bxTabSammlung }[aktiv ? aktiv.id : ""] || bxTabBoxen;
+  const inhalt = { "": bxTabBoxen, rad: bxTabRad, automat: bxTabAutomat, sammlung: bxTabSammlung, konten: bxTabKonten }[aktiv ? aktiv.id : ""] || bxTabBoxen;
   return html`
     <div class="page bx-seite">
       <div class="page-head">
@@ -265,6 +266,73 @@ function bxTabSammlung() {
       </dl>
     </section>
     ${["design", "fell", "hut", "effekt", "klick", "titel", "freund", "sticker"].map(gruppe)}`;
+}
+
+// ---------- Konten (Recht „glitzer_lesen“ / „glitzer_schreiben“) ----------
+async function bxKontenLaden(neu = false) {
+  const k = bx.konten;
+  if (k.laedt || (!neu && k.zeit && Date.now() - k.zeit < 30000)) return;
+  k.laedt = true;
+  const [a, b] = await Promise.all([
+    db.from("kawaii_schatz").select("user_id, glitzer, daten, aktualisiert"),
+    db.from("kawaii_glitzer_buchungen").select("*").order("erstellt", { ascending: false }).limit(300),
+  ]);
+  bx.konten = { zeit: Date.now(), fehler: (a.error || b.error) ? (a.error || b.error).message : "", schatz: a.data || [], buchungen: b.data || [] };
+  if (parseRoute().page === "boxen" && !bx.laeuft) render();
+}
+function bxTabKonten() {
+  const k = bx.konten;
+  if (!k.zeit && !k.laedt) setTimeout(() => bxKontenLaden(), 0);
+  if (!k.zeit) return html`<section class="card"><div class="loading"><span class="spinner"></span><p>Konten werden geladen …</p></div></section>`;
+  if (k.fehler) return html`<section class="card"><h2>Konnte nicht laden</h2><p>${k.fehler}</p><p class="muted">Ist Datenbank-Update 31 eingespielt?</p></section>`;
+  const schreiben = erlaubt("glitzer_schreiben");
+  const stand = new Map(k.schatz.map((r) => [r.user_id, r]));
+  const offen = {};
+  k.buchungen.filter((b) => !b.abgeholt).forEach((b) => { offen[b.user_id] = (offen[b.user_id] || 0) + b.betrag; });
+  const ids = [...new Set([...state.profiles.filter((p) => p.status !== "Ausgeschieden").map((p) => p.user_id), ...stand.keys()])];
+  const zeilen = ids.map((id) => {
+    const r = stand.get(id);
+    const d = (r && r.daten) || {};
+    const besitz = Object.keys(d.besitz || {}).filter((x) => belohnung(x) && belohnung(x).typ !== "glitzer").length;
+    return { id, name: personName(id, "Account ohne Profil"), rang: profileOf(id) ? rangName(profileOf(id)) : "", glitzer: r ? r.glitzer : null,
+      boxen: (d.stats && d.stats.boxen) || 0, besitz, bester: belohnung(d.stats && d.stats.bester), zeit: r && r.aktualisiert, offen: offen[id] || 0 };
+  }).sort((x, y) => (y.glitzer ?? -1) - (x.glitzer ?? -1) || x.name.localeCompare(y.name));
+  const summe = zeilen.reduce((a, z) => a + (z.glitzer || 0), 0);
+  const zaehlbar = BELOHNUNGEN.filter((b) => b.typ !== "glitzer").length;
+  return html`
+    <section class="card">
+      <div class="card-head"><h2>Glitzer je Account</h2>
+        <div class="page-actions">
+          <button class="btn small" data-action="bx-konten-neu">Aktualisieren</button>
+          ${schreiben ? html`<button class="btn small primary" data-action="bx-aufladen" data-user="">✦ Allen aufladen …</button>` : ""}
+        </div></div>
+      <p class="small muted">Insgesamt ${glitzerText(summe)} ✦ bei ${zeilen.filter((z) => z.glitzer !== null).length} Accounts mit Spielstand.
+        Aufladungen holt die Website beim nächsten Besuch des Accounts ab (spätestens nach einer Minute) – bis dahin stehen sie unter „offen“.</p>
+      <div class="table-wrap"><table class="rows bx-konten">
+        <thead><tr><th>Account</th><th class="num">Glitzer</th><th class="num">Offen</th><th class="num">Boxen</th><th>Sammlung</th><th>Bester Fund</th><th>Zuletzt</th>${schreiben ? html`<th></th>` : ""}</tr></thead>
+        <tbody>${zeilen.map((z) => html`<tr>
+          <td><strong>${z.name}</strong>${z.rang ? html`<div class="small muted">${z.rang}</div>` : ""}</td>
+          <td class="num"><strong>${z.glitzer === null ? html`<span class="muted">–</span>` : `${glitzerText(z.glitzer)} ✦`}</strong></td>
+          <td class="num">${z.offen ? html`<span class="${z.offen > 0 ? "bx-plus-text" : "bx-minus-text"}">${z.offen > 0 ? "+" : ""}${glitzerText(z.offen)} ✦</span>` : ""}</td>
+          <td class="num">${z.boxen}</td>
+          <td>${z.glitzer === null ? "" : `${z.besitz}/${zaehlbar}`}</td>
+          <td>${z.bester ? html`${z.bester.emoji} ${z.bester.name}` : ""}</td>
+          <td class="small muted">${z.zeit ? fmt.datumZeit(z.zeit) : "noch nie gespielt"}</td>
+          ${schreiben ? html`<td><button class="btn small" data-action="bx-aufladen" data-user="${z.id}">Aufladen</button></td>` : ""}
+        </tr>`)}</tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>Letzte Aufladungen</h2>
+      ${k.buchungen.length ? html`<div class="table-wrap"><table class="rows">
+        <thead><tr><th>Wann</th><th>Für</th><th class="num">Glitzer</th><th>Grund</th><th>Von</th><th>Status</th></tr></thead>
+        <tbody>${k.buchungen.slice(0, 50).map((b) => html`<tr>
+          <td class="small">${fmt.datumZeit(b.erstellt)}</td><td>${personName(b.user_id, "Account")}</td>
+          <td class="num"><strong class="${b.betrag > 0 ? "bx-plus-text" : "bx-minus-text"}">${b.betrag > 0 ? "+" : ""}${glitzerText(b.betrag)} ✦</strong></td>
+          <td>${b.grund || html`<span class="muted">–</span>`}</td><td>${b.von ? personName(b.von) : "–"}</td>
+          <td class="small">${b.abgeholt ? `abgeholt ${fmt.datumZeit(b.abgeholt)}` : html`<span class="badge">offen</span>`}</td>
+        </tr>`)}</tbody></table></div>` : html`<p class="muted">Noch keine Aufladungen.</p>`}
+    </section>`;
 }
 
 VIEWS.boxen = (route) => { bx.frisch = true; return bxSeite(route); };
@@ -601,6 +669,29 @@ async function bxAutomat() {
 
 // ---------- Aktionen ----------
 Object.assign(ACTIONS, {
+  "bx-konten-neu": () => bxKontenLaden(true),
+  "bx-aufladen": (d) => {
+    const alle = !d.user;
+    const name = alle ? "alle aktiven Accounts" : personName(d.user, "diesen Account");
+    openForm({
+      title: alle ? "Allen Glitzer aufladen" : `Glitzer für ${name}`,
+      intro: alle ? "Jeder Account mit Profil (nicht ausgeschieden) bekommt den Betrag. Negativ = abziehen." : "Negativer Betrag = abziehen (das Guthaben fällt nie unter 0).",
+      fields: [
+        { name: "betrag", label: "Glitzer ✦", type: "number", required: true, half: true, default: 500, help: "z. B. 500 oder -200" },
+        { name: "grund", label: "Grund (sieht der Account)", half: true, placeholder: "z. B. Mitarbeiter*in des Monats" },
+      ],
+      submitLabel: alle ? "Allen aufladen" : "Aufladen",
+      onSubmit: async (v) => {
+        const betrag = Math.round(Number(v.betrag));
+        if (!betrag) throw new Error("Bitte einen Betrag ungleich 0 eingeben.");
+        const { data, error } = await db.rpc("kawaii_aufladen", { p_user: alle ? null : d.user, p_betrag: betrag, p_grund: v.grund || "" });
+        if (error) throw error;
+        toast(alle ? `${glitzerText(betrag)} ✦ für ${data} Accounts gebucht` : `${glitzerText(betrag)} ✦ für ${name} gebucht`);
+        if (alle || d.user === state.me.id) schatzAbholen();
+        bxKontenLaden(true);
+      },
+    });
+  },
   "bx-oeffnen": (d) => bxOeffnen(d.box, Number(d.anzahl) || 1, d.gratis === "1"),
   "bx-nochmal": () => {
     if (bx.laeuft || !bx.letzteBox) return;

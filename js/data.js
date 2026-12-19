@@ -570,6 +570,8 @@ const BEREICHE = [
     text: "Sehen = das iFruit-Handy herausholen (nur Sperrbildschirm) und den Arbeitsbereich ansehen – Inhalte bleiben zensiert. Verwenden = Nigel Aufträge geben. Verwalten = alles an Nigel einstellen, was die ganze Kanzlei betrifft: KI-Budget in echtem Geld (Deckel, Grundwert je Rang, Budget je Mitglied), Kanzlei-Vorgaben und Kanzlei-Vorlagen – unter Einstellungen → Nigel" },
   { key: "personal", gruppe: "Verwaltung", label: "Personalakten",
     text: "Lesen = Personalakten aller ansehen (Gehalt, Vermerke). Bearbeiten = Personal verwalten: Mitglieder einstellen, Rang und Status ändern, Zugang sperren" },
+  { key: "glitzer", gruppe: "Verwaltung", label: "Glitzer (Glücksboxen)",
+    text: "Lesen = Glitzer und Spielstand aller Accounts in den Glücksboxen ansehen (Glücksboxen → Konten). Bearbeiten = Glitzer aufladen oder abziehen – einzeln oder für alle. Reiner Zeitvertreib, kein echtes Geld" },
   { key: "einstellungen", gruppe: "Verwaltung", label: "Kanzlei-Einstellungen", nurSchreiben: true,
     text: "Lesen dürfen immer alle. Bearbeiten = Kanzleidaten, Gebührenkatalog, Abläufe (Checklisten) ändern und die Pinnwand moderieren" },
 ];

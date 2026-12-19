@@ -316,3 +316,15 @@
   @keyframes bx-hebel { 30% { transform: translateY(6px) scale(0.96); } }
   @keyframes bx-walze-stopp { 40% { transform: translateY(5px); } }
 }
+
+/* Konten (Verwaltung) */
+@layer kawaii {
+  .bx-plus-text { color: var(--status-success); }
+  .bx-minus-text { color: var(--status-danger-text); }
+  .bx-konten td, .bx-konten th { vertical-align: middle; }
+  .bx-konten .num, .bx-konten + * .num { text-align: right; white-space: nowrap; }
+}
+@layer kawaii {
+  .bx-seite table.rows { width: 100%; }
+  .bx-seite table.rows td, .bx-seite table.rows th { padding: 8px 10px; }
+}
