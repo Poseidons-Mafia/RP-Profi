@@ -269,6 +269,7 @@ function stapNavRender() {
     <h3 class="nav-sheet-titel">Konto & Darstellung</h3>
     <div class="sheet-liste">
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
+      ${typeof kawaiiZeile === "function" ? kawaiiZeile("sheet-zeile") : ""}
       <a class="sheet-zeile" href="leitfaden/straftat.html?v=96">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);

@@ -137,6 +137,7 @@ function charakterPopoverInhalt() {
     ${prof ? html`<a role="menuitem" class="pop-zeile" href="#/team/${state.me.id}">${shellIcon("team")}<span>Meine Personalakte</span></a>` : ""}
     <a role="menuitem" class="pop-zeile" href="#/einstellungen">${shellIcon("einstellungen")}<span>Einstellungen</span><kbd class="pop-kbd">G E</kbd></a>
     <button type="button" role="menuitem" class="pop-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">${ziel}</span></button>
+    ${typeof kawaiiZeile === "function" ? kawaiiZeile("pop-zeile") : ""}
     <button type="button" role="menuitem" class="pop-zeile" data-action="tastenkuerzel">${shellIcon("tastatur")}<span>Tastenkürzel</span><kbd class="pop-kbd">?</kbd></button>
     <hr>
     <button type="button" role="menuitem" class="pop-zeile danger" data-action="logout">${shellIcon("abmelden")}<span>Abmelden</span></button>`;
@@ -229,6 +230,7 @@ function cmdAktionen() {
     { titel: "Nigel fragen", sub: "KI-Butler – auch mit K", kbd: "K", icon: "nigel", recht: "ki_assistent", los: () => { if (ACTIONS["ki-oeffnen"]) ACTIONS["ki-oeffnen"]({}); else go("nigel"); } },
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
     { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "einstellungen", los: () => ACTIONS["theme-umschalten"]() },
+    { titel: "Kawaii-Modus ♡", sub: "An / aus – Pastell, Herzchen und Mochi", icon: "herz", los: () => ACTIONS["kawaii-umschalten"]({}) },
     { titel: "Mein Profil bearbeiten", sub: "Anzeigename, Telefon, Anrede", icon: "profil", nurBeiSuche: true, los: () => ACTIONS["profil-bearbeiten"]({}) },
     { titel: "Charakter wechseln", sub: "Charaktere verwalten", icon: "wechseln", nurBeiSuche: true, los: () => ACTIONS["charakter-menue"]({}) },
   ];

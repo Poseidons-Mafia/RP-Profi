@@ -450,6 +450,7 @@ function renderNav(route) {
       <a class="sheet-zeile" href="#/einstellungen">${navIcon("einstellungen")}<span>Einstellungen</span></a>
       <button type="button" class="sheet-zeile" data-action="nav-profil">${navIcon("profil")}<span>Mein Profil</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
+      ${typeof kawaiiZeile === "function" ? kawaiiZeile("sheet-zeile") : ""}
       <a class="sheet-zeile" href="leitfaden/straftat.html?v=104">${navIcon("leitfaden")}<span>Leitfaden „Abhandlung einer Straftat“</span></a>
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);

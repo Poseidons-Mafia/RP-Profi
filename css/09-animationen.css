@@ -140,10 +140,8 @@
       /* Icons in Knöpfen und im Menü machen beim Darüberfahren einen kleinen Hüpfer */
       @media (hover: hover) {
         .btn:not(:disabled):hover > svg:first-child { animation: ani-icon-hopser 0.45s var(--feder); }
-        .nav-item:hover .nav-icon { animation: ani-icon-wackeln 0.5s var(--feder); }
         .theme-btn:hover svg { animation: ani-drehen 0.6s var(--feder); }
         .glocke:hover svg { animation: klingeln 0.9s ease-in-out; transform-origin: 50% 10%; }
-        .brand:hover .brand-mark, .schiene-marke:hover img { animation: ani-marke 0.7s var(--feder); }
       }
 
       /* Aktiver Menüpunkt: Symbol springt kurz, wenn man den Bereich wechselt */
@@ -178,7 +176,7 @@
       .nav-sheet:not([hidden]) .nav-kachel:nth-child(5) { animation-delay: 120ms; }
       .nav-sheet:not([hidden]) .nav-kachel:nth-child(n+6) { animation-delay: 150ms; }
 
-      /* ---------- Meldungen unten: federn hoch, Zeitbalken, Funkeln ---------- */
+      /* ---------- Meldungen unten: federn hoch, Zeitbalken ---------- */
       .toast {
         position: relative; overflow: hidden;
         animation: ani-toast-rein 0.5s var(--feder);
@@ -193,18 +191,6 @@
       }
       .toast.error::after { background: linear-gradient(90deg, var(--status-danger), #ff8a8a); }
       .toast.error { animation: ani-toast-rein 0.5s var(--feder), ani-schuetteln 0.45s ease 0.35s; }
-      .ani-funke {
-        position: fixed; z-index: 1001; pointer-events: none;
-        width: 8px; height: 8px; margin: -4px 0 0 -4px;
-        background: radial-gradient(circle, #fff6cc 0 20%, var(--brand-gold-accent) 45%, transparent 70%);
-        border-radius: 50%;
-        animation: ani-funke 0.9s var(--sanft) forwards;
-      }
-      .ani-funke.stern {
-        width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 0;
-        clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-        background: linear-gradient(135deg, #fff3b0, var(--brand-gold-accent));
-      }
 
       /* ---------- Anmeldung: Marke schwebt, Mappe gleitet herein ---------- */
       .anmelde-buehne:not([hidden]) .anmelde-marke { animation: ani-auftauchen 0.7s var(--sanft) backwards; }
@@ -274,9 +260,7 @@
   @keyframes ani-blende-rein  { from { opacity: 0; } to { opacity: 1; } }
   @keyframes ani-hopser       { 0%, 100% { transform: none; } 40% { transform: translateY(-4px) scale(1.08); } }
   @keyframes ani-icon-hopser  { 0%, 100% { transform: none; } 45% { transform: translateY(-2px) scale(1.18); } }
-  @keyframes ani-icon-wackeln { 0%, 100% { transform: none; } 30% { transform: rotate(-12deg) scale(1.15); } 60% { transform: rotate(8deg) scale(1.1); } }
   @keyframes ani-drehen       { from { transform: rotate(0); } to { transform: rotate(360deg); } }
-  @keyframes ani-marke        { 0%, 100% { transform: none; } 30% { transform: rotate(-10deg) scale(1.1); } 60% { transform: rotate(6deg) scale(1.05); } }
   @keyframes ani-plopp        { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: none; } }
   @keyframes ani-welle        { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
   @keyframes ani-dialog-rein  { from { opacity: 0; transform: translateY(18px) scale(0.94); } to { opacity: 1; transform: none; } }
@@ -285,11 +269,6 @@
   @keyframes ani-toast-rein   { from { opacity: 0; transform: translateY(30px) scale(0.9); } to { opacity: 1; transform: none; } }
   @keyframes ani-zeitbalken   { from { transform: scaleX(1); } to { transform: scaleX(0); } }
   @keyframes ani-schuetteln   { 0%, 100% { translate: 0; } 20% { translate: -6px; } 40% { translate: 5px; } 60% { translate: -3px; } 80% { translate: 2px; } }
-  @keyframes ani-funke {
-    0% { transform: translate(0, 0) scale(0.4) rotate(0); opacity: 1; }
-    70% { opacity: 1; }
-    100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(var(--dr, 90deg)); opacity: 0; }
-  }
   @keyframes ani-schweben     { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-2deg); } }
   @keyframes ani-mappe-rein   { from { opacity: 0; transform: translateY(40px) rotate(-1.5deg) scale(0.96); } to { opacity: 1; transform: none; } }
   @keyframes ani-reiter-rein  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }

@@ -15,6 +15,7 @@
       var m = document.querySelector('meta[name="theme-color"]');
       if (m) m.setAttribute("content", t === "dark" ? "#13161b" : "#e6e8e3");
       try { if (localStorage.getItem("wiwang-animationen") === "aus") document.documentElement.setAttribute("data-animationen", "aus"); } catch (e) {}
+      try { if (localStorage.getItem("wiwang-kawaii") === "an") { document.documentElement.setAttribute("data-kawaii", ""); if (m) m.setAttribute("content", t === "dark" ? "#24152b" : "#fff0f7"); } } catch (e) {}
     })();
   </script>
   <link rel="icon" type="image/png" href="assets/icon.png">
@@ -44,6 +45,7 @@
   <link rel="stylesheet" href="css/07-wand.css?v=106">
   <link rel="stylesheet" href="css/08-buero.css?v=106">
   <link rel="stylesheet" href="css/09-animationen.css?v=106">
+  <link rel="stylesheet" href="css/10-kawaii.css?v=106">
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -74,11 +76,17 @@
       <button type="button" class="btn ghost icon-only theme-btn" data-action="theme-umschalten" aria-label="Design umschalten" title="Design umschalten">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
+      <button type="button" class="btn ghost icon-only kawaii-btn" data-action="kawaii-umschalten" aria-label="Kawaii-Modus einschalten" title="Kawaii-Modus einschalten" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </div>
     <!-- Mandantenportal: Hell/Dunkel, Name (Meine Daten), Abmelden · Portal der StA: Hell/Dunkel, Name der schreibenden Person, Abmelden -->
     <div id="portal-actions" class="topbar-actions" hidden>
       <button type="button" class="btn ghost icon-only theme-btn" data-action="theme-umschalten" aria-label="Design umschalten" title="Design umschalten">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="btn ghost icon-only kawaii-btn" data-action="kawaii-umschalten" aria-label="Kawaii-Modus einschalten" title="Kawaii-Modus einschalten" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <button type="button" class="btn ghost icon-only portal-wechseln" data-action="charakter-menue" aria-label="Charakter wechseln" title="Charakter wechseln">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -255,5 +263,6 @@
   <script src="js/einstellungen.js?v=106"></script>
   <script src="js/stand.js?v=106"></script>
   <script src="js/animationen.js?v=106"></script>
+  <script src="js/kawaii.js?v=106"></script>
 </body>
 </html>

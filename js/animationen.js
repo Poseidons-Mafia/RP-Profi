@@ -6,7 +6,6 @@
 //    die Adresse ändert, nicht bei Live-Updates.
 //  • Zahlen in Kennzahl-Kacheln zählen beim Seitenwechsel hoch.
 //  • Welle beim Klicken auf Knöpfe und Menüpunkte.
-//  • Goldene Funken bei Erfolgsmeldungen.
 //  • Hell/Dunkel: kreisförmiges Aufdecken vom Knopf aus.
 //  • Schalter in Einstellungen → Darstellung: <html data-animationen="aus">.
 // =============================================================
@@ -26,6 +25,24 @@ function animationenSetzen(an) {
     document.documentElement.setAttribute("data-animationen", "aus");
     try { localStorage.setItem(ANIMATIONEN_KEY, "aus"); } catch {}
   }
+}
+
+// ---------- Design-Wechsel: kreisförmig aufdecken (auch für den Kawaii-Modus) ----------
+function mitKreis(fn, e) {
+  if (!document.startViewTransition || !animationenAn()) return fn();
+  const x = e && e.clientX ? e.clientX : innerWidth - 40;
+  const y = e && e.clientY ? e.clientY : 30;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const html = document.documentElement;
+  html.classList.add("ani-theme");
+  const t = document.startViewTransition(() => fn());
+  t.ready.then(() => {
+    html.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
+    );
+  }).catch(() => {});
+  t.finished.finally(() => html.classList.remove("ani-theme"));
 }
 
 (function () {
@@ -144,55 +161,6 @@ function animationenSetzen(an) {
     welle.addEventListener("animationend", () => welle.remove(), { once: true });
   }, { passive: true });
 
-  // ---------- Funken bei Erfolgsmeldungen ----------
-  function funken(x, y, anzahl = 14) {
-    for (let i = 0; i < anzahl; i++) {
-      const f = document.createElement("span");
-      f.className = "ani-funke" + (i % 3 === 0 ? " stern" : "");
-      const winkel = (Math.PI * 2 * i) / anzahl + Math.random() * 0.5;
-      const weite = 30 + Math.random() * 46;
-      f.style.left = x + (Math.random() - 0.5) * 40 + "px";
-      f.style.top = y + "px";
-      f.style.setProperty("--dx", Math.cos(winkel) * weite + "px");
-      f.style.setProperty("--dy", Math.sin(winkel) * weite - 18 + "px");
-      f.style.setProperty("--dr", (Math.random() * 360 - 180).toFixed(0) + "deg");
-      f.style.animationDelay = Math.random() * 120 + "ms";
-      document.body.append(f);
-      f.addEventListener("animationend", () => f.remove(), { once: true });
-    }
-  }
-  const toasts = document.getElementById("toasts");
-  if (toasts) {
-    new MutationObserver((liste) => {
-      if (!animationenAn()) return;
-      for (const m of liste) for (const n of m.addedNodes) {
-        if (!(n instanceof HTMLElement) || !n.classList.contains("toast") || n.classList.contains("error")) continue;
-        requestAnimationFrame(() => {
-          const r = n.getBoundingClientRect();
-          funken(r.left + 18, r.top + r.height / 2, 10);
-          funken(r.right - 18, r.top + r.height / 2, 10);
-        });
-      }
-    }).observe(toasts, { childList: true });
-  }
-
-  // ---------- Hell/Dunkel: kreisförmig aufdecken ----------
-  function mitKreis(fn, e) {
-    if (!document.startViewTransition || !animationenAn()) return fn();
-    const x = e && e.clientX ? e.clientX : innerWidth - 40;
-    const y = e && e.clientY ? e.clientY : 30;
-    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    const html = document.documentElement;
-    html.classList.add("ani-theme");
-    const t = document.startViewTransition(() => fn());
-    t.ready.then(() => {
-      html.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-        { duration: 650, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
-      );
-    }).catch(() => {});
-    t.finished.finally(() => html.classList.remove("ani-theme"));
-  }
   ["theme-umschalten", "design-waehlen"].forEach((name) => {
     const original = ACTIONS[name];
     if (!original) return;
@@ -203,6 +171,7 @@ function animationenSetzen(an) {
   ACTIONS["animationen-waehlen"] = (d) => {
     animationenSetzen(d.wert !== "aus");
     render();
-    if (d.wert !== "aus") toast("Animationen sind an ✨");
+    if (d.wert !== "aus") toast("Animationen sind an");
+    if (typeof kawaiiAktualisieren === "function") kawaiiAktualisieren();
   };
 })();
