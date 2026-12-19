@@ -54,6 +54,8 @@ function einstellungenPersoenlich() {
         <h2 style="margin-top:0">Darstellung</h2>
         <div class="seg-tabs" role="group" aria-label="Design">${design("light", "Hell")}${design("dark", "Dunkel")}${design("system", "Wie das System")}</div>
         <p class="small muted">„Wie das System“ folgt der Einstellung von Handy oder Computer (z. B. abends automatisch dunkel). Gilt für diesen Browser.</p>
+        ${kawaiiWahl()}
+        ${animationenWahl()}
         <h3 class="section-title">Hinweise auf dem Desktop</h3>
         <p class="small" style="margin:0 0 8px">Meldungen (Benachrichtigungen, Termin-Erinnerungen, „Nigel ist fertig“) auch dann, wenn der Tab im Hintergrund ist:
           <strong>${hinweise}</strong>.</p>
@@ -115,6 +117,36 @@ function einstellungenKanzlei() {
         <button class="btn" data-action="export-alles">Komplettsicherung herunterladen</button>
       </section>
     </div>`;
+}
+
+// Kawaii-Modus (js/kawaii.js) – gilt für diesen Browser
+function kawaiiWahl() {
+  if (typeof kawaiiAn !== "function") return "";
+  const an = kawaiiAn();
+  const toene = kawaiiToeneAn();
+  const knopf = (aktion, aktiv, wert, label) => html`<button type="button" class="seg-tab ${aktiv === wert ? "active" : ""}" aria-pressed="${aktiv === wert}"
+    data-action="${aktion}" data-wert="${wert}">${label}</button>`;
+  return html`
+    <h3 class="section-title">Kawaii-Modus</h3>
+    <div class="seg-tabs" role="group" aria-label="Kawaii-Modus">${knopf("kawaii-waehlen", an ? "an" : "aus", "aus", "Aus")}${knopf("kawaii-waehlen", an ? "an" : "aus", "an", "An ♡")}</div>
+    <p class="small muted">Pastellfarben, runde Schrift, Herzchen, Glitzer und das Maskottchen Mochi – mit Hell und Dunkel.
+      Dokumente und Ausdrucke bleiben seriös. Gilt für diesen Browser.</p>
+    ${an ? html`
+      <div class="seg-tabs" role="group" aria-label="Süße Töne">${knopf("kawaii-toene", toene ? "an" : "aus", "aus", "Töne aus")}${knopf("kawaii-toene", toene ? "an" : "aus", "an", "Süße Töne ♪")}</div>
+      <p class="small muted">Leises „Plopp“ beim Klicken und ein „Bling“ bei Meldungen.</p>` : ""}`;
+}
+
+// Animationen an/aus (js/animationen.js) – gilt für diesen Browser
+function animationenWahl() {
+  const aus = document.documentElement.getAttribute("data-animationen") === "aus";
+  const system = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const knopf = (wert, label) => html`<button type="button" class="seg-tab ${(aus ? "aus" : "an") === wert ? "active" : ""}" aria-pressed="${(aus ? "aus" : "an") === wert}"
+    data-action="animationen-waehlen" data-wert="${wert}">${label}</button>`;
+  return html`
+    <h3 class="section-title">Animationen</h3>
+    <div class="seg-tabs" role="group" aria-label="Animationen">${knopf("an", "An")}${knopf("aus", "Aus")}</div>
+    <p class="small muted">Sanftes Einblenden beim Seitenwechsel, federnde Knöpfe, Kreis beim Wechsel des Designs. Im Kawaii-Modus auch Herzchen, Glitzer und Mochis Hüpfer.
+      ${system ? "Dein Gerät wünscht weniger Bewegung – deshalb bleiben die Animationen hier ohnehin aus." : "Gilt für diesen Browser."}</p>`;
 }
 
 // ---------- Abläufe ----------

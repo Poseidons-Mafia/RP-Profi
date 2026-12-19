@@ -407,6 +407,16 @@ und Änderungen erscheinen bei allen sofort.
   (Mond/Sonne oben rechts) folgen der Systemeinstellung, bis man selbst wählt. Bereiche ohne Recht erscheinen nirgends.
   **Nigels Arbeitsbereich** hat ein eigenes Zimmer: die Chat-Liste in Nigels Anthrazit und Gold. Das Nigel-Handy
   (iFruit Duo, Taste `K`) bleibt überall wie gewohnt.
+- **Animationen:** Beim Seitenwechsel blenden Überschrift, Karten, Kacheln und Tabellenzeilen gestaffelt ein, Kennzahlen zählen
+  hoch, Knöpfe federn mit einer kleinen Welle, Dialoge und Meldungen federn auf, Hell/Dunkel deckt sich kreisförmig auf. Nur beim
+  Wechsel der Adresse, nicht bei Live-Updates. Abschaltbar unter **Einstellungen → Darstellung → Animationen**; mit
+  „Bewegung reduzieren“ am Gerät ohnehin aus (`css/09-animationen.css`, `js/animationen.js`).
+- **Kawaii-Modus ♡:** Pastellfarben (hell und dunkel), runde Schriften (Nunito, Fredoka), Bonbon-Schiene, Herzchen-Muster,
+  Schleifchen an Logo und Nigel, ✿ an Überschriften, Kaomoji in Meldungen, Herz-Mauszeiger, schwebende Herzchen, Herzchen beim
+  Klicken, Funkelspur, Funken bei Meldungen und das Maskottchen **Mochi** (unten links, gibt bei Klick liebe Sprüche). Optional
+  **süße Töne**. Einschalten unter **Einstellungen → Darstellung**, im Ich-Menü, im „Mehr“-Menü (Handy), über das Herz oben
+  rechts (auch in den Portalen) oder in der Suche („Kawaii“). Gilt je Browser; Dokument-Vorschau und Druck bleiben seriös
+  (`css/10-kawaii.css`, `js/kawaii.js`).
 - **Anmeldung:** eine Mappe mit drei Reitern – **Kanzlei** (Discord oder E-Mail und Passwort), **Mandant** (Discord; wer hier
   startet, sieht bei der Registrierung gleich „Ich bin Mandant“) und **Staatsanwaltschaft** (gemeinsamer Zugang mit E-Mail und
   Passwort). Der zuletzt gewählte Reiter bleibt gespeichert.
@@ -780,4 +790,6 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 | `supabase/functions/discord-pruefung/` | Edge Function: prüft nach der Discord-Anmeldung die Mitgliedschaft im Discord-Server |
 | `tools/test-konten/` | lokaler Test für Update 11, 12, 20 und 22 (Nachbau der Supabase-Umgebung + Szenarien) |
 | `supabase/functions/ki-assistent/` | Edge Function: Anmeldung, Rechte, KI-Budget, Arbeitsmodi, Kontext, Werkzeuge (Gesetze/Paragraphen/Akten finden), Anfrage an das eingestellte Modell (OpenRouter), Live-Fortschritt als Stream |
-| `assets/fonts/` | Archivo (Oberfläche), Newsreader (Dokumente und Gesetzestexte), JetBrains Mono und die Schreibschrift „Great Vibes“ für Unterschriften (alle SIL Open Font License) |
+| `css/09-animationen.css`, `js/animationen.js` | Animationen (Seitenwechsel, Knöpfe, Meldungen, Kreis beim Design-Wechsel), Schalter „Animationen“ |
+| `css/10-kawaii.css`, `js/kawaii.js` | Kawaii-Modus: Farben, Deko, Herzchen, Funkelspur, Maskottchen Mochi, süße Töne |
+| `assets/fonts/` | Archivo (Oberfläche), Newsreader (Dokumente und Gesetzestexte), JetBrains Mono, die Schreibschrift „Great Vibes“ für Unterschriften sowie Nunito und Fredoka für den Kawaii-Modus (alle SIL Open Font License) |

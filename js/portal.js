@@ -202,6 +202,7 @@ function portalNavRender() {
       <a href="#/daten" class="sheet-zeile ${seite === "daten" ? "active" : ""}">${navIcon("profil")}<span>Meine Daten</span></a>
       <button type="button" class="sheet-zeile" data-action="charakter-menue">${navIcon("wechseln")}<span>Charakter wechseln</span></button>
       <button type="button" class="sheet-zeile" data-action="theme-umschalten">${themeIcon()}<span class="theme-label">Design umschalten</span></button>
+      ${typeof kawaiiZeile === "function" ? kawaiiZeile("sheet-zeile") : ""}
       <button type="button" class="sheet-zeile danger" data-action="logout">${navIcon("abmelden")}<span>Abmelden</span></button>
     </div>`);
   if (typeof themeKnoepfe === "function") themeKnoepfe();

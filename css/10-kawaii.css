@@ -1,0 +1,577 @@
+/* =============================================================
+   Wiwang Law – Kawaii-Modus ♡ (｡♥‿♥｡)
+   Eingeschaltet über <html data-kawaii> (Einstellungen → Darstellung,
+   Ich-Menü, „Mehr“-Menü, Befehlsleiste; gemerkt im Browser).
+   Funktioniert mit Hell und Dunkel („Kawaii Tag“ / „Kawaii Nacht“).
+
+   - Farben, Schriften, Radien: Pastell, rund, weich.
+   - Deko: Herzchen-Muster, ✿ an Überschriften, Kaomoji in Meldungen.
+   - Bewegung (nur ohne „Bewegung reduzieren“ und mit „Animationen: An“):
+     schwebende Herzchen, Herz-Klicks, Funkelspur, wackelnde Knöpfe,
+     Maskottchen „Mochi“ (js/kawaii.js).
+   - Ausnahmen gibt es nur, wo es um Papier geht: Dokument-Vorschau und
+     Druck bleiben seriös, damit Briefe an Gericht & Co. nicht rosa werden.
+   ============================================================= */
+
+/* Runde Schriften (SIL Open Font License) – werden nur im Kawaii-Modus geladen */
+@font-face {
+  font-family: "Nunito Kawaii";
+  src: url("../assets/fonts/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fredoka Kawaii";
+  src: url("../assets/fonts/fredoka.woff2") format("woff2");
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer kawaii {
+  /* ---------- Kawaii Tag ---------- */
+  :root[data-kawaii] {
+    --kw-pink: #ff8cc6;
+    --kw-pink-tief: #d6458f;
+    --kw-pink-hell: #ffe3f1;
+    --kw-lila: #b69cff;
+    --kw-lila-tief: #7b5cf0;
+    --kw-mint: #7ee0c3;
+    --kw-gelb: #ffe08a;
+    --kw-blau: #9cc7ff;
+    --kw-schiene: linear-gradient(180deg, #e8559c 0%, #b05fd8 58%, #7b6cf0 100%);
+    --kw-knopf: linear-gradient(135deg, #e8559c 0%, #a35ce0 100%);
+    --kw-knopf-hover: linear-gradient(135deg, #f0619f 0%, #b06cec 100%);
+    --kw-muster-farbe: 0.35;
+
+    --bg-canvas: #fff0f7;
+    --bg-surface: #ffffff;
+    --bg-subtle: #fff5fa;
+    --bg-elevated: #ffffff;
+    --bg-sunken: #fde2ef;
+    --border-subtle: #fbd3e6;
+    --border-strong: #f2b3d1;
+
+    --text-primary: #4a2a44;
+    --text-secondary: #74496c;
+    --text-muted: #8a5d82;
+    --text-inverse: #ffffff;
+
+    --brand-primary: #d6458f;
+    --brand-primary-hover: #c2367f;
+    --brand-primary-soft: rgba(214, 69, 143, 0.1);
+    --on-primary: #ffffff;
+    --brand-text: #b0246a;
+    --link-line: rgba(214, 69, 143, 0.45);
+
+    --lack: #d6458f;
+    --lack-tief: #7b6cf0;
+    --lack-hell: #ff8cc6;
+    --lack-text: #ffffff;
+    --lack-leise: rgba(255, 255, 255, 0.9);
+    --lack-linie: rgba(255, 255, 255, 0.3);
+
+    --brand-gold-text: #6d45d9;
+    --brand-gold-accent: #b69cff;
+    --brand-gold-soft: #f0e9ff;
+    --gold-rand: #d9caff;
+
+    --status-danger: #e5486a;
+    --status-danger-text: #c0264d;
+    --status-danger-soft: #ffe4ea;
+    --status-danger-rand: #ffc2d0;
+    --status-warning: #e0862f;
+    --status-warning-text: #9c5410;
+    --status-warning-soft: #fff0df;
+    --status-warning-rand: #ffd8ad;
+    --status-success: #2f9e78;
+    --status-success-soft: #ddf7ee;
+    --status-success-rand: #b5ead8;
+    --status-info: #4c86d6;
+    --status-info-soft: #e5f0ff;
+    --status-info-rand: #c3dbfb;
+
+    --rg-straf: #c9a7ff;
+    --rg-ziv: #9cc7ff;
+    --rg-verk: #8fe0d8;
+    --rg-arb: #ffd98a;
+    --rg-vert: #b6e7a0;
+    --rg-verw: #dec9da;
+    --rg-sonst: #e8d9e3;
+    --rg-text: #3d1f38;
+
+    --shadow-sm: 0 2px 6px rgba(214, 69, 143, 0.08);
+    --shadow-md: 0 10px 26px rgba(214, 69, 143, 0.16);
+    --shadow-lg: 0 20px 48px rgba(150, 60, 140, 0.22);
+    --backdrop: rgba(110, 40, 100, 0.32);
+
+    --font-sans: "Nunito Kawaii", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+    --font-display: "Fredoka Kawaii", "Nunito Kawaii", ui-rounded, system-ui, sans-serif;
+    --breit: 108%;
+    --halbbreit: 100%;
+    --schmal: 92%;
+
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+    --radius-xl: 28px;
+  }
+
+  /* ---------- Kawaii Nacht ---------- */
+  :root[data-kawaii][data-theme="dark"] {
+    --kw-pink: #ff9fd0;
+    --kw-pink-tief: #ff7ab8;
+    --kw-pink-hell: #4a2550;
+    --kw-lila: #c4aeff;
+    --kw-lila-tief: #a98bff;
+    --kw-schiene: linear-gradient(180deg, #8a2f72 0%, #5f2f86 58%, #3d2f7d 100%);
+    --kw-knopf: linear-gradient(135deg, #ff8cc6 0%, #b69cff 100%);
+    --kw-knopf-hover: linear-gradient(135deg, #ffa3d3 0%, #c7b3ff 100%);
+    --kw-muster-farbe: 0.18;
+
+    --bg-canvas: #24152b;
+    --bg-surface: #301c39;
+    --bg-subtle: #3a2545;
+    --bg-elevated: #372140;
+    --bg-sunken: #1b0f21;
+    --border-subtle: #4b3158;
+    --border-strong: #664379;
+
+    --text-primary: #fdeef8;
+    --text-secondary: #e6c8dd;
+    --text-muted: #c7a2bd;
+
+    --brand-primary: #ff8cc6;
+    --brand-primary-hover: #ffa8d5;
+    --brand-primary-soft: rgba(255, 140, 198, 0.14);
+    --on-primary: #2a0f2c;
+    --brand-text: #ffb3da;
+    --link-line: rgba(255, 179, 218, 0.5);
+
+    --lack: #8a2f72;
+    --lack-tief: #3d2f7d;
+    --lack-hell: #b0428f;
+
+    --brand-gold-text: #d6c6ff;
+    --brand-gold-accent: #c4aeff;
+    --brand-gold-soft: rgba(196, 174, 255, 0.16);
+    --gold-rand: rgba(196, 174, 255, 0.42);
+
+    --status-danger: #ff6f8e;
+    --status-danger-text: #ff9fb3;
+    --status-danger-soft: rgba(255, 111, 142, 0.16);
+    --status-danger-rand: rgba(255, 111, 142, 0.4);
+    --status-warning: #ffb36b;
+    --status-warning-text: #ffc995;
+    --status-warning-soft: rgba(255, 179, 107, 0.15);
+    --status-warning-rand: rgba(255, 179, 107, 0.38);
+    --status-success: #7ee0c3;
+    --status-success-soft: rgba(126, 224, 195, 0.14);
+    --status-success-rand: rgba(126, 224, 195, 0.36);
+    --status-info: #9cc7ff;
+    --status-info-soft: rgba(156, 199, 255, 0.14);
+    --status-info-rand: rgba(156, 199, 255, 0.36);
+
+    --rg-text: #24152b;
+
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 140, 198, 0.06);
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+    --backdrop: rgba(20, 5, 25, 0.6);
+  }
+
+  /* ---------- Grundlagen ---------- */
+  [data-kawaii] body {
+    background-color: var(--bg-canvas);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23ff8cc6' fill-opacity='.32'%3E%3Cpath d='M30 40s-8-5-8-10.5a4.5 4.5 0 0 1 8-2.7 4.5 4.5 0 0 1 8 2.7C38 35 30 40 30 40z'/%3E%3Cpath d='M105 102s-6-3.8-6-8a3.4 3.4 0 0 1 6-2 3.4 3.4 0 0 1 6 2c0 4.2-6 8-6 8z'/%3E%3C/g%3E%3Cg fill='%23b69cff' fill-opacity='.4'%3E%3Cpath d='M100 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3Cpath d='M36 102l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z'/%3E%3C/g%3E%3Ccircle cx='70' cy='70' r='2.2' fill='%237ee0c3' fill-opacity='.6'/%3E%3Ccircle cx='126' cy='58' r='1.8' fill='%23ffd36b' fill-opacity='.8'/%3E%3Ccircle cx='12' cy='76' r='1.6' fill='%239cc7ff' fill-opacity='.8'/%3E%3C/svg%3E"),
+      radial-gradient(60vmax 40vmax at 0% 0%, rgba(255, 182, 220, 0.45), transparent 70%),
+      radial-gradient(50vmax 40vmax at 100% 100%, rgba(196, 174, 255, 0.35), transparent 70%);
+    background-attachment: fixed;
+    font-family: var(--font-sans);
+  }
+  [data-kawaii][data-theme="dark"] body {
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23ff8cc6' fill-opacity='.16'%3E%3Cpath d='M30 40s-8-5-8-10.5a4.5 4.5 0 0 1 8-2.7 4.5 4.5 0 0 1 8 2.7C38 35 30 40 30 40z'/%3E%3Cpath d='M105 102s-6-3.8-6-8a3.4 3.4 0 0 1 6-2 3.4 3.4 0 0 1 6 2c0 4.2-6 8-6 8z'/%3E%3C/g%3E%3Cg fill='%23c4aeff' fill-opacity='.3'%3E%3Cpath d='M100 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3Cpath d='M36 102l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z'/%3E%3C/g%3E%3Ccircle cx='70' cy='70' r='1.6' fill='%23fff' fill-opacity='.5'/%3E%3Ccircle cx='126' cy='58' r='1.2' fill='%23ffd36b' fill-opacity='.7'/%3E%3Ccircle cx='12' cy='76' r='1.2' fill='%23fff' fill-opacity='.5'/%3E%3C/svg%3E"),
+      radial-gradient(60vmax 40vmax at 0% 0%, rgba(176, 66, 143, 0.35), transparent 70%),
+      radial-gradient(50vmax 40vmax at 100% 100%, rgba(95, 47, 134, 0.45), transparent 70%);
+  }
+  [data-kawaii] body::before { opacity: 0.05; filter: hue-rotate(300deg) saturate(0.6); }
+
+  /* Mauszeiger: rosa Pfeil mit Herz, auf Klickbarem ein Herz */
+  [data-kawaii] body {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4 3v20l5.5-5.2 3.8 8 3.6-1.7-3.8-7.8H21z' fill='%23ff8cc6' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M24 30s-5-3-5-6.4a2.7 2.7 0 0 1 5-1.5 2.7 2.7 0 0 1 5 1.5C29 27 24 30 24 30z' fill='%23b69cff' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") 4 3, auto;
+  }
+  [data-kawaii] :is(a[href], button:not(:disabled), [data-action], summary, label, select, [role="tab"], [role="menuitem"], .klickbar) {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 28S4 21 4 12.5A6 6 0 0 1 16 9a6 6 0 0 1 12 3.5C28 21 16 28 16 28z' fill='%23ff6fb0' stroke='%23fff' stroke-width='2.2'/%3E%3Cpath d='M10 12.5a3 3 0 0 1 3-3' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 16 14, pointer;
+  }
+  [data-kawaii] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"]), textarea, [contenteditable="true"]) { cursor: text; }
+
+  [data-kawaii] ::selection { background: var(--kw-pink); color: #fff; }
+  [data-kawaii] :focus-visible { outline: 3px dashed var(--kw-pink); outline-offset: 3px; }
+  [data-kawaii] { scrollbar-color: var(--kw-pink) transparent; accent-color: var(--kw-pink-tief); }
+  [data-kawaii] ::-webkit-scrollbar { width: 12px; height: 12px; }
+  [data-kawaii] ::-webkit-scrollbar-thumb { background: linear-gradient(var(--kw-pink), var(--kw-lila)); border-radius: 12px; border: 3px solid transparent; background-clip: padding-box; }
+  [data-kawaii] ::-webkit-scrollbar-track { background: transparent; }
+
+  [data-kawaii] h1, [data-kawaii] h2, [data-kawaii] h3 { font-family: var(--font-display); letter-spacing: 0.005em; }
+  [data-kawaii] h1 { font-weight: 650; }
+  [data-kawaii] h2, [data-kawaii] h3 { font-weight: 600; }
+
+  /* Überschriften mit Deko */
+  [data-kawaii] .page-head h1::after {
+    content: "♡"; display: inline-block; margin-left: 0.3em;
+    font-size: 0.72em; color: var(--kw-pink); vertical-align: 0.08em;
+  }
+  [data-kawaii] :is(.card-head h2, .card > h2:first-child, .card > h3:first-child, dialog h2:first-of-type)::before {
+    content: "✿"; display: inline-block; margin-right: 0.35em;
+    font-size: 0.85em; color: var(--kw-lila);
+  }
+  [data-kawaii] .heute .page-head p::after { content: " (◍•ᴗ•◍)♡"; color: var(--kw-pink-tief); white-space: nowrap; }
+
+  /* Links: rosa mit Wellen-Unterstrich */
+  [data-kawaii] :is(p, dd) > a:not(.btn):not(.az):not([class*="kachel"]):not(:has(.badge)) {
+    color: var(--brand-text);
+    text-decoration: underline wavy var(--kw-pink);
+    text-decoration-thickness: 1.5px; text-underline-offset: 4px;
+  }
+
+  /* Trennlinien aus Herzchen */
+  [data-kawaii] hr {
+    height: 12px; border: 0; margin: 10px 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='12' viewBox='0 0 26 12'%3E%3Cpath d='M13 10s-4-2.5-4-5.2a2.2 2.2 0 0 1 4-1.3 2.2 2.2 0 0 1 4 1.3C17 7.5 13 10 13 10z' fill='%23ff8cc6' fill-opacity='.7'/%3E%3C/svg%3E") center / 26px 12px repeat-x;
+  }
+
+  /* ---------- Kopfzeile ---------- */
+  [data-kawaii] .topbar {
+    background: color-mix(in srgb, var(--bg-canvas) 78%, transparent);
+    border-bottom: 2px dotted var(--border-strong);
+  }
+  [data-kawaii] .brand-name {
+    background: linear-gradient(90deg, var(--kw-pink-tief), var(--kw-lila-tief));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    font-family: var(--font-display); font-weight: 650;
+  }
+  [data-kawaii] .brand-name::after { content: " ♡"; -webkit-text-fill-color: var(--kw-pink); }
+  [data-kawaii] .brand, [data-kawaii] .schiene-marke, [data-kawaii] .anmelde-marke { position: relative; }
+  [data-kawaii] :is(.brand-mark, .schiene-marke img, .anmelde-marke img) { border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--kw-pink), 0 6px 16px rgba(214, 69, 143, 0.3); }
+  /* Schleifchen am Logo */
+  [data-kawaii] :is(.brand, .schiene-marke)::after, [data-kawaii] .anmelde-marke::before {
+    content: ""; position: absolute; pointer-events: none;
+    width: 22px; height: 14px; top: -5px; left: -4px; transform: rotate(-18deg);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 28'%3E%3Cpath d='M22 14C16 4 4 0 3 8s5 16 19 6zM22 14c6-10 18-14 19-6s-5 16-19 6z' fill='%23ff6fb0' stroke='%23fff' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M22 14l-6 12M22 14l6 12' stroke='%23ff6fb0' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='14' r='4.5' fill='%23ff8cc6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  [data-kawaii] .schiene-marke::after { top: -4px; left: 12px; width: 26px; height: 17px; }
+  [data-kawaii] .anmelde-marke::before { top: -10px; left: -8px; width: 34px; height: 22px; z-index: 1; }
+  [data-kawaii] .cmd-bar { border-radius: var(--radius-pill); border: 2px solid var(--border-subtle); }
+  [data-kawaii] .cmd-bar kbd { border-radius: 8px; }
+
+  /* ---------- Seitenleiste & Handy-Leiste: Bonbon-Verlauf ---------- */
+  [data-kawaii] .sidebar,
+  [data-kawaii] body.in-app .tabbar:not([hidden]),
+  [data-kawaii] body.im-portal .tabbar:not([hidden]) {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='90' viewBox='0 0 84 90'%3E%3Cg fill='%23fff' fill-opacity='.18'%3E%3Cpath d='M18 20l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z'/%3E%3Cpath d='M64 62s-5-3-5-6.4a2.7 2.7 0 0 1 5-1.5 2.7 2.7 0 0 1 5 1.5C69 59 64 62 64 62z'/%3E%3Ccircle cx='60' cy='14' r='1.5'/%3E%3Ccircle cx='22' cy='74' r='1.2'/%3E%3C/g%3E%3C/svg%3E"),
+      var(--kw-schiene);
+  }
+  [data-kawaii] .sidebar .nav-item { border-radius: 16px; font-size: 10px; letter-spacing: -0.01em; }
+  [data-kawaii] .sidebar .nav-item.active { border-radius: 18px 0 0 18px; box-shadow: inset 3px 0 0 var(--kw-pink); }
+  [data-kawaii] .sidebar .nav-item.active .nav-icon,
+  [data-kawaii] .tabbar .nav-item.active .nav-icon { color: var(--kw-pink-tief); }
+  [data-kawaii] .tabbar .nav-item.active { box-shadow: inset 0 -3px 0 var(--kw-pink); }
+  [data-kawaii] .sidebar .nav-badge, [data-kawaii] .sidebar .nav-badge.neu, [data-kawaii] .sidebar .nav-badge.dringend,
+  [data-kawaii] .nav-kachel .nav-badge {
+    background: var(--kw-gelb); color: #6b3a00; box-shadow: 0 0 0 2px #fff;
+  }
+  [data-kawaii] .nav-badge.neu, [data-kawaii] .nav-badge.dringend { background: var(--kw-pink-tief); }
+  [data-kawaii] .nav-kachel .nav-icon { color: var(--kw-pink-tief); }
+  [data-kawaii][data-theme="dark"] :is(.sidebar, .tabbar) .nav-item.active .nav-icon,
+  [data-kawaii][data-theme="dark"] .nav-kachel .nav-icon { color: var(--kw-pink); }
+  [data-kawaii] .nav-kachel.active { border-color: var(--kw-pink); box-shadow: inset 0 0 0 1px var(--kw-pink); }
+  [data-kawaii] .char-monogramm {
+    background: var(--kw-knopf); color: #fff;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--kw-pink);
+  }
+  [data-kawaii] .avatar { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 3.5px var(--kw-pink); }
+  [data-kawaii] .char-wechsel-badge { background: var(--kw-gelb); color: #6b3a00; }
+
+  /* ---------- Anmeldung ---------- */
+  [data-kawaii] body.auf-buehne {
+    background-color: #e8559c;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23fff' fill-opacity='.22'%3E%3Cpath d='M30 40s-8-5-8-10.5a4.5 4.5 0 0 1 8-2.7 4.5 4.5 0 0 1 8 2.7C38 35 30 40 30 40z'/%3E%3Cpath d='M100 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3Cpath d='M105 102s-6-3.8-6-8a3.4 3.4 0 0 1 6-2 3.4 3.4 0 0 1 6 2c0 4.2-6 8-6 8z'/%3E%3Ccircle cx='70' cy='70' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+      linear-gradient(160deg, #ff8cc6 0%, #d36bd9 50%, #8b7cf6 100%);
+  }
+  [data-kawaii][data-theme="dark"] body.auf-buehne {
+    background-color: #5f2f86;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23fff' fill-opacity='.14'%3E%3Cpath d='M30 40s-8-5-8-10.5a4.5 4.5 0 0 1 8-2.7 4.5 4.5 0 0 1 8 2.7C38 35 30 40 30 40z'/%3E%3Cpath d='M100 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3Cpath d='M105 102s-6-3.8-6-8a3.4 3.4 0 0 1 6-2 3.4 3.4 0 0 1 6 2c0 4.2-6 8-6 8z'/%3E%3Ccircle cx='70' cy='70' r='2'/%3E%3C/g%3E%3C/svg%3E"),
+      linear-gradient(160deg, #8a2f72 0%, #5f2f86 55%, #2f2a6b 100%);
+  }
+  [data-kawaii] .anmelde-buehne::before { opacity: 0.08; }
+  [data-kawaii] .anmelde-marke strong { font-family: var(--font-display); font-weight: 650; }
+  [data-kawaii] .anmelde-marke strong::after { content: " ♡"; }
+  [data-kawaii] .mappe-blatt { border-radius: var(--radius-xl); }
+  [data-kawaii] .mappe-blatt h1::after { content: " ✿"; color: var(--kw-pink); }
+
+  /* ---------- Karten, Kacheln, Tabellen ---------- */
+  [data-kawaii] .card {
+    border: 2px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 6px 0 -2px var(--border-subtle), var(--shadow-sm);
+  }
+  [data-kawaii] :is(.kpi-kachel, .crm-kachel, .gb-kachel, .nav-kachel) { border-radius: var(--radius-lg); }
+  [data-kawaii] .kpi-wert, [data-kawaii] .lage-kachel b { font-family: var(--font-display); font-weight: 650; color: var(--kw-pink-tief); }
+  [data-kawaii] .rows th { background: var(--kw-pink-hell); color: var(--text-secondary); }
+  [data-kawaii] .rows th:first-child { border-top-left-radius: 14px; }
+  [data-kawaii] .rows th:last-child { border-top-right-radius: 14px; }
+  [data-kawaii] .rows tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--bg-subtle) 70%, transparent); }
+  [data-kawaii] .rows tbody tr:hover td { background: var(--brand-gold-soft); }
+  [data-kawaii] .badge { border-radius: var(--radius-pill); border-width: 1.5px; font-weight: 750; }
+  [data-kawaii] .empty-state::before {
+    content: "(｡•́︿•̀｡)"; display: block; margin-bottom: 8px;
+    font-size: 1.8rem; color: var(--kw-pink); font-family: var(--font-sans);
+  }
+  [data-kawaii] .empty::after { content: " ₍ᐢ•ﻌ•ᐢ₎"; color: var(--kw-pink); white-space: nowrap; }
+  [data-kawaii] .zl-jetzt::before { background: linear-gradient(90deg, var(--kw-pink), var(--kw-lila)); }
+  [data-kawaii] .zl-jetzt::after { background: var(--kw-pink); box-shadow: 0 0 0 3px #fff; }
+  [data-kawaii] .zl-punkt::before { border-color: var(--kw-lila); }
+
+  /* ---------- Knöpfe ---------- */
+  [data-kawaii] .btn { border-radius: var(--radius-pill); border-width: 2px; font-weight: 750; padding: 0 16px; }
+  [data-kawaii] .btn.small { padding: 0 12px; }
+  [data-kawaii] .btn.icon-only { padding: 0; }
+  [data-kawaii] .btn.primary, [data-kawaii] .btn-primary {
+    background: var(--kw-knopf); border-color: transparent; color: var(--on-primary);
+    box-shadow: 0 4px 0 -1px color-mix(in srgb, var(--kw-pink-tief) 55%, #000 10%), 0 6px 14px -4px rgba(214, 69, 143, 0.5);
+  }
+  [data-kawaii] .btn.primary:not(:disabled):hover, [data-kawaii] .btn-primary:not(:disabled):hover { background: var(--kw-knopf-hover); color: var(--on-primary); }
+  [data-kawaii] .btn.primary:not(:disabled):active { box-shadow: 0 1px 0 0 color-mix(in srgb, var(--kw-pink-tief) 55%, #000 10%); transform: translateY(3px); }
+  [data-kawaii] .btn:not(.primary):not(.danger):not(.discord):hover { border-color: var(--kw-pink); background: var(--kw-pink-hell); }
+  [data-kawaii] .btn.primary:not(:has(svg, img)):not(.icon-only)::before { content: "♡ "; white-space: pre; }
+  [data-kawaii] .seg-tabs { border-radius: var(--radius-pill); padding: 4px; }
+  [data-kawaii] .seg-tab { border-radius: var(--radius-pill); }
+  [data-kawaii] .seg-tab.active { background: var(--kw-knopf); color: var(--on-primary); box-shadow: 0 3px 10px -3px rgba(214, 69, 143, 0.6); }
+  [data-kawaii] .tabs a.active::after { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--kw-pink), var(--kw-lila)); }
+  [data-kawaii] .tabs a.active { color: var(--kw-pink-tief); }
+  [data-kawaii][data-theme="dark"] .tabs a.active { color: var(--kw-pink); }
+  [data-kawaii] .schalter { background: var(--border-strong); }
+  [data-kawaii] input:checked + .schalter, [data-kawaii] .schalter.an, [data-kawaii] [aria-checked="true"] .schalter { background: var(--kw-pink-tief); }
+
+  /* ---------- Eingaben ---------- */
+  [data-kawaii] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+    border-radius: 14px; border-width: 2px; border-color: var(--border-subtle);
+  }
+  [data-kawaii] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus {
+    border-color: var(--kw-pink); box-shadow: 0 0 0 4px var(--kw-pink-hell); outline: none;
+  }
+  [data-kawaii] ::placeholder { color: color-mix(in srgb, var(--text-muted) 75%, var(--kw-pink)); }
+
+  /* ---------- Dialoge, Menüs ---------- */
+  [data-kawaii] dialog { border-radius: var(--radius-xl); border: 3px solid var(--border-subtle); }
+  [data-kawaii] .pop { border-radius: 20px; border: 2px solid var(--border-subtle); }
+  [data-kawaii] .pop-zeile { border-radius: 12px; }
+  [data-kawaii] .pop-zeile:hover { background: var(--kw-pink-hell); }
+  [data-kawaii] .nav-sheet-flaeche { border-radius: 28px 28px 0 0; }
+  [data-kawaii] .sheet-griff { background: var(--kw-pink); width: 52px; }
+
+  /* ---------- Meldungen ---------- */
+  [data-kawaii] .toast {
+    background: var(--bg-elevated); color: var(--text-primary);
+    border: 2px solid var(--kw-pink); border-left-width: 2px;
+    border-radius: 22px; padding: 10px 16px;
+    box-shadow: 0 10px 26px -6px rgba(214, 69, 143, 0.45);
+    font-weight: 700;
+  }
+  [data-kawaii] .toast::before { content: "(✿◠‿◠)  "; white-space: pre; color: var(--kw-pink-tief); }
+  [data-kawaii] .toast.error { border-color: var(--status-danger); }
+  [data-kawaii] .toast.error::before { content: "(╥﹏╥)  "; color: var(--status-danger-text); }
+  [data-kawaii] .toast::after { background: linear-gradient(90deg, var(--kw-pink), var(--kw-lila)); }
+  [data-kawaii] .toast-aktion { color: var(--kw-pink-tief); }
+  [data-kawaii][data-theme="dark"] .toast-aktion { color: var(--kw-pink); }
+
+  /* ---------- Laden: schlagendes Herz ---------- */
+  [data-kawaii] .spinner {
+    border: 0; border-radius: 0;
+    background: var(--kw-knopf);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z'/%3E%3C/svg%3E") center / contain no-repeat;
+    animation: none;
+  }
+  [data-kawaii] #loading-screen .spinner { width: 54px; height: 54px; }
+  [data-kawaii] #loading-text::after { content: " ♡"; color: var(--kw-pink); }
+
+  /* ---------- Nigel bekommt ein Schleifchen ---------- */
+  [data-kawaii] .ki-lasche { border-color: var(--kw-pink); box-shadow: 0 6px 18px -6px rgba(214, 69, 143, 0.55); }
+  [data-kawaii] .ki-lasche img { border-radius: 50%; }
+  [data-kawaii] .ki-lasche::before {
+    content: ""; position: absolute; left: -2px; top: -9px; width: 22px; height: 14px; transform: rotate(-20deg); pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 28'%3E%3Cpath d='M22 14C16 4 4 0 3 8s5 16 19 6zM22 14c6-10 18-14 19-6s-5 16-19 6z' fill='%23ff6fb0' stroke='%23fff' stroke-width='2.5' stroke-linejoin='round'/%3E%3Ccircle cx='22' cy='14' r='4.5' fill='%23ff8cc6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  [data-kawaii] .ki-lasche-text::after { content: " ♡"; color: var(--kw-pink); }
+
+  /* ---------- Maskottchen „Mochi“ (js/kawaii.js) ---------- */
+  .kw-mochi { display: none; }
+  [data-kawaii] .kw-mochi {
+    display: block; position: fixed; z-index: 38; bottom: 0; left: 16px;
+    width: 84px; height: 84px; padding: 0; border: 0; background: none;
+    transform: translateY(42%);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(0 4px 8px rgba(214, 69, 143, 0.35));
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-kawaii] body.in-app .kw-mochi { left: calc(var(--sidebar-width) + 18px); }
+  [data-kawaii] .kw-mochi:hover, [data-kawaii] .kw-mochi.spricht { transform: translateY(14%); }
+  [data-kawaii] .kw-mochi svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .kw-sprechblase {
+    position: absolute; left: 70px; bottom: 62px;
+    width: max-content; max-width: 230px; padding: 8px 12px;
+    border: 2px solid var(--kw-pink); border-radius: 16px 16px 16px 4px;
+    background: var(--bg-elevated); color: var(--text-primary);
+    font: 700 0.85rem/1.35 var(--font-sans); text-align: left;
+    box-shadow: var(--shadow-md);
+    opacity: 0; transform: translateY(6px) scale(0.9); transform-origin: bottom left;
+    transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+  }
+  .kw-mochi.spricht .kw-sprechblase { opacity: 1; transform: none; }
+  @media (max-width: 767px) {
+    [data-kawaii] .kw-mochi { display: none; }
+  }
+  [data-kawaii] body.nw-seite .kw-mochi, [data-kawaii] body.im-saal .kw-mochi { display: none; }
+
+  /* Schwebende Herzchen im Hintergrund (js/kawaii.js) */
+  .kw-himmel { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .kw-himmel span {
+    position: absolute; bottom: -48px; left: var(--x);
+    font-size: var(--s); line-height: 1; color: var(--c); opacity: 0;
+    animation: kw-aufsteigen var(--d) linear var(--v) infinite;
+  }
+
+  /* Funken, Herzchen beim Klicken, Funkelspur */
+  .kw-funke {
+    position: fixed; z-index: 1001; pointer-events: none;
+    font-size: var(--s, 14px); line-height: 1; color: var(--c, #ff8cc6);
+    transform: translate(-50%, -50%);
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    animation: kw-funke var(--t, 0.9s) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .kw-spur {
+    position: fixed; z-index: 1001; pointer-events: none;
+    font-size: var(--s, 12px); line-height: 1; color: var(--c, #b69cff);
+    transform: translate(-50%, -50%);
+    animation: kw-spur 0.8s ease-out forwards;
+  }
+
+  /* Klick-Welle im Kawaii-Rosa */
+  [data-kawaii] .ani-welle { background: var(--kw-pink); opacity: 0.35; }
+
+  /* Druck bleibt seriös */
+  @media print {
+    [data-kawaii] body { background: none; font-family: inherit; }
+    .kw-mochi, .kw-himmel, .kw-funke, .kw-spur { display: none !important; }
+  }
+
+  /* =============================================================
+     Bewegung – nur mit „Animationen: An“ und ohne „Bewegung reduzieren“
+     ============================================================= */
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-kawaii]:not([data-animationen="aus"]) {
+      /* Seitenwechsel: alles ploppt federnd herein */
+      .seite-rein .page > *,
+      .seite-rein .page > :is(.grid-2, .grid-3, .heute-raster, .kpi-reihe, .statistik-raster) > * {
+        animation-name: kw-plopp-rein;
+        animation-duration: 0.7s;
+        animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .seite-rein .page > :is(.grid-2, .grid-3, .heute-raster, .kpi-reihe, .statistik-raster) { animation-name: none; }
+      .seite-rein .page > .page-head h1 { animation: kw-titel-hopser 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+      .seite-rein .page > .page-head h1::after { animation: kw-herz-plopp 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s backwards; }
+      .seite-rein :is(.kpi-kachel, .lage-kachel, .gb-kachel, .crm-kachel) { animation-name: kw-wackel-rein; animation-duration: 0.8s; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(-n+14) { animation-name: kw-hopser-rein; }
+      .seite-rein .empty-state::before { animation: kw-schweben 2.4s ease-in-out 0.6s infinite; display: block; }
+
+      /* Knöpfe: Wackelpudding */
+      @media (hover: hover) {
+        .btn:not(:disabled):hover { animation: kw-jelly 0.55s ease; }
+        :is(.kpi-kachel, .crm-kachel, a.card, .gb-kachel):hover { transform: translateY(-4px) rotate(-0.6deg); }
+        .card:hover { box-shadow: 0 6px 0 -2px var(--border-strong), 0 12px 28px -10px rgba(214, 69, 143, 0.35); }
+        .nav-item:hover .nav-icon { animation: kw-wackeln 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .page-head:hover h1::after { animation: kw-herzschlag 0.9s ease-in-out 2; }
+        :is(.card-head, .card):hover > h2::before, .card-head:hover h2::before { animation: kw-drehen 1s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .badge:hover { animation: kw-jelly 0.5s ease; }
+        .brand:hover .brand-mark, .schiene-marke:hover img { animation: kw-wackeln 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
+      }
+      .card { transition: box-shadow 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+      .seg-tab.active { animation: kw-jelly 0.5s ease; }
+
+      /* Dauerhaft (nur, was nicht ständig neu gezeichnet wird) */
+      .brand-name::after { display: inline-block; animation: kw-herzschlag 1.6s ease-in-out infinite; }
+      :is(.brand, .schiene-marke)::after, .anmelde-marke::before { animation: kw-schleife 3s ease-in-out infinite; }
+      .ki-lasche::before { animation: kw-schleife 3s ease-in-out 0.5s infinite; }
+      .spinner { animation: kw-herzschlag 0.9s ease-in-out infinite; }
+      #loading-text::after { display: inline-block; animation: kw-herzschlag 0.9s ease-in-out infinite; }
+      .zl-jetzt::after { animation: kw-puls 1.8s ease-out infinite; }
+      .anmelde-marke strong::after { display: inline-block; animation: kw-herzschlag 1.6s ease-in-out infinite; -webkit-text-fill-color: #fff; }
+      .toast { animation: kw-toast-rein 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+      .toast::before { display: inline-block; animation: kw-wackeln 0.8s ease 0.2s; }
+      .toast.error { animation: kw-toast-rein 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), ani-schuetteln 0.45s ease 0.35s; }
+      dialog[open] { animation: kw-dialog-rein 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+      .pop:popover-open, .pop.offen { animation: kw-pop-rein 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+      /* Mochi blinzelt, wackelt mit den Ohren und atmet */
+      .kw-mochi .kw-koerper { transform-box: fill-box; transform-origin: 50% 100%; animation: kw-atmen 3.2s ease-in-out infinite; }
+      .kw-mochi .kw-augen { transform-box: fill-box; transform-origin: center; animation: kw-blinzeln 4.5s infinite; }
+      .kw-mochi .kw-ohr { transform-box: fill-box; transform-origin: 50% 100%; }
+      .kw-mochi .kw-ohr.links { animation: kw-ohr-links 5s ease-in-out infinite; }
+      .kw-mochi .kw-ohr.rechts { animation: kw-ohr-rechts 5s ease-in-out 0.4s infinite; }
+      .kw-mochi:hover .kw-ohr { animation-duration: 0.7s; }
+      .kw-mochi.huepft { animation: kw-mochi-hopser 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    }
+  }
+
+  /* ---------- Keyframes ---------- */
+  @keyframes kw-plopp-rein   { 0% { opacity: 0; transform: translateY(26px) scale(0.86) rotate(-1.5deg); } 60% { opacity: 1; transform: translateY(-4px) scale(1.02) rotate(0.4deg); } 100% { opacity: 1; transform: none; } }
+  @keyframes kw-titel-hopser { 0% { opacity: 0; transform: translateY(-16px) scale(0.8); } 55% { opacity: 1; transform: translateY(4px) scale(1.06); } 100% { transform: none; } }
+  @keyframes kw-herz-plopp   { 0% { opacity: 0; transform: scale(0) rotate(-40deg); } 60% { opacity: 1; transform: scale(1.5) rotate(10deg); } 100% { transform: none; } }
+  @keyframes kw-wackel-rein  { 0% { opacity: 0; transform: scale(0.5) rotate(-8deg); } 50% { opacity: 1; transform: scale(1.08) rotate(4deg); } 75% { transform: scale(0.97) rotate(-2deg); } 100% { transform: none; } }
+  @keyframes kw-hopser-rein  { 0% { opacity: 0; transform: translateY(12px) scale(0.96); } 60% { opacity: 1; transform: translateY(-3px); } 100% { transform: none; } }
+  @keyframes kw-jelly        { 0%, 100% { transform: scale(1, 1); } 25% { transform: scale(1.08, 0.92); } 50% { transform: scale(0.95, 1.05); } 75% { transform: scale(1.03, 0.97); } }
+  @keyframes kw-wackeln      { 0%, 100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-14deg) scale(1.15); } 50% { transform: rotate(10deg) scale(1.1); } 75% { transform: rotate(-5deg) scale(1.05); } }
+  @keyframes kw-drehen       { from { transform: rotate(0) scale(1); } 50% { transform: rotate(180deg) scale(1.3); } to { transform: rotate(360deg) scale(1); } }
+  @keyframes kw-herzschlag   { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.3); } 30% { transform: scale(1); } 45% { transform: scale(1.18); } 60% { transform: scale(1); } }
+  @keyframes kw-schleife     { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(-8deg) scale(1.08); } }
+  @keyframes kw-schweben     { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes kw-puls         { 0% { box-shadow: 0 0 0 3px #fff, 0 0 0 3px rgba(255, 140, 198, 0.6); } 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 14px rgba(255, 140, 198, 0); } }
+  @keyframes kw-toast-rein   { 0% { opacity: 0; transform: translateY(40px) scale(0.6) rotate(-4deg); } 60% { opacity: 1; transform: translateY(-6px) scale(1.05) rotate(1deg); } 100% { transform: none; } }
+  @keyframes kw-dialog-rein  { 0% { opacity: 0; transform: scale(0.7) translateY(30px); } 60% { opacity: 1; transform: scale(1.03) translateY(-4px); } 100% { transform: none; } }
+  @keyframes kw-pop-rein     { 0% { opacity: 0; transform: scale(0.75) translateY(-8px); } 60% { opacity: 1; transform: scale(1.04); } 100% { transform: none; } }
+  @keyframes kw-aufsteigen {
+    0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+    10% { opacity: var(--o, 0.6); }
+    50% { transform: translate(var(--w), -55vh) rotate(160deg); }
+    90% { opacity: var(--o, 0.6); }
+    100% { transform: translate(0, -115vh) rotate(340deg); opacity: 0; }
+  }
+  @keyframes kw-funke {
+    0% { transform: translate(-50%, -50%) scale(0.2) rotate(0); opacity: 1; }
+    60% { opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--dr, 60deg)); opacity: 0; }
+  }
+  @keyframes kw-spur { 0% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 0.9; } 100% { transform: translate(-50%, 10px) scale(0.2) rotate(120deg); opacity: 0; } }
+  @keyframes kw-atmen        { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+  @keyframes kw-blinzeln     { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes kw-ohr-links    { 0%, 70%, 100% { transform: rotate(-8deg); } 78% { transform: rotate(-22deg); } 86% { transform: rotate(-4deg); } }
+  @keyframes kw-ohr-rechts   { 0%, 70%, 100% { transform: rotate(8deg); } 78% { transform: rotate(22deg); } 86% { transform: rotate(4deg); } }
+  @keyframes kw-mochi-hopser { 0%, 100% { translate: 0 0; } 40% { translate: 0 -22px; } 70% { translate: 0 2px; } }
+}
+
+/* Portal-Kopfzeile: Kawaii-Knopf auf dem Handy im „Mehr“-Menü (wie Hell/Dunkel) */
+@layer kawaii {
+  @media (max-width: 767px) {
+    .topbar-actions .kawaii-btn { display: none; }
+  }
+  [data-kawaii] .kawaii-btn svg path { fill: var(--kw-pink); stroke: var(--kw-pink-tief); }
+}
