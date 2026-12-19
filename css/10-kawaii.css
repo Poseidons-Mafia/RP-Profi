@@ -503,10 +503,7 @@
     pointer-events: none;
   }
   .kw-mochi.spricht .kw-sprechblase { opacity: 1; transform: none; }
-  @media (max-width: 767px) {
-    [data-kawaii] .kw-mochi { display: none; }
-  }
-  [data-kawaii] body.nw-seite .kw-mochi, [data-kawaii] body.im-saal .kw-mochi { display: none; }
+  [data-kawaii] body.nw-seite .kw-mochi, [data-kawaii] body.im-saal .kw-mochi, [data-kawaii] body.im-wand .kw-mochi { display: none; }
 
   /* Schwebende Herzchen im Hintergrund (js/kawaii.js) */
   .kw-himmel { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
