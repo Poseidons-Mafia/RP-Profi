@@ -73,68 +73,7 @@ function kawaiiFunken(x, y, { anzahl = 8, zeichen = ["♥", "♡", "✦", "✿",
 
 // Töne: js/kawaii-toene.js (kawaiiTon)
 
-// ---------- Maskottchen Mochi ----------
-const MOCHI_SPRUECHE = [
-  "Du schaffst das! (ง •̀_•́)ง",
-  "Kaffeepause? ☕ (っ˘ω˘ς )",
-  "Gut gemacht! ✧٩(ˊωˋ*)و✧",
-  "Die Akten haben dich lieb ♡",
-  "Einspruch? Abgelehnt – du bist zu süß! (◕‿◕✿)",
-  "Fristen im Blick behalten! ⏰ (•̀ᴗ•́)و",
-  "Hihi, das kitzelt! (≧▽≦)",
-  "Trink was! 💧 (｡•̀ᴗ-)✧",
-  "Du bist großartig ✨",
-  "Mochi glaubt an dich! ₍ᐢ•ﻌ•ᐢ₎",
-  "Pause machen ist auch Arbeit (´｡• ω •｡`)",
-  "Ein Paragraph am Tag … ✿",
-  "Gerechtigkeit, aber in süß ♡",
-  "Nigel hat mir ein Schleifchen geschenkt 🎀",
-];
-const MOCHI_SVG = `<svg viewBox="0 0 120 120" aria-hidden="true">
-  <g class="kw-ohr links"><ellipse cx="40" cy="34" rx="12" ry="27" fill="#fff" stroke="#f2b3d1" stroke-width="3"/><ellipse cx="40" cy="36" rx="5.5" ry="18" fill="#ffc6df"/></g>
-  <g class="kw-ohr rechts"><ellipse cx="80" cy="34" rx="12" ry="27" fill="#fff" stroke="#f2b3d1" stroke-width="3"/><ellipse cx="80" cy="36" rx="5.5" ry="18" fill="#ffc6df"/></g>
-  <g class="kw-koerper">
-    <ellipse cx="60" cy="82" rx="46" ry="36" fill="#fff" stroke="#f2b3d1" stroke-width="3"/>
-    <g class="kw-augen"><ellipse cx="45" cy="78" rx="5" ry="6.5" fill="#4a2a44"/><circle cx="46.8" cy="75.6" r="1.9" fill="#fff"/><ellipse cx="75" cy="78" rx="5" ry="6.5" fill="#4a2a44"/><circle cx="76.8" cy="75.6" r="1.9" fill="#fff"/></g>
-    <ellipse cx="34" cy="90" rx="7.5" ry="4.2" fill="#ffb3d1" opacity=".85"/><ellipse cx="86" cy="90" rx="7.5" ry="4.2" fill="#ffb3d1" opacity=".85"/>
-    <path d="M54 88q3 4 6 0q3 4 6 0" fill="none" stroke="#4a2a44" stroke-width="2.4" stroke-linecap="round"/>
-    <path d="M92 52c-5-6-13-6-12 0 1 5 8 6 12 0zm0 0c5-6 13-6 12 0-1 5-8 6-12 0z" fill="#ff6fb0" stroke="#fff" stroke-width="1.6"/><circle cx="92" cy="52" r="3" fill="#ff8cc6" stroke="#fff" stroke-width="1.4"/>
-  </g>
-</svg>`;
-
-let mochiEl = null;
-let mochiTimer = null;
-function mochi() {
-  if (mochiEl) return mochiEl;
-  mochiEl = document.createElement("button");
-  mochiEl.type = "button";
-  mochiEl.className = "kw-mochi";
-  mochiEl.setAttribute("aria-label", "Mochi, das Kawaii-Maskottchen – für einen lieben Spruch klicken");
-  mochiEl.innerHTML = MOCHI_SVG + `<span class="kw-sprechblase" aria-live="polite"></span>`;
-  mochiEl.addEventListener("click", () => {
-    const spruch = MOCHI_SPRUECHE[Math.floor(Math.random() * MOCHI_SPRUECHE.length)];
-    mochiSagt(spruch);
-    if (kawaiiBewegung()) {
-      mochiEl.classList.remove("huepft");
-      void mochiEl.offsetWidth;
-      mochiEl.classList.add("huepft");
-      const r = mochiEl.getBoundingClientRect();
-      kawaiiFunken(r.left + r.width / 2, r.top + 20, { anzahl: 10, zeichen: ["♥", "♡", "✦"], weite: 70, oben: 40 });
-    }
-    kawaiiTon(kwAus(["quietschen", "kichern", "huepfer", "hallo"]));
-  });
-  mochiEl.addEventListener("animationend", (e) => { if (e.animationName === "kw-mochi-hopser") mochiEl.classList.remove("huepft"); });
-  document.body.append(mochiEl);
-  return mochiEl;
-}
-function mochiSagt(text, dauer = 3400) {
-  if (!kawaiiAn()) return;
-  const el = mochi();
-  el.querySelector(".kw-sprechblase").textContent = text;
-  el.classList.add("spricht");
-  clearTimeout(mochiTimer);
-  mochiTimer = setTimeout(() => el.classList.remove("spricht"), dauer);
-}
+// Maskottchen Mochi: js/kawaii-mochi.js · Spielereien: js/kawaii-spiele.js
 
 // ---------- Schwebende Herzchen im Hintergrund ----------
 let himmelEl = null;
@@ -144,7 +83,13 @@ function himmel(an) {
   himmelEl = document.createElement("div");
   himmelEl.className = "kw-himmel";
   himmelEl.setAttribute("aria-hidden", "true");
-  const zeichen = ["♡", "✿", "☆", "✦", "❀", "♥", "⋆", "♡", "✧"];
+  // Jahreszeit: Schnee im Winter, Blüten im Frühling, Herzen im Februar
+  const monat = new Date().getMonth() + 1;
+  const zeichen = monat === 12 || monat === 1 ? ["❄", "♡", "❅", "✦", "❆", "♥", "❄", "⋆", "❅"]
+    : monat === 2 ? ["♡", "♥", "💕", "♡", "✦", "♥"]
+    : monat >= 3 && monat <= 5 ? ["✿", "❀", "♡", "✿", "❀", "✦", "✿"]
+    : monat === 10 ? ["✦", "♡", "☆", "✧", "⋆", "♥"]
+    : ["♡", "✿", "☆", "✦", "❀", "♥", "⋆", "♡", "✧"];
   const anzahl = window.innerWidth < 768 ? 10 : 18;
   for (let i = 0; i < anzahl; i++) {
     const s = document.createElement("span");

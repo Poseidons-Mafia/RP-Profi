@@ -1,0 +1,215 @@
+/* =============================================================
+   Wiwang Law – Kawaii-Spielereien ✧ (js/kawaii-mochi.js, js/kawaii-spiele.js)
+   Mochis Gesichter und Mützen, Freunde, Glücksherzen, Konfetti,
+   Sticker-Hinweis, Stickeralbum, Party. Gehört zum Layer „kawaii“.
+   ============================================================= */
+
+@layer kawaii {
+  /* ---------- Mochi: Gesichter und Launen ---------- */
+  .kw-mochi :is(.kw-augen-froh, .kw-augen-zu, .kw-augen-wirr, .kw-augen-kneif, .kw-traene, .kw-mund-offen, .kw-mund-traurig, .kw-karotte, .kw-acc, .kw-zzz, .kw-sterne) { display: none; }
+  .kw-mochi .kw-pupillen { translate: var(--ax, 0) var(--ay, 0); transition: translate 0.18s ease-out; }
+  .kw-mochi .kw-wangen { opacity: 0.85; transform-box: fill-box; transform-origin: center; transition: opacity 0.3s, transform 0.3s; }
+  .kw-mochi.rot .kw-wangen { opacity: 1; transform: scale(1.35); }
+
+  .kw-mochi:is(.stimmung-froh, .stimmung-isst, .stimmung-kneift, .stimmung-niest, .stimmung-schlaeft, .stimmung-gaehnt, .stimmung-wirr) .kw-augen-offen { display: none; }
+  .kw-mochi:is(.stimmung-froh, .stimmung-isst) .kw-augen-froh,
+  .kw-mochi:is(.stimmung-kneift, .stimmung-niest) .kw-augen-kneif,
+  .kw-mochi:is(.stimmung-schlaeft, .stimmung-gaehnt) .kw-augen-zu,
+  .kw-mochi.stimmung-wirr .kw-augen-wirr { display: inline; }
+  .kw-mochi:is(.stimmung-isst, .stimmung-niest, .stimmung-gaehnt, .stimmung-wirr, .stimmung-staunt, .stimmung-traurig) .kw-mund-normal { display: none; }
+  .kw-mochi:is(.stimmung-isst, .stimmung-niest, .stimmung-gaehnt, .stimmung-wirr, .stimmung-staunt) .kw-mund-offen { display: inline; }
+  .kw-mochi.stimmung-traurig :is(.kw-mund-traurig, .kw-traene) { display: inline; }
+  .kw-mochi.stimmung-isst .kw-karotte { display: inline; }
+  .kw-mochi.stimmung-schlaeft .kw-zzz { display: inline; }
+  .kw-mochi.stimmung-wirr .kw-sterne { display: inline; }
+  .kw-mochi.stimmung-traurig .kw-ohr.links, .kw-mochi.stimmung-schlaeft .kw-ohr.links { rotate: -24deg; }
+  .kw-mochi.stimmung-traurig .kw-ohr.rechts, .kw-mochi.stimmung-schlaeft .kw-ohr.rechts { rotate: 24deg; }
+  .kw-mochi .kw-ohr { transition: rotate 0.4s ease; }
+
+  /* Mützen nach Jahreszeit */
+  .kw-mochi.acc-weihnachten .kw-acc-weihnachten,
+  .kw-mochi.acc-party .kw-acc-party,
+  .kw-mochi.acc-halloween .kw-acc-halloween,
+  .kw-mochi.acc-fruehling .kw-acc-fruehling,
+  .kw-mochi.acc-sommer .kw-acc-sommer { display: inline; }
+
+  /* Schlafend sinkt Mochi tiefer; Handy: über der unteren Leiste */
+  [data-kawaii] .kw-mochi.schlaeft:not(:hover):not(.spricht) { transform: translateY(54%); }
+  @media (max-width: 767px) {
+    [data-kawaii] .kw-mochi { width: 60px; height: 60px; left: 6px; }
+    [data-kawaii] body.in-app .kw-mochi, [data-kawaii] body.im-portal .kw-mochi { left: 6px; bottom: var(--unten, 64px); }
+    [data-kawaii] body.nav-sheet-offen .kw-mochi { display: none; }
+    .kw-mochi .kw-sprechblase { left: 50px; bottom: 44px; max-width: min(220px, 70vw); }
+  }
+
+  /* ---------- Freunde (laufen unten durchs Bild) ---------- */
+  .kw-freund {
+    position: fixed; z-index: 36; left: 0; bottom: 0;
+    width: var(--breite, 60px); pointer-events: none;
+    animation: kw-wandern var(--dauer, 18s) linear forwards;
+  }
+  .kw-freund.rueckwaerts { animation-name: kw-wandern-rueck; }
+  .kw-freund.oben { top: 86px; bottom: auto; z-index: 37; }
+  .kw-freund.pause { animation-play-state: paused; }
+  @media (max-width: 767px) {
+    body.in-app .kw-freund:not(.oben), body.im-portal .kw-freund:not(.oben) { bottom: var(--unten, 64px); }
+  }
+  .kw-freund-knopf {
+    position: relative; display: block; width: 100%;
+    padding: 0; border: 0; background: none; pointer-events: auto;
+    filter: drop-shadow(0 3px 6px rgba(214, 69, 143, 0.28));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kw-freund-knopf svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .kw-freund.rueckwaerts .kw-freund-knopf svg { scale: -1 1; }
+  .kw-freund .kw-sprechblase { left: 50%; bottom: calc(100% + 6px); translate: -50% 0; border-radius: 16px; transform-origin: bottom center; }
+  .kw-freund.oben .kw-sprechblase { bottom: auto; top: calc(100% + 6px); transform-origin: top center; }
+  .kw-freund.spricht .kw-sprechblase { opacity: 1; transform: none; }
+
+  /* ---------- Glücksherzen ---------- */
+  .kw-glueck {
+    position: fixed; z-index: 1002; left: var(--x, 50vw); bottom: -60px;
+    width: 46px; height: 46px; padding: 0; border: 0; background: none;
+    filter: drop-shadow(0 0 10px rgba(255, 211, 107, 0.95));
+    animation: kw-glueck-steigen 11s linear forwards;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kw-glueck svg { display: block; width: 100%; height: 100%; }
+
+  /* ---------- Konfetti, Regen, Riesenherz ---------- */
+  .kw-konfetti {
+    position: fixed; z-index: 1001; top: -30px; left: var(--x);
+    width: 9px; height: 14px; border-radius: 2px; background: var(--c);
+    pointer-events: none;
+    animation: kw-konfetti-fallen var(--t, 3s) cubic-bezier(0.3, 0.6, 0.6, 1) both;
+  }
+  .kw-konfetti.text { width: auto; height: auto; background: none; color: var(--c); font-size: var(--s, 18px); line-height: 1; }
+  .kw-riesenherz {
+    position: fixed; z-index: 1001; left: 50%; top: 50%;
+    font-size: 46vmin; line-height: 1; color: #ff6fb0;
+    text-shadow: 0 0 40px rgba(255, 140, 198, 0.8);
+    pointer-events: none; translate: -50% -50%;
+    animation: kw-riesenherz 1.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  /* ---------- „Neuer Sticker!“ ---------- */
+  .kw-sticker-neu {
+    position: fixed; z-index: 1003; top: 78px; left: 50%;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 20px 10px 12px;
+    border: 3px solid var(--kw-pink, #ff8cc6); border-radius: 22px;
+    background: var(--bg-elevated); color: var(--text-primary); text-decoration: none;
+    box-shadow: 0 14px 30px -10px rgba(214, 69, 143, 0.55);
+    transform: translate(-50%, -170%); opacity: 0; pointer-events: none;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+  }
+  .kw-sticker-neu.zeigt { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .kw-sticker-neu .kw-sticker-bild { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--kw-pink-hell, #ffe3f1); font-size: 2rem; line-height: 1; }
+  .kw-sticker-neu small { display: block; color: var(--text-secondary); font-size: 0.75rem; font-weight: 700; }
+  .kw-sticker-neu strong { font-family: var(--font-display); font-size: 1.05rem; font-weight: 650; }
+
+  /* ---------- Stickeralbum (Einstellungen) ---------- */
+  .kw-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+  .kw-sticker {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 10px 4px 8px;
+    border: 2px dashed var(--border-strong); border-radius: 18px;
+    background: var(--bg-subtle); color: var(--text-muted);
+    font: inherit; font-size: 0.72rem; font-weight: 750;
+  }
+  .kw-sticker.hat { border-style: solid; border-color: var(--kw-pink, #ff8cc6); background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 4px 0 -1px var(--border-subtle); }
+  .kw-sticker-bild { font-size: 1.9rem; line-height: 1.1; }
+  .kw-sticker.fehlt .kw-sticker-bild { font-family: var(--font-display); color: var(--border-strong); }
+  .kw-sticker-name { text-align: center; line-height: 1.2; }
+  .kw-album-zahl { margin-left: 6px; padding: 0 9px; border-radius: 999px; background: var(--kw-pink-hell, #ffe3f1); color: var(--kw-pink-tief, #d6458f); font-size: 0.8rem; }
+
+  @media print {
+    .kw-freund, .kw-glueck, .kw-konfetti, .kw-riesenherz, .kw-sticker-neu { display: none !important; }
+  }
+
+  /* =============================================================
+     Bewegung – nur mit „Animationen: An“ und ohne „Bewegung reduzieren“
+     ============================================================= */
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-kawaii]:not([data-animationen="aus"]) {
+      /* Mochi */
+      .kw-mochi.dreht svg { animation: kw-mochi-karussell 0.9s cubic-bezier(0.34, 1.56, 0.64, 1); }
+      .kw-mochi .kw-zzz text { animation: kw-zzz 2.4s ease-in-out infinite; }
+      .kw-mochi .kw-zzz text:nth-child(2) { animation-delay: 0.4s; }
+      .kw-mochi .kw-zzz text:nth-child(3) { animation-delay: 0.8s; }
+      .kw-mochi .kw-sterne { transform-box: view-box; transform-origin: 60px 42px; animation: kw-kreisen 1.1s linear infinite; }
+      .kw-mochi .kw-traene { transform-box: fill-box; transform-origin: top center; animation: kw-traene 1.3s ease-in infinite; }
+      .kw-mochi.stimmung-isst .kw-mund-offen { transform-box: fill-box; transform-origin: center; animation: kw-kauen 0.22s ease-in-out infinite alternate; }
+      .kw-mochi.stimmung-isst .kw-karotte { transform-box: fill-box; transform-origin: left center; animation: kw-karotte-weg 2.6s steps(6) forwards; }
+      .kw-mochi.schlaeft .kw-koerper { animation-duration: 5s; }
+      .kw-mochi.schlaeft .kw-ohr { animation: none; }
+      .kw-mochi.stimmung-gaehnt .kw-mund-offen { transform-box: fill-box; transform-origin: center; animation: kw-gaehnen 1.5s ease-in-out; }
+      .kw-mochi.rot svg { animation: kw-jelly 0.6s ease 2; }
+      .kw-mochi :is(.kw-acc-weihnachten, .kw-acc-party, .kw-acc-halloween) { transform-box: fill-box; transform-origin: bottom center; animation: kw-muetze 3.2s ease-in-out infinite; }
+
+      /* Gangarten der Freunde */
+      .gang-huepfen .kw-freund-knopf svg { animation: kw-f-huepfen 0.42s ease-in-out infinite alternate; }
+      .gang-laufen .kw-freund-knopf svg { animation: kw-f-wippen 0.38s ease-in-out infinite alternate; }
+      .gang-laufen .kw-f-beine rect { transform-box: fill-box; transform-origin: top center; animation: kw-f-bein 0.38s ease-in-out infinite alternate; }
+      .gang-laufen .kw-f-beine .b2 { animation-delay: -0.19s; }
+      .gang-laufen .kw-f-schwanz { transform-box: fill-box; transform-origin: right bottom; animation: kw-f-schwanz 1.1s ease-in-out infinite alternate; }
+      .gang-watscheln .kw-f-ente { transform-box: fill-box; transform-origin: bottom center; animation: kw-f-watscheln 0.48s ease-in-out infinite alternate; animation-delay: var(--v, 0s); }
+      .gang-kriechen .kw-freund-knopf svg { transform-origin: left bottom; animation: kw-f-kriechen 1.6s ease-in-out infinite; }
+      .gang-schweben .kw-freund-knopf svg { animation: kw-f-schweben 3s ease-in-out infinite; }
+      .kw-freund.pause :is(svg, svg *) { animation-play-state: paused; }
+      .kw-freund.pause .kw-freund-knopf { animation: kw-f-freude 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 2; }
+
+      /* Glücksherz wackelt und funkelt */
+      .kw-glueck svg { animation: kw-glueck-wackeln 1.8s ease-in-out infinite; }
+      .kw-glueck { animation-name: kw-glueck-steigen; }
+
+      /* Sticker */
+      .kw-sticker-neu.zeigt .kw-sticker-bild { animation: kw-wackel-rein 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s backwards; }
+      .kw-sticker.wackelt { animation: kw-jelly 0.5s ease; }
+      @media (hover: hover) { .kw-sticker.hat:hover .kw-sticker-bild { animation: kw-wackeln 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); } }
+
+      /* Logo-Wirbel */
+      .kw-wirbel { animation: kw-wirbel 1s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+      /* Party! */
+      &.kw-party .sidebar,
+      &.kw-party body.in-app .tabbar:not([hidden]),
+      &.kw-party body.im-portal .tabbar:not([hidden]),
+      &.kw-party .brand-name { animation: kw-regenbogen 1.4s linear infinite; }
+      &.kw-party .kw-mochi svg { animation: kw-tanzen 0.45s ease-in-out infinite alternate; }
+      &.kw-party .page-head h1 { animation: kw-jelly 0.7s ease infinite; }
+      &.kw-party .card { animation: kw-party-wippen 0.9s ease-in-out infinite alternate; }
+    }
+  }
+
+  @keyframes kw-wandern      { from { transform: translateX(-160px); } to { transform: translateX(calc(100vw + 40px)); } }
+  @keyframes kw-wandern-rueck { from { transform: translateX(calc(100vw + 40px)); } to { transform: translateX(-160px); } }
+  @keyframes kw-glueck-steigen { from { transform: translateY(0); } to { transform: translateY(calc(-100vh - 140px)); } }
+  @keyframes kw-glueck-wackeln { 0%, 100% { transform: translateX(-16px) rotate(-12deg) scale(1); } 50% { transform: translateX(16px) rotate(12deg) scale(1.1); } }
+  @keyframes kw-konfetti-fallen {
+    0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translate(var(--dx, 0), calc(100vh + 60px)) rotate(var(--r, 360deg)); opacity: 0; }
+  }
+  @keyframes kw-riesenherz { 0% { scale: 0; opacity: 0; } 35% { scale: 1.15; opacity: 1; } 50% { scale: 0.95; } 65% { scale: 1.08; } 100% { scale: 1.6; opacity: 0; } }
+  @keyframes kw-mochi-karussell { 0% { transform: rotate(0); } 60% { transform: rotate(380deg) scale(1.1); } 100% { transform: rotate(360deg); } }
+  @keyframes kw-zzz { 0% { opacity: 0; transform: translate(0, 4px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+  @keyframes kw-kreisen { to { transform: rotate(360deg); } }
+  @keyframes kw-traene { 0% { transform: translateY(-4px) scale(0.6); opacity: 0; } 30% { opacity: 1; transform: none; } 100% { transform: translateY(12px) scale(0.9); opacity: 0; } }
+  @keyframes kw-kauen { from { transform: scaleY(1); } to { transform: scaleY(0.35); } }
+  @keyframes kw-karotte-weg { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @keyframes kw-gaehnen { 0%, 100% { transform: scale(0.6); } 50% { transform: scale(1.5, 1.8); } }
+  @keyframes kw-muetze { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  @keyframes kw-f-huepfen { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+  @keyframes kw-f-wippen { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+  @keyframes kw-f-bein { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  @keyframes kw-f-schwanz { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+  @keyframes kw-f-watscheln { from { transform: rotate(-7deg); } to { transform: rotate(7deg) translateY(-2px); } }
+  @keyframes kw-f-kriechen { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(1.06) scaleY(0.97); } }
+  @keyframes kw-f-schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes kw-f-freude { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-16px) rotate(-4deg); } }
+  @keyframes kw-wirbel { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(400deg) scale(1.35); } 100% { transform: rotate(720deg) scale(1); } }
+  @keyframes kw-regenbogen { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+  @keyframes kw-tanzen { from { transform: rotate(-10deg) translateY(0); } to { transform: rotate(10deg) translateY(-8px); } }
+  @keyframes kw-party-wippen { from { transform: rotate(-0.6deg); } to { transform: rotate(0.6deg) translateY(-2px); } }
+}

@@ -137,7 +137,8 @@ function kawaiiWahl() {
         <div class="seg-tabs" role="group" aria-label="Lautstärke" style="margin-top:8px">${["leise", "mittel", "laut"].map((w) => knopf("kawaii-laut", kawaiiLautstaerke(), w, { leise: "Leise", mittel: "Mittel", laut: "Laut" }[w]))}</div>
         <button type="button" class="btn small" data-action="kawaii-probe" style="margin-top:8px">♪ Probehören</button>` : ""}
       <p class="small muted">Plopp beim Klicken, Glöckchen beim Seitenwechsel, Boing bei Reitern, Tasten-Ticks beim Tippen, Blubb bei Fenstern,
-        Bling bei Meldungen, Ding-Dong wenn Nigel fertig ist, Mochi quietscht und kichert – und noch viel mehr.</p>` : ""}`;
+        Bling bei Meldungen, Ding-Dong wenn Nigel fertig ist, Mochi quietscht und kichert – und noch viel mehr.</p>
+      ${typeof kawaiiStickerAlbum === "function" ? kawaiiStickerAlbum() : ""}` : ""}`;
 }
 
 // Animationen an/aus (js/animationen.js) – gilt für diesen Browser
