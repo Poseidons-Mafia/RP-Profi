@@ -433,7 +433,11 @@ und Änderungen erscheinen bei allen sofort.
   werden zu Glitzer. Belohnungen: Box-Sticker, Klick-Klänge, **11 Designs** (u. a. Minze, Ozean, Vaporwave, Goldrausch, Galaxie,
   8-Bit, Regenbogen – jeweils hell und dunkel), Mochi-Fell und -Hüte (Krone, Nigels Zylinder, Heiligenschein …), Glitzer-Effekte
   für Klick und Mausspur, Titel und zwei neue Freunde (Pinguin Frosti, Einhorn Glitzerhuf). Dazu **Glücksrad** (1× am Tag gratis)
-  und **Spielautomat** „Mochi-Slots“; **Sammlung** zum Ausrüsten mit Statistik. Gespeichert im Browser
+  und **Spielautomat** „Mochi-Slots“; **Sammlung** zum Ausrüsten mit Statistik. Der Spielstand gehört zum **Account** und liegt
+  in der Datenbank (Update 31, Tabelle `kawaii_schatz`) – gleich auf allen Geräten. Mit dem Recht **„Glitzer (Glücksboxen)“**
+  (Team → Ränge & Rechte) gibt es den Reiter **Konten**: Lesen = Glitzer, Boxen, Sammlung und letzte Aktivität aller Accounts
+  ansehen; Bearbeiten = einzelnen Accounts oder allen Glitzer aufladen bzw. abziehen (mit Grund). Aufladungen liegen in
+  `kawaii_glitzer_buchungen` und werden beim nächsten Besuch automatisch gutgeschrieben (mit Toast und Konfetti)
   (`js/kawaii-schatz.js`, `js/boxen.js`, `css/12-boxen.css`, `css/13-kawaii-designs.css`). Einschalten unter **Einstellungen → Darstellung**, im Ich-Menü, im „Mehr“-Menü (Handy), über das Herz oben
   rechts (auch in den Portalen) oder in der Suche („Kawaii“). Gilt je Browser; Dokument-Vorschau und Druck bleiben seriös
   (`css/10-kawaii.css`, `js/kawaii.js`).
