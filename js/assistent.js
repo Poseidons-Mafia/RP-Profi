@@ -1102,6 +1102,7 @@ async function kiFragen(text) {
     s.verlauf.push({ rolle: "ki", text: antwortText, zeit: new Date().toISOString(), quellen: data.nachgeschlagen || [], gekuerzt: !!data.gekuerzt,
       ...(data.erschoepft ? { erschoepft: true } : {}) });
     if (!imSta) s.info = { ...(s.info || {}), budget: kiBudgetStand(data.budget) || (s.info && s.info.budget) || null, modell: data.modell };
+    document.dispatchEvent(new CustomEvent("nigel-fertig")); // z. B. Ton im Kawaii-Modus (js/kawaii.js)
   } catch (e) {
     if (lauf !== kiAnfrageLauf) return;
     console.error(e);

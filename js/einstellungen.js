@@ -133,7 +133,11 @@ function kawaiiWahl() {
       Dokumente und Ausdrucke bleiben seriös. Gilt für diesen Browser.</p>
     ${an ? html`
       <div class="seg-tabs" role="group" aria-label="Süße Töne">${knopf("kawaii-toene", toene ? "an" : "aus", "aus", "Töne aus")}${knopf("kawaii-toene", toene ? "an" : "aus", "an", "Süße Töne ♪")}</div>
-      <p class="small muted">Leises „Plopp“ beim Klicken und ein „Bling“ bei Meldungen.</p>` : ""}`;
+      ${toene ? html`
+        <div class="seg-tabs" role="group" aria-label="Lautstärke" style="margin-top:8px">${["leise", "mittel", "laut"].map((w) => knopf("kawaii-laut", kawaiiLautstaerke(), w, { leise: "Leise", mittel: "Mittel", laut: "Laut" }[w]))}</div>
+        <button type="button" class="btn small" data-action="kawaii-probe" style="margin-top:8px">♪ Probehören</button>` : ""}
+      <p class="small muted">Plopp beim Klicken, Glöckchen beim Seitenwechsel, Boing bei Reitern, Tasten-Ticks beim Tippen, Blubb bei Fenstern,
+        Bling bei Meldungen, Ding-Dong wenn Nigel fertig ist, Mochi quietscht und kichert – und noch viel mehr.</p>` : ""}`;
 }
 
 // Animationen an/aus (js/animationen.js) – gilt für diesen Browser

@@ -12,12 +12,10 @@
 // =============================================================
 
 const KAWAII_KEY = "wiwang-kawaii";
-const KAWAII_TOENE_KEY = "wiwang-kawaii-toene";
 const KAWAII_HERZ = "M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z";
 const KAWAII_FARBEN = ["#ff8cc6", "#ff6fb0", "#b69cff", "#7ee0c3", "#ffd36b", "#9cc7ff"];
 
 function kawaiiAn() { return document.documentElement.hasAttribute("data-kawaii"); }
-function kawaiiToeneAn() { try { return localStorage.getItem(KAWAII_TOENE_KEY) === "an"; } catch { return false; } }
 function kawaiiBewegung() { return kawaiiAn() && (typeof animationenAn !== "function" || animationenAn()); }
 
 function kawaiiSetzen(an) {
@@ -73,33 +71,7 @@ function kawaiiFunken(x, y, { anzahl = 8, zeichen = ["♥", "♡", "✦", "✿",
   }
 }
 
-// ---------- Süße Töne (nur, wenn eingeschaltet) ----------
-let kawaiiAudio = null;
-function kawaiiTon(art) {
-  if (!kawaiiAn() || !kawaiiToeneAn()) return;
-  try { kawaiiAudio = kawaiiAudio || new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  if (kawaiiAudio.state === "suspended") kawaiiAudio.resume();
-  const t = kawaiiAudio.currentTime;
-  const NOTEN = {
-    pop: [[740, 0, 0.07, 1.7]],
-    bling: [[1047, 0, 0.14], [1568, 0.08, 0.26]],
-    traurig: [[523, 0, 0.2], [415, 0.15, 0.32]],
-    hallo: [[784, 0, 0.1], [988, 0.09, 0.1], [1319, 0.18, 0.24]],
-  };
-  for (const [frequenz, start, dauer, hoch] of NOTEN[art] || []) {
-    const o = kawaiiAudio.createOscillator();
-    const g = kawaiiAudio.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime(frequenz, t + start);
-    if (hoch) o.frequency.exponentialRampToValueAtTime(frequenz * hoch, t + start + dauer);
-    g.gain.setValueAtTime(0.0001, t + start);
-    g.gain.exponentialRampToValueAtTime(0.09, t + start + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + start + dauer);
-    o.connect(g).connect(kawaiiAudio.destination);
-    o.start(t + start);
-    o.stop(t + start + dauer + 0.03);
-  }
-}
+// Töne: js/kawaii-toene.js (kawaiiTon)
 
 // ---------- Maskottchen Mochi ----------
 const MOCHI_SPRUECHE = [
@@ -149,7 +121,7 @@ function mochi() {
       const r = mochiEl.getBoundingClientRect();
       kawaiiFunken(r.left + r.width / 2, r.top + 20, { anzahl: 10, zeichen: ["♥", "♡", "✦"], weite: 70, oben: 40 });
     }
-    kawaiiTon("hallo");
+    kawaiiTon(kwAus(["quietschen", "kichern", "huepfer", "hallo"]));
   });
   mochiEl.addEventListener("animationend", (e) => { if (e.animationName === "kw-mochi-hopser") mochiEl.classList.remove("huepft"); });
   document.body.append(mochiEl);
@@ -234,7 +206,6 @@ function kawaiiAktualisieren() {
     const ziel = e.target instanceof Element ? e.target : null;
     if (ziel && ziel.closest("input, textarea, select, [contenteditable='true'], .kw-mochi")) return;
     kawaiiFunken(e.clientX, e.clientY, { anzahl: 6, zeichen: ["♥", "♡", "♥", "✦"], weite: 42, oben: 16 });
-    if (ziel && ziel.closest(".btn, .nav-item, [data-action], a[href], button, summary")) kawaiiTon("pop");
   }, { passive: true });
 
   // ---------- Funkelspur hinter der Maus ----------
@@ -308,6 +279,7 @@ function kawaiiAktualisieren() {
   }
   function umschalten(an, e) {
     const wechsel = () => { kawaiiSetzen(an); neuZeichnen(); };
+    if (kawaiiToeneAn()) kawaiiTon(an ? "magie" : "tschuess", { trotzdem: true });
     if (typeof mitKreis === "function") mitKreis(wechsel, e); else wechsel();
     if (an) {
       setTimeout(() => {
@@ -315,7 +287,6 @@ function kawaiiAktualisieren() {
         const y = e && e.clientY ? e.clientY : innerHeight / 2;
         kawaiiFunken(x, y, { anzahl: 18, weite: 130, oben: 30 });
         mochiSagt("Yay! Kawaii-Modus ist an ♡ (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧");
-        kawaiiTon("hallo");
       }, 350);
     } else {
       toast("Kawaii-Modus aus – bis bald!");
@@ -324,10 +295,16 @@ function kawaiiAktualisieren() {
   ACTIONS["kawaii-umschalten"] = (d, el, e) => umschalten(!kawaiiAn(), e);
   ACTIONS["kawaii-waehlen"] = (d, el, e) => { if ((d.wert === "an") !== kawaiiAn()) umschalten(d.wert === "an", e); };
   ACTIONS["kawaii-toene"] = (d) => {
-    try { if (d.wert === "an") localStorage.setItem(KAWAII_TOENE_KEY, "an"); else localStorage.removeItem(KAWAII_TOENE_KEY); } catch {}
+    try { if (d.wert === "aus") localStorage.setItem(KAWAII_TOENE_KEY, "aus"); else localStorage.removeItem(KAWAII_TOENE_KEY); } catch {}
     kawaiiTon("bling");
     neuZeichnen();
   };
+  ACTIONS["kawaii-laut"] = (d) => {
+    try { localStorage.setItem(KAWAII_LAUT_KEY, KAWAII_LAUT[d.wert] ? d.wert : "mittel"); } catch {}
+    kawaiiTon("bling");
+    neuZeichnen();
+  };
+  ACTIONS["kawaii-probe"] = () => kawaiiProbe();
 
   if (typeof RENDER_HOOKS !== "undefined") RENDER_HOOKS.push(kawaiiKnoepfe);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", kawaiiAktualisieren);

@@ -353,6 +353,7 @@ async function nwAnfrage(chat, modus, frageText) {
       const entwurfTeil = nwTeile(ergebnis.antwort).find((t) => t.entwurf);
       if (entwurfTeil && entwurfTeil.md) nwEntwurfSetzen(chat, entwurfTeil.md, "Schriftsatz in den Entwurf übernommen");
     }
+    document.dispatchEvent(new CustomEvent("nigel-fertig")); // z. B. Ton im Kawaii-Modus (js/kawaii.js)
     if (document.hidden && "Notification" in window && Notification.permission === "granted") {
       try { new Notification("Nigel ist fertig", { body: chat.titel, icon: "assets/nigel.svg" }); } catch {}
     }
