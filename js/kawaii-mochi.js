@@ -92,6 +92,13 @@ const MOCHI_SVG = `<svg viewBox="0 0 120 120" aria-hidden="true">
   <g class="kw-acc kw-acc-halloween"><ellipse cx="60" cy="49" rx="32" ry="6" fill="#6d45d9" stroke="#fff" stroke-width="1.5"/><path d="M46 48L68 6Q70 4 70 8L76 48Z" fill="#7b5cf0" stroke="#fff" stroke-width="1.5"/><rect x="47" y="40" width="28" height="5" fill="#ff8cc6"/><path d="M65 22l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="#ffd36b"/></g>
   <g class="kw-acc kw-acc-fruehling"><circle cx="36" cy="54" r="5" fill="#ffc6df"/><circle cx="36" cy="54" r="2" fill="#ffd36b"/><circle cx="48" cy="48" r="5.5" fill="#fff" stroke="#f2b3d1"/><circle cx="48" cy="48" r="2.2" fill="#ffd36b"/><circle cx="60" cy="46" r="6" fill="#c9a7ff"/><circle cx="60" cy="46" r="2.4" fill="#fff"/><circle cx="72" cy="48" r="5.5" fill="#ffc6df"/><circle cx="72" cy="48" r="2.2" fill="#ffd36b"/><circle cx="84" cy="54" r="5" fill="#b6e7a0"/><circle cx="84" cy="54" r="2" fill="#fff"/></g>
   <g class="kw-acc kw-acc-sommer"><rect x="35" y="71" width="19" height="13" rx="5" fill="#4a2a44"/><rect x="66" y="71" width="19" height="13" rx="5" fill="#4a2a44"/><path d="M54 76h12" stroke="#4a2a44" stroke-width="2.4"/><path d="M39 74l5 0M70 74l5 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></g>
+  <g class="kw-hut kw-hut-brille"><circle cx="45" cy="78" r="9" fill="rgba(255,255,255,.3)" stroke="#4a2a44" stroke-width="2.6"/><circle cx="75" cy="78" r="9" fill="rgba(255,255,255,.3)" stroke="#4a2a44" stroke-width="2.6"/><path d="M54 77q6-4 12 0M36 76l-8-3M84 76l8-3" fill="none" stroke="#4a2a44" stroke-width="2.4" stroke-linecap="round"/></g>
+  <g class="kw-hut kw-hut-bluemchen"><g fill="#fff" stroke="#ffd36b" stroke-width="1.5"><circle cx="86" cy="42" r="6"/><circle cx="96" cy="48" r="6"/><circle cx="93" cy="59" r="6"/><circle cx="80" cy="59" r="6"/><circle cx="77" cy="48" r="6"/></g><circle cx="86" cy="51" r="5.5" fill="#ffd36b"/></g>
+  <g class="kw-hut kw-hut-zauberhut"><ellipse cx="60" cy="49" rx="32" ry="6.5" fill="#4c6ef5" stroke="#fff" stroke-width="1.5"/><path d="M44 48Q56 30 62 4Q70 26 78 48Z" fill="#5c7cfa" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M58 22l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5zM68 36l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" fill="#ffd36b"/><path d="M52 40a4 4 0 1 0 4-5 3 3 0 1 1-4 5z" fill="#ffe680"/></g>
+  <g class="kw-hut kw-hut-kopfhoerer"><path d="M18 82Q18 40 60 40Q102 40 102 82" fill="none" stroke="#ff8cc6" stroke-width="7" stroke-linecap="round"/><rect x="8" y="70" width="17" height="26" rx="8" fill="#b69cff" stroke="#fff" stroke-width="2"/><rect x="95" y="70" width="17" height="26" rx="8" fill="#b69cff" stroke="#fff" stroke-width="2"/><path d="M16 78v10M104 78v10" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></g>
+  <g class="kw-hut kw-hut-krone"><path d="M38 51L42 26L52 38L60 20L68 38L78 26L82 51Z" fill="#ffd36b" stroke="#e0a800" stroke-width="2" stroke-linejoin="round"/><rect x="38" y="46" width="44" height="7" rx="2" fill="#ffc53d" stroke="#e0a800" stroke-width="1.5"/><circle cx="60" cy="40" r="3.2" fill="#ff5c7a"/><circle cx="48" cy="44" r="2.4" fill="#5ec8f2"/><circle cx="72" cy="44" r="2.4" fill="#7ee0c3"/><circle cx="42" cy="26" r="2.4" fill="#fff3b0"/><circle cx="60" cy="20" r="2.6" fill="#fff3b0"/><circle cx="78" cy="26" r="2.4" fill="#fff3b0"/></g>
+  <g class="kw-hut kw-hut-zylinder"><rect x="44" y="14" width="32" height="34" rx="3" fill="#34302b" stroke="#1c1917" stroke-width="1.5"/><rect x="44" y="38" width="32" height="6" fill="#ff6fb0"/><rect x="34" y="45" width="52" height="7" rx="3.5" fill="#2a2622"/><circle cx="75" cy="78" r="9" fill="rgba(255,255,255,.25)" stroke="#d4a61c" stroke-width="2.4"/><path d="M83 82q6 10 1 22" fill="none" stroke="#d4a61c" stroke-width="1.6"/></g>
+  <g class="kw-hut kw-hut-heiligenschein"><ellipse cx="60" cy="10" rx="24" ry="6.5" fill="none" stroke="#ffe066" stroke-width="4.5"/><ellipse cx="60" cy="10" rx="24" ry="6.5" fill="none" stroke="#fff" stroke-width="1.2" opacity=".8"/></g>
   <g class="kw-zzz" fill="#b69cff" font-weight="800" font-family="sans-serif"><text x="94" y="46" font-size="12">z</text><text x="103" y="34" font-size="16">Z</text><text x="112" y="20" font-size="20">Z</text></g>
   <g class="kw-sterne" fill="#ffd36b" stroke="#fff" stroke-width="1"><path d="M38 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M84 36l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M61 28l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/></g>
 </svg>`;
@@ -146,10 +153,17 @@ function mochi() {
   return mochiEl;
 }
 
+const MOCHI_HUETE = ["brille", "bluemchen", "zauberhut", "kopfhoerer", "krone", "zylinder", "heiligenschein"];
+const MOCHI_FELLE = ["schoko", "minze", "lavendel", "mondstein", "geist", "gold", "regenbogen"];
 function mochiAccessoire() {
   if (!mochiEl) return;
-  const acc = mochiJahreszeit();
+  // Hut und Fell aus den Glücksboxen (js/kawaii-schatz.js); ohne Hut gilt die Jahreszeit
+  const hut = typeof schatzAusgeruestet === "function" ? schatzAusgeruestet("hut").replace(/^hu-/, "") : "";
+  const fell = typeof schatzAusgeruestet === "function" ? schatzAusgeruestet("fell").replace(/^fe-/, "") : "";
+  const acc = hut ? "" : mochiJahreszeit();
   for (const k of ["weihnachten", "party", "halloween", "fruehling", "sommer"]) mochiEl.classList.toggle("acc-" + k, acc === k);
+  for (const k of MOCHI_HUETE) mochiEl.classList.toggle("hut-" + k, hut === k);
+  for (const k of MOCHI_FELLE) mochiEl.classList.toggle("fell-" + k, fell === k);
 }
 
 function mochiSagt(text, dauer = 3400) {
@@ -274,6 +288,7 @@ function mochiFuettern(e) {
     mochiHerzen(12, ["♥", "🥕", "♡"]);
     mochiSticker("nomnom");
     mochiFreundschaft(3);
+    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(5, { passiv: true });
   }, 2600);
 }
 
@@ -295,6 +310,7 @@ function mochiStreicheln(e) {
   if (kawaiiBewegung()) mochiHerzen(14, ["♥", "♡", "💕"]);
   mochiSticker("kuscheln");
   mochiFreundschaft(2);
+  if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(3, { passiv: true });
 }
 
 // ---------- Schlafen und Aufwachen ----------

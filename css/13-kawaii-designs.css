@@ -1,0 +1,211 @@
+/* =============================================================
+   Wiwang Law – Designs und Mochi-Outfits aus den Glücksboxen ✦
+   <html data-kawaii data-design="…"> (js/kawaii-schatz.js).
+   Jedes Design legt nur wenige Grundfarben fest, der Rest wird daraus
+   gemischt – hell und dunkel. Galaxie und Vaporwave sind immer Nacht,
+   8-Bit ist immer Tag. Layer „kawaii“ (nach css/10-kawaii.css).
+   ============================================================= */
+
+@layer kawaii {
+  /* ---------- Grundfarben je Design ----------
+     --d-a Akzent · --d-at Akzent tief (Text, Knöpfe) · --d-b Zweitfarbe · --d-bt Zweitfarbe tief
+     --d-t Tinte (Text bei Tag) · --d-n Nacht (Grund bei Nacht) */
+  :root[data-design="minze"]       { --d-a: #5fd3b0; --d-at: #12866a; --d-b: #7cc4ff; --d-bt: #2f6fc2; --d-t: #1d3a35; --d-n: #0f221e; }
+  :root[data-design="pfirsich"]    { --d-a: #ffb38a; --d-at: #c4561f; --d-b: #ff8fa3; --d-bt: #c43b62; --d-t: #4a2a22; --d-n: #261511; }
+  :root[data-design="lavendel"]    { --d-a: #c3a6ff; --d-at: #7046d6; --d-b: #9fb4ff; --d-bt: #4a5fd1; --d-t: #33285a; --d-n: #1a1530; }
+  :root[data-design="ozean"]       { --d-a: #5ec8f2; --d-at: #1672a8; --d-b: #7be0d6; --d-bt: #0f8a80; --d-t: #12324a; --d-n: #0b1a28; }
+  :root[data-design="matcha"]      { --d-a: #a8d672; --d-at: #4f7d1c; --d-b: #e6d27a; --d-bt: #8a6d0f; --d-t: #2c3a1a; --d-n: #151d0d; }
+  :root[data-design="erdbeermilch"]{ --d-a: #ff9ab5; --d-at: #c92a5c; --d-b: #ffc79e; --d-bt: #c25a2a; --d-t: #4d2230; --d-n: #2a1119; }
+  :root[data-design="vaporwave"]   { --d-a: #ff71ce; --d-at: #b4127f; --d-b: #01cdfe; --d-bt: #0a6fa3; --d-t: #2b1748; --d-n: #170b2e; }
+  :root[data-design="gold"]        { --d-a: #ffd36b; --d-at: #9a6a00; --d-b: #ffb37a; --d-bt: #a8521a; --d-t: #3d2e0a; --d-n: #1e1606; }
+  :root[data-design="galaxie"]     { --d-a: #b79cff; --d-at: #7b5cf0; --d-b: #6ee7ff; --d-bt: #2aa6c9; --d-t: #241a4a; --d-n: #0b0920; }
+  :root[data-design="regenbogen"]  { --d-a: #ff8cc6; --d-at: #d6458f; --d-b: #8b7cf6; --d-bt: #5b4bd6; --d-t: #3d2245; --d-n: #1d1226; }
+  :root[data-design="gameboy"]     { --d-a: #8bac0f; --d-at: #306230; --d-b: #9bbc0f; --d-bt: #0f380f; --d-t: #0f380f; --d-n: #0f380f; }
+
+  /* ---------- Tag ---------- */
+  :root[data-kawaii][data-design] {
+    --kw-pink: var(--d-a); --kw-pink-tief: var(--d-at); --kw-pink-hell: color-mix(in srgb, var(--d-a) 16%, #fff);
+    --kw-lila: var(--d-b); --kw-lila-tief: var(--d-bt);
+    --kw-schiene: linear-gradient(180deg, var(--d-at) 0%, var(--d-bt) 100%);
+    --kw-knopf: linear-gradient(135deg, var(--d-at) 0%, var(--d-bt) 100%);
+    --kw-knopf-hover: linear-gradient(135deg, color-mix(in srgb, var(--d-at) 86%, #fff) 0%, color-mix(in srgb, var(--d-bt) 86%, #fff) 100%);
+    --bg-canvas: color-mix(in srgb, var(--d-a) 11%, #fff);
+    --bg-surface: #fff; --bg-elevated: #fff;
+    --bg-subtle: color-mix(in srgb, var(--d-a) 6%, #fff);
+    --bg-sunken: color-mix(in srgb, var(--d-a) 20%, #fff);
+    --border-subtle: color-mix(in srgb, var(--d-a) 26%, #fff);
+    --border-strong: color-mix(in srgb, var(--d-a) 44%, #fff);
+    --text-primary: var(--d-t);
+    --text-secondary: color-mix(in srgb, var(--d-t) 82%, #fff);
+    --text-muted: color-mix(in srgb, var(--d-t) 70%, #fff);
+    --brand-primary: var(--d-at); --brand-primary-hover: color-mix(in srgb, var(--d-at) 84%, #000);
+    --brand-primary-soft: color-mix(in srgb, var(--d-at) 10%, transparent);
+    --on-primary: #fff; --brand-text: var(--d-at); --link-line: color-mix(in srgb, var(--d-at) 45%, transparent);
+    --lack: var(--d-at); --lack-tief: var(--d-bt); --lack-hell: var(--d-a);
+    --brand-gold-text: var(--d-bt); --brand-gold-accent: var(--d-b);
+    --brand-gold-soft: color-mix(in srgb, var(--d-b) 16%, #fff); --gold-rand: color-mix(in srgb, var(--d-b) 42%, #fff);
+    --shadow-sm: 0 2px 6px color-mix(in srgb, var(--d-at) 10%, transparent);
+    --shadow-md: 0 10px 26px color-mix(in srgb, var(--d-at) 16%, transparent);
+    --shadow-lg: 0 20px 48px color-mix(in srgb, var(--d-t) 22%, transparent);
+    --backdrop: color-mix(in srgb, var(--d-t) 38%, transparent);
+  }
+
+  /* ---------- Nacht (und Designs, die immer Nacht sind) ---------- */
+  :root[data-kawaii][data-design][data-theme="dark"],
+  :root[data-kawaii][data-design="galaxie"],
+  :root[data-kawaii][data-design="vaporwave"] {
+    color-scheme: dark;
+    --kw-pink-tief: color-mix(in srgb, var(--d-a) 80%, #fff);
+    --kw-lila-tief: color-mix(in srgb, var(--d-b) 80%, #fff);
+    --kw-pink-hell: color-mix(in srgb, var(--d-a) 20%, var(--d-n));
+    --kw-schiene: linear-gradient(180deg, color-mix(in srgb, var(--d-at) 70%, var(--d-n)) 0%, color-mix(in srgb, var(--d-bt) 70%, var(--d-n)) 100%);
+    --kw-knopf: linear-gradient(135deg, var(--d-a) 0%, var(--d-b) 100%);
+    --kw-knopf-hover: linear-gradient(135deg, color-mix(in srgb, var(--d-a) 80%, #fff) 0%, color-mix(in srgb, var(--d-b) 80%, #fff) 100%);
+    --bg-canvas: var(--d-n);
+    --bg-surface: color-mix(in srgb, var(--d-a) 9%, var(--d-n));
+    --bg-elevated: color-mix(in srgb, var(--d-a) 13%, var(--d-n));
+    --bg-subtle: color-mix(in srgb, var(--d-a) 15%, var(--d-n));
+    --bg-sunken: color-mix(in srgb, #000 35%, var(--d-n));
+    --border-subtle: color-mix(in srgb, var(--d-a) 24%, var(--d-n));
+    --border-strong: color-mix(in srgb, var(--d-a) 38%, var(--d-n));
+    --text-primary: color-mix(in srgb, var(--d-a) 8%, #fff);
+    --text-secondary: color-mix(in srgb, var(--d-a) 22%, #d8d8d8);
+    --text-muted: color-mix(in srgb, var(--d-a) 28%, #a8a8a8);
+    --brand-primary: var(--d-a); --brand-primary-hover: color-mix(in srgb, var(--d-a) 80%, #fff);
+    --brand-primary-soft: color-mix(in srgb, var(--d-a) 14%, transparent);
+    --on-primary: var(--d-n); --brand-text: color-mix(in srgb, var(--d-a) 72%, #fff);
+    --link-line: color-mix(in srgb, var(--d-a) 50%, transparent);
+    --lack: color-mix(in srgb, var(--d-at) 70%, var(--d-n));
+    --lack-tief: color-mix(in srgb, var(--d-bt) 70%, var(--d-n));
+    --brand-gold-text: color-mix(in srgb, var(--d-b) 62%, #fff); --brand-gold-accent: var(--d-b);
+    --brand-gold-soft: color-mix(in srgb, var(--d-b) 16%, transparent); --gold-rand: color-mix(in srgb, var(--d-b) 42%, transparent);
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35); --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.5); --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+    --backdrop: rgba(0, 0, 0, 0.62);
+  }
+
+  /* Hintergrund: Tupfen in den Farben des Designs */
+  :root[data-kawaii][data-design] body {
+    background-image:
+      radial-gradient(circle, color-mix(in srgb, var(--d-a) 45%, transparent) 0 2.2px, transparent 2.8px),
+      radial-gradient(circle, color-mix(in srgb, var(--d-b) 45%, transparent) 0 1.6px, transparent 2.2px),
+      radial-gradient(60vmax 40vmax at 0% 0%, color-mix(in srgb, var(--d-a) 30%, transparent), transparent 70%),
+      radial-gradient(50vmax 40vmax at 100% 100%, color-mix(in srgb, var(--d-b) 28%, transparent), transparent 70%);
+    background-size: 36px 36px, 36px 36px, auto, auto;
+    background-position: 0 0, 18px 18px, 0 0, 0 0;
+  }
+  :root[data-kawaii][data-design] body.auf-buehne {
+    background-color: var(--d-at);
+    background-image:
+      radial-gradient(circle, rgba(255, 255, 255, 0.28) 0 2.2px, transparent 2.8px),
+      linear-gradient(160deg, var(--d-a) 0%, var(--d-at) 55%, var(--d-bt) 100%);
+    background-size: 36px 36px, auto;
+  }
+  :root[data-kawaii][data-design] .nw-liste { background: linear-gradient(180deg, var(--bg-subtle) 0%, var(--kw-pink-hell) 100%); }
+  :root[data-kawaii][data-design] .zl-jetzt::after, :root[data-kawaii][data-design] .kw-glitzer-pille:hover { border-color: var(--d-a); }
+
+  /* ---------- Sonderwünsche einzelner Designs ---------- */
+  /* Galaxie: Sternenhimmel */
+  :root[data-kawaii][data-design="galaxie"] body {
+    background-color: var(--d-n);
+    background-image:
+      radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent),
+      radial-gradient(1.2px 1.2px at 40% 80%, #fff, transparent), radial-gradient(1px 1px at 85% 60%, #fff, transparent),
+      radial-gradient(1.6px 1.6px at 10% 70%, #cfe8ff, transparent), radial-gradient(1px 1px at 55% 50%, #fff, transparent),
+      radial-gradient(50vmax 35vmax at 15% 10%, rgba(123, 92, 240, 0.45), transparent 70%),
+      radial-gradient(45vmax 35vmax at 90% 90%, rgba(42, 166, 201, 0.35), transparent 70%),
+      radial-gradient(30vmax 20vmax at 60% 40%, rgba(255, 113, 206, 0.18), transparent 70%);
+    background-size: 220px 220px, 260px 260px, 200px 200px, 240px 240px, 300px 300px, 180px 180px, auto, auto, auto;
+  }
+  /* Vaporwave: Neon-Gitter und Sonnenuntergang */
+  :root[data-kawaii][data-design="vaporwave"] body {
+    background-color: var(--d-n);
+    background-image:
+      linear-gradient(transparent 0 calc(100% - 1px), rgba(255, 113, 206, 0.28) calc(100% - 1px)),
+      linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(1, 205, 254, 0.22) calc(100% - 1px)),
+      radial-gradient(40vmax 30vmax at 50% 110%, rgba(255, 159, 67, 0.4), transparent 70%),
+      linear-gradient(180deg, #170b2e 0%, #2b0f4a 60%, #4a1259 100%);
+    background-size: 48px 48px, 48px 48px, auto, auto;
+  }
+  :root[data-kawaii][data-design="vaporwave"] :is(h1, .brand-name) { text-shadow: 2px 2px 0 rgba(1, 205, 254, 0.6), -1px -1px 0 rgba(255, 113, 206, 0.5); }
+  /* Goldrausch: glänzende Schiene */
+  :root[data-kawaii][data-design="gold"] .sidebar,
+  :root[data-kawaii][data-design="gold"] body.in-app .tabbar:not([hidden]) {
+    background: linear-gradient(115deg, #b07a00 0%, #ffd36b 25%, #a8521a 50%, #ffd36b 75%, #b07a00 100%) 0 0 / 300% 100%;
+  }
+  :root[data-kawaii][data-design="gold"] .card { box-shadow: 0 6px 0 -2px var(--border-subtle), 0 0 0 1px rgba(255, 211, 107, 0.4); }
+  /* Regenbogen: alles bunt */
+  :root[data-kawaii][data-design="regenbogen"],
+  :root[data-kawaii][data-design="regenbogen"][data-theme="dark"] {
+    --kw-knopf: linear-gradient(90deg, #ff3d6e, #ff9f43, #e6b800, #2fbf7f, #3d86ff, #9b51ff);
+    --kw-schiene: linear-gradient(180deg, #ff3d6e, #ff9f43, #e6b800, #2fbf7f, #3d86ff, #9b51ff, #ff3d6e);
+  }
+  :root[data-kawaii][data-design="regenbogen"] .sidebar,
+  :root[data-kawaii][data-design="regenbogen"] body.in-app .tabbar:not([hidden]) { background-size: 100% 300%; }
+  :root[data-kawaii][data-design="regenbogen"] .brand-name { background-image: linear-gradient(90deg, #ff3d6e, #ff9f43, #e6b800, #2fbf7f, #3d86ff, #9b51ff); }
+  /* 8-Bit: Handheld-Grün, Pixel-Kanten, Schreibmaschinenschrift – immer Tag */
+  :root[data-kawaii][data-design="gameboy"],
+  :root[data-kawaii][data-design="gameboy"][data-theme="dark"] {
+    color-scheme: light;
+    --font-sans: "JetBrains Mono", ui-monospace, monospace; --font-display: "JetBrains Mono", ui-monospace, monospace;
+    --radius-sm: 2px; --radius-md: 3px; --radius-lg: 4px; --radius-xl: 4px; --radius-pill: 4px;
+    --bg-canvas: #c4cfa1; --bg-surface: #e0e8c4; --bg-elevated: #e0e8c4; --bg-subtle: #d3dcb2; --bg-sunken: #9bbc0f;
+    --border-subtle: #8bac0f; --border-strong: #306230;
+    --text-primary: #0f380f; --text-secondary: #1f4f1f; --text-muted: #306230;
+    --brand-primary: #0f380f; --brand-primary-hover: #306230; --on-primary: #e0e8c4; --brand-text: #0f380f;
+    --kw-pink: #306230; --kw-pink-tief: #0f380f; --kw-pink-hell: #d3dcb2; --kw-lila: #8bac0f; --kw-lila-tief: #306230;
+    --kw-schiene: linear-gradient(180deg, #306230, #0f380f); --kw-knopf: linear-gradient(#306230, #0f380f); --kw-knopf-hover: linear-gradient(#3d7a3d, #1f4f1f);
+    --lack: #0f380f; --brand-gold-text: #0f380f; --brand-gold-accent: #306230; --brand-gold-soft: #d3dcb2; --gold-rand: #8bac0f;
+    --shadow-sm: none; --shadow-md: 4px 4px 0 #306230; --shadow-lg: 6px 6px 0 #0f380f;
+  }
+  :root[data-kawaii][data-design="gameboy"] body {
+    background-color: #c4cfa1;
+    background-image: repeating-linear-gradient(0deg, rgba(15, 56, 15, 0.06) 0 2px, transparent 2px 4px);
+    background-size: auto;
+  }
+  :root[data-kawaii][data-design="gameboy"] .card { border: 3px solid #0f380f; box-shadow: 5px 5px 0 #306230; }
+  :root[data-kawaii][data-design="gameboy"] .btn { border-radius: 3px; box-shadow: 3px 3px 0 #0f380f; }
+  :root[data-kawaii][data-design="gameboy"] .btn.primary { box-shadow: 3px 3px 0 #0f380f; }
+  :root[data-kawaii][data-design="gameboy"] :is(h1, h2, h3) { letter-spacing: -0.02em; }
+  :root[data-kawaii][data-design="gameboy"] .page-head h1::after { content: "_"; color: #306230; }
+  :root[data-kawaii][data-design="gameboy"] .sidebar .nav-item { font-size: 9px; letter-spacing: -0.03em; }
+
+  /* ---------- Mochi-Fell ---------- */
+  .kw-mochi[class*="fell-"] :is(.kw-koerper > ellipse:first-child, .kw-ohr ellipse:first-child) { fill: var(--fell); stroke: var(--fell-rand); }
+  .kw-mochi[class*="fell-"] .kw-ohr ellipse:nth-child(2) { fill: var(--fell-innen, #ffc6df); }
+  .kw-mochi.fell-schoko { --fell: #e8c4a8; --fell-rand: #c79a7a; --fell-innen: #f7b8c8; }
+  .kw-mochi.fell-minze { --fell: #d4f5ea; --fell-rand: #8fd9bf; }
+  .kw-mochi.fell-lavendel { --fell: #e8dcff; --fell-rand: #b69cff; }
+  .kw-mochi.fell-mondstein { --fell: #dcd9ea; --fell-rand: #9d98b8; --fell-innen: #e9c6e0; }
+  .kw-mochi.fell-geist { --fell: #f6f2ff; --fell-rand: #c4aeff; }
+  .kw-mochi.fell-geist svg { opacity: 0.72; }
+  .kw-mochi.fell-gold { --fell: #ffe7a0; --fell-rand: #e0b000; --fell-innen: #ffc56b; }
+  .kw-mochi.fell-gold svg { filter: drop-shadow(0 0 6px rgba(255, 211, 107, 0.9)); }
+  .kw-mochi.fell-regenbogen { --fell: #ffd6ec; --fell-rand: #ff8cc6; }
+
+  /* ---------- Mochi-Hüte ---------- */
+  .kw-mochi .kw-hut { display: none; }
+  .kw-mochi.hut-brille .kw-hut-brille,
+  .kw-mochi.hut-bluemchen .kw-hut-bluemchen,
+  .kw-mochi.hut-zauberhut .kw-hut-zauberhut,
+  .kw-mochi.hut-kopfhoerer .kw-hut-kopfhoerer,
+  .kw-mochi.hut-krone .kw-hut-krone,
+  .kw-mochi.hut-zylinder .kw-hut-zylinder,
+  .kw-mochi.hut-heiligenschein .kw-hut-heiligenschein { display: inline; }
+  .kw-mochi.hut-heiligenschein .kw-hut-heiligenschein { filter: drop-shadow(0 0 5px #ffe066); }
+  .kw-mochi:is(.hut-zauberhut, .hut-krone, .hut-zylinder) .kw-schleife { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-kawaii]:not([data-animationen="aus"]) {
+      &[data-design="gold"] .sidebar, &[data-design="gold"] body.in-app .tabbar:not([hidden]) { animation: kw-gold-glanz 6s linear infinite; }
+      &[data-design="regenbogen"] .sidebar, &[data-design="regenbogen"] body.in-app .tabbar:not([hidden]) { animation: kw-regen-schiene 8s linear infinite; }
+      &[data-design="regenbogen"] .brand-name { background-size: 200% 100%; animation: kw-gold-glanz 4s linear infinite; }
+      &[data-design="regenbogen"] .btn.primary { background-size: 200% 100%; animation: kw-gold-glanz 5s linear infinite; }
+      .kw-mochi.fell-regenbogen svg { animation: kw-regenbogen 3s linear infinite; }
+      .kw-mochi.fell-geist svg { animation: kw-schweben 2.6s ease-in-out infinite; }
+      .kw-mochi.hut-heiligenschein .kw-hut-heiligenschein { transform-box: fill-box; transform-origin: center; animation: kw-f-schweben 2.4s ease-in-out infinite; }
+      .kw-mochi.hut-krone .kw-hut-krone { transform-box: fill-box; transform-origin: bottom center; animation: kw-muetze 3s ease-in-out infinite; }
+    }
+  }
+  @keyframes kw-gold-glanz { from { background-position: 0% 0; } to { background-position: 300% 0; } }
+  @keyframes kw-regen-schiene { from { background-position: 0 0; } to { background-position: 0 300%; } }
+}

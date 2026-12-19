@@ -424,7 +424,17 @@ und Änderungen erscheinen bei allen sofort.
   mit Akte, Wolke Flausch), Glücksherzen zum Fangen, Konfetti bei „angelegt“, Münzregen bei „bezahlt“, Geheimwörter in der Suche
   (kawaii, mochi, freunde, liebe, schnee, party, möhre, nigel, regenbogen), ↑↑↓↓←→←→ B A, Logo 7× anklicken, Maus schütteln,
   Schnee im Winter, Blüten im Frühling. **Stickeralbum** mit 26 Stickern unter Einstellungen → Darstellung; „Überraschungen“
-  (Freunde und Glücksherzen) dort abschaltbar. Einschalten unter **Einstellungen → Darstellung**, im Ich-Menü, im „Mehr“-Menü (Handy), über das Herz oben
+  (Freunde und Glücksherzen) dort abschaltbar.
+- **Glücksboxen ✦** (`#/boxen`, Menüpunkt „Boxen“ in der Gruppe „Spaß“ nur im Kawaii-Modus, über die Suche immer): Zeitvertreib
+  **ohne echtes Geld**. Glitzer (✦) gibt es fürs Benutzen der Website (Tagesbonus mit 7-Tage-Serie, Glücksherzen, Sticker, Mochi,
+  Freunde, Seitenwechsel, Anlegen, bezahlte Rechnungen, Nigel – nebenbei höchstens 400 ✦ am Tag) und in den Spielen. Vier Boxen
+  (Holz, Bonbon, Sternen, Mythos) mit sechs Seltenheiten von Gewöhnlich bis Mythisch: Die Box wackelt, springt auf, dann rattert ein
+  Band vorbei und stoppt beim Gewinn; 5× öffnen mit 10 % Rabatt, Glücksgarantie (spätestens nach 40 Boxen Legendär), Doppelte
+  werden zu Glitzer. Belohnungen: Box-Sticker, Klick-Klänge, **11 Designs** (u. a. Minze, Ozean, Vaporwave, Goldrausch, Galaxie,
+  8-Bit, Regenbogen – jeweils hell und dunkel), Mochi-Fell und -Hüte (Krone, Nigels Zylinder, Heiligenschein …), Glitzer-Effekte
+  für Klick und Mausspur, Titel und zwei neue Freunde (Pinguin Frosti, Einhorn Glitzerhuf). Dazu **Glücksrad** (1× am Tag gratis)
+  und **Spielautomat** „Mochi-Slots“; **Sammlung** zum Ausrüsten mit Statistik. Gespeichert im Browser
+  (`js/kawaii-schatz.js`, `js/boxen.js`, `css/12-boxen.css`, `css/13-kawaii-designs.css`). Einschalten unter **Einstellungen → Darstellung**, im Ich-Menü, im „Mehr“-Menü (Handy), über das Herz oben
   rechts (auch in den Portalen) oder in der Suche („Kawaii“). Gilt je Browser; Dokument-Vorschau und Druck bleiben seriös
   (`css/10-kawaii.css`, `js/kawaii.js`).
 - **Anmeldung:** eine Mappe mit drei Reitern – **Kanzlei** (Discord oder E-Mail und Passwort), **Mandant** (Discord; wer hier
@@ -803,4 +813,5 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
 | `css/09-animationen.css`, `js/animationen.js` | Animationen (Seitenwechsel, Knöpfe, Meldungen, Kreis beim Design-Wechsel), Schalter „Animationen“ |
 | `css/10-kawaii.css`, `js/kawaii.js`, `js/kawaii-toene.js` | Kawaii-Modus: Farben, Deko, Herzchen, Funkelspur, süße Töne (Web Audio) |
 | `js/kawaii-mochi.js`, `js/kawaii-spiele.js`, `css/11-kawaii-spiele.css` | Maskottchen Mochi, Freunde, Glücksherzen, Geheimwörter, Stickeralbum |
+| `js/kawaii-schatz.js`, `js/boxen.js`, `css/12-boxen.css`, `css/13-kawaii-designs.css` | Glücksboxen: Glitzer, Belohnungen, Glücksrad, Spielautomat, Sammlung, freischaltbare Designs |
 | `assets/fonts/` | Archivo (Oberfläche), Newsreader (Dokumente und Gesetzestexte), JetBrains Mono, die Schreibschrift „Great Vibes“ für Unterschriften sowie Nunito und Fredoka für den Kawaii-Modus (alle SIL Open Font License) |

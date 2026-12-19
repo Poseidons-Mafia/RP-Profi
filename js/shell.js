@@ -231,6 +231,7 @@ function cmdAktionen() {
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
     { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "einstellungen", los: () => ACTIONS["theme-umschalten"]() },
     { titel: "Kawaii-Modus ♡", sub: "An / aus – Pastell, Herzchen und Mochi", icon: "herz", los: () => ACTIONS["kawaii-umschalten"]({}) },
+    { titel: "Glücksboxen ✦", sub: "Überraschungsboxen, Glücksrad, Spielautomat, Designs", icon: "boxen", los: () => go("boxen") },
     { titel: "Mein Profil bearbeiten", sub: "Anzeigename, Telefon, Anrede", icon: "profil", nurBeiSuche: true, los: () => ACTIONS["profil-bearbeiten"]({}) },
     { titel: "Charakter wechseln", sub: "Charaktere verwalten", icon: "wechseln", nurBeiSuche: true, los: () => ACTIONS["charakter-menue"]({}) },
   ];
@@ -413,7 +414,7 @@ function tastenkuerzelZeigen() {
       ["N", "Neue Akte anlegen"], ["B", "Benachrichtigungen öffnen/schließen"], ["K", "Nigel (iFruit-Handy) öffnen/schließen"],
       ["Strg Enter", "Im Textfeld: Formular absenden bzw. speichern"], ["Esc", "Dialog, Menü oder Handy schließen"], ["?", "Diese Übersicht"],
     ]],
-    ["Gehe zu (erst G, dann der Buchstabe)", NAV.filter((n) => n.taste && erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page])
+    ["Gehe zu (erst G, dann der Buchstabe)", NAV.filter((n) => n.taste && erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page] && (!n.zeigen || n.zeigen()))
       .map((n) => [`G ${n.taste.toUpperCase()}`, n.label])],
     ["In einer Akte", [
       ["[", "Aktenliste ein-/ausblenden"], ["Strg Enter", "Sachverhalt speichern (beim Bearbeiten)"],
@@ -483,7 +484,7 @@ function gSprungEnde() {
   if (h) h.remove();
 }
 function gSprungZiele() {
-  return NAV.filter((n) => n.taste && erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page]);
+  return NAV.filter((n) => n.taste && erlaubt(SEITEN_RECHTE[n.page]) && VIEWS[n.page] && (!n.zeigen || n.zeigen()));
 }
 function gSprungStart() {
   gSprung.aktiv = true;
