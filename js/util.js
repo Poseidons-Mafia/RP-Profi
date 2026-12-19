@@ -274,6 +274,7 @@ function toast(message, type = "ok", { aktion = null, dauer = 0 } = {}) {
   }
   box.append(el);
   const zeit = dauer || (type === "error" || aktion ? 6000 : 2800);
+  el.style.setProperty("--dauer", zeit + "ms"); // Zeitbalken (css/09-animationen.css)
   setTimeout(() => el.classList.add("hide"), zeit);
   setTimeout(() => el.remove(), zeit + 500);
 }

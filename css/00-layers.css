@@ -7,4 +7,4 @@
    layout … utilities   → das neue Designsystem „Editorial Legal“;
                           überschreibt die alte style.css ohne !important-Kämpfe
    ============================================================= */
-@layer reset, tokens, base, legacy, layout, components, views, utilities;
+@layer reset, tokens, base, legacy, layout, components, views, utilities, motion;

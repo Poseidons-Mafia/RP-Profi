@@ -54,6 +54,7 @@ function einstellungenPersoenlich() {
         <h2 style="margin-top:0">Darstellung</h2>
         <div class="seg-tabs" role="group" aria-label="Design">${design("light", "Hell")}${design("dark", "Dunkel")}${design("system", "Wie das System")}</div>
         <p class="small muted">„Wie das System“ folgt der Einstellung von Handy oder Computer (z. B. abends automatisch dunkel). Gilt für diesen Browser.</p>
+        ${animationenWahl()}
         <h3 class="section-title">Hinweise auf dem Desktop</h3>
         <p class="small" style="margin:0 0 8px">Meldungen (Benachrichtigungen, Termin-Erinnerungen, „Nigel ist fertig“) auch dann, wenn der Tab im Hintergrund ist:
           <strong>${hinweise}</strong>.</p>
@@ -115,6 +116,19 @@ function einstellungenKanzlei() {
         <button class="btn" data-action="export-alles">Komplettsicherung herunterladen</button>
       </section>
     </div>`;
+}
+
+// Animationen an/aus (js/animationen.js) – gilt für diesen Browser
+function animationenWahl() {
+  const aus = document.documentElement.getAttribute("data-animationen") === "aus";
+  const system = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const knopf = (wert, label) => html`<button type="button" class="seg-tab ${(aus ? "aus" : "an") === wert ? "active" : ""}" aria-pressed="${(aus ? "aus" : "an") === wert}"
+    data-action="animationen-waehlen" data-wert="${wert}">${label}</button>`;
+  return html`
+    <h3 class="section-title">Animationen</h3>
+    <div class="seg-tabs" role="group" aria-label="Animationen">${knopf("an", "An")}${knopf("aus", "Aus")}</div>
+    <p class="small muted">Sanftes Einblenden beim Seitenwechsel, federnde Knöpfe, Funkeln bei Erfolgsmeldungen.
+      ${system ? "Dein Gerät wünscht weniger Bewegung – deshalb bleiben die Animationen hier ohnehin aus." : "Gilt für diesen Browser."}</p>`;
 }
 
 // ---------- Abläufe ----------

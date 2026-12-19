@@ -1,0 +1,302 @@
+/* =============================================================
+   Wiwang Law – Animationen
+   Alles, was sich bewegt, an einem Ort (Cascade Layer „motion“, ganz zuletzt).
+
+   Grundregeln:
+   - Nur wenn das System keine reduzierte Bewegung wünscht
+     (prefers-reduced-motion) UND in den Einstellungen „Animationen: An“ gilt
+     (<html data-animationen="aus"> schaltet alles hier ab).
+   - Was beim Einfügen startet (Einblenden), läuft nur beim Seitenwechsel:
+     js/animationen.js setzt dann kurz .seite-rein bzw. .seite-sanft auf
+     #main / #portal. Live-Updates zeichnen die Seite neu, ohne dass alles
+     wieder hereinfliegt.
+   - Bewegung ohne bleibende Verschiebung (fill-mode: backwards), damit
+     sticky/fixed Elemente in Karten nach der Animation richtig sitzen.
+   ============================================================= */
+
+@layer motion {
+  :root {
+    --feder: cubic-bezier(0.34, 1.56, 0.64, 1);      /* federt leicht über */
+    --sanft: cubic-bezier(0.22, 1, 0.36, 1);         /* weich auslaufend */
+    --stufe: 45ms;                                   /* Abstand beim gestaffelten Einblenden */
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-animationen="aus"]) {
+
+      /* ---------- Seitenwechsel: Kopf, Karten und Raster gestaffelt ---------- */
+      .seite-rein .page > *,
+      .seite-rein .page > .grid-2 > *,
+      .seite-rein .page > .grid-3 > *,
+      .seite-rein .page > .heute-raster > *,
+      .seite-rein .page > .kpi-reihe > *,
+      .seite-rein .page > .statistik-raster > * {
+        animation: ani-auftauchen 0.55s var(--sanft) backwards;
+        animation-delay: calc(var(--ani-i, 0) * var(--stufe));
+      }
+      .seite-rein .page > .page-head { animation-name: ani-kopf-rein; }
+      .seite-rein .page > .page-head h1 {
+        animation: ani-titel-rein 0.7s var(--sanft) backwards;
+      }
+      /* Raster-Kinder starten etwas später als ihr Raster selbst */
+      .seite-rein .page > :is(.grid-2, .grid-3, .heute-raster, .kpi-reihe, .statistik-raster) {
+        animation: none;
+      }
+      .seite-rein .page > * { --ani-basis: calc(var(--ani-i, 0) + 1); }
+
+      /* Laufende Nummer für die Staffelung (bis 12, danach alle gleichzeitig) */
+      .seite-rein .page > :nth-child(1)  { --ani-i: 0; }
+      .seite-rein .page > :nth-child(2)  { --ani-i: 1; }
+      .seite-rein .page > :nth-child(3)  { --ani-i: 2; }
+      .seite-rein .page > :nth-child(4)  { --ani-i: 3; }
+      .seite-rein .page > :nth-child(5)  { --ani-i: 4; }
+      .seite-rein .page > :nth-child(6)  { --ani-i: 5; }
+      .seite-rein .page > :nth-child(7)  { --ani-i: 6; }
+      .seite-rein .page > :nth-child(n+8) { --ani-i: 7; }
+      .seite-rein .page > * > :nth-child(1) { --ani-i: calc(var(--ani-basis) + 0); }
+      .seite-rein .page > * > :nth-child(2) { --ani-i: calc(var(--ani-basis) + 1); }
+      .seite-rein .page > * > :nth-child(3) { --ani-i: calc(var(--ani-basis) + 2); }
+      .seite-rein .page > * > :nth-child(4) { --ani-i: calc(var(--ani-basis) + 3); }
+      .seite-rein .page > * > :nth-child(5) { --ani-i: calc(var(--ani-basis) + 4); }
+      .seite-rein .page > * > :nth-child(n+6) { --ani-i: calc(var(--ani-basis) + 5); }
+
+      /* Tabellenzeilen und Listen „blättern“ von oben nach unten herein */
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(-n+14) {
+        animation: ani-zeile-rein 0.45s var(--sanft) backwards;
+        animation-delay: calc(180ms + var(--ani-z, 0) * 32ms);
+      }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(2)  { --ani-z: 1; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(3)  { --ani-z: 2; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(4)  { --ani-z: 3; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(5)  { --ani-z: 4; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(6)  { --ani-z: 5; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(7)  { --ani-z: 6; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(8)  { --ani-z: 7; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(9)  { --ani-z: 8; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(10) { --ani-z: 9; }
+      .seite-rein :is(.rows tbody tr, .zeitleiste > *, .notruf-liste > *, .search-group > *):nth-child(n+11) { --ani-z: 10; }
+
+      /* Kacheln (Kennzahlen, Gesetzbücher, Menü) springen federnd auf */
+      .seite-rein :is(.kpi-kachel, .lage-kachel, .gb-kachel, .crm-kachel) {
+        animation: ani-kachel-rein 0.6s var(--feder) backwards;
+        animation-delay: calc(120ms + var(--ani-k, 0) * 55ms);
+      }
+      .seite-rein :is(.kpi-kachel, .lage-kachel, .gb-kachel, .crm-kachel):nth-child(2) { --ani-k: 1; }
+      .seite-rein :is(.kpi-kachel, .lage-kachel, .gb-kachel, .crm-kachel):nth-child(3) { --ani-k: 2; }
+      .seite-rein :is(.kpi-kachel, .lage-kachel, .gb-kachel, .crm-kachel):nth-child(4) { --ani-k: 3; }
+      .seite-rein :is(.kpi-kachel, .lage-kachel, .gb-kachel, .crm-kachel):nth-child(5) { --ani-k: 4; }
+      .seite-rein :is(.kpi-kachel, .lage-kachel, .gb-kachel, .crm-kachel):nth-child(6) { --ani-k: 5; }
+      .seite-rein :is(.kpi-kachel, .lage-kachel, .gb-kachel, .crm-kachel):nth-child(n+7) { --ani-k: 6; }
+
+      /* Reiterwechsel innerhalb derselben Akte/Seite: nur sanft überblenden */
+      .seite-sanft .page > :not(.page-head) {
+        animation: ani-sanft-rein 0.35s var(--sanft) backwards;
+      }
+
+      /* ---------- Klickbare Kacheln: anheben, Schatten, goldener Glanz ---------- */
+      :is(.kpi-kachel, .crm-kachel, .nav-kachel, a.card) {
+        transition: transform 0.25s var(--feder), box-shadow 0.25s ease, background-color 0.15s, border-color 0.15s;
+      }
+      @media (hover: hover) {
+        :is(.kpi-kachel, .crm-kachel, a.card):hover {
+          transform: translateY(-3px);
+          box-shadow: 0 10px 24px -10px rgba(20, 22, 26, 0.28), 0 0 0 1px var(--gold-rand);
+        }
+        .nav-kachel:hover { transform: translateY(-2px) scale(1.02); }
+        .kpi-kachel:hover .kpi-wert { animation: ani-hopser 0.45s var(--feder); }
+      }
+      :is(.kpi-kachel, .crm-kachel, .nav-kachel, a.card):active { transform: translateY(0) scale(0.98); transition-duration: 0.08s; }
+
+      /* ---------- Knöpfe: drücken, Glanz, Welle ---------- */
+      .btn {
+        transition: background-color 0.15s, border-color 0.15s, color 0.15s,
+          transform 0.18s var(--feder), box-shadow 0.2s ease, background-position 0.7s var(--sanft);
+      }
+      .btn:not(:disabled):active { transform: scale(0.96); transition-duration: 0.06s; }
+      @media (hover: hover) {
+        .btn.primary:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgba(20, 22, 26, 0.45); }
+      }
+      /* Glanzstreifen, der beim Darüberfahren über Hauptknöpfe wischt */
+      .btn.primary {
+        background-image: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+        background-size: 250% 100%;
+        background-repeat: no-repeat;
+        background-position: 130% 0;
+      }
+      .btn.primary:not(:disabled):hover { background-position: -30% 0; }
+
+      /* Welle beim Klicken (Element kommt aus js/animationen.js) */
+      .ani-wellen {
+        position: absolute; inset: 0; overflow: hidden;
+        border-radius: inherit; pointer-events: none; z-index: 0;
+      }
+      .ani-welle {
+        position: absolute; border-radius: 50%;
+        background: currentColor; opacity: 0.22;
+        transform: translate(-50%, -50%) scale(0);
+        animation: ani-welle 0.6s var(--sanft) forwards;
+      }
+
+      /* Icons in Knöpfen und im Menü machen beim Darüberfahren einen kleinen Hüpfer */
+      @media (hover: hover) {
+        .btn:not(:disabled):hover > svg:first-child { animation: ani-icon-hopser 0.45s var(--feder); }
+        .nav-item:hover .nav-icon { animation: ani-icon-wackeln 0.5s var(--feder); }
+        .theme-btn:hover svg { animation: ani-drehen 0.6s var(--feder); }
+        .glocke:hover svg { animation: klingeln 0.9s ease-in-out; transform-origin: 50% 10%; }
+        .brand:hover .brand-mark, .schiene-marke:hover img { animation: ani-marke 0.7s var(--feder); }
+      }
+
+      /* Aktiver Menüpunkt: Symbol springt kurz, wenn man den Bereich wechselt */
+      .nav-item.ani-neu .nav-icon,
+      .nav-item.ani-neu .neu-kreis { animation: ani-plopp 0.55s var(--feder); }
+
+      /* ---------- Schalter, Reiter, Eingabefelder ---------- */
+      .schalter, .schalter::after { transition: background-color 0.25s ease, transform 0.35s var(--feder); }
+      .seg-tab { transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.25s ease, transform 0.15s var(--feder); }
+      .seg-tab:active { transform: scale(0.95); }
+      input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea {
+        transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+      }
+      input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible, select:focus-visible, textarea:focus-visible {
+        box-shadow: 0 0 0 4px var(--brand-gold-soft);
+      }
+      input[type="checkbox"], input[type="radio"] { transition: transform 0.2s var(--feder); }
+      input[type="checkbox"]:active, input[type="radio"]:active { transform: scale(0.85); }
+
+      /* ---------- Dialoge und Aufklappmenüs ---------- */
+      dialog[open] { animation: ani-dialog-rein 0.38s var(--feder); }
+      dialog[open]::backdrop { animation: ani-blende-rein 0.3s ease; backdrop-filter: blur(3px); }
+      @media (max-width: 767px) {
+        dialog.app-modal[open] { animation: ani-sheet-rein 0.42s var(--feder); }
+      }
+      .pop:popover-open, .pop.offen { animation: ani-pop-rein 0.28s var(--feder); transform-origin: top center; }
+      .nav-sheet:not([hidden]) .nav-sheet-flaeche { animation: ani-sheet-rein 0.42s var(--feder); }
+      .nav-sheet:not([hidden]) .nav-kachel { animation: ani-kachel-rein 0.45s var(--feder) backwards; }
+      .nav-sheet:not([hidden]) .nav-kachel:nth-child(2) { animation-delay: 30ms; }
+      .nav-sheet:not([hidden]) .nav-kachel:nth-child(3) { animation-delay: 60ms; }
+      .nav-sheet:not([hidden]) .nav-kachel:nth-child(4) { animation-delay: 90ms; }
+      .nav-sheet:not([hidden]) .nav-kachel:nth-child(5) { animation-delay: 120ms; }
+      .nav-sheet:not([hidden]) .nav-kachel:nth-child(n+6) { animation-delay: 150ms; }
+
+      /* ---------- Meldungen unten: federn hoch, Zeitbalken, Funkeln ---------- */
+      .toast {
+        position: relative; overflow: hidden;
+        animation: ani-toast-rein 0.5s var(--feder);
+        transition: opacity 0.4s ease, transform 0.4s var(--sanft);
+      }
+      .toast.hide { opacity: 0; transform: translateY(14px) scale(0.96); }
+      .toast::after {
+        content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+        background: linear-gradient(90deg, var(--brand-gold-accent), #f3d36b);
+        transform-origin: left; opacity: 0.85;
+        animation: ani-zeitbalken var(--dauer, 2800ms) linear forwards;
+      }
+      .toast.error::after { background: linear-gradient(90deg, var(--status-danger), #ff8a8a); }
+      .toast.error { animation: ani-toast-rein 0.5s var(--feder), ani-schuetteln 0.45s ease 0.35s; }
+      .ani-funke {
+        position: fixed; z-index: 1001; pointer-events: none;
+        width: 8px; height: 8px; margin: -4px 0 0 -4px;
+        background: radial-gradient(circle, #fff6cc 0 20%, var(--brand-gold-accent) 45%, transparent 70%);
+        border-radius: 50%;
+        animation: ani-funke 0.9s var(--sanft) forwards;
+      }
+      .ani-funke.stern {
+        width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 0;
+        clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+        background: linear-gradient(135deg, #fff3b0, var(--brand-gold-accent));
+      }
+
+      /* ---------- Anmeldung: Marke schwebt, Mappe gleitet herein ---------- */
+      .anmelde-buehne:not([hidden]) .anmelde-marke { animation: ani-auftauchen 0.7s var(--sanft) backwards; }
+      .anmelde-buehne:not([hidden]) .anmelde-marke img { animation: ani-schweben 5s ease-in-out 0.8s infinite; }
+      .anmelde-buehne:not([hidden]) .anmelde-mappe { animation: ani-mappe-rein 0.8s var(--feder) 0.12s backwards; }
+      .anmelde-buehne:not([hidden]) .mappe-reiter > * { animation: ani-reiter-rein 0.5s var(--feder) backwards; }
+      .anmelde-buehne:not([hidden]) .mappe-reiter > :nth-child(1) { animation-delay: 0.35s; }
+      .anmelde-buehne:not([hidden]) .mappe-reiter > :nth-child(2) { animation-delay: 0.42s; }
+      .anmelde-buehne:not([hidden]) .mappe-reiter > :nth-child(3) { animation-delay: 0.49s; }
+      .anmelde-buehne:not([hidden]) .anmelde-leitfaden { animation: ani-blende-rein 0.8s ease 0.7s backwards; }
+      .anmelde-marke strong {
+        background: linear-gradient(100deg, currentColor 40%, #ffe9a3 50%, currentColor 60%) 0 0 / 300% 100% no-repeat;
+        -webkit-background-clip: text; background-clip: text;
+        animation: ani-schimmer 6s ease-in-out 1s infinite;
+      }
+      .anmelde-marke strong { -webkit-text-fill-color: transparent; color: var(--lack-text); }
+      .mappe-blatt > div:not([hidden]) { animation: ani-sanft-rein 0.35s var(--sanft); }
+
+      /* ---------- Laden ---------- */
+      #loading-screen .spinner {
+        border-color: rgba(203, 157, 0, 0.18);
+        border-top-color: var(--brand-gold-accent);
+        border-right-color: var(--lack, #a30000);
+        animation: spin 0.9s cubic-bezier(0.6, 0.2, 0.4, 0.8) infinite, ani-glimmen 1.8s ease-in-out infinite;
+      }
+      #loading-text { animation: ani-atmen 1.8s ease-in-out infinite; }
+
+      /* ---------- Kleinigkeiten mit Herz ---------- */
+      /* Wasserzeichen „atmet“ ganz langsam */
+      body::before { animation: ani-wasserzeichen 14s ease-in-out infinite; }
+      /* „Jetzt“-Punkt in der Zeitleiste pulsiert golden */
+      .zl-jetzt::after { animation: ani-gold-puls 2.2s ease-out infinite; }
+      /* Leerer Zustand schwebt sanft */
+      .seite-rein .empty-state { animation: ani-kachel-rein 0.6s var(--feder) 0.1s backwards; }
+      /* Menü-Badges ploppen beim ersten Erscheinen */
+      .ani-nav-rein .nav-badge { animation: ani-plopp 0.5s var(--feder) 0.25s backwards; }
+      /* Menüleiste beim ersten Erscheinen von oben nach unten */
+      .ani-nav-rein.sidebar .nav-item,
+      .ani-nav-rein.tabbar .nav-item { animation: ani-nav-item-rein 0.45s var(--feder) backwards; }
+      .ani-nav-rein .nav-group:nth-child(2) .nav-item { animation-delay: 80ms; }
+      .ani-nav-rein .nav-group:nth-child(3) .nav-item { animation-delay: 160ms; }
+      .ani-nav-rein .nav-group:nth-child(4) .nav-item { animation-delay: 240ms; }
+      .ani-nav-rein .sb-fuss .nav-item { animation-delay: 300ms; }
+      /* Links bekommen beim Darüberfahren einen goldenen Unterstrich, der hereinwächst */
+      @media (hover: hover) {
+        .page p a:not(.btn), .page dd a:not(.btn) {
+          background: linear-gradient(var(--brand-gold-accent), var(--brand-gold-accent)) 0 100% / 0 2px no-repeat;
+          transition: background-size 0.3s var(--sanft);
+        }
+        .page p a:not(.btn):hover, .page dd a:not(.btn):hover { background-size: 100% 2px; }
+      }
+
+      /* ---------- Hell/Dunkel: kreisförmig aufdecken (View Transitions) ---------- */
+      &.ani-theme::view-transition-old(root),
+      &.ani-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+      &.ani-theme::view-transition-new(root) { z-index: 2; }
+    }
+  }
+
+  /* ---------- Keyframes ---------- */
+  @keyframes ani-auftauchen   { from { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes ani-kopf-rein    { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  @keyframes ani-titel-rein   { from { opacity: 0; letter-spacing: 0.06em; filter: blur(3px); } to { opacity: 1; filter: none; } }
+  @keyframes ani-zeile-rein   { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+  @keyframes ani-kachel-rein  { from { opacity: 0; transform: translateY(14px) scale(0.92); } to { opacity: 1; transform: none; } }
+  @keyframes ani-sanft-rein   { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes ani-blende-rein  { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ani-hopser       { 0%, 100% { transform: none; } 40% { transform: translateY(-4px) scale(1.08); } }
+  @keyframes ani-icon-hopser  { 0%, 100% { transform: none; } 45% { transform: translateY(-2px) scale(1.18); } }
+  @keyframes ani-icon-wackeln { 0%, 100% { transform: none; } 30% { transform: rotate(-12deg) scale(1.15); } 60% { transform: rotate(8deg) scale(1.1); } }
+  @keyframes ani-drehen       { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+  @keyframes ani-marke        { 0%, 100% { transform: none; } 30% { transform: rotate(-10deg) scale(1.1); } 60% { transform: rotate(6deg) scale(1.05); } }
+  @keyframes ani-plopp        { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: none; } }
+  @keyframes ani-welle        { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+  @keyframes ani-dialog-rein  { from { opacity: 0; transform: translateY(18px) scale(0.94); } to { opacity: 1; transform: none; } }
+  @keyframes ani-sheet-rein   { from { opacity: 0.4; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+  @keyframes ani-pop-rein     { from { opacity: 0; transform: translateY(-6px) scale(0.92); } to { opacity: 1; transform: none; } }
+  @keyframes ani-toast-rein   { from { opacity: 0; transform: translateY(30px) scale(0.9); } to { opacity: 1; transform: none; } }
+  @keyframes ani-zeitbalken   { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @keyframes ani-schuetteln   { 0%, 100% { translate: 0; } 20% { translate: -6px; } 40% { translate: 5px; } 60% { translate: -3px; } 80% { translate: 2px; } }
+  @keyframes ani-funke {
+    0% { transform: translate(0, 0) scale(0.4) rotate(0); opacity: 1; }
+    70% { opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(var(--dr, 90deg)); opacity: 0; }
+  }
+  @keyframes ani-schweben     { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-2deg); } }
+  @keyframes ani-mappe-rein   { from { opacity: 0; transform: translateY(40px) rotate(-1.5deg) scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes ani-reiter-rein  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes ani-schimmer     { 0%, 60% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+  @keyframes ani-glimmen      { 0%, 100% { box-shadow: 0 0 0 0 rgba(203, 157, 0, 0); } 50% { box-shadow: 0 0 18px 2px rgba(203, 157, 0, 0.35); } }
+  @keyframes ani-atmen        { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  @keyframes ani-wasserzeichen { 0%, 100% { transform: scale(1) rotate(0); opacity: 0.08; } 50% { transform: scale(1.04) rotate(1.5deg); opacity: 0.1; } }
+  @keyframes ani-gold-puls    { 0% { box-shadow: 0 0 0 0 rgba(203, 157, 0, 0.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(203, 157, 0, 0); } }
+  @keyframes ani-nav-item-rein { from { opacity: 0; transform: translateX(-12px) scale(0.9); } to { opacity: 1; transform: none; } }
+}
