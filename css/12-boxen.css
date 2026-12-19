@@ -1,0 +1,318 @@
+/* =============================================================
+   Wiwang Law – Glücksboxen ✦ (js/boxen.js, js/kawaii-schatz.js)
+   Seltenheiten, Boxen, Bühne mit Gewinnband, Glücksrad, Spielautomat,
+   Sammlung, Glitzer-Anzeige in der Kopfzeile. Layer „kawaii“.
+   ============================================================= */
+
+@layer kawaii {
+  :root {
+    --s-gewoehnlich: #a39cb0;
+    --s-ungewoehnlich: #2fb784;
+    --s-selten: #3d86ff;
+    --s-episch: #9b51ff;
+    --s-legendaer: #f5a400;
+    --s-mythisch: #ff3d9a;
+    --s-regenbogen: linear-gradient(135deg, #ff3d6e, #ff9f43, #ffd93d, #3ddc97, #3d9dff, #a35cff);
+  }
+  .s-gewoehnlich { --s: var(--s-gewoehnlich); }
+  .s-ungewoehnlich { --s: var(--s-ungewoehnlich); }
+  .s-selten { --s: var(--s-selten); }
+  .s-episch { --s: var(--s-episch); }
+  .s-legendaer { --s: var(--s-legendaer); }
+  .s-mythisch { --s: var(--s-mythisch); }
+
+  /* ---------- Glitzer-Anzeige in der Kopfzeile ---------- */
+  .kw-glitzer-pille { display: none; }
+  [data-kawaii] .kw-glitzer-pille {
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    height: 36px; padding: 0 12px 0 10px;
+    border: 2px solid var(--border-subtle); border-radius: var(--radius-pill);
+    background: var(--bg-surface); color: var(--text-primary);
+    font-weight: 800; text-decoration: none; white-space: nowrap;
+  }
+  [data-kawaii] .kw-glitzer-pille:hover { border-color: var(--kw-pink); }
+  .kw-glitzer-zeichen { color: #f5b400; font-size: 1.05rem; text-shadow: 0 0 6px rgba(255, 211, 107, 0.8); }
+  [data-kawaii] .kw-glitzer-pille.bonus::after {
+    content: "🎁"; position: absolute; top: -9px; right: -8px; font-size: 0.95rem;
+  }
+  @media (max-width: 767px) { [data-kawaii] .topbar-actions .kw-glitzer-pille { display: none; } }
+
+  .bx-plus {
+    position: fixed; z-index: 1004; pointer-events: none;
+    translate: -50% 0;
+    color: #e09b00; font-weight: 900; font-size: 1rem; white-space: nowrap;
+    text-shadow: 0 0 4px #fff, 0 0 10px rgba(255, 211, 107, 0.9);
+    animation: bx-plus 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  /* ---------- Seite ---------- */
+  .bx-seite .page-head { align-items: center; }
+  .bx-konto { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bx-glitzer {
+    display: flex; align-items: baseline; gap: 6px;
+    padding: 8px 16px; border-radius: var(--radius-pill);
+    background: linear-gradient(135deg, #fff7d6, #ffe7a0); color: #6b4a00;
+    box-shadow: inset 0 0 0 2px #ffd36b, 0 6px 16px -8px rgba(224, 155, 0, 0.6);
+  }
+  .bx-glitzer strong { font-size: 1.5rem; font-weight: 900; line-height: 1; }
+  .bx-glitzer small { font-weight: 700; }
+  .bx-glitzer-zeichen { color: #f5a400; font-size: 1.3rem; }
+  .bx-titel { padding: 4px 12px; border-radius: var(--radius-pill); background: var(--brand-gold-soft); color: var(--brand-gold-text); font-weight: 800; font-size: 0.85rem; }
+  .bx-hinweis { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: var(--space-4); }
+  .bx-hinweis > span { font-size: 2rem; }
+  .bx-hinweis p { flex: 1; min-width: 220px; margin: 0; }
+  .bx-bonus {
+    display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 var(--space-4);
+    padding: 14px 18px; border: 0; border-radius: var(--radius-lg);
+    background: linear-gradient(120deg, #ff8cc6, #b69cff 60%, #7cc4ff); color: #fff;
+    font: inherit; text-align: left; cursor: pointer;
+    box-shadow: 0 10px 24px -10px rgba(155, 81, 255, 0.7);
+  }
+  .bx-bonus strong { display: block; font-size: 1.15rem; }
+  .bx-bonus small { opacity: 0.92; font-weight: 700; }
+  .bx-bonus-bild { font-size: 2.2rem; }
+  .bx-bonus-pfeil { margin-left: auto; font-size: 1.4rem; font-weight: 900; }
+  .bx-serie { margin: -6px 0 var(--space-3); }
+  .bx-liste { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+
+  /* ---------- Boxen ---------- */
+  .bx-boxen { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+  .bx-boxen > .card + .card { margin-top: 0; }
+  .bx-box-karte { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; border-top: 5px solid var(--box-akzent, var(--border-strong)); }
+  .bx-box-karte h2 { margin: 4px 0 0; }
+  .bx-box-bild { width: 140px; height: 130px; }
+  .bx-box-bild .bx-kiste { width: 100%; height: 100%; }
+  .box-holz { --box-akzent: #c99a6b; }
+  .box-bonbon { --box-akzent: #ff8cc6; }
+  .box-sterne { --box-akzent: #4c51b0; }
+  .box-mythos { --box-akzent: #9b51ff; }
+  .bx-chancen { width: 100%; margin: 6px 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 0.78rem; }
+  .bx-chancen li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 8px; border-radius: 8px; background: color-mix(in srgb, var(--s) 12%, transparent); color: var(--text-primary); }
+  .bx-chancen li span { color: var(--s); font-weight: 800; filter: brightness(0.85); }
+  .bx-box-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: auto; padding-top: 6px; }
+  .bx-balken { height: 12px; border-radius: 999px; background: var(--bg-sunken); overflow: hidden; }
+  .bx-balken span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd36b, #ff8cc6, #9b51ff); }
+  .bx-garantie, .bx-verdienen { margin-top: var(--space-4); }
+
+  /* Kisten (SVG) */
+  .bx-kiste { overflow: visible; }
+  .bx-k-schatten { fill: rgba(0, 0, 0, 0.12); }
+  .bx-k-koerper { fill: var(--k1, #c99a6b); stroke: rgba(0, 0, 0, 0.12); stroke-width: 2; }
+  .bx-k-deckel { fill: var(--k2, #b5824f); stroke: rgba(0, 0, 0, 0.12); stroke-width: 2; }
+  .bx-k-band { fill: var(--k3, #8a5a2b); }
+  .bx-k-schloss { fill: var(--k4, #ffd36b); stroke: #fff; stroke-width: 1.5; }
+  .bx-k-glanz { stroke: rgba(255, 255, 255, 0.55); stroke-width: 4; fill: none; }
+  .bx-k-schleife { display: none; fill: var(--k4); stroke: #fff; stroke-width: 1.5; }
+  .bx-k-deko > * { display: none; fill: none; stroke-width: 2.5; }
+  .kiste-holz { --k1: #c99a6b; --k2: #b5824f; --k3: #8a5a2b; --k4: #ffd36b; }
+  .kiste-holz .d-holz { display: inline; stroke: rgba(90, 55, 20, 0.35); stroke-linecap: round; }
+  .kiste-bonbon { --k1: #ff9ac7; --k2: #ff7ab3; --k3: #fff; --k4: #ff4f9a; }
+  .kiste-bonbon .d-bonbon { display: inline; stroke: rgba(255, 255, 255, 0.7); stroke-width: 6; stroke-linecap: round; }
+  .kiste-bonbon .bx-k-schleife { display: inline; }
+  .kiste-sterne { --k1: #3b3f8f; --k2: #4c51b0; --k3: #ffd36b; --k4: #ffe680; }
+  .kiste-sterne .d-sterne { display: inline; fill: #ffe680; stroke: none; }
+  .kiste-mythos { --k1: #6d2ea8; --k2: #8b3fd1; --k3: #ffd36b; --k4: #ff8cc6; }
+  .kiste-mythos .d-mythos { display: inline; fill: #7ee0c3; stroke: #fff; stroke-width: 1.5; }
+  .kiste-mythos .d-mythos circle:nth-child(2) { fill: #ff8cc6; }
+  .kiste-mythos { filter: drop-shadow(0 0 10px rgba(155, 81, 255, 0.55)); }
+
+  /* ---------- Bühne (Box öffnen) ---------- */
+  body.bx-offen { overflow: hidden; }
+  .bx-buehne {
+    position: fixed; inset: 0; z-index: 990;
+    display: flex; flex-direction: column; padding: 20px;
+    background: radial-gradient(circle at 50% 40%, rgba(60, 20, 80, 0.93), rgba(12, 6, 20, 0.98));
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    color: #fff; overflow-y: auto;
+    animation: bx-buehne-rein 0.3s ease;
+  }
+  .bx-buehne.zu { animation: bx-buehne-raus 0.25s ease forwards; }
+  .bx-buehne-strahlen {
+    position: fixed; left: 50%; top: 42%; width: 160vmax; height: 160vmax; translate: -50% -50%;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.07) 0 8deg, transparent 8deg 20deg);
+    opacity: 0; pointer-events: none; transition: opacity 0.6s;
+  }
+  .bx-buehne.offen .bx-buehne-strahlen { opacity: 1; }
+  .bx-buehne[data-selten="legendaer"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 200, 60, 0.22) 0 8deg, transparent 8deg 20deg); }
+  .bx-buehne[data-selten="mythisch"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 61, 154, 0.22) 0 6deg, rgba(61, 157, 255, 0.18) 6deg 12deg, transparent 12deg 20deg); }
+  .bx-buehne[data-selten="episch"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(155, 81, 255, 0.2) 0 8deg, transparent 8deg 20deg); }
+  /* margin: auto zentriert und lässt bei viel Inhalt (5×) trotzdem nach oben scrollen */
+  .bx-buehne-inhalt { position: relative; margin: auto; width: min(980px, 100%); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .bx-buehne-kiste { width: 190px; height: 176px; transition: width 0.4s, height 0.4s, opacity 0.4s; }
+  .bx-buehne-kiste .bx-kiste { width: 100%; height: 100%; }
+  .bx-buehne.rollt .bx-buehne-kiste { width: 90px; height: 84px; opacity: 0.9; }
+  .bx-buehne .bx-k-deckel-g { transform-box: view-box; transform-origin: 14px 40px; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .bx-buehne.offen .bx-k-deckel-g { transform: translateY(-16px) rotate(-28deg); }
+  .bx-rollen { position: relative; width: 100%; min-width: 0; display: none; flex-direction: column; gap: 8px; }
+  .bx-buehne.rollt .bx-rollen { display: flex; }
+  .bx-fenster {
+    position: relative; overflow: hidden; width: 100%; max-width: 100%; min-width: 0;
+    padding: 10px 0; border-radius: 18px;
+    background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .bx-band { display: flex; width: max-content; will-change: transform; }
+  .bx-band-teil {
+    flex: none; width: calc(var(--kachel) - 8px); margin: 0 4px; aspect-ratio: 0.86;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    padding: 6px; border-radius: 14px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), color-mix(in srgb, var(--s) 45%, transparent));
+    box-shadow: inset 0 -5px 0 var(--s), inset 0 0 0 2px color-mix(in srgb, var(--s) 70%, transparent);
+    text-align: center;
+  }
+  .bx-band-teil.s-mythisch { background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 61, 154, 0.4)), var(--s-regenbogen); }
+  .bx-band-bild { font-size: calc(var(--kachel) * 0.34); line-height: 1; }
+  .bx-band-name { font-size: 0.68rem; font-weight: 800; line-height: 1.15; max-height: 2.3em; overflow: hidden; opacity: 0.92; }
+  .mehrere .bx-band-name { display: none; }
+  .bx-markierung { position: absolute; left: 50%; top: -8px; bottom: -8px; width: 4px; translate: -50% 0; border-radius: 4px; background: #ffe066; box-shadow: 0 0 12px #ffd36b, 0 0 24px #ff8cc6; pointer-events: none; }
+  .bx-markierung::before, .bx-markierung::after { content: ""; position: absolute; left: 50%; translate: -50% 0; border: 9px solid transparent; }
+  .bx-markierung::before { top: -6px; border-top-color: #ffe066; }
+  .bx-markierung::after { bottom: -6px; border-bottom-color: #ffe066; }
+  .bx-fenster.steht .bx-band-teil:not(.gewinner) { opacity: 0.35; filter: saturate(0.6); transition: opacity 0.4s, filter 0.4s; }
+  .bx-band-teil.gewinner { box-shadow: inset 0 -5px 0 var(--s), 0 0 0 3px var(--s), 0 0 26px var(--s); }
+
+  .bx-buehne.mehrere.fertig :is(.bx-rollen, .bx-buehne-kiste) { display: none; }
+  .bx-ergebnis:empty { display: none; }
+  .bx-funde { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .bx-fund {
+    position: relative; width: 190px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 16px 12px 14px; border-radius: 20px; text-align: center;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), color-mix(in srgb, var(--s) 40%, rgba(0, 0, 0, 0.2)));
+    box-shadow: 0 0 0 3px var(--s), 0 0 30px color-mix(in srgb, var(--s) 70%, transparent);
+  }
+  .mehrere .bx-fund { width: 160px; padding: 12px 10px; }
+  .bx-fund.s-mythisch { background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(30, 10, 40, 0.3)), var(--s-regenbogen); }
+  .bx-fund-selten { padding: 2px 10px; border-radius: 999px; background: var(--s); color: #fff; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; }
+  .bx-fund.s-mythisch .bx-fund-selten { background: var(--s-regenbogen); }
+  .bx-fund-bild { font-size: 3.2rem; line-height: 1.1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3)); }
+  .bx-fund-name { font-size: 1.05rem; }
+  .bx-fund-typ { font-size: 0.75rem; opacity: 0.85; font-weight: 700; }
+  .bx-fund-status { font-weight: 900; color: #ffe066; }
+  .bx-fund.neu .bx-fund-status { color: #7effc4; }
+  .bx-fund small { opacity: 0.85; }
+  .bx-buehne-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .bx-buehne .btn:not(.primary) { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+  .bx-ueber { z-index: 1001; }
+
+  .bx-swatch { display: inline-block; width: 1.3em; height: 1.3em; border-radius: 30%; background: linear-gradient(135deg, var(--f1), var(--f2)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.2); vertical-align: middle; }
+  .bx-fellchen { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--f1) 55%, var(--f2)); font-size: 0.8em; }
+
+  /* ---------- Glücksrad ---------- */
+  .bx-rad-karte { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: center; }
+  .bx-rad-buehne { width: min(380px, 100%); }
+  .bx-rad { width: 100%; height: auto; overflow: visible; }
+  .bx-rad-rand { fill: #ff8cc6; stroke: #fff; stroke-width: 4; filter: drop-shadow(0 8px 18px rgba(214, 69, 143, 0.4)); }
+  .bx-rad-licht { fill: #fff3b0; }
+  .bx-rad-scheibe { transform-box: view-box; transform-origin: 160px 160px; }
+  .bx-rad text { font: 900 15px/1 var(--font-sans); fill: #4a2a44; }
+  .bx-rad text.jackpot { fill: #8a5d00; font-size: 16px; }
+  .bx-rad-mitte { fill: #fff; stroke: #ff8cc6; stroke-width: 5; }
+  .bx-rad .bx-rad-herz { fill: #ff6fb0; font-size: 22px; }
+  .bx-rad-zeiger { fill: #ff4f9a; stroke: #fff; stroke-width: 3; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25)); }
+  .bx-rad-seite { flex: 1; min-width: 240px; max-width: 420px; }
+  .bx-rad-text { min-height: 1.5em; font-weight: 900; font-size: 1.15rem; color: var(--brand-text); }
+  .btn.gross { min-height: 50px; padding: 0 26px; font-size: 1.05rem; }
+
+  /* ---------- Spielautomat ---------- */
+  .bx-automat-karte { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; }
+  .bx-automat {
+    width: min(460px, 100%); padding: 18px; border-radius: 28px;
+    background: linear-gradient(180deg, #ff8cc6, #b69cff); box-shadow: 0 12px 30px -10px rgba(155, 81, 255, 0.7), inset 0 0 0 4px rgba(255, 255, 255, 0.5);
+    display: flex; flex-direction: column; gap: 14px; align-items: center;
+  }
+  .bx-automat-kopf { padding: 6px 18px; border-radius: 999px; background: #4a2a44; color: #ffe066; font-weight: 900; letter-spacing: 0.12em; box-shadow: 0 0 14px rgba(255, 224, 102, 0.6); }
+  .bx-walzen { position: relative; display: flex; gap: 10px; padding: 12px; border-radius: 18px; background: #fff; box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.15); }
+  .bx-walze { width: 92px; height: calc(var(--sym, 72px) * 3); overflow: hidden; border-radius: 12px; background: linear-gradient(180deg, #f3e8ff, #fff 30%, #fff 70%, #f3e8ff); }
+  .bx-walze-band { display: flex; flex-direction: column; }
+  .bx-walze-band span { height: var(--sym, 72px); display: grid; place-items: center; font-size: 2.6rem; line-height: 1; }
+  .bx-gewinnlinie { position: absolute; left: 6px; right: 6px; top: 50%; height: 3px; translate: 0 -50%; background: rgba(255, 79, 154, 0.55); border-radius: 3px; pointer-events: none; }
+  .bx-automat-text { margin: 0; min-height: 1.5em; color: #fff; font-weight: 900; font-size: 1.05rem; text-align: center; text-shadow: 0 1px 2px rgba(74, 42, 68, 0.5); }
+  .bx-automat-unten { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .bx-automat .seg-tabs { background: rgba(255, 255, 255, 0.5); }
+  .bx-gewinntabelle { min-width: 220px; }
+  .bx-tabelle { border-collapse: collapse; width: 100%; }
+  .bx-tabelle td { padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); }
+  .bx-tabelle td:first-child { font-size: 1.15rem; letter-spacing: 0.1em; }
+  .bx-tabelle td:last-child { text-align: right; font-weight: 900; color: var(--brand-text); }
+  .bx-tabelle td.text { font-size: 0.85rem; letter-spacing: 0; }
+  /* Spielknöpfe haben eigene Symbole – kein zusätzliches ♡ davor */
+  [data-kawaii] :is(.bx-seite, .bx-buehne) .btn.primary::before { content: none; }
+  @media (max-width: 600px) { .bx-walze { width: 74px; --sym: 60px; } .bx-walze-band span { font-size: 2.1rem; } }
+
+  /* ---------- Sammlung ---------- */
+  .bx-fortschritt .card-head strong { font-size: 1.1rem; }
+  .bx-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 14px 0 0; }
+  .bx-stats div { padding: 8px 12px; border-radius: 12px; background: var(--bg-subtle); }
+  .bx-stats dt { font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; }
+  .bx-stats dd { margin: 2px 0 0; font-weight: 900; }
+  .bx-gruppe { margin-top: var(--space-4); }
+  .bx-teile { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .bx-teil {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 12px 6px 9px; border: 2px solid color-mix(in srgb, var(--s, var(--border-strong)) 60%, transparent); border-radius: 16px;
+    background: color-mix(in srgb, var(--s, transparent) 7%, var(--bg-surface)); color: var(--text-primary);
+    font: inherit; font-size: 0.74rem; font-weight: 750; text-align: center; cursor: pointer;
+    box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--s, var(--border-subtle)) 55%, transparent);
+  }
+  .bx-teil.fehlt { border-style: dashed; background: var(--bg-subtle); color: var(--text-muted); box-shadow: none; }
+  .bx-teil.fehlt .bx-teil-bild { color: color-mix(in srgb, var(--s) 70%, var(--text-muted)); font-weight: 900; }
+  .bx-teil.an { box-shadow: 0 0 0 3px var(--s, var(--brand-primary)), 0 6px 16px -6px var(--s, var(--brand-primary)); }
+  .bx-teil.standard.an { box-shadow: 0 0 0 3px var(--brand-primary); }
+  .bx-teil.s-mythisch.hat { background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-regenbogen) border-box; border-color: transparent; }
+  .bx-teil-bild { font-size: 1.8rem; line-height: 1.15; }
+  .bx-teil-name { line-height: 1.2; }
+  .bx-teil-selten { font-size: 0.64rem; font-weight: 900; color: var(--s, var(--text-muted)); text-transform: uppercase; letter-spacing: 0.04em; }
+  .bx-teil-anzahl { position: absolute; top: 4px; left: 6px; font-size: 0.66rem; color: var(--text-muted); }
+  .bx-teil-an { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--s, var(--brand-primary)); color: #fff; font-size: 0.75rem; box-shadow: 0 0 0 2px var(--bg-surface); }
+
+  /* =============================================================
+     Bewegung
+     ============================================================= */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-animationen="aus"]) {
+      .bx-buehne.wackelt .bx-buehne-kiste { animation: bx-wackeln 0.18s ease-in-out infinite alternate; }
+      .bx-buehne.offen .bx-buehne-strahlen { animation: bx-drehen 18s linear infinite; }
+      .bx-buehne.fertig .bx-fund { animation: bx-fund-rein 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+      .bx-buehne.fertig .bx-fund:nth-child(2) { animation-delay: 0.08s; }
+      .bx-buehne.fertig .bx-fund:nth-child(3) { animation-delay: 0.16s; }
+      .bx-buehne.fertig .bx-fund:nth-child(4) { animation-delay: 0.24s; }
+      .bx-buehne.fertig .bx-fund:nth-child(5) { animation-delay: 0.32s; }
+      .bx-buehne.fertig .bx-fund.s-mythisch { animation: bx-fund-rein 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, bx-regenbogen 2s linear infinite 0.7s; }
+      .bx-buehne.fertig .bx-fund.s-legendaer .bx-fund-bild, .bx-buehne.fertig .bx-fund.s-mythisch .bx-fund-bild { animation: kw-schweben 1.8s ease-in-out infinite; }
+      .bx-buehne[data-selten="legendaer"]::after, .bx-buehne[data-selten="mythisch"]::after {
+        content: ""; position: fixed; inset: 0; pointer-events: none; background: #fff; animation: bx-blitz 0.7s ease-out forwards;
+      }
+      .bx-band-teil.gewinner { animation: bx-gewinner 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+      .box-mythos .bx-kiste, .bx-buehne.box-mythos .bx-buehne-kiste { animation: bx-mythos-glimmen 2.4s ease-in-out infinite; }
+      @media (hover: hover) {
+        .bx-box-karte:hover .bx-kiste { animation: bx-wackeln 0.2s ease-in-out 3 alternate; }
+        .bx-teil.hat:hover .bx-teil-bild { animation: kw-wackeln 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+      }
+      .bx-bonus { animation: bx-bonus-glanz 3s ease-in-out infinite; background-size: 200% 100%; }
+      .bx-bonus-bild { animation: bx-wackeln 0.25s ease-in-out infinite alternate; display: inline-block; }
+      .bx-rad-licht { animation: bx-licht 0.8s steps(1) infinite; }
+      .bx-rad-zeiger.wippt { animation: bx-zeiger 0.12s ease-out; }
+      .bx-hebel.gezogen { animation: bx-hebel 0.5s ease; }
+      .bx-walze.steht { animation: bx-walze-stopp 0.25s ease; }
+      [data-kawaii] .kw-glitzer-pille.hops { animation: kw-jelly 0.5s ease; }
+      [data-kawaii] .kw-glitzer-pille.bonus::after { animation: bx-wackeln 0.25s ease-in-out infinite alternate; }
+    }
+  }
+
+  @keyframes bx-plus { 0% { opacity: 0; transform: translateY(6px) scale(0.7); } 20% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-40px) scale(1); } }
+  @keyframes bx-buehne-rein { from { opacity: 0; } }
+  @keyframes bx-buehne-raus { to { opacity: 0; } }
+  @keyframes bx-wackeln { from { transform: rotate(-4deg) translateY(0); } to { transform: rotate(4deg) translateY(-3px); } }
+  @keyframes bx-drehen { to { rotate: 360deg; } }
+  @keyframes bx-fund-rein { 0% { opacity: 0; transform: scale(0.3) rotate(-10deg); } 60% { opacity: 1; transform: scale(1.08) rotate(2deg); } 100% { transform: none; } }
+  @keyframes bx-regenbogen { to { filter: hue-rotate(360deg); } }
+  @keyframes bx-blitz { from { opacity: 0.85; } to { opacity: 0; } }
+  @keyframes bx-gewinner { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1.06); } }
+  @keyframes bx-mythos-glimmen { 0%, 100% { filter: drop-shadow(0 0 8px rgba(155, 81, 255, 0.5)); } 50% { filter: drop-shadow(0 0 18px rgba(255, 61, 154, 0.8)); } }
+  @keyframes bx-bonus-glanz { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+  @keyframes bx-licht { 50% { fill: #ff8cc6; } }
+  @keyframes bx-zeiger { 50% { transform: rotate(-14deg); } }
+  @keyframes bx-hebel { 30% { transform: translateY(6px) scale(0.96); } }
+  @keyframes bx-walze-stopp { 40% { transform: translateY(5px); } }
+}
