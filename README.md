@@ -13,7 +13,8 @@ und Änderungen erscheinen bei allen sofort.
   mit Discord an und landet direkt im zuletzt gespielten Charakter. Weitere Charaktere lassen sich beantragen (ebenfalls mit
   Freigabe) und per Klick aufs **Logo** wechseln. Jeder Charakter hat eigenen Rang, eigene Rechte, Aufgaben,
   Benachrichtigungen und Nigel-Chats – man sieht immer nur, was der aktive Charakter sehen darf. Optional ein eigenes
-  Passwort für die Anmeldung ohne Discord. Bestehende Mitglieder übernehmen ihren Charakter einmalig mit den alten
+  Passwort für die Anmeldung ohne Discord – festlegen lässt es sich aus Sicherheitsgründen nur direkt nach einer frischen
+  Anmeldung mit Discord (Update 34); Charaktere eines Discord-Kontos bekommen nie ein eigenes Passwort. Bestehende Mitglieder übernehmen ihren Charakter einmalig mit den alten
   Zugangsdaten. Admin-Rechte gelten für die Person (alle ihre Charaktere). Der Admin sieht unter **Team → Konten** alle
   Discord-Konten mit ihren Charakteren, gibt frei, lehnt ab, sperrt und ernennt Admins.
 - **Mandantenportal:** Auch **Mandanten** registrieren sich mit Discord („Ich bin Mandant“ – ohne Pflicht, auf dem
@@ -457,7 +458,7 @@ und Änderungen erscheinen bei allen sofort.
 
 In Supabase den **SQL Editor** öffnen, den kompletten Inhalt von
 [`supabase-update-2.sql`](supabase-update-2.sql) einfügen und **Run** klicken, danach genauso
-[`supabase-update-3.sql`](supabase-update-3.sql) (Buchhaltung) , [`supabase-update-4.sql`](supabase-update-4.sql) (Personal & Rechte), [`supabase-update-5.sql`](supabase-update-5.sql) (Lese-/Schreibrechte), [`supabase-update-6.sql`](supabase-update-6.sql) (KI-Assistent), [`supabase-update-7.sql`](supabase-update-7.sql) (Benachrichtigungen, Pinnwand, Abläufe, Übergabe) [`supabase-update-8.sql`](supabase-update-8.sql) (Gesetzestexte, KI-Werkzeuge, KI-Limits) [`supabase-update-9.sql`](supabase-update-9.sql) (Nigels Arbeitsbereich: Chats, Entwürfe, Vorlagen, persönliche Einstellungen, gewichtete Nutzung), [`supabase-update-10.sql`](supabase-update-10.sql) (Kosten je Anfrage) und [`supabase-update-11.sql`](supabase-update-11.sql) (Discord-Login & mehrere Charaktere – danach den Abschnitt **Discord-Login einrichten** befolgen) [`supabase-update-12.sql`](supabase-update-12.sql) (Mandantenportal) und [`supabase-update-13.sql`](supabase-update-13.sql) (KI-Budget in US-Dollar pro Monat statt Anfragen pro Tag – danach die Edge Function `ki-assistent` neu bereitstellen), [`supabase-update-14.sql`](supabase-update-14.sql) (Nigel „Sehen“ und „Verwenden“ je Rang – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-15.sql`](supabase-update-15.sql) (Anrede im eigenen Profil, pro Charakter – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-16.sql`](supabase-update-16.sql) (Akten ohne Mandant) und [`supabase-update-17.sql`](supabase-update-17.sql) (Gebührenkatalog gehört zu den Finanzen) und [`supabase-update-18.sql`](supabase-update-18.sql) (was Nigel im Modus „Organisatorisch“ anlegt, steht unter „Nigel · im Auftrag von …“ – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-19.sql`](supabase-update-19.sql) (Sicherheits-Härtung: Datenbank-Funktionen nur noch für Angemeldete) und [`supabase-update-20.sql`](supabase-update-20.sql) (Mandantenportal 2.0: Notruf, Anliegen, Zahlung melden, Bewertungen) und [`supabase-update-21.sql`](supabase-update-21.sql) (Strafkatalog überarbeitet: Mindest- und Höchstmaß, Bußgelder aus StVO und GewO, fehlende Absätze – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-22.sql`](supabase-update-22.sql) (Portal der Staatsanwaltschaft) und [`supabase-update-23.sql`](supabase-update-23.sql) (Nigel im StA-Portal – dazu das Secret `GEMINI_API_KEY` setzen) und [`supabase-update-24.sql`](supabase-update-24.sql) (Gerichtssaal-Modus – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-25.sql`](supabase-update-25.sql) (Ermittlungswand – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-26.sql`](supabase-update-26.sql) (private E-Mail-Adressen nicht mehr herausgeben) und [`supabase-update-27.sql`](supabase-update-27.sql) (Rechte-Stufe „Nigel verwalten“ – danach die Edge Function `ki-assistent` neu bereitstellen).
+[`supabase-update-3.sql`](supabase-update-3.sql) (Buchhaltung) , [`supabase-update-4.sql`](supabase-update-4.sql) (Personal & Rechte), [`supabase-update-5.sql`](supabase-update-5.sql) (Lese-/Schreibrechte), [`supabase-update-6.sql`](supabase-update-6.sql) (KI-Assistent), [`supabase-update-7.sql`](supabase-update-7.sql) (Benachrichtigungen, Pinnwand, Abläufe, Übergabe) [`supabase-update-8.sql`](supabase-update-8.sql) (Gesetzestexte, KI-Werkzeuge, KI-Limits) [`supabase-update-9.sql`](supabase-update-9.sql) (Nigels Arbeitsbereich: Chats, Entwürfe, Vorlagen, persönliche Einstellungen, gewichtete Nutzung), [`supabase-update-10.sql`](supabase-update-10.sql) (Kosten je Anfrage) und [`supabase-update-11.sql`](supabase-update-11.sql) (Discord-Login & mehrere Charaktere – danach den Abschnitt **Discord-Login einrichten** befolgen) [`supabase-update-12.sql`](supabase-update-12.sql) (Mandantenportal) und [`supabase-update-13.sql`](supabase-update-13.sql) (KI-Budget in US-Dollar pro Monat statt Anfragen pro Tag – danach die Edge Function `ki-assistent` neu bereitstellen), [`supabase-update-14.sql`](supabase-update-14.sql) (Nigel „Sehen“ und „Verwenden“ je Rang – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-15.sql`](supabase-update-15.sql) (Anrede im eigenen Profil, pro Charakter – danach die Edge Function `ki-assistent` neu bereitstellen) [`supabase-update-16.sql`](supabase-update-16.sql) (Akten ohne Mandant) und [`supabase-update-17.sql`](supabase-update-17.sql) (Gebührenkatalog gehört zu den Finanzen) und [`supabase-update-18.sql`](supabase-update-18.sql) (was Nigel im Modus „Organisatorisch“ anlegt, steht unter „Nigel · im Auftrag von …“ – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-19.sql`](supabase-update-19.sql) (Sicherheits-Härtung: Datenbank-Funktionen nur noch für Angemeldete) und [`supabase-update-20.sql`](supabase-update-20.sql) (Mandantenportal 2.0: Notruf, Anliegen, Zahlung melden, Bewertungen) und [`supabase-update-21.sql`](supabase-update-21.sql) (Strafkatalog überarbeitet: Mindest- und Höchstmaß, Bußgelder aus StVO und GewO, fehlende Absätze – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-22.sql`](supabase-update-22.sql) (Portal der Staatsanwaltschaft) und [`supabase-update-23.sql`](supabase-update-23.sql) (Nigel im StA-Portal – dazu das Secret `GEMINI_API_KEY` setzen) und [`supabase-update-24.sql`](supabase-update-24.sql) (Gerichtssaal-Modus – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-25.sql`](supabase-update-25.sql) (Ermittlungswand – danach die Edge Function `ki-assistent` neu bereitstellen) und [`supabase-update-26.sql`](supabase-update-26.sql) (private E-Mail-Adressen nicht mehr herausgeben) und [`supabase-update-27.sql`](supabase-update-27.sql) (Rechte-Stufe „Nigel verwalten“ – danach die Edge Function `ki-assistent` neu bereitstellen) und später [`supabase-update-34.sql`](supabase-update-34.sql) (Sicherheit: Discord-Konten nicht übernehmbar – danach die Edge Functions `discord-pruefung`, `ki-assistent` und `discord-nigel` neu bereitstellen).
 Nach Update 9 die Edge Function `ki-assistent` mit dem neuen Code **neu bereitstellen**. Bestehende Daten bleiben erhalten:
 Mandanten werden in die Kartei übernommen, bestehende Rechnungen automatisch nachgebucht.
 
@@ -588,13 +589,23 @@ Gold“. Bei solchen Wünschen setzt Nigel ihn **im Code** um – so, als würde
 1. Nigel bestätigt sofort im Butler-Ton.
 2. Die Edge Function [`supabase/functions/discord-nigel`](supabase/functions/discord-nigel/index.ts) schickt den Auftrag samt
    Discord-Verlauf an GitHub (Workflow **„Nigel-Auftrag“**). Dort arbeitet Claude Code den Wunsch ab; der Workflow öffnet einen
-   **Pull Request** (mit Changelog) und **mergt ihn sofort selbst** (ausdrücklicher Wunsch des Admins) – die Änderung ist
-   damit direkt live. SQL-Dateien und Edge Functions werden dabei **nicht** automatisch eingespielt.
-3. Direkt nach dem Merge postet der Workflow die Changelog-Karte und wendet Discord-Änderungen (Kanäle, Rollen in
-   `server-einrichten.mjs`) an. Dann ersetzt Nigel seine Bestätigung durch das Ergebnis. Für Mitarbeiter sieht es aus, als
-   hätte Nigel alles selbst gemacht.
-4. Wird ein Nigel-Pull-Request doch einmal von Hand gemergt (z. B. weil das automatische Mergen scheiterte), meldet Nigel
-   das unter derselben Nachricht (Workflow „Nigel meldet Erledigung“).
+   **Pull Request** (mit Changelog). **Unbedenkliche Website-Änderungen** (Seiten, Styles, Bilder, Gesetzestexte – ohne neue
+   fremde Adressen und ohne Eingriff in die Anmeldung) **mergt er sofort selbst** (ausdrücklicher Wunsch des Admins) – sie sind
+   damit direkt live. **Alles andere** – Workflows, Werkzeuge unter `tools/` (auch der Discord-Server-Plan `server-einrichten.mjs`),
+   Edge Functions, SQL, `CLAUDE.md`/`AGENTS.md`, `config.js`, `js/konto.js`/`js/data.js`/`js/util.js` – **wartet als Pull Request
+   auf die Freigabe des Admins** in GitHub; Nigel sagt das in seiner Antwort und verlinkt den Pull Request.
+3. Direkt nach dem automatischen Merge postet der Workflow die Changelog-Karte. Dann ersetzt Nigel seine Bestätigung durch das
+   Ergebnis. Discord-Änderungen (Kanäle, Rollen) wendet nach der Freigabe der Workflow „Discord-Server einrichten“
+   automatisch an.
+4. Wird ein Nigel-Pull-Request von Hand gemergt, meldet Nigel das unter derselben Nachricht (Workflow „Nigel meldet Erledigung“).
+
+**Sicherheit:** Claude Code liest dabei auch Discord-Nachrichten anderer Personen, die versuchen könnten, ihm Anweisungen
+unterzuschieben. Deshalb sieht Claude Code den Discord-Bot-Token nicht (nur der letzte Schritt), darf keine Befehle mit frei
+wählbaren Optionen ausführen, und alle Skripte, die mit Schlüsseln laufen, sowie der `.git`-Ordner werden **vor** Claude Code
+gesichert und nur aus dieser Kopie benutzt. Nigels Nachrichten (Website-Orga-Modus, Discord-Pings, Büro-Aufträge) und die
+Changelog-Karten enthalten **keine fremden Links** – erlaubt sind nur die Kanzlei-Website, Google Docs und Nachrichten auf dem
+eigenen Discord-Server; alles andere wird zu „[Link entfernt]“. Direktnachrichten schickt Nigel nur an Discord-Konten, die bei
+der Anmeldung auf der Website geprüft wurden (nicht an jemanden, der nur über einen Namen auf dem Server gefunden wurde).
 
 Die Edge Function wird alle 20 Sekunden von einem Zeitplan der Datenbank aufgerufen (kein eigener Bot-Prozess) und liest nur
 Kanäle mit neuen Nachrichten. Admin = `personen.ist_admin` (erkannt über die Discord-ID).
@@ -783,7 +794,20 @@ Wird der Code im Skript später geändert: **Bereitstellen → Bereitstellungen 
   - Supabase → **Authentication → Providers → Email**: Mindestlänge 8 Zeichen; „Prevent use of leaked
     passwords“ einschalten, falls der Tarif es anbietet (nur in bezahlten Tarifen).
   - Den Rang-Rechten `personal_schreiben` (Personal verwalten) nur vertrauten Rängen geben – wer es hat,
-    kann Konten anlegen und Passwörter von Nicht-Admins setzen.
+    kann Konten anlegen und Passwörter von Nicht-Admins setzen (seit Update 34 nicht mehr für Charaktere, die zu einem
+    Discord-Konto gehören – die melden sich nur über Discord an).
+- **Discord-Konten sind nicht übernehmbar (Update 34):**
+  - Das Passwort eines Discord-Kontos lässt sich nur in dessen eigener Sitzung setzen, und nur höchstens eine Stunde nach
+    einer Anmeldung mit Discord – nie aus einer Charakter-Sitzung heraus. Die private Discord-E-Mail sieht nur die Person selbst.
+  - Supabase verknüpft eine Discord-Anmeldung automatisch mit einem vorhandenen Konto derselben bestätigten E-Mail. Damit
+    niemand vorab ein Konto mit der E-Mail eines künftigen Mitglieds anlegen und so dessen Discord-Konto „erben“ kann, wird ein
+    Discord-Konto nur für Logins geführt, die über Discord angelegt wurden (Trigger `personen_schutz`, Prüfung in der Edge
+    Function `discord-pruefung`); Charaktere, Profile und StA-Zugänge mit angehängter Discord-Anmeldung verlieren alle Rechte.
+  - Supabase → Authentication: Passwortänderung über die Schnittstelle nur mit aktuellem Passwort bzw. Bestätigung,
+    keine Zwei-Faktor-Einrichtung (die Website nutzt beides nicht – so kann ein Fremder mit einer gestohlenen Sitzung
+    weder das Passwort ändern noch einen zweiten Faktor unterschieben).
+  - Nigel verschickt keine fremden Links und Direktnachrichten nur an geprüfte Discord-Konten; die Nigel-Automatik in GitHub
+    gibt Claude Code keinen Zugriff auf den Discord-Bot-Token (siehe „Nigel auf Discord anpingen“).
 
 ## Dateien
 

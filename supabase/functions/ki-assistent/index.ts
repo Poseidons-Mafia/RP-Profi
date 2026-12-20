@@ -1918,6 +1918,7 @@ type Mitglied = {
   id: string; name: string; rang: string; status: string; anrede: string;
   discord: string | null;        // Discord-ID (verknüpftes Konto oder auf dem Server gefunden)
   discordName: string | null;    // Feld „Discord“ im Profil (Benutzername oder ID), von Hand eingetragen
+  discordSicher?: boolean;       // true = Discord-ID stammt aus dem bei der Anmeldung geprüften Discord-Konto
 };
 type OrgaKontext = {
   zeitzone: string; ich: Mitglied | null; mitglieder: Mitglied[];
@@ -2102,7 +2103,7 @@ async function discordIdsLaden(mitglieder: Mitglied[]): Promise<Mitglied[]> {
     if (f2) throw f2;
     const discordVon = new Map((personen || []).filter((p: Zeile) => p.status === "frei" && p.discord_id).map((p: Zeile) => [p.user_id, String(p.discord_id)]));
     const proKonto = new Map(frei.map((c: Zeile) => [c.user_id, discordVon.get(c.person_id) || null]));
-    return mitglieder.map((x) => ({ ...x, discord: proKonto.get(x.id) || null }));
+    return mitglieder.map((x) => ({ ...x, discord: proKonto.get(x.id) || null, discordSicher: !!proKonto.get(x.id) }));
   } catch (e) {
     console.error("Discord-IDs", e); // ohne Update 11 gibt es keine Charaktere – dann eben ohne Discord
     return mitglieder;
@@ -2269,6 +2270,35 @@ async function orgaWerkzeug(db: SupabaseClient, kanzleiDaten: Zeile, o: OrgaKont
 }
 
 // ---------- Discord ----------
+// Links in Nachrichten des Bots: Nigel spricht mit der Autorität der Kanzlei. Damit niemand ihn (direkt oder über
+// eingeschleuste Anweisungen) Phishing-Links verschicken lassen kann – der klassische Weg, Leute um ihr
+// Discord-Konto zu bringen –, bleiben nur Links zur Kanzlei-Website, zu Google Docs und zu Nachrichten auf dem
+// eigenen Server stehen. Alles andere wird zu „[Link entfernt]“; maskierte Links [Text](Adresse) werden aufgelöst.
+const LINK_HOSTS = new Set(["wiwang.de", "www.wiwang.de", "docs.google.com"]);
+const DISCORD_HOSTS = new Set(["discord.com", "ptb.discord.com", "canary.discord.com"]);
+const LINK_TLD = "gg|com|net|org|de|eu|io|xyz|ru|su|link|app|me|co|ly|to|gift|gifts|info|site|online|shop|store|top|click|cc|tk|ml|ga|cf|gq|pw|biz|live|pro|dev|page|codes|fun|icu|vip|zip|mov|sh|gl|tv|fm|us|uk|at|ch";
+const LINK_RE = new RegExp(`(?:(?:https?|ftp):\\/\\/|www\\.)[^\\s<>]+|\\b(?:[a-z0-9-]+\\.)+(?:${LINK_TLD})\\b(?:\\/[^\\s<>]*)?`, "gi");
+function linkErlaubt(roh: string): boolean {
+  try {
+    const u = new URL(/^[a-z]+:\/\//i.test(roh) ? roh : `https://${roh}`);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    if (u.username || u.password) return false;
+    const host = u.hostname.toLowerCase();
+    if (LINK_HOSTS.has(host)) return true;
+    return DISCORD_HOSTS.has(host) && u.pathname.startsWith(`/channels/${DISCORD_SERVER}/`);
+  } catch { return false; }
+}
+function linksEntschaerfen(text: string): string {
+  let t = String(text ?? "").replace(/[\u200b-\u200f\u2060\ufeff]/g, "");
+  // [Text](Adresse) → „Text (Adresse)“: Hinter einem Text darf nie ein anderes Ziel versteckt sein
+  t = t.replace(/\[([^\]\n]{0,300})\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (_, txt, url) => `${txt} (${url})`);
+  return t.replace(LINK_RE, (roh) => {
+    const ende = roh.match(/[.,;:!?)\]'"*_~|]+$/)?.[0] || ""; // Satzzeichen am Ende gehören nicht zur Adresse
+    const url = ende ? roh.slice(0, -ende.length) : roh;
+    return (linkErlaubt(url) ? url : "[Link entfernt]") + ende;
+  });
+}
+
 async function discordApi(methode: string, pfad: string, body?: unknown): Promise<{ ok: boolean; status: number; daten: Zeile }> {
   for (let versuch = 0; versuch < 2; versuch++) {
     const res = await fetch(`https://discord.com/api/v10${pfad}`, {
@@ -2426,6 +2456,14 @@ async function discordSenden(o: OrgaKontext, args: Zeile, schritt: (s: Schritt) 
   if (o.ich && !o.ich.discord) await discordIdErmitteln(o.ich).catch(() => {});
   const privat = args.privat === true;
   if (privat && !empfaenger.length) return { fehler: "Für eine Direktnachricht bitte mindestens einen Empfänger angeben." };
+  // Vertrauliches nur an Discord-Konten, die bei der Anmeldung auf der Website geprüft wurden – nie an jemanden,
+  // der nur über einen (frei wählbaren) Namen auf dem Server oder ein Profilfeld gefunden wurde.
+  const ungeprueft = empfaenger.filter((x) => !x.discordSicher);
+  if (privat && ungeprueft.length) {
+    return { fehler: `${ungeprueft.map((x) => x.name).join(", ")} hat sein Discord-Konto nicht mit der Website verknüpft. ` +
+      "Direktnachrichten gehen aus Sicherheitsgründen nur an verknüpfte Konten – biete stattdessen eine Nachricht im Kanal, " +
+      "einen Termin, eine Aufgabe oder einen Pinnwand-Beitrag an." };
+  }
   o.zaehler.discord++;
 
   // Keine Massen-Pings: Erwähnungen nur der Empfänger, @everyone/@here/Rollen werden nie ausgelöst.
@@ -2444,7 +2482,7 @@ async function discordSenden(o: OrgaKontext, args: Zeile, schritt: (s: Schritt) 
     return erwaehnt.some((x) => t.includes(`<@${x.discord}>`)) ? t : `${nennung}\n${t}`;
   };
   const inhalt = (erwaehnt: Mitglied[]) => ({
-    content: `${betreff ? `### ${betreff}\n` : ""}${mitErwaehnung(erwaehnt)}\n\n-# Nigel · Butler der ${o.kanzlei} · Im Auftrag von ${auftrag}`.slice(0, 2000),
+    content: linksEntschaerfen(`${betreff ? `### ${betreff}\n` : ""}${mitErwaehnung(erwaehnt)}\n\n-# Nigel · Butler der ${o.kanzlei} · Im Auftrag von ${auftrag}`).slice(0, 2000),
     allowed_mentions: { parse: [], users: erwaehnt.map((x) => x.discord) },
   });
   const wem = empfaenger.map((x) => x.name).join(", ");
@@ -2475,7 +2513,7 @@ async function discordSenden(o: OrgaKontext, args: Zeile, schritt: (s: Schritt) 
     }
   }
   const ok: string[] = [], nein: string[] = [];
-  for (const x of empfaenger) ((await privatSenden(x)) ? ok : nein).push(x.name);
+  for (const x of empfaenger) ((x.discordSicher && await privatSenden(x)) ? ok : nein).push(x.name);
   schritt({ werkzeug: "discord_nachricht", text: `Direktnachricht · ${wem}`, treffer: ok.length });
   if (ok.length) erledigt({ typ: "discord", text: `Discord-Direktnachricht an ${ok.join(", ")}` });
   if (!ok.length) return { fehler: `Die Nachricht ließ sich nicht zustellen (${nein.join(", ")} nimmt vermutlich keine Direktnachrichten vom Server an${privat ? "" : ", und der Kanal ist für den Bot nicht erreichbar"}).` };

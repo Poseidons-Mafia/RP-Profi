@@ -256,6 +256,10 @@ function kontoBildschirm() {
   }
   $("konto-inhalt").innerHTML = String(inhalt);
   showScreen("konto");
+  // Kam die Person über „Passwort festlegen“ (frische Discord-Anmeldung)? Dann das Formular gleich öffnen.
+  let passwortWunsch = false;
+  try { passwortWunsch = !!sessionStorage.getItem("wiwang-passwort"); sessionStorage.removeItem("wiwang-passwort"); } catch {}
+  if (passwortWunsch && k.art === "person" && p && p.status === "frei") setTimeout(() => ACTIONS["person-passwort"](), 50);
 }
 
 // ---------- Charakter-Menü (Klick aufs Logo) ----------
@@ -303,6 +307,10 @@ async function kontoAktualisieren() {
 // ---------- Aktionen ----------
 Object.assign(ACTIONS, {
   "discord-login": () => discordAnmelden(),
+  "passwort-mit-discord": () => {
+    try { sessionStorage.setItem("wiwang-auswahl", "1"); sessionStorage.setItem("wiwang-passwort", "1"); } catch {}
+    discordAnmelden();
+  },
   "charakter-menue": () => charakterMenue(),
   "charakter-wechseln": async (d) => {
     try { await charakterWechseln(d.id); } catch (e) { toast(errorText(e), "error"); }
@@ -367,6 +375,19 @@ Object.assign(ACTIONS, {
   }),
   "person-passwort": () => {
     const p = kontoPerson() || {};
+    // Aus Sicherheitsgründen nur in der Sitzung der Person selbst, direkt nach einer Anmeldung mit Discord
+    // (sonst könnte, wer nur Zugriff auf einen Charakter hat, das ganze Discord-Konto übernehmen).
+    if (!state.konto || state.konto.art !== "person") {
+      openDialog({
+        title: p.hat_passwort ? "Passwort ändern" : "Passwort festlegen",
+        body: html`<p>Aus Sicherheitsgründen legst du das Passwort deines Discord-Kontos direkt nach einer Anmeldung mit Discord fest.</p>
+          <p class="small muted">Du meldest dich dazu kurz neu mit Discord an, wählst dein Passwort und dann wie gewohnt deinen Charakter.</p>
+          <div class="dialog-actions"><span class="spacer"></span>
+            <button type="button" class="btn" data-close>Abbrechen</button>
+            <button type="button" class="btn primary" data-action="passwort-mit-discord">Mit Discord anmelden</button></div>`,
+      });
+      return;
+    }
     openForm({
       title: p.hat_passwort ? "Passwort ändern" : "Passwort festlegen",
       intro: html`Damit kannst du dich auch ohne Discord anmelden: mit <strong>${p.email || "deiner Discord-E-Mail"}</strong>

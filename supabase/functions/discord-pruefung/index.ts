@@ -13,6 +13,7 @@
 //  Einrichtung: Edge Function "discord-pruefung" mit "Verify JWT" AUS
 //  (die Funktion prüft die Anmeldung selbst). Optionales Secret:
 //  DISCORD_SERVER_ID (sonst der Wiwang-Server unten).
+//  Bereitstellen: tools/deploy-discord-pruefung.sh
 // =============================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
@@ -59,6 +60,16 @@ Deno.serve(async (req) => {
 
   const identitaet = (user.identities || []).find((i) => i.provider === "discord");
   if (!identitaet) return fehler("Dieses Konto ist nicht mit Discord angemeldet.", 400);
+  // Nur Logins, die über Discord angelegt wurden. Supabase hängt eine Discord-Anmeldung automatisch an ein
+  // vorhandenes Konto mit derselben E-Mail an – so ein (womöglich von jemand anderem vorab angelegtes)
+  // Konto darf nie zum Discord-Konto einer Person werden (siehe auch Trigger personen_schutz, Update 34).
+  const meta = (user.app_metadata || {}) as Record<string, unknown>;
+  const fremd = (user.identities || []).some((i) => i.provider !== "discord")
+    || String(meta.provider || "") !== "discord" || meta.wiwang !== undefined;
+  if (fremd) {
+    console.error("discord-pruefung: Discord-Anmeldung an fremdem Konto", user.id);
+    return fehler("Diese Discord-Anmeldung hängt an einem anderen Zugang und kann aus Sicherheitsgründen nicht genutzt werden. Bitte wende dich an die Kanzleileitung.", 403);
+  }
   const discordIds = new Set(
     [identitaet.id, identitaet.identity_data?.provider_id, identitaet.identity_data?.sub]
       .filter(Boolean).map(String),
