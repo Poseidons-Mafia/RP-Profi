@@ -31,7 +31,10 @@ Nur wenn der Nutzer ausdrücklich sagt, dass etwas sofort / ohne Genehmigung liv
 ## Ausnahme: Aufträge an Nigel über Discord
 
 Wünsche, die der Admin Nigel auf Discord gibt (Workflow „Nigel-Auftrag“), werden auf ausdrücklichen Wunsch des Nutzers
-**automatisch gemergt** und sind sofort live. Das erledigt der Workflow selbst – der Agent erstellt dabei weiterhin
+**automatisch gemergt** und sind sofort live – aber nur unbedenkliche Website-Änderungen (Seiten, Styles, Bilder,
+Gesetzestexte, ohne neue fremde Adressen und ohne Eingriff in die Anmeldung). Änderungen an Workflows, `tools/`
+(auch dem Discord-Server-Plan), Edge Functions, SQL, CLAUDE.md/AGENTS.md, `config.js` oder `js/konto.js`/`js/data.js`/`js/util.js`
+bleiben als Pull Request zur Freigabe liegen (Schutz gegen eingeschleuste Anweisungen aus Discord-Nachrichten). Das erledigt der Workflow selbst – der Agent erstellt dabei weiterhin
 keinen Branch, Commit oder Pull Request von Hand. SQL-Dateien und Edge Functions werden dabei nicht automatisch eingespielt.
 
 ## Datenbank (Supabase)

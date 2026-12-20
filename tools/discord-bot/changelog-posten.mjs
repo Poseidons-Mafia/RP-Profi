@@ -23,6 +23,7 @@
 //  GITHUB_TOKEN, GITHUB_REPOSITORY (setzt GitHub Actions).
 // =============================================================
 import { readFileSync } from "node:fs";
+import { linksEntschaerfen } from "../nigel/links.mjs";
 
 const { DISCORD_BOT_TOKEN: TOKEN, DISCORD_SERVER_ID: SERVER, PR_NUMMER: NR, GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env;
 const KANAL = (process.env.CHANGELOG_KANAL || "changelog").trim().toLowerCase();
@@ -71,6 +72,8 @@ if (!loeschen) {
   if (!text) loeschen = true;
 }
 if (!loeschen) {
+  // Die Karte erscheint im Namen der Kanzlei (auch bei Mandanten): keine fremden Links (Phishing)
+  text = linksEntschaerfen(text);
   if (text.length > 3800) text = text.slice(0, 3800).replace(/\s+\S*$/, "") + " …";
 
   // Überschrift der Karte: erste fette Zeile im Abschnitt ("**Titel**") oder Titel des PR
@@ -133,7 +136,7 @@ try {
     content: "",
     embeds: [{
       author: { name: `${art.symbol} ${art.label}` },
-      title: titel.slice(0, 256),
+      title: linksEntschaerfen(titel).slice(0, 256),
       description: text,
       color: art.farbe,
       footer: { text: FUSS(NR) + (version ? ` · Version ${version}` : "") },
