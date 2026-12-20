@@ -288,7 +288,7 @@ function mochiFuettern(e) {
     mochiHerzen(12, ["♥", "🥕", "♡"]);
     mochiSticker("nomnom");
     mochiFreundschaft(3);
-    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(5, { passiv: true });
+    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer("fuettern");
   }, 2600);
 }
 
@@ -310,7 +310,7 @@ function mochiStreicheln(e) {
   if (kawaiiBewegung()) mochiHerzen(14, ["♥", "♡", "💕"]);
   mochiSticker("kuscheln");
   mochiFreundschaft(2);
-  if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(3, { passiv: true });
+  if (typeof kawaiiGlitzer === "function") kawaiiGlitzer("streicheln");
 }
 
 // ---------- Schlafen und Aufwachen ----------

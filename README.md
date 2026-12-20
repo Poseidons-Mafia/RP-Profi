@@ -434,7 +434,11 @@ und Änderungen erscheinen bei allen sofort.
   8-Bit, Regenbogen – jeweils hell und dunkel), Mochi-Fell und -Hüte (Krone, Nigels Zylinder, Heiligenschein …), Glitzer-Effekte
   für Klick und Mausspur, Titel und zwei neue Freunde (Pinguin Frosti, Einhorn Glitzerhuf). Dazu **Glücksrad** (1× am Tag gratis)
   und **Spielautomat** „Mochi-Slots“; **Sammlung** zum Ausrüsten mit Statistik. Der Spielstand gehört zum **Account** und liegt
-  in der Datenbank (Update 31, Tabelle `kawaii_schatz`) – gleich auf allen Geräten. Mit dem Recht **„Glitzer (Glücksboxen)“**
+  nur in der Datenbank (Update 31/32, Tabelle `kawaii_schatz`) – gleich auf allen Geräten. **Seit Update 32 rechnet nur der
+  Server:** Boxen, Glücksrad, Spielautomat, Tagesbonus, Willkommensgeschenk, Ausrüsten und Nebenbei-Verdienen sind
+  Datenbankfunktionen (`kawaii_box`, `kawaii_rad`, `kawaii_automat`, `kawaii_tagesbonus`, `kawaii_willkommen`,
+  `kawaii_ausruesten`, `kawaii_verdienen`), die selbst würfeln, Guthaben und Besitz prüfen und das Verdienen begrenzen
+  (feste Beträge, Mindestabstände, 400 ✦ am Tag, Sticker-Glitzer einmal je Sticker). Der Browser darf die Tabelle nicht schreiben. Mit dem Recht **„Glitzer (Glücksboxen)“**
   (Team → Ränge & Rechte) gibt es den Reiter **Konten**: Lesen = Glitzer, Boxen, Sammlung und letzte Aktivität aller Accounts
   ansehen; Bearbeiten = einzelnen Accounts oder allen Glitzer aufladen bzw. abziehen (mit Grund). Aufladungen liegen in
   `kawaii_glitzer_buchungen` und werden beim nächsten Besuch automatisch gutgeschrieben (mit Toast und Konfetti)
