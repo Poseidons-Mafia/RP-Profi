@@ -5,10 +5,10 @@
 //  Reiner Zeitvertreib ohne echtes Geld: Glitzer (✦) gibt es fürs Benutzen
 //  der Website (Tagesbonus, Glücksherzen, Sticker, Mochi, Seitenwechsel,
 //  Anlegen …) und in den Spielen. Damit öffnet man Überraschungsboxen.
-//  Gespeichert je Account: im Browser (localStorage „wiwang-kawaii-schatz:<id>“)
-//  und in der Datenbank (Tabelle kawaii_schatz, Update 31) – gleich auf allen
-//  Geräten. Aufladungen der Verwaltung (Recht „glitzer_schreiben“) liegen in
-//  kawaii_glitzer_buchungen und werden automatisch abgeholt.
+//  Spielstand liegt nur in der Datenbank (kawaii_schatz). Seit Update 32 rechnet
+//  ausschließlich der Server: Boxen, Rad, Automat, Bonus, Verdienen, Ausrüsten
+//  sind Datenbankfunktionen (würfeln, prüfen, begrenzen). Der Browser zeigt nur an.
+//  Aufladungen der Verwaltung (Recht „glitzer_schreiben“) wirken sofort.
 //
 //  Belohnungen in sechs Seltenheiten: Sticker, Klick-Klänge, Designs,
 //  Mochi-Fell, Mochi-Hüte, Glitzer-Effekte, Freunde, Titel und Glitzer.
@@ -16,7 +16,6 @@
 //  die nächste mindestens Legendär (Glücksgarantie).
 // =============================================================
 
-const SCHATZ_KEY = "wiwang-kawaii-schatz";
 
 const SELTENHEITEN = [
   { id: "gewoehnlich", name: "Gewöhnlich", farbe: "#a39cb0", rueck: 10 },
@@ -140,76 +139,58 @@ const belohnung = (id) => BELOHNUNGEN.find((b) => b.id === id) || null;
 
 const TAGESBONUS = [50, 80, 120, 160, 220, 300, 500];
 
-// ---------- Speicher (je Account) ----------
-let schatzCache = null;
+// ---------- Spielstand: kommt vom Server (Update 32) ----------
+// Der Browser rechnet nichts mehr selbst: Jede Änderung (Box, Rad, Automat,
+// Bonus, Verdienen, Ausrüsten) ist ein Aufruf einer Datenbankfunktion, die würfelt,
+// prüft und den neuen Stand zurückgibt. Hier liegt nur die Anzeige-Kopie.
+const SCHATZ_LEER = () => ({ glitzer: 0, besitz: {}, aus: {}, gutscheine: {}, stats: {}, mitleid: 0, willkommen: true, sticker: [],
+  bonus_offen: false, bonus_serie: 0, bonus_naechster: 1, rad_gratis: false, passiv_heute: 0 });
+let schatzCache = SCHATZ_LEER();
 let schatzNutzer = null;
 let schatzDbBereit = false;
 const schatzIch = () => (typeof state === "object" && state.me && state.me.id) || "";
-const schatzSchluessel = () => `${SCHATZ_KEY}:${schatzIch() || "gast"}`;
 function schatz() {
-  const id = schatzIch();
-  if (schatzCache && schatzNutzer === id) return schatzCache;
-  schatzNutzer = id;
-  schatzCache = null;
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(schatzSchluessel()) || "null"); } catch {}
-  // Umzug: Der alte Spielstand (vor Update 31 nur im Browser) geht an den ersten Account, der sich anmeldet
-  if (!d && id) {
-    try { const alt = localStorage.getItem(SCHATZ_KEY); if (alt) { d = JSON.parse(alt); localStorage.removeItem(SCHATZ_KEY); if (d) d.stand = Date.now(); } } catch {}
-  }
-  schatzCache = Object.assign({
-    glitzer: 0, besitz: {}, aus: {}, gutscheine: {}, mitleid: 0, willkommen: false,
-    stats: { boxen: 0, ausgegeben: 0, verdient: 0, bester: null, rad: 0, slots: 0, slotsGewinn: 0, mythisch: 0, legendaer: 0 },
-    tag: { letzter: "", serie: 0, rad: "" }, passiv: { datum: "", summe: 0 },
-  }, d || {});
-  for (const k of ["besitz", "aus", "gutscheine", "stats", "tag", "passiv"]) schatzCache[k] = schatzCache[k] || {};
+  if (schatzNutzer !== schatzIch()) { schatzNutzer = schatzIch(); schatzCache = SCHATZ_LEER(); schatzDbBereit = false; }
   return schatzCache;
 }
-function schatzSpeichern() {
-  const s = schatz();
-  s.stand = Date.now();
-  try { localStorage.setItem(schatzSchluessel(), JSON.stringify(s)); } catch {}
+function schatzUebernehmen(z) {
+  if (!z || typeof z !== "object") return;
+  schatzCache = Object.assign(SCHATZ_LEER(), z);
+  for (const k of ["besitz", "aus", "gutscheine", "stats"]) if (!schatzCache[k] || typeof schatzCache[k] !== "object" || Array.isArray(schatzCache[k])) schatzCache[k] = {};
   schatzAnzeige();
-  schatzSyncPlanen();
+  schatzAnwenden();
+}
+// Datenbankfunktion aufrufen; der neue Stand wird übernommen. Fehler kommen als Error.
+async function schatzRpc(name, args = {}) {
+  if (typeof db === "undefined" || !db || !schatzIch()) throw new Error("Nicht angemeldet.");
+  const { data, error } = await db.rpc(name, args);
+  if (error) throw new Error(error.message || "Fehler bei den Glücksboxen.");
+  if (data && data.zustand) schatzUebernehmen(data.zustand);
+  else if (data && "glitzer" in data) schatzUebernehmen(data);
+  return data;
+}
+async function schatzLaden() {
+  const id = schatzIch();
+  if (!id) return;
+  try {
+    await schatzRpc("kawaii_zustand");
+    if (schatzIch() !== id) return;
+    schatzDbBereit = true;
+    // Einmalige, vom Server freigegebene Wiederherstellung der Sammlung aus dem alten Browser-Spielstand
+    if (schatz().import_erlaubt) {
+      let alt = null;
+      try { alt = JSON.parse(localStorage.getItem(`wiwang-kawaii-schatz:${id}`) || localStorage.getItem("wiwang-kawaii-schatz") || "null"); } catch {}
+      if (alt && alt.besitz && Object.keys(alt.besitz).length) {
+        const d = await schatzRpc("kawaii_import", { p_besitz: alt.besitz, p_aus: alt.aus || {} });
+        toast(`Deine Sammlung wurde wiederhergestellt (${d.anzahl} Gegenstände) ✦`);
+      }
+    }
+    await schatzAbholen();
+    if (typeof parseRoute === "function" && parseRoute().page === "boxen" && typeof render === "function") render();
+  } catch (e) { console.warn("Glücksboxen:", e.message); }
 }
 
-// ---------- Abgleich mit der Datenbank ----------
-let schatzSyncTimer = null;
-function schatzSyncPlanen() {
-  if (!schatzDbBereit) return;
-  clearTimeout(schatzSyncTimer);
-  schatzSyncTimer = setTimeout(schatzHochladen, 2500);
-}
-async function schatzHochladen() {
-  if (!schatzDbBereit || typeof db === "undefined" || !db || !schatzIch()) return;
-  clearTimeout(schatzSyncTimer);
-  const s = schatz();
-  const { error } = await db.from("kawaii_schatz").upsert({
-    user_id: schatzIch(), glitzer: Math.max(0, Math.round(s.glitzer || 0)), daten: s, aktualisiert: new Date().toISOString(),
-  });
-  if (error) console.warn("Glitzer-Abgleich:", error.message);
-}
-// Nach dem Anmelden: neueren Spielstand übernehmen (Gerät oder Datenbank), dann Aufladungen abholen
-async function schatzVerbinden() {
-  const id = schatzIch();
-  if (typeof db === "undefined" || !db || !id) return;
-  schatzDbBereit = false;
-  const { data, error } = await db.from("kawaii_schatz").select("daten").eq("user_id", id).maybeSingle();
-  if (error) { console.warn("Glitzer-Abgleich:", error.message); return; } // Update 31 fehlt: nur im Browser
-  if (schatzIch() !== id) return;
-  const lokal = schatz();
-  if (data && data.daten && typeof data.daten === "object" && (data.daten.stand || 0) > (lokal.stand || 0)) {
-    try { localStorage.setItem(schatzSchluessel(), JSON.stringify(data.daten)); } catch {}
-    schatzCache = null;
-    schatzAnwenden();
-  }
-  schatzDbBereit = true;
-  await schatzAbholen();
-  await schatzHochladen();
-  schatzAnzeige();
-  if (typeof parseRoute === "function" && parseRoute().page === "boxen" && typeof render === "function") render();
-}
-// Aufladungen der Verwaltung abholen und gutschreiben
+// Benachrichtigungen über Aufladungen der Verwaltung (gutgeschrieben hat schon der Server)
 let schatzHoltAb = false;
 async function schatzAbholen() {
   if (!schatzDbBereit || schatzHoltAb || typeof db === "undefined" || !db || !schatzIch()) return;
@@ -217,12 +198,8 @@ async function schatzAbholen() {
   try {
     const { data, error } = await db.rpc("kawaii_abholen");
     if (error || !Array.isArray(data) || !data.length) return;
-    const s = schatz();
+    await schatzRpc("kawaii_zustand");
     const summe = data.reduce((a, b) => a + (Number(b.betrag) || 0), 0);
-    s.glitzer = Math.max(0, (s.glitzer || 0) + summe);
-    if (summe > 0) s.stats.verdient = (s.stats.verdient || 0) + summe;
-    schatzSpeichern();
-    await schatzHochladen();
     const von = [...new Set(data.map((b) => (b.von ? personName(b.von, "der Verwaltung") : "der Verwaltung")))].join(", ");
     const gruende = [...new Set(data.map((b) => b.grund).filter(Boolean))].join(", ");
     if (summe >= 0) {
@@ -236,39 +213,21 @@ async function schatzAbholen() {
     if (typeof parseRoute === "function" && parseRoute().page === "boxen" && typeof render === "function") render();
   } finally { schatzHoltAb = false; }
 }
-const schatzHeute = () => new Date().toLocaleDateString("sv-SE");
-const schatzGestern = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toLocaleDateString("sv-SE"); };
-const glitzerText = (n) => Number(n || 0).toLocaleString("de-DE");
 
+const glitzerText = (n) => Number(n || 0).toLocaleString("de-DE");
 function schatzBesitzt(id) { return !!schatz().besitz[id]; }
 function schatzAusgeruestet(typ) { return schatz().aus[typ] || ""; }
 
-// ---------- Glitzer verdienen und ausgeben ----------
-function kawaiiGlitzer(n, { passiv = false, x, y } = {}) {
-  const s = schatz();
-  n = Math.round(n);
-  if (n <= 0) return 0;
-  if (passiv) {
-    if (!kawaiiAn() || (!schatzDbBereit && schatzIch())) return 0;
-    if (s.passiv.datum !== schatzHeute()) s.passiv = { datum: schatzHeute(), summe: 0 };
-    const rest = 400 - s.passiv.summe; // Tagesdeckel fürs Nebenbei-Verdienen
-    if (rest <= 0) return 0;
-    n = Math.min(n, rest);
-    s.passiv.summe += n;
-  }
-  s.glitzer += n;
-  s.stats.verdient = (s.stats.verdient || 0) + n;
-  schatzSpeichern();
-  schatzPlus(`+${glitzerText(n)} ✦`, x, y);
-  return n;
-}
-function schatzAusgeben(n) {
-  const s = schatz();
-  if (s.glitzer < n) return false;
-  s.glitzer -= n;
-  s.stats.ausgegeben = (s.stats.ausgegeben || 0) + n;
-  schatzSpeichern();
-  return true;
+// ---------- Nebenbei verdienen: der Server entscheidet, wie viel es gibt ----------
+// art: seite, herz, streicheln, fuettern, freund, freund_selten, nigel, angelegt, bezahlt, sticker (detail = Sticker-ID)
+async function kawaiiGlitzer(art, detail = "", { x, y } = {}) {
+  if (!schatzDbBereit || !kawaiiAn()) return 0;
+  try {
+    const data = await schatzRpc("kawaii_verdienen", { p_art: art, p_detail: detail || "" });
+    const n = (data && data.betrag) || 0;
+    if (n > 0) schatzPlus(`+${glitzerText(n)} ✦`, x, y);
+    return n;
+  } catch (e) { console.warn("Glitzer:", e.message); return 0; }
 }
 
 // Schwebendes „+15 ✦“
@@ -291,30 +250,13 @@ function schatzPlus(text, x, y) {
   if (pille) { pille.classList.remove("hops"); void pille.offsetWidth; pille.classList.add("hops"); }
 }
 
-// ---------- Ziehen ----------
+// Nur für die Anzeige im Band (die echten Gewinne würfelt der Server)
 function schatzSeltenheitWuerfeln(chancen) {
   const summe = Object.values(chancen).reduce((a, b) => a + b, 0);
   let r = Math.random() * summe;
   for (const [s, w] of Object.entries(chancen)) { if ((r -= w) <= 0) return s; }
   return Object.keys(chancen)[0];
 }
-function schatzAusSeltenheit(s) {
-  const pool = BELOHNUNGEN.filter((b) => b.s === s);
-  // Was man noch nicht hat, kommt etwas häufiger (Glitzer zählt nie als „neu“)
-  const gewichte = pool.map((b) => (b.typ !== "glitzer" && !schatzBesitzt(b.id) ? 1.6 : 1));
-  let r = Math.random() * gewichte.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < pool.length; i++) { if ((r -= gewichte[i]) <= 0) return pool[i]; }
-  return pool[0];
-}
-function schatzZiehen(boxId) {
-  const box = BOXEN.find((b) => b.id === boxId) || BOXEN[0];
-  const s = schatz();
-  let st = schatzSeltenheitWuerfeln(box.chancen);
-  if ((s.mitleid || 0) >= 39 && SELTEN_RANG[st] < SELTEN_RANG.legendaer) st = Math.random() < 0.9 ? "legendaer" : "mythisch";
-  s.mitleid = SELTEN_RANG[st] >= SELTEN_RANG.legendaer ? 0 : (s.mitleid || 0) + 1;
-  return schatzAusSeltenheit(st);
-}
-// Für die Anzeige im Band: irgendeine Belohnung passend zu den Chancen der Box
 function schatzFueller(boxId) {
   const box = BOXEN.find((b) => b.id === boxId) || BOXEN[0];
   const st = schatzSeltenheitWuerfeln(box.chancen);
@@ -322,46 +264,18 @@ function schatzFueller(boxId) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-// Belohnung gutschreiben: { neu, rueck }
-function schatzGeben(b) {
-  const s = schatz();
-  s.stats.boxen = (s.stats.boxen || 0);
-  if (b.s === "mythisch") s.stats.mythisch = (s.stats.mythisch || 0) + 1;
-  if (b.s === "legendaer") s.stats.legendaer = (s.stats.legendaer || 0) + 1;
-  if (!s.stats.bester || SELTEN_RANG[b.s] > SELTEN_RANG[(belohnung(s.stats.bester) || {}).s || "gewoehnlich"]) s.stats.bester = b.id;
-  if (b.typ === "glitzer") {
-    s.glitzer += b.wert;
-    s.stats.verdient = (s.stats.verdient || 0) + b.wert;
-    schatzSpeichern();
-    return { neu: true, rueck: 0, glitzer: b.wert };
-  }
-  if (s.besitz[b.id]) {
-    const rueck = seltenheit(b.s).rueck;
-    s.besitz[b.id] += 1;
-    s.glitzer += rueck;
-    schatzSpeichern();
-    return { neu: false, rueck };
-  }
-  s.besitz[b.id] = 1;
-  schatzSpeichern();
-  return { neu: true, rueck: 0 };
-}
-
-// ---------- Ausrüsten ----------
-function schatzAusruesten(id) {
+// ---------- Ausrüsten (prüft der Server) ----------
+async function schatzAusruesten(id) {
   const b = belohnung(id);
   if (!b || !SCHATZ_TYPEN[b.typ].ausruestbar || !schatzBesitzt(id)) return false;
-  const s = schatz();
-  s.aus[b.typ] = s.aus[b.typ] === id ? "" : id;
-  schatzSpeichern();
-  // Ein Design braucht den Kawaii-Modus
-  if (b.typ === "design" && s.aus.design && typeof kawaiiAn === "function" && !kawaiiAn()) kawaiiSetzen(true);
-  schatzAnwenden();
+  const neu = schatzAusgeruestet(b.typ) === id ? "" : id;
+  await schatzRpc("kawaii_ausruesten", { p_typ: b.typ, p_id: neu });
+  if (b.typ === "design" && neu && typeof kawaiiAn === "function" && !kawaiiAn()) kawaiiSetzen(true);
   return true;
 }
+async function schatzAblegen(typ) { await schatzRpc("kawaii_ausruesten", { p_typ: typ, p_id: "" }); }
 function schatzAnwenden() {
-  const s = schatz();
-  const design = s.aus.design ? s.aus.design.replace(/^de-/, "") : "";
+  const design = schatzAusgeruestet("design").replace(/^de-/, "");
   if (design) document.documentElement.setAttribute("data-design", design);
   else document.documentElement.removeAttribute("data-design");
   try { if (design) localStorage.setItem("wiwang-kawaii-design", design); else localStorage.removeItem("wiwang-kawaii-design"); } catch {}
@@ -373,31 +287,10 @@ function kawaiiEffekt() { const b = belohnung(schatzAusgeruestet("effekt")); ret
 function kawaiiKlickKlang() { return schatzAusgeruestet("klick").replace(/^kl-/, ""); }
 function schatzTitel() { const b = belohnung(schatzAusgeruestet("titel")); return b ? b.name : ""; }
 
-// ---------- Tagesbonus und Willkommensgeschenk ----------
-function schatzTagesbonusOffen() { return schatz().tag.letzter !== schatzHeute(); }
-function schatzTagesbonus() {
-  const s = schatz();
-  if (!schatzTagesbonusOffen()) return null;
-  s.tag.serie = s.tag.letzter === schatzGestern() ? (s.tag.serie || 0) + 1 : 1;
-  s.tag.letzter = schatzHeute();
-  const tag = ((s.tag.serie - 1) % 7) + 1;
-  const glitzer = TAGESBONUS[tag - 1];
-  let gutschein = null;
-  if (tag === 7) { gutschein = s.tag.serie % 14 === 0 ? "bonbon" : "holz"; s.gutscheine[gutschein] = (s.gutscheine[gutschein] || 0) + 1; }
-  schatzSpeichern();
-  kawaiiGlitzer(glitzer);
-  if (s.tag.serie >= 7 && typeof kawaiiSticker === "function") kawaiiSticker("glueckstag");
-  return { serie: s.tag.serie, tag, glitzer, gutschein };
-}
-function schatzWillkommen() {
-  const s = schatz();
-  if (s.willkommen) return false;
-  s.willkommen = true;
-  s.gutscheine.holz = (s.gutscheine.holz || 0) + 1;
-  schatzSpeichern();
-  kawaiiGlitzer(500);
-  return true;
-}
+// ---------- Tagesbonus und Willkommensgeschenk (Server) ----------
+function schatzTagesbonusOffen() { return schatzDbBereit && !!schatz().bonus_offen; }
+async function schatzTagesbonus() { return schatzRpc("kawaii_tagesbonus"); }
+async function schatzWillkommen() { const d = await schatzRpc("kawaii_willkommen"); return !!(d && d.neu); }
 
 // ---------- Glitzer-Anzeige in der Kopfzeile (Kawaii-Modus) ----------
 function schatzAnzeige() {
@@ -421,8 +314,6 @@ function schatzAnzeige() {
 }
 
 (function () {
-  // Gespeichertes Design sofort anwenden
-  schatzAnwenden();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schatzAnzeige); else schatzAnzeige();
 
   // Account gewechselt (Anmelden, Charakter wechseln): Spielstand laden und abgleichen
@@ -431,24 +322,24 @@ function schatzAnzeige() {
     const id = schatzIch();
     if (!id || id === verbundenFuer) return;
     verbundenFuer = id;
-    schatzAnwenden();
+    schatz();
     schatzAnzeige();
-    schatzVerbinden();
+    schatzLaden();
   });
   setInterval(schatzAbholen, 60000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") schatzAbholen(); });
 
   // Nebenbei verdienen (nur im Kawaii-Modus, höchstens 400 ✦ am Tag)
-  window.addEventListener("hashchange", () => kawaiiGlitzer(1, { passiv: true }));
-  document.addEventListener("nigel-fertig", () => kawaiiGlitzer(5, { passiv: true }));
+  window.addEventListener("hashchange", () => kawaiiGlitzer("seite"));
+  document.addEventListener("nigel-fertig", () => kawaiiGlitzer("nigel"));
   const toasts = document.getElementById("toasts");
   if (toasts) {
     new MutationObserver((liste) => {
       for (const m of liste) for (const n of m.addedNodes) {
         if (!(n instanceof HTMLElement) || !n.classList.contains("toast") || n.classList.contains("error")) continue;
         const text = n.textContent || "";
-        if (/bezahlt/i.test(text)) kawaiiGlitzer(20, { passiv: true });
-        else if (/angelegt|erstellt|hinzugefügt/i.test(text)) kawaiiGlitzer(15, { passiv: true });
+        if (/bezahlt/i.test(text)) kawaiiGlitzer("bezahlt");
+        else if (/angelegt|erstellt|hinzugefügt/i.test(text)) kawaiiGlitzer("angelegt");
       }
     }).observe(toasts, { childList: true });
   }

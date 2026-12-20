@@ -100,8 +100,9 @@ function bxSeite(route) {
         <button class="btn primary" data-action="kawaii-waehlen" data-wert="an">Kawaii-Modus an ♡</button></div>` : ""}
       ${schatzTagesbonusOffen() ? html`<button type="button" class="bx-bonus" data-action="bx-bonus">
         <span class="bx-bonus-bild" aria-hidden="true">🎁</span>
-        <span><strong>Tagesbonus abholen!</strong><small>Tag ${((s.tag.letzter === schatzGestern() ? (s.tag.serie || 0) : 0) % 7) + 1} von 7 · +${TAGESBONUS[(s.tag.letzter === schatzGestern() ? (s.tag.serie || 0) : 0) % 7]} ✦${((s.tag.letzter === schatzGestern() ? (s.tag.serie || 0) : 0) % 7) === 6 ? " + Gratis-Box" : ""}</small></span>
-        <span class="bx-bonus-pfeil" aria-hidden="true">→</span></button>` : html`<p class="bx-serie small muted">🔥 Tagesbonus-Serie: <strong>${s.tag.serie || 0} ${(s.tag.serie || 0) === 1 ? "Tag" : "Tage"}</strong> – morgen gibt's den nächsten.</p>`}
+        <span><strong>Tagesbonus abholen!</strong><small>Tag ${s.bonus_naechster || 1} von 7 · +${TAGESBONUS[(s.bonus_naechster || 1) - 1]} ✦${(s.bonus_naechster || 1) === 7 ? " + Gratis-Box" : ""}</small></span>
+        <span class="bx-bonus-pfeil" aria-hidden="true">→</span></button>` : schatzDbBereit ? html`<p class="bx-serie small muted">🔥 Tagesbonus-Serie: <strong>${s.bonus_serie || 0} ${(s.bonus_serie || 0) === 1 ? "Tag" : "Tage"}</strong> – morgen gibt's den nächsten.</p>`
+        : html`<p class="bx-serie small muted">Dein Spielstand wird geladen …</p>`}
       ${reiterLeiste("boxen", aktiv)}
       ${inhalt()}
     </div>`;
@@ -174,7 +175,7 @@ function bxRadSvg() {
 }
 function bxTabRad() {
   const s = schatz();
-  const gratis = s.tag.rad !== schatzHeute();
+  const gratis = !!s.rad_gratis;
   return html`
     <section class="card bx-rad-karte">
       <div class="bx-rad-buehne">${bxRadSvg()}</div>
@@ -274,7 +275,7 @@ async function bxKontenLaden(neu = false) {
   if (k.laedt || (!neu && k.zeit && Date.now() - k.zeit < 30000)) return;
   k.laedt = true;
   const [a, b] = await Promise.all([
-    db.from("kawaii_schatz").select("user_id, glitzer, daten, aktualisiert"),
+    db.from("kawaii_schatz").select("user_id, glitzer, besitz, stats, aktualisiert"),
     db.from("kawaii_glitzer_buchungen").select("*").order("erstellt", { ascending: false }).limit(300),
   ]);
   bx.konten = { zeit: Date.now(), fehler: (a.error || b.error) ? (a.error || b.error).message : "", schatz: a.data || [], buchungen: b.data || [] };
@@ -292,7 +293,7 @@ function bxTabKonten() {
   const ids = [...new Set([...state.profiles.filter((p) => p.status !== "Ausgeschieden").map((p) => p.user_id), ...stand.keys()])];
   const zeilen = ids.map((id) => {
     const r = stand.get(id);
-    const d = (r && r.daten) || {};
+    const d = r || {};
     const besitz = Object.keys(d.besitz || {}).filter((x) => belohnung(x) && belohnung(x).typ !== "glitzer").length;
     return { id, name: personName(id, "Account ohne Profil"), rang: profileOf(id) ? rangName(profileOf(id)) : "", glitzer: r ? r.glitzer : null,
       boxen: (d.stats && d.stats.boxen) || 0, besitz, bester: belohnung(d.stats && d.stats.bester), zeit: r && r.aktualisiert, offen: offen[id] || 0 };
@@ -344,14 +345,14 @@ VIEWS.boxen.aktualisieren = (route) => {
   $("main").innerHTML = String(bxSeite(route));
 };
 RENDER_HOOKS.push((route) => {
-  if (route.page !== "boxen") return;
-  if (schatzWillkommen()) {
-    setTimeout(() => {
-      toast("Willkommen! Dein Startgeschenk: 500 ✦ und eine Holzkiste gratis 🎁");
-      bxMochi("Willkommen in den Glücksboxen! Viel Glück! 🍀", 4200);
-      render();
-    }, 300);
-  }
+  if (route.page !== "boxen" || !schatzDbBereit || schatz().willkommen || bx.willkommenLaeuft) return;
+  bx.willkommenLaeuft = true;
+  schatzWillkommen().then((neu) => {
+    if (!neu) return;
+    toast("Willkommen! Dein Startgeschenk: 500 ✦ und eine Holzkiste gratis 🎁");
+    bxMochi("Willkommen in den Glücksboxen! Viel Glück! 🍀", 4200);
+    render();
+  }).catch((e) => console.warn(e)).finally(() => { bx.willkommenLaeuft = false; });
 });
 
 // ---------- Box öffnen ----------
@@ -440,24 +441,15 @@ async function bxOeffnen(boxId, anzahl, gratis) {
   if (bx.laeuft) return;
   const box = BOXEN.find((b) => b.id === boxId);
   if (!box) return;
-  const s = schatz();
-  anzahl = anzahl === 5 ? 5 : 1;
-  if (gratis) {
-    if (!(s.gutscheine[boxId] > 0)) return;
-    s.gutscheine[boxId] -= 1;
-    anzahl = 1;
-    schatzSpeichern();
-  } else if (!schatzAusgeben(bxPreis(box, anzahl))) {
-    toast(`Dir fehlen noch ${glitzerText(bxPreis(box, anzahl) - s.glitzer)} ✦ – sammel noch ein bisschen Glitzer!`, "error");
-    return;
-  }
+  anzahl = anzahl === 5 && !gratis ? 5 : 1;
   bx.laeuft = true;
+  let antwort;
+  // Der Server zieht ab, würfelt und schreibt gut – hier wird nur noch gezeigt, was herauskam
+  try { antwort = await schatzRpc("kawaii_box", { p_box: boxId, p_anzahl: anzahl, p_gratis: !!gratis }); }
+  catch (e) { bx.laeuft = false; toast(e.message, "error"); return; }
   bx.letzteBox = { id: boxId, anzahl };
-  const gewinne = Array.from({ length: anzahl }, () => schatzZiehen(boxId));
-  s.stats.boxen = (s.stats.boxen || 0) + anzahl;
-  // Sofort gutschreiben – nichts geht verloren, auch wenn man die Seite schließt
-  const ergebnisse = gewinne.map((b) => ({ b, ...schatzGeben(b) }));
-  schatzSpeichern();
+  const ergebnisse = (antwort.ergebnisse || []).map((e) => ({ b: belohnung(e.id) || BELOHNUNGEN[0], neu: e.neu, rueck: e.rueck, glitzer: e.glitzer }));
+  const gewinne = ergebnisse.map((e) => e.b);
 
   const buehne = bxBuehne(box, anzahl);
   try {
@@ -541,20 +533,15 @@ function bxEnthuellen(buehne, ergebnisse, box) {
 // ---------- Glücksrad ----------
 async function bxRadDrehen() {
   if (bx.laeuft) return;
-  const s = schatz();
-  const gratis = s.tag.rad !== schatzHeute();
-  if (!gratis && !schatzAusgeben(RAD_PREIS)) { toast("Nicht genug Glitzer für eine Drehung.", "error"); return; }
-  if (gratis) { s.tag.rad = schatzHeute(); schatzSpeichern(); }
-  s.stats.rad = (s.stats.rad || 0) + 1;
-  schatzSpeichern();
   const scheibe = document.querySelector(".bx-rad-scheibe");
   const knopf = document.querySelector("[data-action='bx-rad']");
   if (!scheibe) return;
   bx.laeuft = true;
   if (knopf) knopf.disabled = true;
-  let r = Math.random() * RAD_FELDER.reduce((a, f) => a + f.w, 0);
-  let idx = 0;
-  for (let i = 0; i < RAD_FELDER.length; i++) { if ((r -= RAD_FELDER[i].w) <= 0) { idx = i; break; } }
+  let antwort;
+  try { antwort = await schatzRpc("kawaii_rad"); }
+  catch (e) { bx.laeuft = false; if (knopf) knopf.disabled = false; toast(e.message, "error"); return; }
+  const idx = Number(antwort.feld) || 0;
   const start = bx.radWinkel;
   const rest = (((-idx * 45 - start) % 360) + 360) % 360;
   const ende = start + 360 * 6 + rest + kwZufall(-16, 16);
@@ -583,8 +570,8 @@ async function bxRadDrehen() {
   bx.radWinkel = ende % 360;
   bx.laeuft = false;
   const f = RAD_FELDER[idx];
-  if (f.glitzer) { kawaiiGlitzer(f.glitzer); bx.radText = f.jackpot ? "💰 JACKPOT! +1000 ✦" : `Gewonnen: +${f.glitzer} ✦`; }
-  else { s.gutscheine[f.gutschein] = (s.gutscheine[f.gutschein] || 0) + 1; schatzSpeichern(); bx.radText = `Gewonnen: ein Gutschein für die ${BOXEN.find((b) => b.id === f.gutschein).name}! 🎟️`; }
+  if (f.glitzer) { schatzPlus(`+${glitzerText(f.glitzer)} ✦`); bx.radText = f.jackpot ? "💰 JACKPOT! +1000 ✦" : `Gewonnen: +${f.glitzer} ✦`; }
+  else bx.radText = `Gewonnen: ein Gutschein für die ${BOXEN.find((b) => b.id === f.gutschein).name}! 🎟️`;
   if (f.jackpot) {
     bxTon("jackpot");
     bxKonfetti(130, null, ["#ffd36b", "#ffb703", "#ff8cc6"]);
@@ -601,12 +588,12 @@ async function bxRadDrehen() {
 // ---------- Spielautomat ----------
 async function bxAutomat() {
   if (bx.laeuft) return;
-  const s = schatz();
   const einsatz = bx.einsatz;
-  if (!schatzAusgeben(einsatz)) { toast("Nicht genug Glitzer für diesen Einsatz.", "error"); return; }
   bx.laeuft = true;
-  s.stats.slots = (s.stats.slots || 0) + 1;
-  const ergebnis = [bxSymbol(), bxSymbol(), bxSymbol()];
+  let antwort;
+  try { antwort = await schatzRpc("kawaii_automat", { p_einsatz: einsatz }); }
+  catch (e) { bx.laeuft = false; toast(e.message, "error"); return; }
+  const ergebnis = antwort.walzen;
   const walzen = [...document.querySelectorAll(".bx-walze")];
   const hebel = document.querySelector(".bx-hebel");
   if (hebel) { hebel.disabled = true; hebel.classList.add("gezogen"); }
@@ -629,20 +616,11 @@ async function bxAutomat() {
   await Promise.all(stopps);
   clearInterval(rattern);
   bx.letzteWalzen = ergebnis;
-  // Auswertung
-  const zaehl = {};
-  ergebnis.forEach((z) => { zaehl[z] = (zaehl[z] || 0) + 1; });
-  let faktor = 0;
-  const drei = Object.keys(zaehl).find((z) => zaehl[z] === 3);
-  if (drei) faktor = AUTOMAT.find((a) => a.z === drei).x3;
-  else if (zaehl["🐰"] === 2) faktor = 10;
-  else if (Object.values(zaehl).includes(2)) faktor = 1.5;
-  const gewinn = Math.floor(einsatz * faktor);
-  if (gewinn > 0) {
-    kawaiiGlitzer(gewinn);
-    s.stats.slotsGewinn = (s.stats.slotsGewinn || 0) + gewinn;
-    schatzSpeichern();
-  }
+  // Auswertung kommt vom Server
+  const faktor = Number(antwort.faktor) || 0;
+  const gewinn = Number(antwort.gewinn) || 0;
+  const drei = ergebnis[0] === ergebnis[1] && ergebnis[1] === ergebnis[2] ? ergebnis[0] : null;
+  if (gewinn > 0) schatzPlus(`+${glitzerText(gewinn)} ✦`);
   bx.laeuft = false;
   if (drei === "🐰") {
     bx.automatText = `🐰🐰🐰 MOCHI-JACKPOT! +${glitzerText(gewinn)} ✦`;
@@ -687,7 +665,7 @@ Object.assign(ACTIONS, {
         const { data, error } = await db.rpc("kawaii_aufladen", { p_user: alle ? null : d.user, p_betrag: betrag, p_grund: v.grund || "" });
         if (error) throw error;
         toast(alle ? `${glitzerText(betrag)} ✦ für ${data} Accounts gebucht` : `${glitzerText(betrag)} ✦ für ${name} gebucht`);
-        if (alle || d.user === state.me.id) schatzAbholen();
+        if (alle || d.user === state.me.id) schatzLaden();
         bxKontenLaden(true);
       },
     });
@@ -707,8 +685,9 @@ Object.assign(ACTIONS, {
     (el._animationen || []).forEach((a) => { try { a.finish(); } catch {} });
   },
   "bx-buehne-zu": () => bxBuehneZu(),
-  "bx-bonus": () => {
-    const b = schatzTagesbonus();
+  "bx-bonus": async () => {
+    let b;
+    try { b = await schatzTagesbonus(); } catch (e) { toast(e.message, "error"); return render(); }
     if (!b) return;
     bxTon("enthuell_selten");
     bxKonfetti(60, null);
@@ -720,18 +699,15 @@ Object.assign(ACTIONS, {
   "bx-rad": () => bxRadDrehen(),
   "bx-einsatz": (d) => { bx.einsatz = Number(d.wert) || 25; render(); },
   "bx-hebel": () => bxAutomat(),
-  "bx-ausruesten": (d, el) => {
-    if (!schatzAusruesten(d.id)) return;
+  "bx-ausruesten": async (d, el) => {
+    try { if (!(await schatzAusruesten(d.id))) return; } catch (e) { toast(e.message, "error"); return; }
     const an = Object.values(schatz().aus).includes(d.id);
     if (el && el.closest(".bx-buehne")) { el.textContent = an ? "Ausgerüstet ✓" : "Ausrüsten"; el.classList.toggle("primary", !an); }
     bxVorschau(belohnung(d.id), el);
     if (!el || !el.closest(".bx-buehne")) render();
   },
-  "bx-ablegen": (d) => {
-    const s = schatz();
-    s.aus[d.typ] = "";
-    schatzSpeichern();
-    schatzAnwenden();
+  "bx-ablegen": async (d) => {
+    try { await schatzAblegen(d.typ); } catch (e) { toast(e.message, "error"); return; }
     bxTon("pop");
     render();
   },

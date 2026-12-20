@@ -88,7 +88,7 @@ function kawaiiSticker(id) {
     const r = kwStickerEl.getBoundingClientRect();
     kawaiiFunken(r.left + 30, r.top + r.height / 2, { anzahl: 12, weite: 70 });
   }, 120);
-  if (typeof kawaiiGlitzer === "function") setTimeout(() => kawaiiGlitzer(40), 400);
+  if (typeof kawaiiGlitzer === "function") setTimeout(() => kawaiiGlitzer("sticker", id), 400);
   if (liste.length >= 20) setTimeout(() => kawaiiSticker("sammler"), 4000);
   if (typeof parseRoute === "function" && parseRoute().page === "einstellungen" && typeof render === "function") setTimeout(render, 50);
   return true;
@@ -189,7 +189,7 @@ function kawaiiFreund(id, { rueckwaerts = Math.random() < 0.5 } = {}) {
     if (id === "flausch") kawaiiKonfetti(26, { zeichen: ["♥", "♡", "💧", "✦"], groesse: [12, 20] });
     if (f.funkeln) kawaiiKonfetti(40, { zeichen: ["★", "♥", "✦", "🌈"], groesse: [14, 24] });
     if (f.sticker) kawaiiSticker(f.sticker);
-    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(f.gesperrt ? 30 : 10, { passiv: true, x: r.left + r.width / 2, y: r.top });
+    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(f.gesperrt ? "freund_selten" : "freund", "", { x: r.left + r.width / 2, y: r.top });
     clearTimeout(pause);
     pause = setTimeout(() => el.classList.remove("pause", "spricht"), 2800);
   });
@@ -230,7 +230,7 @@ function kawaiiGlueck() {
     const n = kawaiiGlueckZahl() + 1;
     try { localStorage.setItem(KAWAII_GLUECK_KEY, String(n)); } catch {}
     kawaiiTon("fangen");
-    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer(25, { x: r.left + r.width / 2, y: r.top });
+    if (typeof kawaiiGlitzer === "function") kawaiiGlitzer("herz", "", { x: r.left + r.width / 2, y: r.top });
     kawaiiFunken(r.left + r.width / 2, r.top + r.height / 2, { anzahl: 16, zeichen: ["♥", "✦", "★", "✧"], farben: ["#ffd36b", "#ffb703", "#fff3b0", "#ff8cc6"], weite: 80 });
     if (typeof mochiSagt === "function") mochiSagt(n === 1 ? "Du hast ein Glücksherz gefangen! 💛" : `Glücksherz Nr. ${n}! ✧`, 2800);
     if (typeof mochiStimmung === "function") mochiStimmung("froh", 1600);
