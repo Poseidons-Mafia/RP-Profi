@@ -151,7 +151,7 @@ function animationenWahl() {
   return html`
     <h3 class="section-title">Animationen</h3>
     <div class="seg-tabs" role="group" aria-label="Animationen">${knopf("an", "An")}${knopf("aus", "Aus")}</div>
-    <p class="small muted">Sanftes Einblenden beim Seitenwechsel, federnde Knöpfe, Kreis beim Wechsel des Designs. Im Kawaii-Modus auch Herzchen, Glitzer und Mochis Hüpfer.
+    <p class="small muted">Kurze, ruhige Übergänge: Menüs und Fenster blenden schnell ein, Knöpfe geben beim Drücken nach. Im Kawaii-Modus verspielt mit Federn, Herzchen, Glitzer und Mochis Hüpfern.
       ${system ? "Dein Gerät wünscht weniger Bewegung – deshalb bleiben die Animationen hier ohnehin aus." : "Gilt für diesen Browser."}</p>`;
 }
 

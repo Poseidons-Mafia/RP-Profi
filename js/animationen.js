@@ -4,8 +4,8 @@
 //  • Seitenwechsel: kurz .seite-rein (neue Seite) bzw. .seite-sanft
 //    (anderer Reiter derselben Seite) auf #main / #portal – nur wenn sich
 //    die Adresse ändert, nicht bei Live-Updates.
-//  • Zahlen in Kennzahl-Kacheln zählen beim Seitenwechsel hoch.
-//  • Welle beim Klicken auf Knöpfe und Menüpunkte.
+//  • Kawaii-Modus: Zahlen zählen hoch, Welle beim Klicken, Menüpunkte hüpfen.
+//    Im normalen Modus nicht (ruhig und schnell, css/09-animationen.css).
 //  • Hell/Dunkel: kreisförmiges Aufdecken vom Knopf aus.
 //  • Schalter in Einstellungen → Darstellung: <html data-animationen="aus">.
 // =============================================================
@@ -16,6 +16,9 @@ function animationenAn() {
   if (document.documentElement.getAttribute("data-animationen") === "aus") return false;
   return !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
+
+// Verspielte Effekte (Welle, Hochzählen, hüpfende Menüpunkte) nur im Kawaii-Modus
+const verspielt = () => typeof kawaiiAn === "function" && kawaiiAn();
 
 function animationenSetzen(an) {
   if (an) {
@@ -39,7 +42,8 @@ function mitKreis(fn, e) {
   t.ready.then(() => {
     html.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 650, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
+      // Registratur: kurz und ruhig (Design-Wechsel ist selten), Kawaii: etwas mehr Bühne
+      { duration: verspielt() ? 650 : 400, easing: "cubic-bezier(0.23, 1, 0.32, 1)", pseudoElement: "::view-transition-new(root)" }
     );
   }).catch(() => {});
   t.finished.finally(() => html.classList.remove("ani-theme"));
@@ -72,7 +76,7 @@ function mitKreis(fn, e) {
     const a = jetzt.split("/"), b = (vorher || "").split("/");
     const nurReiter = vorher != null && a[0] === b[0] && a[1] && a[1] === b[1];
     klasseKurz(bereich, nurReiter ? "seite-sanft" : "seite-rein", nurReiter ? 500 : 1700);
-    if (!nurReiter) {
+    if (!nurReiter && verspielt()) {
       hochzaehlen(bereich);
       menuePlopp();
     }
@@ -103,7 +107,7 @@ function mitKreis(fn, e) {
   // Menüleiste beim ersten Erscheinen von oben nach unten aufbauen
   let menueGezeigt = false;
   function menueErstesMal() {
-    if (menueGezeigt || !animationenAn()) return;
+    if (menueGezeigt || !animationenAn() || !verspielt()) return;
     menueGezeigt = true;
     ["nav", "tabbar"].forEach((id) => {
       const el = document.getElementById(id);
@@ -138,7 +142,7 @@ function mitKreis(fn, e) {
   // ---------- Welle beim Klicken ----------
   const WELLE_ZIEL = ".btn, .nav-item, .seg-tab, .nav-kachel, .kpi-kachel, .mappe-reiter > button";
   document.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !animationenAn()) return;
+    if (e.button !== 0 || !animationenAn() || !verspielt()) return;
     const el = e.target.closest(WELLE_ZIEL);
     if (!el || el.disabled) return;
     const r = el.getBoundingClientRect();

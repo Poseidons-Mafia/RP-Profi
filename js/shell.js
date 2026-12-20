@@ -38,9 +38,18 @@ function popAusrichten(pop, anker) {
   const hoehe = pop.offsetHeight || 200;
   const vw = window.innerWidth, vh = window.innerHeight;
   // Lackschiene: Menü öffnet rechts daneben, unten bündig mit dem Auslöser
+  // Die Öffnen-Animation wächst aus dem Auslöser heraus (transform-origin relativ zum Menü)
+  const ursprung = (left, top) => {
+    const x = Math.max(0, Math.min(breite, r.left + r.width / 2 - left));
+    const y = Math.max(0, Math.min(hoehe, r.top + r.height / 2 - top));
+    pop.style.transformOrigin = `${Math.round(x)}px ${Math.round(y)}px`;
+  };
   if (anker.closest(".sidebar")) {
-    pop.style.left = `${Math.round(r.right + 10)}px`;
-    pop.style.top = `${Math.round(Math.max(8, Math.min(r.bottom - hoehe, vh - hoehe - 8)))}px`;
+    const left = Math.round(r.right + 10);
+    const top = Math.round(Math.max(8, Math.min(r.bottom - hoehe, vh - hoehe - 8)));
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+    ursprung(left, top);
     return;
   }
   // rechtsbündig, wenn der Auslöser in der rechten Hälfte sitzt (Kopfzeile), sonst linksbündig
@@ -50,6 +59,7 @@ function popAusrichten(pop, anker) {
   if (top + hoehe > vh - 8 && r.top - hoehe - 6 > 8) top = r.top - hoehe - 6; // passt unten nicht: nach oben öffnen
   pop.style.left = `${Math.round(left)}px`;
   pop.style.top = `${Math.round(Math.max(8, top))}px`;
+  ursprung(left, Math.max(8, top));
 }
 
 function popoverEinrichten(pop, fuellen) {
