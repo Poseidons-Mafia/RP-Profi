@@ -12,6 +12,15 @@
      wieder hereinfliegt.
    - Bewegung ohne bleibende Verschiebung (fill-mode: backwards), damit
      sticky/fixed Elemente in Karten nach der Animation richtig sitzen.
+
+   Zwei Charaktere:
+   - Normaler Modus („Registratur“): ruhig, schnell, seriös – nach den
+     Regeln von Emil Kowalski. Häufige Aktionen (Seitenwechsel, Reiter,
+     Menüs, Suche) bewegen sich kaum oder gar nicht; nur ease-out beim
+     Erscheinen und ease-in-out beim Bewegen, kein Überschwingen, alles
+     unter 300 ms, Ausblenden schneller als Einblenden; Menüs wachsen aus
+     ihrem Auslöser; Knöpfe geben mit scale(0.97) sofort Rückmeldung.
+   - Kawaii-Modus: alles Verspielte (Staffelung, Federn, Welle, Glanz …).
    ============================================================= */
 
 @layer motion {
@@ -19,10 +28,83 @@
     --feder: cubic-bezier(0.34, 1.56, 0.64, 1);      /* federt leicht über */
     --sanft: cubic-bezier(0.22, 1, 0.36, 1);         /* weich auslaufend */
     --stufe: 45ms;                                   /* Abstand beim gestaffelten Einblenden */
+    /* Registratur (normaler Modus) */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* Erscheinen: schnell da, ruhig auslaufend */
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* Bewegen von A nach B */
+    --ease-schublade: cubic-bezier(0.32, 0.72, 0, 1);/* Bottom Sheets und Schubladen */
   }
 
+  /* =============================================================
+     Normaler Modus: ruhig und schnell
+     ============================================================= */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-kawaii]):not([data-animationen="aus"]) {
+      /* Seitenwechsel passiert ständig: nur eine kurze Blende, keine Staffelung, kein Hochzählen.
+         Reiterwechsel innerhalb einer Seite: gar keine Animation. */
+      .seite-rein .page { animation: ruhig-blende 160ms var(--ease-out); }
+
+      /* Sofortige, kleine Rückmeldung beim Drücken */
+      .btn, .seg-tab {
+        transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out),
+          color 150ms var(--ease-out), box-shadow 150ms var(--ease-out), transform 150ms var(--ease-out);
+      }
+      .btn:not(:disabled):active, .seg-tab:active { transform: scale(0.97); }
+
+      /* Klickbare Kacheln: beim Darüberfahren nur ein etwas tieferer Schatten */
+      :is(.kpi-kachel, .crm-kachel, .nav-kachel, a.card) {
+        transition: box-shadow 150ms var(--ease-out), background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+      }
+      @media (hover: hover) { :is(.kpi-kachel, .crm-kachel, a.card):hover { box-shadow: var(--shadow-md); } }
+      :is(.kpi-kachel, .crm-kachel, .nav-kachel, a.card):active { transform: scale(0.99); }
+
+      /* Eingaben und Schalter */
+      input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea {
+        transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+      }
+      :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(:is(.nw-eingabe-feld, .ki-eingabe, .cmd-kopf, .entry-form) *):focus-visible {
+        box-shadow: 0 0 0 3px var(--brand-gold-soft);
+      }
+      .schalter { transition: background-color 150ms var(--ease-out); }
+      .schalter::after { transition: transform 200ms var(--ease-in-out); }
+
+      /* Dialoge: kurz aus der Mitte (leicht vergrößernd), Hintergrund blendet ein */
+      dialog[open] { animation: ruhig-dialog 200ms var(--ease-out); }
+      dialog[open]::backdrop { animation: ruhig-blende 200ms var(--ease-out); }
+      @media (max-width: 767px) { dialog.app-modal[open] { animation: ruhig-schublade 300ms var(--ease-schublade); } }
+
+      /* Aufklappmenüs wachsen aus ihrem Auslöser (transform-origin setzt js/shell.js) */
+      .pop:popover-open, .pop.offen { animation: ruhig-pop 150ms var(--ease-out); }
+      .nav-sheet:not([hidden]) .nav-sheet-flaeche { animation: ruhig-schublade 300ms var(--ease-schublade); }
+
+      /* Meldungen: kurz von unten, schneller wieder weg; kein Schütteln */
+      .toast { animation: ruhig-meldung 200ms var(--ease-out); transition: opacity 150ms ease-in, transform 150ms ease-in; }
+      .toast.hide { opacity: 0; transform: translateY(6px); }
+
+      /* Anmeldung: einmal ruhig einblenden, danach steht alles still */
+      .anmelde-buehne:not([hidden]) .anmelde-spalte { animation: ruhig-auftauchen 240ms var(--ease-out); }
+    }
+  }
+  @keyframes ruhig-blende { from { opacity: 0; } }
+  @keyframes ruhig-dialog { from { opacity: 0; transform: scale(0.96); } }
+  @keyframes ruhig-pop { from { opacity: 0; transform: scale(0.97); } }
+  @keyframes ruhig-schublade { from { transform: translateY(100%); } }
+  @keyframes ruhig-meldung { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes ruhig-auftauchen { from { opacity: 0; transform: translateY(6px); } }
+
+  /* Hell/Dunkel: kreisförmig aufdecken (View Transitions) – in beiden Modi; Dauer setzt js/animationen.js */
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-animationen="aus"]) {
+      &.ani-theme::view-transition-old(root),
+      &.ani-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+      &.ani-theme::view-transition-new(root) { z-index: 2; }
+    }
+  }
+
+  /* =============================================================
+     Kawaii-Modus: verspielt
+     ============================================================= */
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-kawaii]:not([data-animationen="aus"]) {
 
       /* ---------- Seitenwechsel: Kopf, Karten und Raster gestaffelt ---------- */
       .seite-rein .page > *,
@@ -244,10 +326,6 @@
         .page p a:not(.btn):hover, .page dd a:not(.btn):hover { background-size: 100% 2px; }
       }
 
-      /* ---------- Hell/Dunkel: kreisförmig aufdecken (View Transitions) ---------- */
-      &.ani-theme::view-transition-old(root),
-      &.ani-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-      &.ani-theme::view-transition-new(root) { z-index: 2; }
     }
   }
 

@@ -408,9 +408,12 @@ und Änderungen erscheinen bei allen sofort.
   (Mond/Sonne oben rechts) folgen der Systemeinstellung, bis man selbst wählt. Bereiche ohne Recht erscheinen nirgends.
   **Nigels Arbeitsbereich** hat ein eigenes Zimmer: die Chat-Liste in Nigels Anthrazit und Gold. Das Nigel-Handy
   (iFruit Duo, Taste `K`) bleibt überall wie gewohnt.
-- **Animationen:** Beim Seitenwechsel blenden Überschrift, Karten, Kacheln und Tabellenzeilen gestaffelt ein, Kennzahlen zählen
-  hoch, Knöpfe federn mit einer kleinen Welle, Dialoge und Meldungen federn auf, Hell/Dunkel deckt sich kreisförmig auf. Nur beim
-  Wechsel der Adresse, nicht bei Live-Updates. Abschaltbar unter **Einstellungen → Darstellung → Animationen**; mit
+- **Animationen:** Im normalen Modus ruhig, schnell und seriös (nach Emil Kowalski): Seitenwechsel nur als kurze Blende
+  (160 ms, ohne Staffelung), Reiterwechsel ohne Animation, Menüs wachsen in 150 ms aus ihrem Auslöser, Dialoge erscheinen in
+  200 ms, Bottom Sheets gleiten wie eine Schublade, Knöpfe geben beim Drücken mit `scale(0.97)` nach; nur ease-out beim
+  Erscheinen und ease-in-out beim Bewegen, kein Überschwingen, keine Dauerschleifen. Hell/Dunkel deckt sich kreisförmig auf
+  (400 ms). Im **Kawaii-Modus** dagegen verspielt: gestaffeltes Einblenden, hochzählende Kennzahlen, Welle und Glanz auf
+  Knöpfen, federnde Dialoge und Meldungen. Einblenden nur beim Wechsel der Adresse, nicht bei Live-Updates. Abschaltbar unter **Einstellungen → Darstellung → Animationen**; mit
   „Bewegung reduzieren“ am Gerät ohnehin aus (`css/09-animationen.css`, `js/animationen.js`).
 - **Kawaii-Modus ♡:** Pastellfarben (hell und dunkel), runde Schriften (Nunito, Fredoka), Bonbon-Schiene, Herzchen-Muster,
   Schleifchen an Logo und Nigel, ✿ an Überschriften, Kaomoji in Meldungen, Herz-Mauszeiger, schwebende Herzchen, Herzchen beim
