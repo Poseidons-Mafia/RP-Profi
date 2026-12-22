@@ -97,7 +97,7 @@ revoke insert, update, delete on public.kawaii_belohnungen, public.kawaii_boxen,
 
 -- >>> KATALOG (erzeugt von tools/gluecksboxen/katalog-sql.mjs – nicht von Hand ändern)
 
--- 2115 Stücke: Kennung, Art, Grad, Glitzer-Wert, Album, Teile (Scherben bzw. Ziel), Zeitfenster
+-- 2229 Stücke: Kennung, Art, Grad, Glitzer-Wert, Album, Teile (Scherben bzw. Ziel), Zeitfenster
 with neu (id, typ, s, wert, thema, teile, zeit) as (values
   ('g-50', 'glitzer', 'gewoehnlich', 50, '', 1, null), ('g-35', 'glitzer', 'gewoehnlich', 35, '', 1, null),
   ('g-120', 'glitzer', 'ungewoehnlich', 120, '', 1, null), ('g-150', 'glitzer', 'ungewoehnlich', 150, '', 1, null),
@@ -1234,7 +1234,64 @@ with neu (id, typ, s, wert, thema, teile, zeit) as (values
   ('ha-mondsteincollier', 'hals', 'unikat', 0, 'vitrine', 1, null), ('sp-zenmeister', 'spruch', 'unikat', 0, 'vitrine', 1, null),
   ('kl-kristallklang', 'klick', 'unikat', 0, 'vitrine', 1, null), ('ti-seltenerfund', 'titel', 'unikat', 0, 'vitrine', 1, null),
   ('ti-hasenkaiser', 'titel', 'unikat', 0, 'vitrine', 1, null), ('ti-mondbesitzer', 'titel', 'unikat', 0, 'vitrine', 1, null),
-  ('ze-goldmoehre', 'zeiger', 'unikat', 0, 'vitrine', 1, null), ('me-mondlied', 'melodie', 'unikat', 0, 'vitrine', 1, null)
+  ('ze-goldmoehre', 'zeiger', 'unikat', 0, 'vitrine', 1, null), ('me-mondlied', 'melodie', 'unikat', 0, 'vitrine', 1, null),
+  ('fr-gummibert', 'freund', 'episch', 0, 'naschwerk', 1, null), ('fr-pfannkuchen', 'freund', 'episch', 0, 'kueche', 1, null),
+  ('fr-gartenzwerg', 'freund', 'episch', 0, 'garten', 1, null), ('fr-erdmaennchen', 'freund', 'legendaer', 0, 'tiere', 1, null),
+  ('fr-krabbe', 'freund', 'episch', 0, 'meer', 1, null), ('fr-haftnotiz', 'freund', 'episch', 0, 'buero', 1, null),
+  ('fr-gerichtsvollzieher', 'freund', 'legendaer', 0, 'gericht', 1, null), ('fr-knopfauge', 'freund', 'episch', 0, 'spielzimmer', 1, null),
+  ('fr-zorp', 'freund', 'legendaer', 0, 'weltall', 1, null), ('fr-moosmutzel', 'freund', 'episch', 0, 'zauberwald', 1, null),
+  ('fr-ohrwurm', 'freund', 'episch', 0, 'musikzimmer', 1, null), ('fr-klimperschwein', 'freund', 'legendaer', 0, 'schatzkammer', 1, null),
+  ('fr-schneemann', 'freund', 'episch', 0, 'wetter', 1, null), ('fr-luftballon', 'freund', 'episch', 0, 'festsaal', 1, null),
+  ('fr-pylone', 'freund', 'episch', 0, 'schilder', 1, null), ('fr-kaefer', 'freund', 'legendaer', 0, 'fuhrpark', 1, null),
+  ('fr-tomate', 'freund', 'episch', 0, 'markt', 1, null), ('fr-merkur', 'freund', 'legendaer', 0, 'horoskop', 1, null),
+  ('fr-bazille', 'freund', 'episch', 0, 'praxis', 1, null), ('fr-swinegel', 'freund', 'legendaer', 0, 'sport', 1, null),
+  ('fr-raupe', 'freund', 'episch', 0, 'krabbel', 1, null), ('fr-gassischwein', 'freund', 'episch', 0, 'gefuehle', 1, null),
+  ('fr-rollkoffer', 'freund', 'episch', 0, 'reise', 1, null), ('fr-duebel', 'freund', 'episch', 0, 'werkstatt', 1, null),
+  ('fr-wollmaus', 'freund', 'episch', 0, 'schrank', 1, null), ('fr-mammut', 'freund', 'legendaer', 0, 'urzeit', 1, null),
+  ('fr-leberwurst', 'freund', 'legendaer', 0, 'sprichwort', 1, null), ('fr-bug', 'freund', 'episch', 0, 'technik', 1, null),
+  ('fr-dackel', 'freund', 'episch', 0, 'detektei', 1, null), ('fr-drachenkind', 'freund', 'mythisch', 0, 'sagen', 1, null),
+  ('st-zitronenfalter', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-loewenzahn', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-katzenauge', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-huehnerauge', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-erdnussbutter', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-katzenmusik', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-heisserhund', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-gemueseorchester', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-pluenderung', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-goldtopf', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-frischgespenst', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-bestochenerzeuge', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-schnellverfahren', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-antikeurkunde', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-bananenrepublik', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-gemischtegefuehle', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-motivation', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-anrufbeantworter', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-poltergeist', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-kraehhahn', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-baerenhunger', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-pilzmitfliege', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-zebrajob', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-papiertiger', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-rollmops', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-drahtesel', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-angsthase', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-pechvogel', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-frechdachs', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-spassvogel', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-streithammel', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-leseratte', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-wolkenkratzer', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-muskelkater', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-milchschaum', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-toasthawaii', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-kartoffelsalat', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-baumkuchen', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-kalterhund', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-armeritter', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-falscherhase', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-strammermax', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-halverhahn', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-himmelunderde', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-bienenstich', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-kabelsalat2', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-dampfplauderer', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-seifenoper', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('hu-blitzableiter', 'hut', 'gebraut', 0, 'teebuch', 1, null), ('hu-eierwaermer', 'hut', 'gebraut', 0, 'teebuch', 1, null),
+  ('hu-vogelnest', 'hut', 'gebraut', 0, 'teebuch', 1, null), ('hu-goldfischglas', 'hut', 'gebraut', 0, 'teebuch', 1, null),
+  ('ha-klammerkette', 'hals', 'gebraut', 0, 'teebuch', 1, null), ('ha-fahrradkette', 'hals', 'gebraut', 0, 'teebuch', 1, null),
+  ('fe-zebra', 'fell', 'gebraut', 0, 'teebuch', 1, null), ('fe-marmorkuchen', 'fell', 'gebraut', 0, 'teebuch', 1, null),
+  ('fe-tintenklecks', 'fell', 'gebraut', 0, 'teebuch', 1, null), ('de-kerzenlicht', 'design', 'gebraut', 0, 'teebuch', 1, null),
+  ('de-caprese', 'design', 'gebraut', 0, 'teebuch', 1, null), ('mu-fischgraet', 'muster', 'gebraut', 0, 'teebuch', 1, null),
+  ('mu-hahnentritt', 'muster', 'gebraut', 0, 'teebuch', 1, null), ('mu-notenblatt', 'muster', 'gebraut', 0, 'teebuch', 1, null),
+  ('ef-feuereis', 'effekt', 'gebraut', 0, 'teebuch', 1, null), ('ef-schaumparty', 'effekt', 'gebraut', 0, 'teebuch', 1, null),
+  ('hi-untertassen', 'himmel', 'gebraut', 0, 'teebuch', 1, null), ('kl-hufgetrappel', 'klick', 'gebraut', 0, 'teebuch', 1, null),
+  ('kl-schluerfen', 'klick', 'gebraut', 0, 'teebuch', 1, null), ('kl-kaugummi', 'klick', 'gebraut', 0, 'teebuch', 1, null),
+  ('me-wilhelmtell', 'melodie', 'gebraut', 0, 'teebuch', 1, null), ('me-schwanensee', 'melodie', 'gebraut', 0, 'teebuch', 1, null),
+  ('me-morgenstimmung', 'melodie', 'gebraut', 0, 'teebuch', 1, null), ('ze-kompassnadel', 'zeiger', 'gebraut', 0, 'teebuch', 1, null),
+  ('ze-eistuete', 'zeiger', 'gebraut', 0, 'teebuch', 1, null), ('sp-presse', 'spruch', 'gebraut', 0, 'teebuch', 1, null),
+  ('sp-dichter', 'spruch', 'gebraut', 0, 'teebuch', 1, null), ('ti-schattenparker', 'titel', 'gebraut', 0, 'teebuch', 1, null),
+  ('ti-warmduscher', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('ti-hochstapler', 'titel', 'gebraut', 0, 'teebuch', 1, null),
+  ('ti-heisseluft', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('ti-traumtaenzer', 'titel', 'gebraut', 0, 'teebuch', 1, null),
+  ('ti-erbsenzaehler', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('ti-turnbeutel', 'titel', 'gebraut', 0, 'teebuch', 1, null),
+  ('ti-kaffeeklatsch', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('fr-frankenhase', 'freund', 'gebraut', 0, 'teebuch', 1, null)
 ), weg as (
   delete from public.kawaii_belohnungen x where not exists (select 1 from neu n where n.id = x.id)
 )
@@ -1255,7 +1312,7 @@ insert into public.kawaii_boxen (id, preis, chancen, schiller, regel) values
   ('nest', 450, '{"lebendig":45,"selten":29,"episch":19,"legendaer":6,"mythisch":1}', 3, ''),
   ('tresor', 400, '{"kanzlei":55,"selten":24,"episch":15,"legendaer":5,"mythisch":1}', 2, ''),
   ('prisma', 900, '{"selten":45,"episch":40,"legendaer":13,"mythisch":2}', 33, ''),
-  ('wunder', 700, '{"gewoehnlich":22.2,"ungewoehnlich":19.3,"selten":14.7,"episch":10.7,"legendaer":6.1,"mythisch":3.1,"fluechtig":8.7,"relikt":3.7,"verflucht":4.5,"lebendig":3.6,"kanzlei":1.2,"unikat":2.1}', 3, 'gleich'),
+  ('wunder', 700, '{"gewoehnlich":21.9,"ungewoehnlich":19.1,"selten":14.5,"episch":11.5,"legendaer":6.4,"mythisch":3.1,"fluechtig":8.6,"relikt":3.6,"verflucht":4.4,"lebendig":3.5,"kanzlei":1.2,"unikat":2}', 3, 'gleich'),
   ('thema', 500, '{"gewoehnlich":22,"ungewoehnlich":26,"selten":26,"episch":17,"legendaer":7.5,"mythisch":1.5}', 2, 'thema'),
   ('wahl', 800, '{"ungewoehnlich":20,"selten":43,"episch":25,"fluechtig":4,"legendaer":6.5,"mythisch":1.5}', 3, 'wahl'),
   ('kapsel', 500, '{"selten":35,"episch":40,"legendaer":12,"mythisch":1,"relikt":6,"lebendig":6}', 5, 'kapsel')
@@ -1289,7 +1346,43 @@ insert into public.kawaii_rezepte (a, b, ergebnis)
     XSxbInN0LWJpbGRzY2hpcm0iLCJzdC1tYXVzIiwia2wtbWF1c2tsaWNrIl0sWyJzdC1odWhuIiwic3Qta2FmZmVlIiwia2wta2lrZXJpa2kiXSxbInN0LWhhbmRzY2hlbGxlbiIsInN0
     LXJvc2UiLCJtZS1ob2NoemVpdCJdLFsic3QtZXVsZSIsInN0LWthZmZlZSIsInRpLW5hY2h0c2NoaWNodCJdLFsic3QtZnJhZ2V6ZWljaGVuIiwic3QtemV1Z2luIiwidGkta3JldXp2
     ZXJob2VyIl0sWyJzdC1rZWtzIiwic3Qtd2FhZ2UiLCJ0aS1hdXNnZXdvZ2VuIl0sWyJzdC1rbGluZ2VsIiwic3QtdGVlIiwic3AtbmlnZWwiXSxbInN0LWthZmZlZSIsInN0LW1hcmll
-    bmthZWZlciIsIm11LXRlZXRhc3NlbiJdXQ==', 'base64'), 'UTF8')::jsonb) x;
+    bmthZWZlciIsIm11LXRlZXRhc3NlbiJdLFsic3Qtc2NobWV0dGVybGluZyIsInN0LXppdHJvbmUiLCJzdC16aXRyb25lbmZhbHRlciJdLFsic3QtbG9ld2luIiwic3QtemFobiIsInN0
+    LWxvZXdlbnphaG4iXSxbInN0LWZhaHJyYWQiLCJzdC1rYXR6ZSIsInN0LWthdHplbmF1Z2UiXSxbInN0LWh1aG4iLCJzdC1zZWh0ZXN0Iiwic3QtaHVlaG5lcmF1Z2UiXSxbInN0LWVy
+    ZG51c3MiLCJzdC1pbmJ1dHRlciIsInN0LWVyZG51c3NidXR0ZXIiXSxbInN0LWthdHplIiwic3QtdHJvbXBldGUiLCJzdC1rYXR6ZW5tdXNpayJdLFsic3QtaHVuZCIsInN0LXd1cnN0
+    Iiwic3QtaGVpc3Nlcmh1bmQiXSxbInN0LW1vZWhyZSIsInN0LXRyb21wZXRlIiwic3QtZ2VtdWVzZW9yY2hlc3RlciJdLFsic3QtaGFtbWVyIiwic3Qtc2Nod2VpbiIsInN0LXBsdWVu
+    ZGVydW5nIl0sWyJzdC1tdWVuemUiLCJzdC1yZWdlbmJvZ2Vuc3R1ZWNrIiwic3QtZ29sZHRvcGYiXSxbInN0LWJ1cmdnZXNwZW5zdCIsInN0LXNlaWZlIiwic3QtZnJpc2NoZ2VzcGVu
+    c3QiXSxbInN0LWh1bmQiLCJzdC1rbm9jaGVuIiwic3QtYmVzdG9jaGVuZXJ6ZXVnZSJdLFsic3QtcmFrZXRlIiwic3Qtc2NobmVja2UiLCJzdC1zY2huZWxsdmVyZmFocmVuIl0sWyJz
+    dC1wYXJhZ3JhZiIsInN0LXRlZSIsInN0LWFudGlrZXVya3VuZGUiXSxbInN0LWJhbmFuZSIsInN0LXBhc3Nrb250cm9sbGUiLCJzdC1iYW5hbmVucmVwdWJsaWsiXSxbInN0LWNoaWxp
+    Iiwic3Qtc29mdGVpcyIsInN0LWdlbWlzY2h0ZWdlZnVlaGxlIl0sWyJzdC1hbmdlbCIsInN0LW1vZWhyZSIsInN0LW1vdGl2YXRpb24iXSxbInN0LXJhZGlvIiwic3QtdGVsZWZvbiIs
+    InN0LWFucnVmYmVhbnR3b3J0ZXIiXSxbInN0LWJ1cmdnZXNwZW5zdCIsInN0LWdld2l0dGVyIiwic3QtcG9sdGVyZ2Vpc3QiXSxbInN0LWh1aG4iLCJzdC10cm9wZmVuIiwic3Qta3Jh
+    ZWhoYWhuIl0sWyJzdC1idXJnZXIiLCJzdC10ZWRkeSIsInN0LWJhZXJlbmh1bmdlciJdLFsic3QtcGlseiIsInN0LXN0dWJlbmZsaWVnZSIsInN0LXBpbHptaXRmbGllZ2UiXSxbInN0
+    LXBmZXJkIiwic3Qtc2NodWxraW5kZXIiLCJzdC16ZWJyYWpvYiJdLFsic3Qta2F0emUiLCJzdC1vcmRuZXIiLCJzdC1wYXBpZXJ0aWdlciJdLFsic3QtZmlzY2giLCJzdC1odW5kIiwi
+    c3Qtcm9sbG1vcHMiXSxbInN0LWZhaHJyYWQiLCJzdC1wZmVyZCIsInN0LWRyYWh0ZXNlbCJdLFsic3QtYnVyZ2dlc3BlbnN0Iiwic3QtcGx1ZXNjaGhhc2UiLCJzdC1hbmdzdGhhc2Ui
+    XSxbInN0LWJldWxlIiwic3QtdGF1YmUiLCJzdC1wZWNodm9nZWwiXSxbInN0LW90dGVyIiwic3Qtc2NoZWxtIiwic3QtZnJlY2hkYWNocyJdLFsic3Qtc2VsYnN0cmVmbGV4aW9uIiwi
+    c3QtdGF1YmUiLCJzdC1zcGFzc3ZvZ2VsIl0sWyJzdC1mZWNodGR1ZWxsIiwic3Qtc2NoYWYiLCJzdC1zdHJlaXRoYW1tZWwiXSxbInN0LWJ1Y2giLCJzdC1tYXVzIiwic3QtbGVzZXJh
+    dHRlIl0sWyJzdC1pZ2VsIiwic3Qtd29sa2UiLCJzdC13b2xrZW5rcmF0emVyIl0sWyJzdC1oYW50ZWxiYW5rIiwic3Qta2F0emUiLCJzdC1tdXNrZWxrYXRlciJdLFsic3Qta2FmZmVl
+    Iiwic3QtdGFyb3QiLCJzdC1taWxjaHNjaGF1bSJdLFsic3QtYW5hbmFzIiwic3QtdG9hc3QiLCJzdC10b2FzdGhhd2FpaSJdLFsic3Qta2FydG9mZmVsIiwic3Qtc2FsYXQiLCJzdC1r
+    YXJ0b2ZmZWxzYWxhdCJdLFsic3QtYm9uc2FpIiwic3QtdG9ydGVuc3R1ZWNrIiwic3QtYmF1bWt1Y2hlbiJdLFsic3QtaHVuZCIsInN0LXNjaG5lZWZsb2NrZSIsInN0LWthbHRlcmh1
+    bmQiXSxbInN0LXJpdHRlcnNjaGlsZCIsInN0LXRvYXN0Iiwic3QtYXJtZXJpdHRlciJdLFsic3Qta2V1bGUiLCJzdC1wbHVlc2NoaGFzZSIsInN0LWZhbHNjaGVyaGFzZSJdLFsic3Qt
+    ZWkiLCJzdC1oYW50ZWxiYW5rIiwic3Qtc3RyYW1tZXJtYXgiXSxbInN0LWh1aG4iLCJzdC1rYWVzZSIsInN0LWhhbHZlcmhhaG4iXSxbInN0LWdydWVuZXJhcGZlbCIsInN0LWthcnRv
+    ZmZlbCIsInN0LWhpbW1lbHVuZGVyZGUiXSxbInN0LWJpZW5lIiwic3QtdG9ydGVuc3R1ZWNrIiwic3QtYmllbmVuc3RpY2giXSxbInN0LXNhbGF0Iiwic3Qtc3RlY2tlciIsInN0LWth
+    YmVsc2FsYXQyIl0sWyJzdC1kYW1wZmxvayIsInN0LXB1bHQiLCJzdC1kYW1wZnBsYXVkZXJlciJdLFsic3Qtb3Blcm5tb2NoaSIsInN0LXNlaWZlIiwic3Qtc2VpZmVub3BlciJdLFsi
+    c3QtZHJhY2hlbnNjaG51ciIsInN0LWdld2l0dGVyIiwiaHUtYmxpdHphYmxlaXRlciJdLFsic3QtZWkiLCJzdC13b2xsa25hZXVlbCIsImh1LWVpZXJ3YWVybWVyIl0sWyJzdC1ob2x6
+    c2NoZWl0Iiwic3QtdGF1YmUiLCJodS12b2dlbG5lc3QiXSxbInN0LWZpc2NoIiwic3QtZ2xhcyIsImh1LWdvbGRmaXNjaGdsYXMiXSxbInN0LWtsYW1tZXIiLCJzdC1yaW5nIiwiaGEt
+    a2xhbW1lcmtldHRlIl0sWyJzdC1mYWhycmFkIiwic3QtcmluZyIsImhhLWZhaHJyYWRrZXR0ZSJdLFsic3QtcGFuZGEiLCJzdC1wZmVyZCIsImZlLXplYnJhIl0sWyJzdC1laSIsInN0
+    LXNjaG9rb2xhZGUiLCJmZS1tYXJtb3JrdWNoZW4iXSxbInN0LWt1Z2Vsc2NocmVpYmVyIiwic3QtdGludGVuZmlzY2giLCJmZS10aW50ZW5rbGVja3MiXSxbInN0LW1vbmQiLCJzdC1z
+    aWVnZWx3YWNocyIsImRlLWtlcnplbmxpY2h0Il0sWyJzdC1rYWVzZSIsInN0LXRvbWF0ZSIsImRlLWNhcHJlc2UiXSxbInN0LWZpc2NoIiwic3QtaGVtZCIsIm11LWZpc2NoZ3JhZXQi
+    XSxbInN0LWZ1c3NwdXIiLCJzdC1odWhuIiwibXUtaGFobmVudHJpdHQiXSxbInN0LW5vdGUiLCJzdC1wcm90b2tvbGwiLCJtdS1ub3RlbmJsYXR0Il0sWyJzdC1jaGlsaSIsInN0LXNj
+    aG5lZWZsb2NrZSIsImVmLWZldWVyZWlzIl0sWyJzdC1zZWlmZSIsInN0LXdpbmQiLCJlZi1zY2hhdW1wYXJ0eSJdLFsic3QtYWxpZW4iLCJzdC1rYWZmZWUiLCJoaS11bnRlcnRhc3Nl
+    biJdLFsic3Qta29rb3NudXNzIiwic3QtcGZlcmQiLCJrbC1odWZnZXRyYXBwZWwiXSxbInN0LWxhdXRzcHJlY2hlciIsInN0LXN1cHBlIiwia2wtc2NobHVlcmZlbiJdLFsic3QtYmFs
+    bG9uIiwic3QtYm9uYm9uIiwia2wta2F1Z3VtbWkiXSxbInN0LWdydWVuZXJhcGZlbCIsInN0LXBmZWlsYm9nZW4iLCJtZS13aWxoZWxtdGVsbCJdLFsic3Qtc3BpdHplbnNjaHVoIiwi
+    c3Qtd2VsbGUiLCJtZS1zY2h3YW5lbnNlZSJdLFsic3Qtc29ubmUiLCJzdC16aXBmZWxiZXJnIiwibWUtbW9yZ2Vuc3RpbW11bmciXSxbInN0LW1hZ25ldCIsInN0LW5hZWhuYWRlbCIs
+    InplLWtvbXBhc3NuYWRlbCJdLFsic3Qtc29mdGVpcyIsInN0LXdhZmZlbCIsInplLWVpc3R1ZXRlIl0sWyJzdC1rZWlua29tbWVudGFyIiwic3QtbWlrcm9mb24iLCJzcC1wcmVzc2Ui
+    XSxbInN0LXByb3Rva29sbCIsInN0LXJvc2UiLCJzcC1kaWNodGVyIl0sWyJzdC1kaWVuc3R3YWdlbiIsInN0LXNjaGF0dGVuIiwidGktc2NoYXR0ZW5wYXJrZXIiXSxbInN0LWR1c2No
+    ZSIsInN0LXRoZXJtb21ldGVyIiwidGktd2FybWR1c2NoZXIiXSxbInN0LWZhaHJzdHVobCIsInN0LW9yZG5lciIsInRpLWhvY2hzdGFwbGVyIl0sWyJzdC1iYWxsb24iLCJzdC1tZWdh
+    Zm9uIiwidGktaGVpc3NlbHVmdCJdLFsic3QtbXVlZGUiLCJzdC10YW56ZW4iLCJ0aS10cmF1bXRhZW56ZXIiXSxbInN0LWtpcnNjaGVuIiwic3QtdGFzY2hlbnJlY2huZXIiLCJ0aS1l
+    cmJzZW56YWVobGVyIl0sWyJzdC1ydWNrc2FjayIsInN0LXNwb3J0aG9zZSIsInRpLXR1cm5iZXV0ZWwiXSxbInN0LWdydXBwZW5jaGF0Iiwic3Qta2FmZmVlIiwidGkta2FmZmVla2xh
+    dHNjaCJdLFsic3QtZ2V3aXR0ZXIiLCJzdC1wbHVlc2NoaGFzZSIsImZyLWZyYW5rZW5oYXNlIl1d', 'base64'), 'UTF8')::jsonb) x;
 -- <<< KATALOG
 
 -- ---------- Hilfsfunktionen (nur intern) ----------

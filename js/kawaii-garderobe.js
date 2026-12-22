@@ -176,6 +176,9 @@ const TIER_SCHWANZ = {
   biber: (f, r) => `<path d="M72 86q8-14 22-9 8 8 0 16-12 5-22-7z" fill="${r}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/><path d="M78 81l12 11M84 77l10 10M79 90l10-13M87 93l7-11" stroke="${f}" stroke-width="1.2" opacity=".7"/>`,
   pferd: (f, r, a) => `<path d="M73 74q20-10 21 6 0 10 7 13-15 4-21-7-3-6-7-3z" fill="${a}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/>`,
   stummel: (f, r) => `<circle cx="81" cy="80" r="7" fill="${f}" stroke="${r}" stroke-width="2.2"/>`,
+  maus: (f, r) => `<path d="M75 87q17 4 18-8 0-9 6-10" fill="none" stroke="${r}" stroke-width="3.6" stroke-linecap="round"/>`,
+  locke: (f, r) => `<path d="M77 77q10-8 13 0 1 7-6 6-6-3 1-9 7-5 13 2" fill="none" stroke="${r}" stroke-width="3.2" stroke-linecap="round"/>`,
+  schnur: (f, r) => `<path d="M50 91q3 7 13 4t13 2q6 2 12-3" fill="none" stroke="${r}" stroke-width="2.2" stroke-linecap="round"/><path d="M45 95l5-6 5 6z" fill="${f}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/>`,
   keine: () => "",
 };
 const TIER_FLUEGEL = {
@@ -184,6 +187,7 @@ const TIER_FLUEGEL = {
   fee: (f, r, a) => `<g fill="${a}" opacity=".7" stroke="${r}" stroke-width="1.6"><ellipse cx="13" cy="48" rx="9" ry="17" transform="rotate(-38 13 48)"/><ellipse cx="87" cy="48" rx="9" ry="17" transform="rotate(38 87 48)"/><ellipse cx="14" cy="70" rx="6" ry="11" transform="rotate(-110 14 70)"/><ellipse cx="86" cy="70" rx="6" ry="11" transform="rotate(110 86 70)"/></g>`,
   vogel: (f, r) => `<path d="M21 58Q6 60 5 76q9 2 17-6zM79 58q15 2 16 18-9 2-17-6z" fill="${f}" stroke="${r}" stroke-width="2.2" stroke-linejoin="round"/>`,
   flosse: (f, r, a) => `<path d="M20 64Q4 64 3 78q10 3 19-6zM80 64q16 0 17 14-10 3-19-6z" fill="${a}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/>`,
+  scheren: (f, r) => `<g fill="${f}" stroke="${r}" stroke-width="2.2" stroke-linejoin="round"><path d="M20 70Q8 66 9 54M80 70q12-4 11-16" fill="none" stroke-width="4.5" stroke-linecap="round"/><path d="M9 55Q-3 46 4 32q3-5 8-5-3 7 0 12 4-5 9-6 4 14-12 22zM91 55q12-9 5-23-3-5-8-5 3 7 0 12-4-5-9-6-4 14 12 22z"/></g>`,
   keine: () => "",
 };
 const TIER_MUSTER = {
@@ -200,6 +204,9 @@ const TIER_MUSTER = {
   keine: () => "",
 };
 const TIER_EXTRA = {
+  haengeohren: (k, y, f, r) => `<path d="M31 ${k + 3}q-17 0-19 16-1 15 7 17 8 0 9-13 1-9 6-15zM69 ${k + 3}q17 0 19 16 1 15-7 17-8 0-9-13-1-9-6-15z" fill="${r}" stroke="${r}" stroke-width="1.6" stroke-linejoin="round"/>`,
+  ruessel: (k, y, f, r) => `<path d="M50 ${y + 7}q-3 14 1 20 5 6 13 1" fill="none" stroke="${r}" stroke-width="13" stroke-linecap="round"/><path d="M50 ${y + 7}q-3 14 1 20 5 6 13 1" fill="none" stroke="${f}" stroke-width="8.4" stroke-linecap="round"/><path d="M46 ${y + 13}h7M46 ${y + 19}h7" stroke="${r}" stroke-width="1.5" stroke-linecap="round"/>`,
+  zaehne: (k, y) => `<path d="M31 ${y + 9}q-5 15 8 18-5-8-2-17zM69 ${y + 9}q5 15-8 18 5-8 2-17z" fill="#fffaf0" stroke="#c9b48a" stroke-width="1.7" stroke-linejoin="round"/>`,
   brille: (k, y) => `<g fill="rgba(255,255,255,.25)" stroke="${KW_TINTE}" stroke-width="2.2"><circle cx="39" cy="${y}" r="8"/><circle cx="61" cy="${y}" r="8"/><path d="M47 ${y - 1}q3-3 6 0"/></g>`,
   monokel: (k, y) => `<circle cx="61" cy="${y}" r="8" fill="rgba(255,255,255,.3)" stroke="#d4a61c" stroke-width="2.2"/><path d="M67 ${y + 5}q5 8 1 18" fill="none" stroke="#d4a61c" stroke-width="1.5"/>`,
   zylinder: (k) => `<rect x="38" y="${k - 20}" width="24" height="22" rx="2" fill="#34302b"/><rect x="38" y="${k - 6}" width="24" height="4.5" fill="#ff6fb0"/><rect x="31" y="${k}" width="38" height="5" rx="2.5" fill="#2a2622"/>`,
