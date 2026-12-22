@@ -1,6 +1,6 @@
 // =============================================================
 //  Wiwang Law – Glücksboxen-Katalog, Teil 3
-//  Spielzimmer · Weltall · Zauberwald · Musikzimmer · Schatzkammer · Wetterküche
+//  Spielzimmer · Weltall · Zauberwald · Musikzimmer · Schatzkammer · Wetterküche · Festsaal
 //  Schreibweise: siehe js/kawaii-katalog-1.js
 // =============================================================
 
@@ -344,7 +344,7 @@ album({ id: "wetter", name: "Wetterküche", emoji: "⛅", text: "Vorhersage: wec
   },
   mythisch: {
     design: [["regenbogen", "🌈", "Regenbogen", "", { farben: ["#ff8cc6", "#8b7cf6"], alt: true }]],
-    fell: [["regenbogen", "🦄", "Regenbogen-Mochi", "", { farben: ["#ffd6ec", "#ff8cc6"], alt: true }]],
+    fell: [["regenbogen", "🦄", "Regenbogen-Mochi", "", { farben: ["#ffd6ec", "#ff8cc6"], muster: "regenbogen", mf: "#ff8cc6", alt: true }]],
     effekt: [["regenbogen", "🌈", "Regenbogenspur", "", { zeichen: ["★", "♥", "✦", "●"], farben: ["#ff3d6e", "#ff9f43", "#ffd93d", "#3ddc97", "#3d9dff", "#a35cff"], extra: 4 }]],
   },
 });

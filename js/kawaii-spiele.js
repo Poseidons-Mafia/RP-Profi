@@ -49,6 +49,18 @@ const KAWAII_STICKER = [
   { id: "mythfund", emoji: "🌈", name: "Mythischer Fund", text: "Etwas Mythisches gezogen", tipp: "Das Seltenste vom Seltenen …" },
   { id: "jackpot", emoji: "🎰", name: "Jackpot!", text: "Den Jackpot geknackt", tipp: "", alt: true },
   { id: "glueckstag", emoji: "📅", name: "Treue Seele", text: "7 Tage Tagesbonus am Stück", tipp: "Hol dir eine Woche lang jeden Tag den Tagesbonus." },
+  { id: "steckbrief", emoji: "🚨", name: "Auf frischer Tat", text: "Etwas Flüchtiges erwischt", tipp: "Manche Stücke sind nur zu bestimmten Zeiten unterwegs …" },
+  { id: "scherben", emoji: "🏺", name: "Puzzle fertig", text: "Ein Relikt zusammengesetzt", tipp: "Aus vielen Scherben wird ein Ganzes." },
+  { id: "autsch", emoji: "🤕", name: "Autsch", text: "Schmerzensgeld kassiert", tipp: "Trag etwas Verfluchtes – und hol dir am nächsten Tag den Tagesbonus." },
+  { id: "schluepf", emoji: "🐣", name: "Schlüpf!", text: "Ein Begleiter ist geschlüpft", tipp: "Ein Ei braucht Gesellschaft – und viele Boxen." },
+  { id: "teestunde", emoji: "🫖", name: "Teestunde", text: "Das erste Rezept gebraut", tipp: "Nigel wartet am Teekessel auf zwei Zutaten." },
+  { id: "teemeister", emoji: "🍵", name: "Meisterbrau", text: "10 Rezepte gebraut", tipp: "Finde zehn Rezepte für Nigels Teekessel." },
+  { id: "teamgeist", emoji: "🤝", name: "Teamgeist", text: "Einen Baustein zum Kanzleischatz beigesteuert", tipp: "Manche Schätze hebt man nur gemeinsam." },
+  { id: "einzelstueck", emoji: "💎", name: "Einzelstück", text: "Ein Unikat gefunden", tipp: "Das gibt es nur ein einziges Mal." },
+  { id: "funkel", emoji: "🪩", name: "Es schillert!", text: "Ein schillerndes Stück gefunden", tipp: "Manches glänzt anders als der Rest …" },
+  { id: "geduld", emoji: "⏳", name: "Engelsgeduld", text: "Eine Zeitkapsel 14 Tage liegen gelassen", tipp: "Vergrab etwas – und lass es ganz lange liegen." },
+  { id: "qualwahl", emoji: "🤔", name: "Qual der Wahl", text: "Aus drei Funden einen ausgesucht", tipp: "Drei Funde, eine Entscheidung." },
+  { id: "albumvoll", emoji: "📔", name: "Bis zum letzten Bild", text: "Ein ganzes Album vollgemacht", tipp: "Mach ein Album komplett voll." },
   { id: "sammler", emoji: "🏆", name: "Sammelfieber", text: "20 Sticker gesammelt", tipp: "Sammle 20 Sticker." },
 ];
 // Sticker mit „alt“ gibt es nicht mehr zu holen – sichtbar nur noch für alle, die sie schon haben
@@ -197,8 +209,8 @@ function kawaiiFreund(id, { rueckwaerts = Math.random() < 0.5 } = {}) {
   });
   el.addEventListener("animationend", (e) => { if (e.target === el) el.remove(); });
   document.body.append(el);
-  // Das Einhorn hinterlässt eine Glitzerspur
-  if (f.funkeln) {
+  // Das Einhorn hinterlässt eine Glitzerspur – alle schillernden Freunde auch
+  if (f.funkeln || (f.gesperrt && typeof schatzSchillert === "function" && schatzSchillert(f.gesperrt))) {
     const spur = setInterval(() => {
       if (!el.isConnected) return clearInterval(spur);
       if (el.classList.contains("pause")) return;
@@ -208,7 +220,7 @@ function kawaiiFreund(id, { rueckwaerts = Math.random() < 0.5 } = {}) {
   }
   return el;
 }
-// Freunde, die man schon hat (Frosti und Glitzerhuf gibt es nur aus Glücksboxen)
+// Freunde, die man schon hat (alle mit „gesperrt“ gibt es nur aus Glücksboxen)
 function kawaiiFreundeVerfuegbar() {
   return Object.keys(KAWAII_FREUNDE).filter((id) => !KAWAII_FREUNDE[id].gesperrt || (typeof schatzBesitzt === "function" && schatzBesitzt(KAWAII_FREUNDE[id].gesperrt)));
 }

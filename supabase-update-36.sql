@@ -230,7 +230,7 @@ with neu (id, typ, s, wert, thema, teile, zeit) as (values
   ('ef-klammern', 'effekt', 'ungewoehnlich', 0, 'buero', 1, null), ('ti-antworten', 'titel', 'ungewoehnlich', 0, 'buero', 1, null),
   ('ti-kaffeekueche', 'titel', 'ungewoehnlich', 0, 'buero', 1, null), ('mu-karopapier', 'muster', 'ungewoehnlich', 0, 'buero', 1, null),
   ('st-stempel', 'sticker', 'selten', 0, 'buero', 1, null), ('st-safe', 'sticker', 'selten', 0, 'buero', 1, null),
-  ('st-kaffeevollautomat', 'sticker', 'selten', 0, 'buero', 1, null), ('hu-brille', 'hut', 'selten', 0, 'buero', 1, null),
+  ('st-geldautomat', 'sticker', 'selten', 0, 'buero', 1, null), ('hu-brille', 'hut', 'selten', 0, 'buero', 1, null),
   ('hu-bleistift', 'hut', 'selten', 0, 'buero', 1, null), ('de-aktengrau', 'design', 'selten', 0, 'buero', 1, null),
   ('sp-buerokrat', 'spruch', 'selten', 0, 'buero', 1, null), ('kl-stempel', 'klick', 'selten', 0, 'buero', 1, null),
   ('ti-ueberstunde', 'titel', 'selten', 0, 'buero', 1, null), ('st-rohrpost', 'sticker', 'episch', 0, 'buero', 1, null),

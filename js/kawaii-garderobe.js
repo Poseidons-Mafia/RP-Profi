@@ -50,6 +50,10 @@ const FELL_MUSTER = {
   ringel: (f) => ({ k: `<g fill="${f}">${[46, 60, 98, 111].map((y) => `<rect x="8" y="${y}" width="104" height="7"/>`).join("")}</g>`, l: `<rect x="26" y="12" width="28" height="6" fill="${f}"/><rect x="26" y="24" width="28" height="6" fill="${f}"/>`, r: `<rect x="66" y="12" width="28" height="6" fill="${f}"/><rect x="66" y="24" width="28" height="6" fill="${f}"/>` }),
   pixel: (f) => ({ k: `<g fill="${f}">${[[16, 66], [24, 66], [24, 58], [56, 50], [64, 50], [64, 58], [92, 60], [100, 68], [92, 68], [20, 98], [28, 106], [28, 98], [52, 110], [60, 110], [84, 106], [92, 98], [92, 106]].map(([x, y]) => `<rect x="${x - 4}" y="${y - 4}" width="8" height="8"/>`).join("")}</g>`, l: `<path d="M34 12h7v7h-7zM41 19h6v6h-6z" fill="${f}"/>`, r: `<path d="M74 12h7v7h-7zM81 19h6v6h-6z" fill="${f}"/>` }),
   verlauf: (f, nr) => ({ k: `<defs><linearGradient id="kwv${nr}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f}" stop-opacity="0"/><stop offset="1" stop-color="${f}"/></linearGradient></defs><rect x="10" y="44" width="100" height="78" fill="url(#kwv${nr})"/>`, l: `<rect x="26" y="4" width="28" height="18" fill="${f}" opacity=".7"/>`, r: `<rect x="66" y="4" width="28" height="18" fill="${f}" opacity=".7"/>` }),
+  regenbogen: (f, nr) => {
+    const bunt = (id, x2, y2) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${["#ffb3c7", "#ffd9a0", "#fff3a0", "#bdf5c4", "#aee0ff", "#d8bdff"].map((c, i) => `<stop offset="${i * 0.2}" stop-color="${c}"/>`).join("")}</linearGradient></defs>`;
+    return { k: `${bunt(`kwb${nr}`, 1, 0.35)}<rect x="10" y="44" width="100" height="78" fill="url(#kwb${nr})"/>`, l: `${bunt(`kwbl${nr}`, 0, 1)}<rect x="26" y="4" width="28" height="60" fill="url(#kwbl${nr})"/>`, r: `<rect x="66" y="4" width="28" height="60" fill="url(#kwbl${nr})"/>` };
+  },
   mondgesicht: (f) => ({ k: `<path d="M60 46a40 34 0 0 0 0 72q-52 6-52-36t52-36z" fill="${f}" opacity=".55"/>`, l: `<rect x="26" y="4" width="28" height="60" fill="${f}" opacity=".55"/>`, r: "" }),
 };
 function fellTeile(b, nr) {

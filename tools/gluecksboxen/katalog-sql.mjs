@@ -27,7 +27,6 @@ const FLAIR = ["glanz", "streifen", "wellen", "verlauf", "punkte", "sterne", "ka
 const GANG = ["steigen", "fallen", "ziehen", "funkeln"];
 // Emojis, die auf älteren Geräten nur als Kästchen erscheinen (ab Emoji 15)
 const ZU_NEU = /[\u{1FAE8}\u{1FA75}-\u{1FA77}\u{1FAF7}\u{1FAF8}\u{1FACE}\u{1FACF}\u{1FABD}\u{1FABF}\u{1FABC}\u{1FABB}\u{1FADA}\u{1FADB}\u{1FAAD}\u{1FAAE}\u{1FA87}\u{1FA88}\u{1FAAF}\u{1F6DC}\u{1FAE9}\u{1FAC6}\u{1FABE}\u{1FADC}\u{1FA89}\u{1FA8F}\u{1FADF}]|\u{1F426}\u200D\u{1F525}|\u{1F34B}\u200D\u{1F7E9}|\u{1F344}\u200D\u{1F7EB}|\u26D3\uFE0F?\u200D\u{1F4A5}/u;
-const ZU_NEU_14 = null;
 
 function svgPruefen(id, svg) {
   const offen = [];

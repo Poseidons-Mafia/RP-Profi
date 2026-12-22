@@ -18,16 +18,18 @@ BX_REITER.grade = () => bxTabGrade();
 const bxArt = (b) => SCHATZ_TYPEN[b.typ];
 const bxNachGrad = (a, b) => SELTEN_FOLGE[a.s] - SELTEN_FOLGE[b.s];
 const bxSammelbar = () => BELOHNUNGEN.filter((b) => b.typ !== "glitzer");
+const bxPunkt = (text) => (text.endsWith(".") ? text : `${text}.`); // „1 Std.“ bekommt keinen zweiten Punkt
 const bxAnzahl = (n, eins, viele) => `${glitzerText(n)} ${n === 1 ? eins : viele}`;
 const bxBalken = (prozent, klasse = "") => html`<div class="bx-balken ${klasse}"><span style="width:${Math.max(0, Math.min(100, prozent))}%"></span></div>`;
 
 // ---------- Alben ----------
 function bxAlbumStand(id) {
-  const teile = BELOHNUNGEN.filter((b) => b.thema === id && imAlbum(b));
+  const alle = BELOHNUNGEN.filter((b) => b.thema === id && b.typ !== "glitzer"), zaehlt = alle.filter(imAlbum);
+  const teile = zaehlt.length ? zaehlt : alle; // Gemeinschaftswerk und Vitrine: nur Anzeige, keine Belohnung
   const hat = teile.filter((b) => schatzBesitzt(b.id)).length;
   const stufe = teile.length ? Math.floor(((hat / teile.length) * 100) / 25) : 0;
   const geholt = Number(schatz().alben[id]) || 0;
-  return { hat, alle: teile.length, prozent: teile.length ? (hat / teile.length) * 100 : 0, stufe, geholt, offen: schatzNeu() && stufe > geholt };
+  return { hat, alle: teile.length, prozent: teile.length ? (hat / teile.length) * 100 : 0, stufe, geholt, offen: schatzNeu() && zaehlt.length > 0 && stufe > geholt };
 }
 const bxAlbenOffen = () => ALBEN.filter((a) => bxAlbumStand(a.id).offen);
 
@@ -108,7 +110,8 @@ function bxOrdner({ href, bild, name, text, hat, alle, klasse = "", unten = "" }
       ${bxBalken(alle ? (hat / alle) * 100 : 0)}${unten}</div>`;
 }
 function bxUebersichtAlben() {
-  return html`<div class="bx-ordner-raster">${ALBEN.map((a) => {
+  const offen = bxAlbenOffen().length;
+  return html`${offen > 1 ? html`<button type="button" class="btn primary bx-alle-holen" data-action="bx-alben-alle">🎁 Alle ${offen} Album-Belohnungen abholen</button>` : ""}<div class="bx-ordner-raster">${ALBEN.map((a) => {
     const st = bxAlbumStand(a.id);
     return bxOrdner({ href: `#/boxen/sammlung/album-${a.id}`, bild: a.emoji, name: a.name, text: a.text, hat: st.hat, alle: st.alle,
       unten: st.offen ? bxAlbumKnopf(a.id, st) : "" });
@@ -179,8 +182,11 @@ function bxListeArt(typ) {
 function bxListeGrad(id) {
   const schiller = id === "schillernd", g = schiller ? SCHILLERND : seltenheit(id);
   const teile = bxSammelbar().filter((b) => (schiller ? schatzSchillert(b.id) : b.s === id));
-  return bxListe({ zurueck: { href: "#/boxen/sammlung/grade", label: "Alle Grade" }, bild: g.zeichen || "★", titel: g.name, klasse: `s-${id}`, text: g.kurz || `Stufe ${g.rang} von 6 auf der Leiter. Doppelte bringen ${glitzerText(g.rueck)} ✦ zurück.`, teile, zusatz: "album",
-    gruppen: Object.entries(SCHATZ_TYPEN).map(([typ, t]) => ({ titel: html`${t.zeichen} ${t.name}`, klasse: `s-${id}`, teile: teile.filter((b) => b.typ === typ) })) });
+  // Eine eigene Gruppe lohnt sich erst ab acht Stücken einer Art
+  const jeArt = Object.entries(SCHATZ_TYPEN).map(([typ, t]) => ({ titel: html`${t.zeichen} ${t.name}`, klasse: `s-${id}`, teile: teile.filter((b) => b.typ === typ) }));
+  const gross = jeArt.filter((x) => x.teile.length >= 8), klein = jeArt.filter((x) => x.teile.length < 8).flatMap((x) => x.teile);
+  return bxListe({ zurueck: { href: "#/boxen/sammlung/grade", label: "Alle Grade" }, bild: g.zeichen || "★", titel: g.name, klasse: `s-${id}`, text: g.kurz || `Stufe ${g.rang} von 6 auf der Leiter. Doppelte bringen ${glitzerText(g.rueck)} ✦ zurück.`, teile, zusatz: "art",
+    gruppen: [...gross, { titel: gross.length ? "Alles andere" : "Alle Stücke", klasse: `s-${id}`, teile: klein }] });
 }
 
 // ---------- Karte eines Stücks ----------
@@ -203,7 +209,7 @@ function bxDetailInhalt(b) {
   const zeile = (name, wert) => zeilen.push(html`<div><dt>${name}</dt><dd>${wert}</dd></div>`);
   if (b.s === "fluechtig") {
     const da2 = istUnterwegs(b.zeit), w = zeitWechsel(b.zeit);
-    zeile("Unterwegs", html`${zeitText(b.zeit)}<br><span class="${da2 ? "bx-plus-text" : "muted"}">${da2 ? `Gerade jetzt!${w ? ` Noch ${dauerText(w)}.` : ""}` : w ? `Wieder da in ${dauerText(w)}.` : ""}</span>`);
+    zeile("Unterwegs", html`${zeitText(b.zeit)}<br><span class="${da2 ? "bx-plus-text" : "muted"}">${da2 ? `Gerade jetzt!${w ? ` Noch ${bxPunkt(dauerText(w))}` : ""}` : w ? `Wieder da in ${bxPunkt(dauerText(w))}` : ""}</span>`);
   }
   if (b.s === "relikt" && !da) zeile("Scherben", html`<b>${scherben} von ${b.teile}</b>${bxBalken((scherben / b.teile) * 100, "s-relikt")}`);
   if (b.s === "lebendig" && da) {
@@ -222,7 +228,7 @@ function bxDetailInhalt(b) {
   if (t.wirkung) zeile(t.einzeln, t.wirkung);
   if (schillert) zeile("✨ Schillernd", SCHILLER_WIRKUNG[b.typ] || SCHILLERND.kurz);
   else if (da && imAlbum(b) && schatzNeu()) zeile("✨ Schillernd", html`<span class="muted">noch nicht – das kann auch ein doppelter Fund bringen.</span>`);
-  if (!da && b.s !== "gebraut" && !(b.s === "unikat" && uni)) zeile("Steckt am ehesten in", bxQuellen(b).map((x) => html`<span class="bx-quelle">${x.name} <small>${bxZahl(x.chancen[b.s])} %</small></span>`));
+  if (!da && b.s !== "gebraut" && !(b.s === "unikat" && uni)) zeile("Steckt am ehesten in", bxQuellen(b).map((x) => html`<span class="bx-quelle">${x.name} <small>${bxZahl(x.chancen[b.s])} % ${st.name}</small></span>`));
   if (da && s.besitz[b.id] > 1) zeile("Gefunden", `${s.besitz[b.id]}×`);
   const halb = scherben ? bxFuellBild(b, scherben, b.teile) : topf && !topf.fertig ? bxFuellBild(b, topf.stand, topf.ziel) : null;
   const pos = bx.liste.indexOf(b.id);
@@ -402,7 +408,7 @@ function bxFluechtigeListe() {
 }
 function bxGradStand(id) {
   const s = schatz(), teile = BELOHNUNGEN.filter((b) => b.s === id);
-  const mini = (b, unten, klasse = "") => html`<button type="button" class="bx-mini ${schatzBesitzt(b.id) ? "hat" : "fehlt"} ${klasse}" data-action="bx-teil" data-id="${b.id}"><span class="bx-teil-bild">${bxKleinBild(b)}</span><span><b>${bxDetailTitel(b)}</b><small>${unten}</small></span></button>`;
+  const mini = (b, unten, bild = null) => html`<button type="button" class="bx-mini ${schatzBesitzt(b.id) || bild ? "hat" : "fehlt"}" data-action="bx-teil" data-id="${b.id}"><span class="bx-teil-bild">${bild || bxKleinBild(b)}</span><span><b>${bxDetailTitel(b)}</b><small>${unten}</small></span></button>`;
   if (id === "fluechtig") {
     const { da, bald } = bxFluechtigeListe();
     return html`<h4>Gerade unterwegs (${da.length})</h4><div class="bx-minis">${da.map((x) => mini(x.b, x.min ? `noch ${dauerText(x.min)}` : "jetzt"))}</div>
@@ -410,15 +416,17 @@ function bxGradStand(id) {
   }
   if (id === "relikt") {
     const l = teile.filter((b) => s.scherben[b.id]).sort((a, b) => s.scherben[b.id] / b.teile - s.scherben[a.id] / a.teile);
-    return l.length ? html`<h4>Angefangen</h4><div class="bx-minis">${l.map((b) => mini(b, html`${s.scherben[b.id]} von ${b.teile} Scherben${bxBalken((s.scherben[b.id] / b.teile) * 100)}`, "halb"))}</div>` : html`<p class="small muted">Du hast noch keine Scherben. Die Asservatenkiste ist voll davon.</p>`;
+    return l.length ? html`<h4>Angefangen</h4><div class="bx-minis">${l.map((b) => mini(b, html`${s.scherben[b.id]} von ${b.teile} Scherben${bxBalken((s.scherben[b.id] / b.teile) * 100)}`, bxFuellBild(b, s.scherben[b.id], b.teile)))}</div>` : html`<p class="small muted">Du hast noch keine Scherben. Die Asservatenkiste ist voll davon.</p>`;
   }
   if (id === "verflucht") {
     const g = schatzSchmerzensgeld();
     return html`<p class="small">${g.getragen ? html`Du trägst gerade <b>${bxAnzahl(g.getragen, "verfluchtes Teil", "verfluchte Teile")}</b>. Der nächste Tagesbonus bringt <b>${schatzTagesbonusOffen() ? g.betrag : Math.min(5, g.getragen) * 30} ✦</b> Schmerzensgeld.` : html`<span class="muted">Du trägst gerade nichts Verfluchtes. Sieht gut aus, bringt aber kein Schmerzensgeld.</span>`}</p>`;
   }
   if (id === "lebendig") {
-    const l = teile.filter((b) => schatzBesitzt(b.id)).sort((a, b) => wachstumVon(b.id) - wachstumVon(a.id));
-    return l.length ? html`<h4>Dein Tierheim</h4><div class="bx-minis">${l.map((b) => html`<button type="button" class="bx-mini hat" data-action="bx-teil" data-id="${b.id}"><span class="bx-teil-bild">${bxBild(b)}</span><span><b>${b.name}</b><small>${WACHSTUM_STUFEN[wachstumStufe(wachstumVon(b.id))].name}, ${wachstumVon(b.id)} von 100${bxBalken(wachstumVon(b.id))}</small></span></button>`)}</div>` : html`<p class="small muted">Noch kein Ei im Nest. Im Nestkörbchen ist die Chance am größten.</p>`;
+    // Wer noch wächst, steht vorn
+    const l = teile.filter((b) => schatzBesitzt(b.id)).sort((a, b) => (wachstumVon(b.id) % 100) - (wachstumVon(a.id) % 100));
+    const gross = l.filter((b) => wachstumVon(b.id) >= 100).length;
+    return l.length ? html`<h4>Dein Tierheim (${l.length}${gross ? `, ${gross} davon prächtig` : ""})</h4><div class="bx-minis">${l.slice(0, 12).map((b) => mini(b, wachstumVon(b.id) >= 100 ? "Prächtig!" : html`${WACHSTUM_STUFEN[wachstumStufe(wachstumVon(b.id))].name}, ${wachstumVon(b.id)} von 100${bxBalken(wachstumVon(b.id))}`, bxBild(b)))}</div>` : html`<p class="small muted">Noch kein Ei im Nest. Im Nestkörbchen ist die Chance am größten.</p>`;
   }
   if (id === "gebraut") return html`<p class="small"><b>${teile.filter((b) => schatzBesitzt(b.id)).length} von ${teile.length}</b> Rezepten gefunden. <a href="#/boxen/teekessel">Zum Teekessel</a></p>`;
   if (id === "kanzlei") return html`<p class="small">${bxProjekte().slice(0, 3).map((p) => html`${p.b.emoji} ${p.b.name}: <b>${p.stand}/${p.ziel}</b><br>`)}<a href="#/boxen/gemeinsam">Zum Kanzleischatz</a></p>`;
@@ -469,6 +477,19 @@ Object.assign(ACTIONS, {
     toast(`Album „${a.name}“: +${glitzerText(r.glitzer)} ✦${r.gutschein ? " und eine Kosmos-Truhe gratis!" : ""} 📔`);
     bxMochi(r.stufe === 4 ? "Das GANZE Album ist voll! Ich bin so stolz auf dich! 📔🏆" : "Das Album füllt sich! ♡", 3800);
     if (r.stufe === 4) bxSticker("albumvoll");
+    render();
+  },
+  "bx-alben-alle": async (d, el) => {
+    if (el) el.disabled = true;
+    let summe = 0, truhen = 0, n = 0;
+    try {
+      for (const a of bxAlbenOffen()) { const r = await schatzRpc("kawaii_album", { p_thema: a.id }); summe += r.glitzer; n++; if (r.gutschein) { truhen++; bxSticker("albumvoll"); } }
+    } catch (e) { toast(e.message, "error"); }
+    if (n) {
+      bxTon("fanfare"); bxKonfetti(90); bxKonfetti(20, ["📔", "✦"]);
+      toast(`${bxAnzahl(n, "Album", "Alben")}: +${glitzerText(summe)} ✦${truhen ? ` und ${bxAnzahl(truhen, "Kosmos-Truhe", "Kosmos-Truhen")} gratis!` : ""} 📔`);
+      bxMochi("So viele Alben, so viel Glitzer! ♡", 3400);
+    }
     render();
   },
   "bx-zutat": (d) => {

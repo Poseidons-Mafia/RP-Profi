@@ -1,5 +1,5 @@
 // Lädt den Glücksboxen-Katalog (js/kawaii-katalog*.js) außerhalb des Browsers.
-// Benutzt von katalog-sql.mjs und simulation.mjs
+// Benutzt von katalog-sql.mjs, rezepte.mjs, wirtschaft.mjs und zeit-vergleich.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";

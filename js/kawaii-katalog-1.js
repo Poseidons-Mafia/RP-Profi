@@ -1,6 +1,6 @@
 // =============================================================
 //  Wiwang Law – Glücksboxen-Katalog, Teil 1
-//  Naschwerk · Küche · Garten · Tiere · Meer · Büro · Gericht
+//  Naschwerk · Nigels Küche · Zaubergarten · Streichelzoo
 //  Schreibweise: [kennung, emoji, name, text, extra] – siehe js/kawaii-katalog.js
 //  extra: design {farben, flair, nacht} · muster {k, m} · himmel {zeichen, farben, gang} · zeiger {farben, emoji}
 //         effekt {zeichen, farben, extra} · fell {farben, innen, muster, mf} · hut/hals {svg} · spruch {sprueche}

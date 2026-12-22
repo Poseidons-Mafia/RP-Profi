@@ -204,6 +204,8 @@ function schatzAnzeige() {
   if (!pille) return;
   const s = schatz();
   pille.querySelector(".kw-glitzer-zahl").textContent = glitzerText(s.glitzer);
+  const konto = document.querySelector(".bx-glitzer strong"); // großer Zähler auf der Seite „Glücksboxen“
+  if (konto) konto.textContent = glitzerText(s.glitzer);
   const offen = schatzTagesbonusOffen();
   pille.classList.toggle("bonus", offen);
   pille.title = `${glitzerText(s.glitzer)} Glitzer – zu den Glücksboxen${offen ? " (Tagesbonus wartet!)" : ""}`;

@@ -96,8 +96,13 @@
   .bx-liste { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
 
   /* ---------- Boxen ---------- */
-  .bx-boxen { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+  /* Bleibt eine Reihe unvollständig, steht sie mittig */
+  .bx-boxen { --n: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin-bottom: var(--space-4); }
+  .bx-boxen > .card { flex: 0 0 calc((100% - (var(--n) - 1) * var(--space-4)) / var(--n)); min-width: 0; }
   .bx-boxen > .card + .card { margin-top: 0; }
+  @media (max-width: 1180px) { .bx-boxen { --n: 3; } }
+  @media (max-width: 900px) { .bx-boxen { --n: 2; } }
+  @media (max-width: 560px) { .bx-boxen { --n: 1; } }
   .bx-box-karte { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; border-top: 5px solid var(--box-akzent, var(--border-strong)); }
   .bx-box-karte h3 { margin: 4px 0 0; font-size: 1.15rem; }
   .bx-box-karte > p { margin: 0; }
@@ -248,10 +253,10 @@
   }
   .mehrere .bx-fund { width: 160px; padding: 12px 10px; }
   .mehrere .bx-fund > small { display: none; }
-  .bx-fund.s-mythisch { background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(30, 10, 40, 0.3)), var(--s-regenbogen); }
+  .bx-fund.s-mythisch { background: linear-gradient(180deg, rgba(40, 10, 50, 0.08), rgba(40, 10, 50, 0.62) 58%), var(--s-regenbogen); text-shadow: 0 1px 4px rgba(30, 5, 40, 0.65); }
   .bx-fund-selten { padding: 2px 10px; border-radius: 999px; background: var(--s); color: #fff; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; }
   .bx-fund.s-mythisch .bx-fund-selten { background: var(--s-regenbogen); }
-  .bx-fund.s-unikat { background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(20, 26, 46, 0.55)), var(--s-diamant); box-shadow: 0 0 0 3px #dff3ff, 0 0 44px rgba(156, 216, 255, 0.8); }
+  .bx-fund.s-unikat { background: linear-gradient(180deg, rgba(20, 30, 60, 0.05), rgba(20, 30, 60, 0.74) 55%), var(--s-diamant); text-shadow: 0 1px 4px rgba(10, 16, 40, 0.75); box-shadow: 0 0 0 3px #dff3ff, 0 0 44px rgba(156, 216, 255, 0.8); }
   .bx-fund-schiller { padding: 2px 10px; border-radius: 999px; background: var(--s-perlmutt); color: #4a2a5c; font-size: 0.74rem; font-weight: 900; }
   .bx-fund.schillert { box-shadow: 0 0 0 3px #ffd9f2, 0 0 34px rgba(211, 176, 255, 0.85); }
   .bx-fund-bild { display: grid; place-items: center; min-height: 76px; font-size: 3.2rem; line-height: 1.1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3)); }
@@ -301,7 +306,7 @@
   .bx-teil.s-unikat.hat { background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-diamant) border-box; border-color: transparent; }
   .bx-teil-bild { display: grid; place-items: center; width: 100%; height: 62px; font-size: 2.1rem; line-height: 1.1; }
   .bx-teil-bild :is(.kw-bild, svg) { width: 66px; height: 62px; overflow: visible; }
-  .bx-teil-name { line-height: 1.2; overflow-wrap: anywhere; }
+  .bx-teil-name { max-width: 100%; line-height: 1.2; hyphens: auto; overflow-wrap: break-word; }
   .bx-teil-selten { margin-top: auto; font-size: 0.66rem; font-weight: 800; color: color-mix(in srgb, var(--s, var(--text-muted)) 72%, var(--text-primary)); }
   .bx-teil-anzahl { position: absolute; top: 5px; left: 7px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); pointer-events: none; }
   .bx-teil-anlegen {

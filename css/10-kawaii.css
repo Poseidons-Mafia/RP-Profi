@@ -505,7 +505,9 @@
   .kw-mochi.spricht .kw-sprechblase { opacity: 1; transform: none; }
   [data-kawaii] body.nw-seite .kw-mochi, [data-kawaii] body.im-saal .kw-mochi, [data-kawaii] body.im-wand .kw-mochi { display: none; }
 
-  /* Schwebende Herzchen im Hintergrund (js/kawaii.js) */
+  /* Schwebende Herzchen im Hintergrund (js/kawaii.js). isolation: sonst liegt der Himmel unsichtbar
+     hinter dem Hintergrund von <body> (<html> hat einen eigenen) */
+  [data-kawaii] body { isolation: isolate; }
   .kw-himmel { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
   .kw-himmel span {
     position: absolute; bottom: -48px; left: var(--x);

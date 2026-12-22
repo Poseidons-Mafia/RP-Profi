@@ -1,6 +1,6 @@
 // =============================================================
 //  Wiwang Law – Glücksboxen-Katalog, Teil 2
-//  Tiefsee · Büro · Hoher Senat
+//  Tiefsee · Büroalltag · Hoher Senat
 //  Schreibweise: siehe js/kawaii-katalog-1.js
 // =============================================================
 
@@ -97,7 +97,7 @@ album({ id: "buero", name: "Büroalltag", emoji: "🗂️", text: "Montag bis Fr
     muster: [["karopapier", "📐", "Karopapier", "Fünf Millimeter. Alles andere ist Anarchie.", { k: 24, m: '<path d="M0 .5h24M.5 0v24" stroke="A" stroke-width="1.2" fill="none"/>' }]],
   },
   selten: {
-    sticker: [["stempel", "🔖", "Eingangsstempel", "Ohne ihn hat es das Dokument nie gegeben."], ["safe", "🗄️", "Aktenschrank", "Unterste Schublade klemmt. Dort liegt die Wahrheit."], ["kaffeevollautomat", "🏧", "Kaffeevollautomat", "„Bitte entkalken.“ Seit 2019."]],
+    sticker: [["stempel", "🔖", "Eingangsstempel", "Ohne ihn hat es das Dokument nie gegeben."], ["safe", "🗄️", "Aktenschrank", "Unterste Schublade klemmt. Dort liegt die Wahrheit."], ["geldautomat", "🏧", "Geldautomat im Foyer", "Für alle, die nach dem Blick auf die Rechnung „kurz rausgehen“ müssen."]],
     hut: [["brille", "🤓", "Streber-Brille", "", { alt: true }], ["bleistift", "✏️", "Bleistift hinterm Ohr", "Gesucht wurde er überall. Überall!", { svg: '<g transform="rotate(24 86 50)"><rect x="58" y="46" width="46" height="8" fill="#ffc53d" stroke="#d9971a" stroke-width="1.3"/><path d="M58 50h46" stroke="#e8a92a" stroke-width="1.5"/><path d="M58 46l-11 4 11 4z" fill="#ffe6c4" stroke="#d9971a" stroke-width="1.2" stroke-linejoin="round"/><path d="M51 48.5l-4 1.5 4 1.5z" fill="#3a3340"/><rect x="104" y="46" width="4" height="8" fill="#c0c8d4"/><rect x="108" y="46" width="7" height="8" rx="2" fill="#ff8cc6"/></g>' }]],
     design: [["aktengrau", "🗄️", "Aktengrau Deluxe", "Grau ist das neue Rosa. Behauptet die Verwaltung.", { farben: ["#8fa3bf", "#c4b5a0"], flair: "papier" }]],
     spruch: [["buerokrat", "🏢", "Amtsstuben-Mochi", "Bitte ziehen Sie eine Nummer.", { sprueche: ["Bitte ziehen Sie eine Nummer. Es ist die 417.", "Dafür bin ich nicht zuständig. Zimmer 3b.", "Haben Sie das Formular auch in dreifacher Ausfertigung?", "Mittagspause von 11 bis 15 Uhr.", "Das haben wir schon immer so gemacht.", "Ohne Stempel kein Möhrchen.", "Ihr Anliegen ist mir wichtig. Bitte warten.", "Vorgang liegt vor. Liegt. Und liegt.", "Der zuständige Hase ist heute im Urlaub.", "Genehmigt! *stempelt sich auf die Pfote*"] }]],

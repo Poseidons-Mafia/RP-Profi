@@ -183,8 +183,10 @@ function kawaiiAktualisieren() {
       s.textContent = eff ? kwAus(eff.zeichen) : Math.random() < 0.5 ? "✦" : Math.random() < 0.5 ? "⋆" : "♡";
       s.style.left = e.clientX + 8 + "px";
       s.style.top = e.clientY + 10 + "px";
-      s.style.setProperty("--c", kwAus(eff ? eff.farben : KAWAII_FARBEN));
-      s.style.setProperty("--s", (9 + Math.random() * 7).toFixed(0) + "px");
+      // Ein schillernder Mauszeiger zieht einen Regenbogen hinter sich her
+      const regenbogen = document.documentElement.dataset.zeiger === "schillert";
+      s.style.setProperty("--c", regenbogen ? `hsl(${Math.round(jetzt / 9) % 360} 95% 62%)` : kwAus(eff ? eff.farben : KAWAII_FARBEN));
+      s.style.setProperty("--s", ((regenbogen ? 13 : 9) + Math.random() * 7).toFixed(0) + "px");
       document.body.append(s);
       spuren++;
       s.addEventListener("animationend", () => { s.remove(); spuren--; }, { once: true });
