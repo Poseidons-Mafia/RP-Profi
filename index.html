@@ -20,7 +20,7 @@
         if (dsg) el.setAttribute("data-design", dsg); } } catch (e) {}
     })();
     // Teile des Glücksboxen-Katalogs (js/kawaii-katalog-….js). Neue Datei? Hier den Namen ergänzen.
-    var KATALOG_TEILE = "1 2 3 4 5 6 7 8 9 sonder sonder2 sonder3 sonder4".split(" ").map(function (t) { return "js/kawaii-katalog-" + t + ".js?v=115"; });
+    var KATALOG_TEILE = "1 2 3 4 5 6 7 8 9 10 sonder sonder2 sonder3 sonder4".split(" ").map(function (t) { return "js/kawaii-katalog-" + t + ".js?v=115"; });
     if (document.documentElement.hasAttribute("data-kawaii")) KATALOG_TEILE.forEach(function (u) { var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = u; document.head.appendChild(l); });
   </script>
   <link rel="icon" type="image/png" href="assets/icon.png">
