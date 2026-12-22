@@ -131,6 +131,7 @@ function kawaiiAktualisieren() {
   if (typeof themeFarbeSetzen === "function") themeFarbeSetzen();
   kawaiiTitel();
   kawaiiKnoepfe();
+  if (kawaiiAn() && typeof schatzAnwenden === "function" && !katalogBereit()) schatzAnwenden(); // holt die Sammelstücke nach und zieht Mochi an
 }
 
 (function () {

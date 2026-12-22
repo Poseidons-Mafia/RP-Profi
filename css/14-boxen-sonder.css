@@ -76,6 +76,8 @@
   .bx-filter { justify-self: start; }
   .bx-angelegt { margin: 0; }
   .bx-gruppe h3 { margin: 0; }
+  .bx-mehr { display: block; margin: var(--space-3) auto 0; }
+  .bx-blaettern { font-size: 1.6rem; line-height: 1; padding-bottom: 4px; }
   .bx-gradname { color: color-mix(in srgb, var(--s) 78%, var(--text-primary)); }
   .bx-stufen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; text-align: center; font-size: 0.74rem; }
   .bx-stufen li { padding: 6px 4px; border-radius: 10px; background: var(--bg-subtle); color: var(--text-secondary); }

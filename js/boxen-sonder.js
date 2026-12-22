@@ -148,10 +148,17 @@ function bxStatistik() {
 }
 
 // ---------- Eine Liste (Album, Art oder Grad) ----------
+const BX_GRUPPE_MAX = 60; // Mehr zeigt eine Gruppe erst auf Knopfdruck, sonst wird „Sticker“ endlos lang und zäh
+bx.ganz = new Set(); // Gruppen, die ganz offen sind
 function bxListe({ zurueck, bild, titel, text, klasse = "", teile, gruppen, zusatz, oben = "" }) {
   const hat = teile.filter((b) => schatzBesitzt(b.id)).length;
   const zeigt = (b) => bx.filter === "alle" || (bx.filter === "hat") === schatzBesitzt(b.id);
-  const sichtbar = gruppen.map((g) => ({ ...g, teile: g.teile.filter(zeigt) })).filter((g) => g.teile.length);
+  const sichtbar = gruppen.map((g, i) => {
+    let liste = g.teile.filter(zeigt);
+    const lang = liste.length > BX_GRUPPE_MAX * 1.25, key = `${location.hash} ${i}`;
+    if (lang) liste = [...liste.filter((b) => schatzBesitzt(b.id)), ...liste.filter((b) => !schatzBesitzt(b.id))]; // Vorhandenes zuerst
+    return { ...g, teile: liste, key, max: lang && !bx.ganz.has(key) ? BX_GRUPPE_MAX : liste.length };
+  }).filter((g) => g.teile.length);
   bx.liste = sichtbar.flatMap((g) => g.teile.map((b) => b.id));
   const knopf = (wert, label) => html`<button type="button" class="seg-tab ${bx.filter === wert ? "active" : ""}" aria-pressed="${bx.filter === wert}" data-action="bx-filter" data-wert="${wert}">${label}</button>`;
   return html`
@@ -163,7 +170,8 @@ function bxListe({ zurueck, bild, titel, text, klasse = "", teile, gruppen, zusa
     </section>
     ${sichtbar.length ? sichtbar.map((g) => html`<section class="card bx-gruppe ${g.klasse || ""}">
       <div class="card-head"><h3>${g.titel}</h3><span class="small muted">${g.teile.filter((b) => schatzBesitzt(b.id)).length}/${g.teile.length}</span></div>
-      <div class="bx-teile">${g.teile.map((b) => bxKachel(b, zusatz))}</div></section>`)
+      <div class="bx-teile">${g.teile.slice(0, g.max).map((b) => bxKachel(b, zusatz))}</div>
+      ${g.max < g.teile.length ? html`<button type="button" class="btn bx-mehr" data-action="bx-mehr" data-gruppe="${g.key}">Alle ${glitzerText(g.teile.length)} zeigen</button>` : ""}</section>`)
       : html`<section class="card bx-gruppe"><p class="muted">${bx.filter === "hat" ? "Davon hast du noch nichts – Zeit für eine Box!" : "Hier fehlt dir nichts mehr. Wow! 🏆"}</p></section>`}`;
 }
 const bxGruppenGrad = (teile) => SELTENHEITEN.map((g) => ({ klasse: `s-${g.id}`, titel: html`<span class="bx-gradname">${g.zeichen ? `${g.zeichen} ` : ""}${g.name}</span>`, teile: teile.filter((b) => b.s === g.id) }));
@@ -232,7 +240,7 @@ function bxDetailInhalt(b) {
   if (da && s.besitz[b.id] > 1) zeile("Gefunden", `${s.besitz[b.id]}×`);
   const halb = scherben ? bxFuellBild(b, scherben, b.teile) : topf && !topf.fertig ? bxFuellBild(b, topf.stand, topf.ziel) : null;
   const pos = bx.liste.indexOf(b.id);
-  const pfeil = (n, zeichen, label) => html`<button type="button" class="btn icon-only" data-action="bx-teil" data-id="${bx.liste[pos + n] || ""}" ${pos < 0 || !bx.liste[pos + n] ? "disabled" : ""} aria-label="${label}">${zeichen}</button>`;
+  const pfeil = (n, zeichen, label) => html`<button type="button" class="btn icon-only bx-blaettern" data-action="bx-teil" data-id="${bx.liste[pos + n] || ""}" ${pos < 0 || !bx.liste[pos + n] ? "disabled" : ""} aria-label="${label}">${zeichen}</button>`;
   return html`<div class="bx-detail s-${b.s} ${da ? "hat" : halb ? "halb" : b.s === "unikat" ? "hat" : "fehlt"} ${schillert ? "schillert" : ""}" data-stueck="${b.id}">
     <div class="bx-detail-bild">${halb || bxBild(b)}</div>
     <p class="bx-detail-marken"><span class="bx-fund-selten">${st.zeichen ? `${st.zeichen} ` : ""}${st.name}</span>${schillert ? html`<span class="bx-fund-schiller">✨ Schillernd</span>` : ""}${a ? html`<a href="#/boxen/sammlung/album-${a.id}" data-action="bx-zum-album" data-id="${a.id}">${a.emoji} ${a.name}</a>` : ""}</p>
@@ -404,19 +412,21 @@ function bxTabGemeinsam() {
 function bxFluechtigeListe() {
   const alle = BELOHNUNGEN.filter((b) => b.s === "fluechtig").map((b) => ({ b, da: istUnterwegs(b.zeit), min: zeitWechsel(b.zeit) }));
   const nachZeit = (a, b) => (a.min ?? 1e9) - (b.min ?? 1e9);
-  return { da: alle.filter((x) => x.da).sort(nachZeit), bald: alle.filter((x) => !x.da && x.min != null).sort(nachZeit).slice(0, 8) };
+  const fehltZuerst = (a, b) => schatzBesitzt(a.b.id) - schatzBesitzt(b.b.id) || nachZeit(a, b);
+  return { da: alle.filter((x) => x.da).sort(fehltZuerst), bald: alle.filter((x) => !x.da && x.min != null).sort(nachZeit).slice(0, 8) };
 }
 function bxGradStand(id) {
   const s = schatz(), teile = BELOHNUNGEN.filter((b) => b.s === id);
   const mini = (b, unten, bild = null) => html`<button type="button" class="bx-mini ${schatzBesitzt(b.id) || bild ? "hat" : "fehlt"}" data-action="bx-teil" data-id="${b.id}"><span class="bx-teil-bild">${bild || bxKleinBild(b)}</span><span><b>${bxDetailTitel(b)}</b><small>${unten}</small></span></button>`;
   if (id === "fluechtig") {
     const { da, bald } = bxFluechtigeListe();
-    return html`<h4>Gerade unterwegs (${da.length})</h4><div class="bx-minis">${da.map((x) => mini(x.b, x.min ? `noch ${dauerText(x.min)}` : "jetzt"))}</div>
+    const mehr = da.length > 12 ? html`<p class="small muted">und <a href="#/boxen/sammlung/grad-fluechtig">${da.length - 12} weitere</a></p>` : "";
+    return html`<h4>Gerade unterwegs (${da.length})</h4><div class="bx-minis">${da.slice(0, 12).map((x) => mini(x.b, x.min ? `noch ${dauerText(x.min)}` : "jetzt"))}</div>${mehr}
       <h4>Kommen als Nächstes</h4><div class="bx-minis">${bald.map((x) => mini(x.b, `in ${dauerText(x.min)} · ${zeitText(x.b.zeit)}`))}</div>`;
   }
   if (id === "relikt") {
     const l = teile.filter((b) => s.scherben[b.id]).sort((a, b) => s.scherben[b.id] / b.teile - s.scherben[a.id] / a.teile);
-    return l.length ? html`<h4>Angefangen</h4><div class="bx-minis">${l.map((b) => mini(b, html`${s.scherben[b.id]} von ${b.teile} Scherben${bxBalken((s.scherben[b.id] / b.teile) * 100)}`, bxFuellBild(b, s.scherben[b.id], b.teile)))}</div>` : html`<p class="small muted">Du hast noch keine Scherben. Die Asservatenkiste ist voll davon.</p>`;
+    return l.length ? html`<h4>Angefangen${l.length > 12 ? ` (12 von ${l.length})` : ""}</h4><div class="bx-minis">${l.slice(0, 12).map((b) => mini(b, html`${s.scherben[b.id]} von ${b.teile} Scherben${bxBalken((s.scherben[b.id] / b.teile) * 100)}`, bxFuellBild(b, s.scherben[b.id], b.teile)))}</div>` : html`<p class="small muted">Du hast noch keine Scherben. Die Asservatenkiste ist voll davon.</p>`;
   }
   if (id === "verflucht") {
     const g = schatzSchmerzensgeld();
@@ -464,6 +474,7 @@ Object.assign(ACTIONS, {
   "bx-teil": (d) => { if (d.id) bxDetail(d.id); },
   "bx-zum-album": (d) => { closeDialogs(); location.hash = `#/boxen/sammlung/album-${d.id}`; },
   "bx-filter": (d) => { bx.filter = d.wert; render(); },
+  "bx-mehr": (d) => { bx.ganz.add(d.gruppe); render(); },
   "bx-anhoeren": (d) => { const b = belohnung(d.id); if (b) bxAbspielen(b); },
   "bx-rufen": (d) => { closeDialogs(); if (typeof kawaiiFreund !== "function" || !kawaiiFreund(d.id.replace(/^fr-/, ""), { rueckwaerts: false })) toast("Freunde laufen nur im Kawaii-Modus mit Animationen vorbei.", "error"); else bxTon("pop"); },
   "bx-album": async (d, el) => {

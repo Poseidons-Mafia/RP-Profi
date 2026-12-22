@@ -149,8 +149,38 @@ function album(kopf, inhalt) {
 // Zählt fürs Album (wie kawaii_album_stand in der Datenbank)
 const imAlbum = (b) => b.typ !== "glitzer" && b.s !== "unikat" && b.s !== "kanzlei";
 
+// ---------- Die langen Listen erst holen, wenn sie jemand braucht ----------
+// js/kawaii-katalog-….js (Liste KATALOG_TEILE in index.html) lädt beim Start nur, wer den Kawaii-Modus benutzt.
+// Alle anderen bekommen sie beim Einschalten oder beim Öffnen der Seite „Glücksboxen“ – spart ihnen den Download.
+let katalogDa = false, katalogUnterwegs = null;
+const katalogBereit = () => katalogDa;
+function katalogHolen() {
+  if (katalogDa) return Promise.resolve();
+  katalogUnterwegs ||= Promise.allSettled(KATALOG_TEILE.map((url) => new Promise((ok, fehler) => {
+    const el = document.createElement("script");
+    el.src = url;
+    el.async = false; // Reihenfolge einhalten
+    el.onload = ok;
+    el.onerror = fehler;
+    document.head.append(el);
+  }))).then((teile) => {
+    katalogUnterwegs = null;
+    if (teile.some((t) => t.status === "rejected")) {
+      // Beim nächsten Versuch von vorn, sonst stünde manches doppelt da
+      ALBEN.length = BELOHNUNGEN.length = 0; ALBUM_NACH_ID.clear(); BELOHNUNG_NACH_ID.clear();
+      throw new Error("Die Sammelstücke konnten nicht geladen werden. Bist du offline?");
+    }
+    katalogFertig();
+    freundeAnmelden();
+    schatzAnwenden();
+    if (parseRoute().page === "boxen") render();
+  });
+  return katalogUnterwegs;
+}
+
 // Nach dem Laden aller Teile: Chancen der Wundertüte ausrechnen
 function katalogFertig() {
+  katalogDa = true;
   const pool = BELOHNUNGEN.filter((b) => b.s !== "gebraut");
   const c = {};
   for (const b of pool) c[b.s] = (c[b.s] || 0) + 1;

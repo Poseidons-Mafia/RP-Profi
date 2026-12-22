@@ -11,8 +11,8 @@ const lies = (datei) => readFileSync(path.join(WURZEL, datei), "utf8");
 export function katalogLaden() {
   const teile = readdirSync(path.join(WURZEL, "js")).filter((d) => /^kawaii-katalog-[a-z0-9]+\.js$/.test(d)).sort();
   // Nur, was in index.html eingebunden ist, zählt – sonst fehlte das Stück im Browser
-  const seite = lies("index.html");
-  const fehlt = teile.filter((d) => !seite.includes(`js/${d}?`));
+  const liste = ((/KATALOG_TEILE = "([^"]+)"/.exec(lies("index.html")) || [])[1] || "").split(" ");
+  const fehlt = teile.filter((d) => !liste.includes(d.slice(15, -3)));
   const mochi = /const MOCHI_SVG = `([\s\S]*?)`;/.exec(lies("js/kawaii-mochi.js"));
   const toene = lies("js/kawaii-toene.js");
   const klick = /const KAWAII_KLICK = \{([\s\S]*?)\n\};/.exec(toene);

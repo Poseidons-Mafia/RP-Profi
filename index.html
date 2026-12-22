@@ -19,6 +19,9 @@
         if (dsg && dsg.charAt(0) === "{") { d = JSON.parse(dsg); el.style.cssText += ";" + d.v; if (d.flair) el.setAttribute("data-flair", d.flair); if (d.nacht) el.setAttribute("data-nacht", ""); dsg = d.id; }
         if (dsg) el.setAttribute("data-design", dsg); } } catch (e) {}
     })();
+    // Teile des Glücksboxen-Katalogs (js/kawaii-katalog-….js). Neue Datei? Hier den Namen ergänzen.
+    var KATALOG_TEILE = "1 2 3 4 5 6 7 sonder sonder2 sonder3".split(" ").map(function (t) { return "js/kawaii-katalog-" + t + ".js?v=115"; });
+    if (document.documentElement.hasAttribute("data-kawaii")) KATALOG_TEILE.forEach(function (u) { var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = u; document.head.appendChild(l); });
   </script>
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
@@ -274,16 +277,8 @@
   <script src="js/kawaii.js?v=115"></script>
   <script src="js/kawaii-spiele.js?v=115"></script>
   <script src="js/kawaii-katalog.js?v=115"></script>
-  <script src="js/kawaii-katalog-1.js?v=115"></script>
-  <script src="js/kawaii-katalog-2.js?v=115"></script>
-  <script src="js/kawaii-katalog-3.js?v=115"></script>
-  <script src="js/kawaii-katalog-4.js?v=115"></script>
-  <script src="js/kawaii-katalog-5.js?v=115"></script>
-  <script src="js/kawaii-katalog-6.js?v=115"></script>
-  <script src="js/kawaii-katalog-7.js?v=115"></script>
-  <script src="js/kawaii-katalog-sonder.js?v=115"></script>
-  <script src="js/kawaii-katalog-sonder2.js?v=115"></script>
-  <script src="js/kawaii-katalog-sonder3.js?v=115"></script>
+  <!-- Sammelstücke der Glücksboxen (Liste: KATALOG_TEILE oben im <head>): sofort nur im Kawaii-Modus, sonst holt sie js/kawaii-katalog.js bei Bedarf -->
+  <script>if (document.documentElement.hasAttribute("data-kawaii")) document.write(KATALOG_TEILE.map(function (u) { return '<script src="' + u + '"><\/script>'; }).join(""));</script>
   <script src="js/kawaii-garderobe.js?v=115"></script>
   <script src="js/kawaii-tapeten.js?v=115"></script>
   <script src="js/kawaii-klangkiste.js?v=115"></script>

@@ -456,7 +456,10 @@ und Änderungen erscheinen bei allen sofort.
   ansehen; Bearbeiten = einzelnen Accounts oder allen Glitzer aufladen bzw. abziehen (mit Grund). Aufladungen liegen in
   `kawaii_glitzer_buchungen` und werden beim nächsten Besuch automatisch gutgeschrieben (mit Toast und Konfetti).
 
-  **Neue Stücke hinzufügen:** in einer Datei `js/kawaii-katalog-*.js` eintragen (neue Datei auch in `index.html` einbinden), dann
+  Die langen Listen (`js/kawaii-katalog-*.js`) lädt beim Start nur, wer den Kawaii-Modus benutzt; alle anderen holen sie erst beim
+  Einschalten oder beim Öffnen der Seite (`katalogHolen()` in `js/kawaii-katalog.js`).
+
+  **Neue Stücke hinzufügen:** in einer Datei `js/kawaii-katalog-*.js` eintragen (neue Datei auch in `KATALOG_TEILE` in `index.html`), dann
   `node tools/gluecksboxen/katalog-sql.mjs` ausführen – das prüft alles (Kennungen, Zeichnungen, Kontraste, Klänge, Zeitfenster) und
   schreibt den Katalog ins SQL-Update, das danach eingespielt werden muss. Neue Rezepte: `node tools/gluecksboxen/rezepte.mjs`
   (die Liste ist verschleiert, damit man sich nicht aus Versehen spoilert). Regeln testen: `tools/gluecksboxen/test.sh` (nur gegen

@@ -104,6 +104,7 @@ const bxPreis = (box, anzahl) => (anzahl === 5 ? Math.round(box.preis * 5 * 0.9)
 // ---------- Seite ----------
 const BX_REITER = {}; // Reiter → Inhalt; js/boxen-sonder.js trägt seine ein
 function bxSeite(route) {
+  if (!katalogBereit()) return bxAuspacken();
   const aktiv = aktiverReiter("boxen", route.id);
   const s = schatz();
   const titel = schatzTitel();
@@ -131,6 +132,13 @@ function bxSeite(route) {
       ${reiterLeiste("boxen", aktiv, bxZahlen())}
       ${inhalt(route)}
     </div>`;
+}
+// Außerhalb des Kawaii-Modus kommen die Sammelstücke erst jetzt (katalogHolen zeichnet die Seite danach neu)
+function bxAuspacken() {
+  if (!bx.katalogFehler) katalogHolen().catch((e) => { bx.katalogFehler = e.message; if (parseRoute().page === "boxen") render(); });
+  return html`<div class="page bx-seite"><div class="page-head"><div><h1>Glücksboxen</h1>
+    <p class="muted" role="status">${bx.katalogFehler || "Die Sammelstücke werden ausgepackt …"}</p></div></div>
+    ${bx.katalogFehler ? html`<button type="button" class="btn primary" data-action="bx-auspacken">Noch einmal versuchen</button>` : ""}</div>`;
 }
 // Kleine Zahlen an den Reitern: Hier wartet etwas auf dich
 function bxZahlen() {
@@ -211,7 +219,7 @@ function bxKapselUhr() {
   const text = (t) => (t < 1 ? dauerText(Math.floor(t * 1440)) : `${Math.floor(t)} ${Math.floor(t) === 1 ? "Tag" : "Tage"}`);
   const naechste = KAPSEL_STUFEN.find((k) => tage < k.tage);
   return html`<ol class="bx-kapsel-uhr">${KAPSEL_STUFEN.map((k) => html`<li class="${tage >= k.tage ? "da" : ""}"><b>${k.tage} ${k.tage === 1 ? "Tag" : "Tage"}</b><span>${k.text}</span></li>`)}</ol>
-    ${tage < 0 ? "" : html`<p class="small muted">Vergraben seit ${text(tage)}.${naechste ? ` Noch ${dauerText(Math.ceil((naechste.tage - tage) * 1440))} bis: ${naechste.text}.` : " Besser wird’s nicht – ausgraben!"}</p>`}`;
+    ${tage < 0 ? "" : html`<p class="small muted">Vergraben seit ${bxPunkt(text(tage))}${naechste ? ` Noch ${dauerText(Math.ceil((naechste.tage - tage) * 1440))} bis: ${naechste.text}.` : " Besser wird’s nicht – ausgraben!"}</p>`}`;
 }
 function bxKarte(box) {
   const s = schatz();
@@ -708,6 +716,7 @@ Object.assign(ACTIONS, {
     (el._animationen || []).forEach((a) => { try { a.finish(); } catch {} });
   },
   "bx-buehne-zu": () => bxBuehneZu(),
+  "bx-auspacken": () => { bx.katalogFehler = ""; render(); },
   "bx-bonus": async () => {
     let b;
     try { b = await schatzTagesbonus(); } catch (e) { toast(e.message, "error"); return render(); }

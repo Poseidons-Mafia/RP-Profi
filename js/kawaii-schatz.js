@@ -161,6 +161,7 @@ async function schatzAusruesten(id) {
 }
 async function schatzAblegen(typ) { await schatzRpc("kawaii_ausruesten", { p_typ: typ, p_id: "" }); }
 function schatzAnwenden() {
+  if (!katalogBereit()) { if (kawaiiAn()) katalogHolen().catch((e) => console.warn("Glücksboxen:", e.message)); return; } // ruft sich danach selbst wieder auf
   designAnwenden();
   tapeteAnwenden();
   zeigerAnwenden();
@@ -212,10 +213,9 @@ function schatzAnzeige() {
   pille.setAttribute("aria-label", pille.title);
 }
 
-katalogFertig();
+if (BELOHNUNGEN.length) { katalogFertig(); freundeAnmelden(); } // im Kawaii-Modus schon da (index.html), sonst später: katalogHolen()
 
 (function () {
-  if (typeof freundeAnmelden === "function") freundeAnmelden();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schatzAnzeige); else schatzAnzeige();
 
   // Account gewechselt (Anmelden, Charakter wechseln): Spielstand laden und abgleichen
