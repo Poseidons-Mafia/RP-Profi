@@ -207,13 +207,11 @@ const KAWAII_KLICK = {
   orchester: (ac) => { const g = kwAus([60, 65, 67]); [0, 4, 7, 12].forEach((n) => { kwNote(ac, { f: kwHz(g + n), typ: "triangle", d: 0.3, vol: 0.16 }); kwNote(ac, { f: kwHz(g + n), typ: "sawtooth", d: 0.25, vol: 0.025 }); }); },
 };
 Object.assign(KAWAII_KLAENGE, {
-  // Glücksspiel
+  // Glücksboxen
   ratter: (ac) => kwNote(ac, { f: kwZufall(1300, 1500), typ: "triangle", d: 0.025, vol: 0.16 }),
-  klack: (ac) => { kwRauschen(ac, { d: 0.03, von: 2500, bis: 1800, q: 4, vol: 0.25 }); kwNote(ac, { f: 900, d: 0.03, vol: 0.12 }); },
   rumpeln: (ac) => { kwRauschen(ac, { d: 0.6, von: 220, bis: 120, q: 1.5, vol: 0.5 }); [0, 0.15, 0.3, 0.45].forEach((t) => kwNote(ac, { f: 110, bis: 80, t, d: 0.1, typ: "triangle", vol: 0.3 })); },
   deckel: (ac) => { kwNote(ac, { f: 300, bis: 1200, d: 0.15, vol: 0.4 }); kwRauschen(ac, { t: 0.05, d: 0.35, von: 1500, bis: 7000, vol: 0.25 }); },
   trommel: (ac) => { for (let i = 0; i < 14; i++) kwRauschen(ac, { t: i * 0.05, d: 0.05, von: 300, bis: 200, q: 1, vol: 0.12 + i * 0.015 }); },
-  hebel: (ac) => { for (let i = 0; i < 6; i++) kwRauschen(ac, { t: i * 0.04, d: 0.03, von: 3000, bis: 2000, q: 5, vol: 0.2 }); kwNote(ac, { f: 200, bis: 120, t: 0.25, d: 0.12, typ: "triangle", vol: 0.25 }); },
   stopp: (ac) => { kwNote(ac, { f: 500, bis: 350, d: 0.08, typ: "triangle", vol: 0.35 }); kwRauschen(ac, { d: 0.05, von: 1200, bis: 800, vol: 0.2 }); },
   enthuell_gewoehnlich: (ac) => kwNote(ac, { f: 660, bis: 990, d: 0.12, vol: 0.35 }),
   enthuell_ungewoehnlich: (ac) => [76, 81].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: i * 0.08, d: 0.2, vol: 0.3 })),
@@ -221,12 +219,10 @@ Object.assign(KAWAII_KLAENGE, {
   enthuell_episch: (ac) => { KAWAII_KLAENGE.zauber(ac); [72, 76, 79, 83, 86].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.2 + i * 0.07, d: 0.35, vol: 0.26 })); },
   enthuell_legendaer: (ac) => { KAWAII_KLAENGE.fanfare(ac); KAWAII_KLAENGE.kaching(ac); },
   enthuell_mythisch: (ac) => { KAWAII_KLAENGE.magie(ac); setTimeout(() => { KAWAII_KLAENGE.fanfare(ac); KAWAII_KLAENGE.regen(ac); }, 350); },
-  jackpot: (ac) => { KAWAII_KLAENGE.fanfare(ac); KAWAII_KLAENGE.kaching(ac); setTimeout(() => KAWAII_KLAENGE.regen(ac), 500); },
-  niete: (ac) => kwNote(ac, { f: 330, bis: 260, d: 0.25, typ: "triangle", vol: 0.25 }),
 });
 
 // Mindestabstand je Klang, damit schnelle Folgen nicht knattern
-const KAWAII_ABSTAND = { ratter: 12, klack: 12, stopp: 20, tick: 70, tipp: 28, loeschen: 40, pop: 30, funkeln: 60, seite: 150, glocke: 400, schnurren: 1200, nomnom: 500 };
+const KAWAII_ABSTAND = { ratter: 12, stopp: 20, tick: 70, tipp: 28, loeschen: 40, pop: 30, funkeln: 60, seite: 150, glocke: 400, schnurren: 1200, nomnom: 500 };
 const kwZuletzt = {};
 function kawaiiTon(name, { trotzdem = false } = {}) {
   if (!trotzdem && (!kawaiiAn() || !kawaiiToeneAn())) return;
