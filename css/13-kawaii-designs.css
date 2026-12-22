@@ -1,9 +1,14 @@
 /* =============================================================
    Wiwang Law – Designs und Mochi-Outfits aus den Glücksboxen ✦
-   <html data-kawaii data-design="…"> (js/kawaii-schatz.js).
+   <html data-kawaii data-design="…"> (js/kawaii-tapeten.js).
    Jedes Design legt nur wenige Grundfarben fest, der Rest wird daraus
    gemischt – hell und dunkel. Galaxie und Vaporwave sind immer Nacht,
    8-Bit ist immer Tag. Layer „kawaii“ (nach css/10-kawaii.css).
+   Elf Designs stehen hier von Hand; alle weiteren rechnet designFarben()
+   aus zwei Katalogfarben aus und setzt --d-* direkt am <html>. Dazu:
+     data-flair   Muster des Hintergrunds (glanz, streifen, wellen, …)
+     data-nacht   immer Nacht · data-schiller  schillerndes Design
+     data-tapete  Tapete (--tapete, --tapete-g) · data-zeiger  Mauszeiger
    ============================================================= */
 
 @layer kawaii {
@@ -52,6 +57,7 @@
 
   /* ---------- Nacht (und Designs, die immer Nacht sind) ---------- */
   :root[data-kawaii][data-design][data-theme="dark"],
+  :root[data-kawaii][data-design][data-nacht],
   :root[data-kawaii][data-design="galaxie"],
   :root[data-kawaii][data-design="vaporwave"] {
     color-scheme: dark;
@@ -169,9 +175,87 @@
   :root[data-kawaii][data-design="gameboy"] .page-head h1::after { content: "_"; color: #306230; }
   :root[data-kawaii][data-design="gameboy"] .sidebar .nav-item { font-size: 9px; letter-spacing: -0.03em; }
 
+  /* ---------- Flair: Hintergrund der Designs aus dem Katalog ----------
+     Alles aus --d-a und --d-b gemischt, passt also bei Tag und Nacht */
+  :root[data-kawaii][data-flair] {
+    --f-a: color-mix(in srgb, var(--d-a) 30%, transparent); --f-b: color-mix(in srgb, var(--d-b) 30%, transparent);
+    --f-a2: color-mix(in srgb, var(--d-a) 15%, transparent); --f-b2: color-mix(in srgb, var(--d-b) 15%, transparent);
+    --f-ecken: radial-gradient(60vmax 40vmax at 0% 0%, var(--f-a), transparent 70%), radial-gradient(50vmax 40vmax at 100% 100%, var(--f-b), transparent 70%);
+  }
+  :root[data-kawaii][data-flair="glanz"] body:not(.auf-buehne) {
+    background-image: linear-gradient(115deg, transparent 30%, color-mix(in srgb, #fff 34%, transparent) 38%, transparent 46%, transparent 62%, color-mix(in srgb, #fff 22%, transparent) 68%, transparent 74%), var(--f-ecken);
+    background-size: auto; background-position: 0 0;
+  }
+  :root[data-kawaii][data-flair="glanz"] :is(.sidebar, body.in-app .tabbar:not([hidden])) {
+    background: linear-gradient(115deg, var(--d-at) 0%, color-mix(in srgb, var(--d-a) 45%, var(--d-at)) 28%, var(--d-bt) 50%, color-mix(in srgb, var(--d-b) 45%, var(--d-bt)) 74%, var(--d-at) 100%);
+  }
+  :root[data-kawaii][data-flair="streifen"] body:not(.auf-buehne) {
+    background-image: repeating-linear-gradient(135deg, var(--f-a2) 0 18px, transparent 18px 36px, var(--f-b2) 36px 54px, transparent 54px 72px), var(--f-ecken);
+    background-size: auto; background-position: 0 0;
+  }
+  :root[data-kawaii][data-flair="wellen"] body:not(.auf-buehne) {
+    background-image: radial-gradient(circle at 50% 100%, transparent 0 17px, var(--f-a) 17px 20px, transparent 20px 26px, var(--f-b) 26px 28px, transparent 28px),
+      radial-gradient(circle at 50% 100%, transparent 0 17px, var(--f-a) 17px 20px, transparent 20px 26px, var(--f-b) 26px 28px, transparent 28px), var(--f-ecken);
+    background-size: 60px 30px, 60px 30px, auto, auto; background-position: 0 0, 30px 15px, 0 0, 0 0;
+  }
+  :root[data-kawaii][data-flair="verlauf"] body:not(.auf-buehne) {
+    background-image: linear-gradient(160deg, color-mix(in srgb, var(--d-a) 42%, var(--bg-canvas)) 0%, var(--bg-canvas) 42%, color-mix(in srgb, var(--d-b) 40%, var(--bg-canvas)) 100%);
+    background-size: auto; background-position: 0 0;
+  }
+  :root[data-kawaii][data-flair="punkte"] body:not(.auf-buehne) {
+    background-image: radial-gradient(circle, var(--f-a) 0 11px, transparent 11.8px), radial-gradient(circle, var(--f-b) 0 7px, transparent 7.8px), var(--f-ecken);
+    background-size: 76px 76px, 76px 76px, auto, auto; background-position: 0 0, 38px 38px, 0 0, 0 0;
+  }
+  :root[data-kawaii][data-flair="sterne"] body:not(.auf-buehne) {
+    background-image: radial-gradient(1.8px 1.8px at 20% 30%, var(--d-a), transparent), radial-gradient(1.4px 1.4px at 70% 20%, var(--d-b), transparent), radial-gradient(2.2px 2.2px at 40% 80%, var(--d-a), transparent),
+      radial-gradient(1.4px 1.4px at 85% 60%, var(--d-b), transparent), radial-gradient(2.4px 2.4px at 10% 70%, var(--d-b), transparent), radial-gradient(1.4px 1.4px at 55% 50%, var(--d-a), transparent), var(--f-ecken);
+    background-size: 220px 220px, 260px 260px, 200px 200px, 240px 240px, 300px 300px, 180px 180px, auto, auto; background-position: 0 0;
+  }
+  :root[data-kawaii][data-flair="karo"] body:not(.auf-buehne) {
+    background-image: linear-gradient(90deg, var(--f-a2) 50%, transparent 50%), linear-gradient(var(--f-a2) 50%, transparent 50%), linear-gradient(90deg, transparent 0 24%, var(--f-b2) 24% 26%, transparent 26%), var(--f-ecken);
+    background-size: 56px 56px, 56px 56px, 56px 56px, auto, auto; background-position: 0 0;
+  }
+  :root[data-kawaii][data-flair="neon"] body:not(.auf-buehne) {
+    background-image: linear-gradient(transparent 0 calc(100% - 1px), var(--f-a) calc(100% - 1px)), linear-gradient(90deg, transparent 0 calc(100% - 1px), var(--f-b) calc(100% - 1px)), var(--f-ecken);
+    background-size: 52px 52px, 52px 52px, auto, auto; background-position: 0 0;
+  }
+  :root[data-kawaii][data-flair="neon"] .card { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--d-a) 70%, transparent), 0 0 18px color-mix(in srgb, var(--d-b) 34%, transparent); }
+  :root[data-kawaii][data-flair="neon"] :is(h1, .brand-name) { text-shadow: 0 0 12px color-mix(in srgb, var(--d-a) 60%, transparent); }
+  :root[data-kawaii][data-flair="papier"] body:not(.auf-buehne) {
+    background-image: linear-gradient(90deg, transparent calc(var(--sidebar-width) + 34px), color-mix(in srgb, var(--d-b) 60%, transparent) calc(var(--sidebar-width) + 34px) calc(var(--sidebar-width) + 36px), transparent calc(var(--sidebar-width) + 36px)), repeating-linear-gradient(transparent 0 30px, var(--f-a) 30px 31.5px);
+    background-size: auto; background-position: 0 0;
+  }
+  :root[data-kawaii][data-flair="nebel"] body:not(.auf-buehne) {
+    background-image: radial-gradient(38vmax 26vmax at 18% 22%, var(--f-a), transparent 72%), radial-gradient(34vmax 28vmax at 82% 16%, var(--f-b), transparent 72%), radial-gradient(42vmax 26vmax at 62% 84%, var(--f-a), transparent 72%), radial-gradient(30vmax 24vmax at 10% 88%, var(--f-b), transparent 72%);
+    background-size: auto; background-position: 0 0;
+  }
+
+  /* ---------- Tapeten: Muster in den Farben des Designs ---------- */
+  :root[data-kawaii][data-tapete] body:not(.auf-buehne):not(#x) {
+    background-image: var(--tapete),
+      radial-gradient(60vmax 40vmax at 0% 0%, color-mix(in srgb, var(--kw-pink) 24%, transparent), transparent 70%),
+      radial-gradient(50vmax 40vmax at 100% 100%, color-mix(in srgb, var(--kw-lila) 24%, transparent), transparent 70%);
+    background-size: var(--tapete-g), auto, auto; background-position: 0 0;
+  }
+
+  /* ---------- Mauszeiger ---------- */
+  @media (pointer: fine) {
+    :root[data-kawaii][data-zeiger] body { cursor: var(--zeiger), auto; }
+    :root[data-kawaii][data-zeiger] :is(a[href], button:not(:disabled), [data-action], summary, label, select, [role="tab"], [role="menuitem"], .klickbar) { cursor: var(--zeiger-hand), pointer; }
+  }
+
+  /* ---------- Schillernde Designs ---------- */
+  :root[data-kawaii][data-schiller] :is(.sidebar, body.in-app .tabbar:not([hidden])) {
+    background: linear-gradient(115deg, var(--d-at) 0%, color-mix(in srgb, var(--d-a) 50%, var(--d-at)) 25%, var(--d-bt) 50%, color-mix(in srgb, var(--d-b) 50%, var(--d-bt)) 75%, var(--d-at) 100%) 0 0 / 300% 100%;
+  }
+  :root[data-kawaii][data-schiller] .btn.primary {
+    background-image: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%), var(--kw-knopf);
+    background-size: 250% 100%, 100% 100%; background-position: 130% 0, 0 0;
+  }
+
   /* ---------- Mochi-Fell ---------- */
-  .kw-mochi[class*="fell-"] :is(.kw-koerper > ellipse:first-child, .kw-ohr ellipse:first-child) { fill: var(--fell); stroke: var(--fell-rand); }
-  .kw-mochi[class*="fell-"] .kw-ohr ellipse:nth-child(2) { fill: var(--fell-innen, #ffc6df); }
+  .kw-mochi[class*="fell-"] :is(.kw-koerper > ellipse:first-child, .kw-ohr > ellipse:first-child) { fill: var(--fell); stroke: var(--fell-rand); }
+  .kw-mochi[class*="fell-"] .kw-ohr > ellipse:nth-of-type(2) { fill: var(--fell-innen, #ffc6df); }
   .kw-mochi.fell-schoko { --fell: #e8c4a8; --fell-rand: #c79a7a; --fell-innen: #f7b8c8; }
   .kw-mochi.fell-minze { --fell: #d4f5ea; --fell-rand: #8fd9bf; }
   .kw-mochi.fell-lavendel { --fell: #e8dcff; --fell-rand: #b69cff; }
@@ -192,7 +276,41 @@
   .kw-mochi.hut-zylinder .kw-hut-zylinder,
   .kw-mochi.hut-heiligenschein .kw-hut-heiligenschein { display: inline; }
   .kw-mochi.hut-heiligenschein .kw-hut-heiligenschein { filter: drop-shadow(0 0 5px #ffe066); }
-  .kw-mochi:is(.hut-zauberhut, .hut-krone, .hut-zylinder) .kw-schleife { display: none; }
+  .kw-mochi:is(.hut-zauberhut, .hut-krone, .hut-zylinder, .hut-neu) .kw-schleife { display: none; }
+
+  /* ---------- Begleiter: sitzt neben Mochi ---------- */
+  .kw-begleiter { display: none; }
+  [data-kawaii] .kw-begleiter {
+    display: block; position: fixed; z-index: 37; bottom: 0; left: 98px;
+    width: 58px; height: 58px; padding: 0; border: 0; background: none; cursor: pointer;
+    transform: translateY(14%); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(0 3px 6px rgba(60, 30, 70, 0.3)); -webkit-tap-highlight-color: transparent;
+  }
+  [data-kawaii] body.in-app .kw-begleiter { left: calc(var(--sidebar-width) + 100px); }
+  [data-kawaii] .kw-begleiter:hover, [data-kawaii] .kw-begleiter.spricht { transform: translateY(0); }
+  .kw-begleiter-bild, .kw-begleiter-bild svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  [data-kawaii] .kw-begleiter .kw-sprechblase { left: 38px; bottom: 54px; max-width: 200px; }
+  .kw-begleiter.spricht .kw-sprechblase { opacity: 1; transform: none; }
+  [data-kawaii] body:is(.nw-seite, .im-saal, .im-wand, .nav-sheet-offen) .kw-begleiter { display: none; }
+  [data-kawaii] .kw-mochi.spricht ~ .kw-begleiter:not(.spricht) { z-index: 36; }
+  @media (max-width: 767px) {
+    [data-kawaii] .kw-begleiter { width: 42px; height: 42px; left: 64px; }
+    [data-kawaii] body.in-app .kw-begleiter { left: 64px; bottom: var(--unten, 64px); }
+  }
+  @media print { .kw-begleiter { display: none !important; } }
+
+  /* ---------- Schillernd ---------- */
+  .kw-mochi.schillert svg, .kw-begleiter.schillert .kw-begleiter-bild { filter: drop-shadow(0 0 5px rgba(255, 154, 213, 0.95)) drop-shadow(0 0 10px rgba(156, 216, 255, 0.8)); }
+  .kw-mochi.laune-schillert .kw-sprechblase {
+    border-color: transparent;
+    background: linear-gradient(var(--bg-elevated), var(--bg-elevated)) padding-box, linear-gradient(120deg, #ff9ad5, #ffd9a0, #a8f0c4, #9cd8ff, #d3b0ff) border-box;
+  }
+  .kw-himmel.schillert span { text-shadow: 0 0 8px currentColor, 0 0 16px currentColor; }
+
+  /* ---------- Himmel: vier Gangarten (js/kawaii.js) ---------- */
+  .kw-himmel.gang-fallen span { bottom: auto; top: -48px; }
+  .kw-himmel.gang-ziehen span { bottom: auto; top: var(--y); left: -60px; }
+  .kw-himmel.gang-funkeln span { bottom: auto; top: var(--y); }
 
   @media (prefers-reduced-motion: no-preference) {
     :root[data-kawaii]:not([data-animationen="aus"]) {
@@ -205,6 +323,30 @@
       .kw-mochi.hut-heiligenschein .kw-hut-heiligenschein { transform-box: fill-box; transform-origin: center; animation: kw-f-schweben 2.4s ease-in-out infinite; }
       .kw-mochi.hut-krone .kw-hut-krone { transform-box: fill-box; transform-origin: bottom center; animation: kw-muetze 3s ease-in-out infinite; }
     }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-kawaii]:not([data-animationen="aus"]) {
+      .kw-himmel.gang-fallen span { animation-name: kw-himmel-fallen; }
+      .kw-himmel.gang-ziehen span { animation-name: kw-himmel-ziehen; animation-duration: calc(var(--d) * 1.5); }
+      .kw-himmel.gang-funkeln span { animation-name: kw-himmel-funkeln; animation-duration: calc(var(--d) * 0.28); animation-timing-function: ease-in-out; }
+      .kw-himmel.schillert { animation: kw-regenbogen 9s linear infinite; }
+      &[data-flair="glanz"] :is(.sidebar, body.in-app .tabbar:not([hidden])) { background-size: 300% 100%; animation: kw-gold-glanz 9s linear infinite; }
+      &[data-schiller] :is(.sidebar, body.in-app .tabbar:not([hidden])) { animation: kw-gold-glanz 6s linear infinite; }
+      &[data-schiller] .btn.primary { animation: kw-schiller-knopf 3.4s ease-in-out infinite; }
+      &[data-tapete="schillert"] body:not(.auf-buehne) { animation: kw-tapete-zieht 60s linear infinite; }
+      .kw-mochi.schillert svg, .kw-begleiter.schillert .kw-begleiter-bild { animation: kw-schimmer 4s linear infinite; }
+      .kw-mochi.laune-schillert .kw-sprechblase { animation: kw-regenbogen 5s linear infinite; }
+      .kw-begleiter .kw-begleiter-bild { transform-origin: 50% 100%; animation: kw-atmen 2.8s ease-in-out infinite; }
+      .kw-begleiter.huepft { animation: kw-mochi-hopser 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    }
+  }
+  @keyframes kw-himmel-fallen { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 8% { opacity: var(--o); } 90% { opacity: var(--o); } 100% { transform: translate(var(--w), calc(100vh + 96px)) rotate(320deg); opacity: 0; } }
+  @keyframes kw-himmel-ziehen { 0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: var(--o); } 50% { transform: translate(50vw, calc(var(--w) * 0.4)); } 92% { opacity: var(--o); } 100% { transform: translate(calc(100vw + 120px), 0); opacity: 0; } }
+  @keyframes kw-himmel-funkeln { 0%, 100% { transform: scale(0.4) rotate(-12deg); opacity: 0; } 50% { transform: scale(1.1) rotate(12deg); opacity: var(--o); } }
+  @keyframes kw-schiller-knopf { 0%, 30% { background-position: 130% 0, 0 0; } 70%, 100% { background-position: -40% 0, 0 0; } }
+  @keyframes kw-tapete-zieht { to { background-position: 480px 480px, 0 0, 0 0; } }
+  @keyframes kw-schimmer {
+    0%, 100% { filter: drop-shadow(0 0 5px #ff9ad5) drop-shadow(0 0 11px #ffd9a0); } 33% { filter: drop-shadow(0 0 5px #9cd8ff) drop-shadow(0 0 11px #a8f0c4); } 66% { filter: drop-shadow(0 0 5px #d3b0ff) drop-shadow(0 0 11px #9cd8ff); }
   }
   @keyframes kw-gold-glanz { from { background-position: 0% 0; } to { background-position: 300% 0; } }
   @keyframes kw-regen-schiene { from { background-position: 0 0; } to { background-position: 0 300%; } }

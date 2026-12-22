@@ -183,6 +183,7 @@ function istUnterwegs(z, zeit = berlinZeit()) {
 }
 const TAGE_KURZ = ["", "montags", "dienstags", "mittwochs", "donnerstags", "freitags", "samstags", "sonntags"];
 const MONATE_NAME = ["", "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const aufzaehlen = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} und ${l[l.length - 1]}`);
 function zeitText(z) {
   if (!z) return "";
   const teile = [];
@@ -190,9 +191,11 @@ function zeitText(z) {
   if (z.mond) teile.push("bei Vollmond");
   if (z.tage) {
     const t = z.tage;
-    teile.push(t.length === 5 && t.every((x) => x < 6) ? "werktags" : t.length === 2 && t.includes(6) && t.includes(7) ? "am Wochenende" : t.map((x) => TAGE_KURZ[x]).join(" und "));
+    const folge = t.length > 2 && t.every((x, i) => !i || x === t[i - 1] + 1);
+    teile.push(t.length === 5 && t.every((x) => x < 6) ? "werktags" : t.length === 2 && t.includes(6) && t.includes(7) ? "am Wochenende"
+      : folge ? `${TAGE_KURZ[t[0]]} bis ${TAGE_KURZ[t[t.length - 1]]}` : aufzaehlen(t.map((x) => TAGE_KURZ[x])));
   }
-  if (z.tag) teile.push(z.tage ? `am ${z.tag.join("., ")}.` : `am ${z.tag.join(". und ")}. jedes Monats`);
+  if (z.tag) teile.push(`am ${aufzaehlen(z.tag.map((x) => `${x}.`))}${z.tage ? "" : " jedes Monats"}`);
   if (z.von) teile.push(z.von === z.bis ? `am ${datum(z.von)}` : `${datum(z.von)} bis ${datum(z.bis)}`);
   if (z.mon) teile.push(z.mon.length === 1 ? `im ${MONATE_NAME[z.mon[0]]}` : `${MONATE_NAME[z.mon[0]]} bis ${MONATE_NAME[z.mon[z.mon.length - 1]]}`);
   if (z.min && !z.std) teile.push(z.min[0] === 0 ? `zu jeder vollen Stunde, ${z.min[1]} Minuten lang` : `jede Stunde ab Minute ${z.min[0]}`);
