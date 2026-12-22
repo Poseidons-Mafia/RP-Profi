@@ -46,7 +46,7 @@ const kwZufall = (a, b) => a + Math.random() * (b - a);
 const kwAus = (liste) => liste[Math.floor(Math.random() * liste.length)];
 
 // Ein Ton: Frequenz (auf Wunsch gleitend), weiche Hüllkurve, Wellenform, Vibrato
-function kwNote(ac, { f, bis, t = 0, d = 0.12, typ = "sine", vol = 0.5, vib = 0, vibF = 18, an = 0.008 }) {
+function kwNote(ac, { f, bis, t = 0, d = 0.12, typ = "sine", vol = 0.5, vib = 0, vibF = 18, an = 0.008, ziel = kwMaster }) {
   const start = ac.currentTime + t;
   const o = ac.createOscillator();
   const g = ac.createGain();
@@ -65,7 +65,7 @@ function kwNote(ac, { f, bis, t = 0, d = 0.12, typ = "sine", vol = 0.5, vib = 0,
   g.gain.setValueAtTime(0.0001, start);
   g.gain.exponentialRampToValueAtTime(vol, start + an);
   g.gain.exponentialRampToValueAtTime(0.0001, start + d);
-  o.connect(g).connect(kwMaster);
+  o.connect(g).connect(ziel);
   o.start(start);
   o.stop(start + d + 0.05);
 }
@@ -98,8 +98,8 @@ const KAWAII_KLAENGE = {
   // Klicks und Tasten
   pop: (ac) => {
     // Klick-Klang aus den Glücksboxen (js/kawaii-schatz.js)
-    const eigen = typeof kawaiiKlickKlang === "function" ? kawaiiKlickKlang() : "";
-    if (eigen && KAWAII_KLICK[eigen]) return KAWAII_KLICK[eigen](ac);
+    const eigen = typeof schatzAusgeruestet === "function" ? schatzAusgeruestet("klick") : "";
+    if (eigen && kawaiiKlick(ac, eigen)) return;
     const f = kwZufall(520, 720); kwNote(ac, { f, bis: f * 1.9, d: 0.07, vol: 0.55 });
   },
   tick: (ac) => kwNote(ac, { f: kwZufall(1800, 2200), typ: "triangle", d: 0.03, vol: 0.1 }),
@@ -118,6 +118,8 @@ const KAWAII_KLAENGE = {
   plink: (ac) => { kwNote(ac, { f: 1568, typ: "triangle", d: 0.09, vol: 0.3 }); kwNote(ac, { f: 2093, typ: "triangle", t: 0.05, d: 0.13, vol: 0.22 }); },
   // Seitenwechsel: kleines Glöckchen-Arpeggio, jedes Mal etwas anders
   seite: (ac) => {
+    // Melodie aus den Glücksboxen (js/kawaii-klangkiste.js)
+    if (typeof kawaiiMelodie === "function" && kawaiiMelodie(ac)) return;
     const lauf = kwAus([[72, 76, 79], [74, 79, 83], [79, 76, 84], [72, 79, 84], [76, 79, 83, 88]]);
     lauf.forEach((n, i) => {
       kwNote(ac, { f: kwHz(n), typ: "triangle", t: i * 0.055, d: 0.16, vol: 0.28 });
@@ -184,6 +186,18 @@ const KAWAII_KLAENGE = {
   quak: (ac) => [0, 0.16, 0.3].forEach((t, i) => kwNote(ac, { f: 360 - i * 25, bis: 260 - i * 20, t, d: 0.11, typ: "square", vol: 0.1 })),
   schnecke: (ac) => kwNote(ac, { f: 320, bis: 250, d: 0.9, vol: 0.2, vib: 3, vibF: 3, an: 0.2 }),
   wolke: (ac) => { kwRauschen(ac, { d: 0.9, von: 900, bis: 500, q: 1, vol: 0.14 }); [88, 91, 95].forEach((n, i) => kwNote(ac, { f: kwHz(n), t: 0.1 + i * 0.12, d: 0.3, vol: 0.12 })); },
+  // Tierstimmen für Begleiter und Freunde aus den Glücksboxen
+  wuff: (ac) => [0, 0.18].forEach((t) => { kwNote(ac, { f: 420, bis: 200, t, d: 0.1, typ: "sawtooth", vol: 0.1 }); kwRauschen(ac, { t, d: 0.06, von: 1200, bis: 500, vol: 0.18 }); }),
+  muh: (ac) => kwNote(ac, { f: 150, bis: 205, d: 0.8, typ: "sawtooth", vol: 0.1, vib: 4, vibF: 6, an: 0.12 }),
+  maeh: (ac) => kwNote(ac, { f: 520, bis: 440, d: 0.55, typ: "sawtooth", vol: 0.07, vib: 45, vibF: 17 }),
+  grunz: (ac) => [0, 0.17].forEach((t) => kwNote(ac, { f: 125, bis: 85, t, d: 0.12, typ: "sawtooth", vol: 0.15, vib: 30, vibF: 42 })),
+  gack: (ac) => { [0, 0.1].forEach((t) => kwNote(ac, { f: 480, bis: 430, t, d: 0.06, typ: "square", vol: 0.07 })); kwNote(ac, { f: 620, bis: 900, t: 0.2, d: 0.2, typ: "square", vol: 0.08 }); },
+  bruell: (ac) => { kwNote(ac, { f: 190, bis: 95, d: 0.7, typ: "sawtooth", vol: 0.13, vib: 24, vibF: 27, an: 0.06 }); kwRauschen(ac, { d: 0.6, von: 700, bis: 250, q: 1, vol: 0.16 }); },
+  huhu: (ac) => { kwNote(ac, { f: 400, bis: 370, d: 0.2, vol: 0.28, an: 0.04 }); kwNote(ac, { f: 400, bis: 350, t: 0.3, d: 0.42, vol: 0.28, vib: 5, vibF: 6, an: 0.05 }); },
+  summ: (ac) => kwNote(ac, { f: 230, bis: 250, d: 0.6, typ: "sawtooth", vol: 0.07, vib: 14, vibF: 26 }),
+  plumps: (ac) => { kwNote(ac, { f: 200, bis: 60, d: 0.18, vol: 0.45 }); kwRauschen(ac, { t: 0.03, d: 0.1, von: 500, bis: 200, vol: 0.22 }); },
+  wackel: (ac) => kwNote(ac, { f: 300, bis: 340, d: 0.5, vol: 0.28, vib: 90, vibF: 9 }),
+  scratch: (ac) => [[500, 2600, 0], [2600, 600, 0.09], [600, 3000, 0.2], [3000, 500, 0.28]].forEach(([von, bis, t]) => kwRauschen(ac, { von, bis, t, d: 0.09, q: 4, vol: 0.4 })),
   // Spielereien
   fangen: (ac) => { [84, 88, 91, 96, 100].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: i * 0.045, d: 0.14, vol: 0.28 })); kwNote(ac, { f: kwHz(108), t: 0.25, d: 0.15, vol: 0.08 }); },
   sticker: (ac) => [[72, 0, 0.12], [76, 0.1, 0.12], [79, 0.2, 0.12], [84, 0.32, 0.4]].forEach(([n, t, d]) => { kwNote(ac, { f: kwHz(n), typ: "triangle", t, d, vol: 0.3 }); kwNote(ac, { f: kwHz(n + 12), t, d, vol: 0.06 }); }),
@@ -195,7 +209,7 @@ const KAWAII_KLAENGE = {
   regen: (ac) => { for (let i = 0; i < 14; i++) kwNote(ac, { f: kwHz(88 + Math.floor(Math.random() * 18)), t: i * 0.08 + Math.random() * 0.04, d: 0.12, vol: 0.12 }); },
 };
 
-// Freischaltbare Klick-Klänge (Glücksboxen)
+// Klick-Klänge von Hand; alle weiteren stehen im Katalog (js/kawaii-katalog-*.js, Feld „klang“)
 const KAWAII_KLICK = {
   blubb: (ac) => { const f = kwZufall(260, 340); kwNote(ac, { f, bis: f * 4, d: 0.06, vol: 0.45 }); },
   gloeckchen: (ac) => { const n = kwAus([96, 98, 100, 103]); kwNote(ac, { f: kwHz(n), typ: "triangle", d: 0.22, vol: 0.28 }); kwNote(ac, { f: kwHz(n + 7), d: 0.15, vol: 0.08 }); },
@@ -219,6 +233,22 @@ Object.assign(KAWAII_KLAENGE, {
   enthuell_episch: (ac) => { KAWAII_KLAENGE.zauber(ac); [72, 76, 79, 83, 86].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.2 + i * 0.07, d: 0.35, vol: 0.26 })); },
   enthuell_legendaer: (ac) => { KAWAII_KLAENGE.fanfare(ac); KAWAII_KLAENGE.kaching(ac); },
   enthuell_mythisch: (ac) => { KAWAII_KLAENGE.magie(ac); setTimeout(() => { KAWAII_KLAENGE.fanfare(ac); KAWAII_KLAENGE.regen(ac); }, 350); },
+  // Sondergrade: Sirene, Scherbe, Geist, Schlüpfen, Tee, Chor, Diamant
+  enthuell_fluechtig: (ac) => [0, 0.28, 0.56].forEach((t) => { kwNote(ac, { f: 660, typ: "triangle", t, d: 0.15, vol: 0.28 }); kwNote(ac, { f: 880, typ: "triangle", t: t + 0.14, d: 0.15, vol: 0.28 }); }),
+  enthuell_relikt: (ac) => { kwRauschen(ac, { d: 0.12, von: 5200, bis: 3000, vol: 0.2 }); [2300, 3100, 2700, 3700].forEach((f, i) => kwNote(ac, { f, typ: "triangle", t: i * 0.06, d: 0.22, vol: 0.16 })); [57, 64, 69].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.3 + i * 0.12, d: 0.5, vol: 0.22 })); },
+  enthuell_verflucht: (ac) => { kwNote(ac, { f: 300, bis: 520, d: 0.5, vol: 0.24, vib: 18, vibF: 6, an: 0.1 }); kwNote(ac, { f: 520, bis: 240, t: 0.48, d: 0.7, vol: 0.24, vib: 22, vibF: 6 }); [50, 56].forEach((n) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.1, d: 1, vol: 0.14 })); },
+  enthuell_lebendig: (ac) => { [0, 0.16, 0.26].forEach((t) => kwRauschen(ac, { t, d: 0.05, von: 2600, bis: 1600, vol: 0.3 })); setTimeout(() => KAWAII_KLAENGE.piep(ac), 420); [79, 83, 86, 91].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.75 + i * 0.08, d: 0.2, vol: 0.24 })); },
+  enthuell_gebraut: (ac) => { for (let i = 0; i < 7; i++) { const f = kwZufall(240, 420); kwNote(ac, { f, bis: f * 3.4, t: i * 0.09, d: 0.07, vol: 0.26 }); } kwNote(ac, { f: 1700, bis: 2500, t: 0.6, d: 0.4, vol: 0.12, vib: 30, vibF: 24 }); [72, 76, 79, 84].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.95 + i * 0.09, d: 0.35, vol: 0.26 })); },
+  enthuell_kanzlei: (ac) => { [[60, 64, 67], [65, 69, 72], [67, 71, 74], [72, 76, 79]].forEach((akkord, i) => akkord.forEach((n) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: i * 0.22, d: i === 3 ? 0.9 : 0.24, vol: 0.15 }))); },
+  enthuell_unikat: (ac) => { KAWAII_KLAENGE.enthuell_mythisch(ac); [84, 91, 96, 103, 108].forEach((n, i) => kwNote(ac, { f: kwHz(n), t: 1.3 + i * 0.12, d: 0.7, vol: 0.2 })); },
+  enthuell_wandelbar: (ac) => { [[320, 1250], [1250, 520], [520, 2100]].forEach(([f, bis], i) => kwNote(ac, { f, bis, typ: "triangle", t: i * 0.17, d: 0.2, vol: 0.2 })); kwRauschen(ac, { t: 0.5, d: 0.25, von: 1500, bis: 6500, vol: 0.16 }); [84, 88, 91, 96].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.6 + i * 0.05, d: 0.45, vol: 0.18 })); },
+  enthuell_wander: (ac) => { const g = [67, 71, 74], c = [72, 76, 79]; [[g, 0, 0.13], [g, 0.15, 0.13], [g, 0.3, 0.13], [c, 0.45, 0.4], [g, 0.88, 0.16], [c, 1.06, 0.95]].forEach(([akkord, t, d]) => akkord.forEach((n) => kwNote(ac, { f: kwHz(n), typ: "sawtooth", t, d, vol: 0.085 }))); [0, 0.45, 1.06].forEach((t) => kwRauschen(ac, { t, d: 0.18, von: 5200, bis: 2600, vol: 0.12 })); },
+  enthuell_geschenk: (ac) => { [0, 0.09, 0.2].forEach((t) => kwRauschen(ac, { t, d: 0.1, von: 4200, bis: 1800, vol: 0.2 })); [79, 84, 88, 84, 91, 88, 96].forEach((n, i) => { kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.32 + i * 0.11, d: 0.35, vol: 0.2 }); kwNote(ac, { f: kwHz(n + 12), t: 0.32 + i * 0.11, d: 0.2, vol: 0.07 }); }); },
+  enthuell_orden: (ac) => { for (let i = 0; i < 9; i++) kwRauschen(ac, { t: i * 0.055, d: 0.05, von: 900, bis: 600, vol: 0.1 + i * 0.022 }); [[60, 64, 67], [65, 69, 72], [64, 67, 72], [67, 72, 76]].forEach((akkord, i) => akkord.forEach((n) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: 0.55 + [0, 0.26, 0.52, 0.78][i], d: i === 3 ? 1.1 : 0.27, vol: 0.17 }))); kwNote(ac, { f: 2637, t: 1.45, d: 0.6, vol: 0.12 }); },
+  schillern: (ac) => { for (let i = 0; i < 12; i++) kwNote(ac, { f: kwHz(88 + i * 2), t: i * 0.035, d: 0.2, vol: 0.1 }); },
+  scherbe: (ac) => { kwRauschen(ac, { d: 0.08, von: 6000, bis: 3500, vol: 0.18 }); [2600, 3400, 2950].forEach((f, i) => kwNote(ac, { f, typ: "triangle", t: i * 0.05, d: 0.18, vol: 0.16 })); },
+  schaufel: (ac) => [0, 0.3, 0.6].forEach((t) => { kwRauschen(ac, { t, d: 0.18, von: 900, bis: 300, q: 1, vol: 0.4 }); kwNote(ac, { f: 160, bis: 90, t: t + 0.12, d: 0.12, typ: "triangle", vol: 0.3 }); }),
+  aufguss: (ac) => { kwRauschen(ac, { d: 0.7, von: 700, bis: 2400, q: 1.5, vol: 0.2 }); for (let i = 0; i < 5; i++) { const f = kwZufall(220, 380); kwNote(ac, { f, bis: f * 3, t: 0.2 + i * 0.12, d: 0.07, vol: 0.22 }); } },
 });
 
 // Mindestabstand je Klang, damit schnelle Folgen nicht knattern

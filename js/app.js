@@ -340,7 +340,7 @@ function render() {
     }
   }
   renderNav(route);
-  $("main").querySelectorAll(".tabs").forEach(aktivInsBild);
+  $("main").querySelectorAll(".tabs, .seg-tabs").forEach(aktivInsBild);
   // Sprungmarke (z. B. #/pinnwand → Pinnwand auf der Übersicht) erst nach dem Hochscrollen anfahren
   if (ui.anker) {
     const anker = ui.anker;

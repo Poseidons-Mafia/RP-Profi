@@ -79,13 +79,21 @@ function kawaiiFunken(x, y, { anzahl = 8, zeichen = ["♥", "♡", "✦", "✿",
 let himmelEl = null;
 function himmel(an) {
   if (!an) { if (himmelEl) { himmelEl.remove(); himmelEl = null; } return; }
-  if (himmelEl) return;
+  const wahl = typeof schatzAusgeruestet === "function" ? schatzAusgeruestet("himmel") : "";
+  const eigen = wahl && typeof kawaiiHimmel === "function" ? kawaiiHimmel() : null; // aus den Glücksboxen
+  const stand = eigen ? `${wahl}:${eigen.form ?? ""}:${eigen.schillert}` : wahl;
+  if (himmelEl && himmelEl.dataset.wahl === stand) return;
+  if (himmelEl) himmelEl.remove();
   himmelEl = document.createElement("div");
+  himmelEl.dataset.wahl = stand;
   himmelEl.className = "kw-himmel";
   himmelEl.setAttribute("aria-hidden", "true");
   // Jahreszeit: Schnee im Winter, Blüten im Frühling, Herzen im Februar
   const monat = new Date().getMonth() + 1;
-  const zeichen = monat === 12 || monat === 1 ? ["❄", "♡", "❅", "✦", "❆", "♥", "❄", "⋆", "❅"]
+  const farben = eigen && eigen.farben ? eigen.farben : KAWAII_FARBEN;
+  if (eigen) himmelEl.classList.add("gang-" + (eigen.gang || "steigen"));
+  if (eigen && eigen.schillert) himmelEl.classList.add("schillert");
+  const zeichen = eigen ? eigen.zeichen : monat === 12 || monat === 1 ? ["❄", "♡", "❅", "✦", "❆", "♥", "❄", "⋆", "❅"]
     : monat === 2 ? ["♡", "♥", "💕", "♡", "✦", "♥"]
     : monat >= 3 && monat <= 5 ? ["✿", "❀", "♡", "✿", "❀", "✦", "✿"]
     : monat === 10 ? ["✦", "♡", "☆", "✧", "⋆", "♥"]
@@ -97,7 +105,8 @@ function himmel(an) {
     const dauer = 16 + Math.random() * 16;
     s.style.setProperty("--x", (Math.random() * 100).toFixed(1) + "%");
     s.style.setProperty("--s", (12 + Math.random() * 18).toFixed(0) + "px");
-    s.style.setProperty("--c", KAWAII_FARBEN[i % KAWAII_FARBEN.length]);
+    s.style.setProperty("--y", (Math.random() * 96).toFixed(1) + "%");
+    s.style.setProperty("--c", farben[i % farben.length]);
     s.style.setProperty("--d", dauer.toFixed(1) + "s");
     s.style.setProperty("--v", (-Math.random() * dauer).toFixed(1) + "s");
     s.style.setProperty("--w", (Math.random() * 120 - 60).toFixed(0) + "px");
@@ -119,9 +128,11 @@ function kawaiiAktualisieren() {
   himmel(kawaiiBewegung());
   if (kawaiiAn()) mochi();
   else if (mochiEl) mochiEl.classList.remove("spricht");
+  if (typeof begleiterZeigen === "function") begleiterZeigen();
   if (typeof themeFarbeSetzen === "function") themeFarbeSetzen();
   kawaiiTitel();
   kawaiiKnoepfe();
+  if (kawaiiAn() && typeof schatzAnwenden === "function" && !katalogBereit()) schatzAnwenden(); // holt die Sammelstücke nach und zieht Mochi an
 }
 
 (function () {
@@ -174,8 +185,10 @@ function kawaiiAktualisieren() {
       s.textContent = eff ? kwAus(eff.zeichen) : Math.random() < 0.5 ? "✦" : Math.random() < 0.5 ? "⋆" : "♡";
       s.style.left = e.clientX + 8 + "px";
       s.style.top = e.clientY + 10 + "px";
-      s.style.setProperty("--c", kwAus(eff ? eff.farben : KAWAII_FARBEN));
-      s.style.setProperty("--s", (9 + Math.random() * 7).toFixed(0) + "px");
+      // Ein schillernder Mauszeiger zieht einen Regenbogen hinter sich her
+      const regenbogen = document.documentElement.dataset.zeiger === "schillert";
+      s.style.setProperty("--c", regenbogen ? `hsl(${Math.round(jetzt / 9) % 360} 95% 62%)` : kwAus(eff ? eff.farben : KAWAII_FARBEN));
+      s.style.setProperty("--s", ((regenbogen ? 13 : 9) + Math.random() * 7).toFixed(0) + "px");
       document.body.append(s);
       spuren++;
       s.addEventListener("animationend", () => { s.remove(); spuren--; }, { once: true });

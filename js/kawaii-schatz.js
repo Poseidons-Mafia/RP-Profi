@@ -1,141 +1,19 @@
 // =============================================================
-//  Wiwang Law – Schatzkammer ✦ (Glitzer, Belohnungen, Ausrüstung)
-//  Seite: js/boxen.js · Gestaltung: css/12-boxen.css, css/13-kawaii-designs.css
+//  Wiwang Law – Schatzkammer ✦ (Glitzer, Spielstand, Ausrüstung)
+//  Seite: js/boxen.js, js/boxen-sonder.js · Katalog: js/kawaii-katalog*.js
+//  Gestaltung: css/12-boxen.css, css/13-kawaii-designs.css, css/14-boxen-sonder.css
 //
 //  Reiner Zeitvertreib ohne echtes Geld: Glitzer (✦) gibt es fürs Benutzen
 //  der Website (Tagesbonus, Glücksherzen, Sticker, Mochi, Seitenwechsel,
 //  Anlegen …). Damit öffnet man Überraschungsboxen.
 //  Spielstand liegt nur in der Datenbank (kawaii_schatz). Seit Update 32 rechnet
-//  ausschließlich der Server: Boxen, Bonus, Verdienen, Ausrüsten
+//  ausschließlich der Server: Boxen, Bonus, Verdienen, Ausrüsten, Brauen
 //  sind Datenbankfunktionen (würfeln, prüfen, begrenzen). Der Browser zeigt nur an.
 //  Aufladungen der Verwaltung (Recht „glitzer_schreiben“) wirken sofort.
 //
-//  Belohnungen in sechs Seltenheiten: Sticker, Klick-Klänge, Designs,
-//  Mochi-Fell, Mochi-Hüte, Glitzer-Effekte, Freunde, Titel und Glitzer.
 //  Doppelte gibt es als Glitzer zurück. Nach 40 Boxen ohne Legendär ist
 //  die nächste mindestens Legendär (Glücksgarantie).
 // =============================================================
-
-
-const SELTENHEITEN = [
-  { id: "gewoehnlich", name: "Gewöhnlich", farbe: "#a39cb0", rueck: 10 },
-  { id: "ungewoehnlich", name: "Ungewöhnlich", farbe: "#2fb784", rueck: 25 },
-  { id: "selten", name: "Selten", farbe: "#3d86ff", rueck: 60 },
-  { id: "episch", name: "Episch", farbe: "#9b51ff", rueck: 150 },
-  { id: "legendaer", name: "Legendär", farbe: "#f5a400", rueck: 500 },
-  { id: "mythisch", name: "Mythisch", farbe: "#ff3d9a", rueck: 2000 },
-];
-const SELTEN_RANG = Object.fromEntries(SELTENHEITEN.map((s, i) => [s.id, i]));
-const seltenheit = (id) => SELTENHEITEN.find((s) => s.id === id) || SELTENHEITEN[0];
-
-const BOXEN = [
-  { id: "holz", name: "Holzkiste", preis: 100, text: "Klein, aber fein. Für zwischendurch.",
-    chancen: { gewoehnlich: 62, ungewoehnlich: 26, selten: 9, episch: 2.5, legendaer: 0.45, mythisch: 0.05 } },
-  { id: "bonbon", name: "Bonbon-Box", preis: 250, text: "Süß verpackt, mehr Seltenes drin.",
-    chancen: { gewoehnlich: 35, ungewoehnlich: 35, selten: 20, episch: 7.5, legendaer: 2.2, mythisch: 0.3 } },
-  { id: "sterne", name: "Sternenkiste", preis: 600, text: "Garantiert mindestens Selten.",
-    chancen: { selten: 60, episch: 30, legendaer: 8.5, mythisch: 1.5 } },
-  { id: "mythos", name: "Mythos-Truhe", preis: 1500, text: "Garantiert mindestens Episch. Funkelt verdächtig.",
-    chancen: { episch: 70, legendaer: 25, mythisch: 5 } },
-];
-
-const SCHATZ_TYPEN = {
-  design: { name: "Designs", einzeln: "Design", ausruestbar: true },
-  fell: { name: "Mochi-Fell", einzeln: "Mochi-Fell", ausruestbar: true },
-  hut: { name: "Mochi-Hüte", einzeln: "Mochi-Hut", ausruestbar: true },
-  effekt: { name: "Glitzer-Effekte", einzeln: "Glitzer-Effekt", ausruestbar: true },
-  klick: { name: "Klick-Klänge", einzeln: "Klick-Klang", ausruestbar: true },
-  titel: { name: "Titel", einzeln: "Titel", ausruestbar: true },
-  freund: { name: "Freunde", einzeln: "Freund", ausruestbar: false },
-  sticker: { name: "Box-Sticker", einzeln: "Sticker", ausruestbar: false },
-  glitzer: { name: "Glitzer", einzeln: "Glitzer", ausruestbar: false },
-};
-
-// farben: Vorschau [Akzent, Zweitfarbe]; zeichen/farben bei Effekten; wert bei Glitzer
-const BELOHNUNGEN = [
-  // ---- Gewöhnlich ----
-  { id: "g-50", typ: "glitzer", s: "gewoehnlich", name: "Handvoll Glitzer", emoji: "✦", wert: 50 },
-  { id: "st-erdbeere", typ: "sticker", s: "gewoehnlich", name: "Erdbeere", emoji: "🍓" },
-  { id: "st-dango", typ: "sticker", s: "gewoehnlich", name: "Dango", emoji: "🍡" },
-  { id: "st-cupcake", typ: "sticker", s: "gewoehnlich", name: "Cupcake", emoji: "🧁" },
-  { id: "st-bonbon", typ: "sticker", s: "gewoehnlich", name: "Bonbon", emoji: "🍬" },
-  { id: "st-teddy", typ: "sticker", s: "gewoehnlich", name: "Teddy", emoji: "🧸" },
-  { id: "st-onigiri", typ: "sticker", s: "gewoehnlich", name: "Onigiri", emoji: "🍙" },
-  { id: "st-tee", typ: "sticker", s: "gewoehnlich", name: "Teekanne", emoji: "🫖" },
-  { id: "st-klammer", typ: "sticker", s: "gewoehnlich", name: "Büroklammer-chan", emoji: "📎" },
-  { id: "kl-blubb", typ: "klick", s: "gewoehnlich", name: "Blubberblasen", emoji: "🫧" },
-  { id: "ti-glueckskeks", typ: "titel", s: "gewoehnlich", name: "Glückskeks", emoji: "🥠" },
-  // ---- Ungewöhnlich ----
-  { id: "g-120", typ: "glitzer", s: "ungewoehnlich", name: "Glitzerbeutel", emoji: "👛", wert: 120 },
-  { id: "st-panda", typ: "sticker", s: "ungewoehnlich", name: "Panda", emoji: "🐼" },
-  { id: "st-fuchs", typ: "sticker", s: "ungewoehnlich", name: "Fuchs", emoji: "🦊" },
-  { id: "st-frosch", typ: "sticker", s: "ungewoehnlich", name: "Frosch", emoji: "🐸" },
-  { id: "st-ballon", typ: "sticker", s: "ungewoehnlich", name: "Ballon", emoji: "🎈" },
-  { id: "st-paragraph", typ: "sticker", s: "ungewoehnlich", name: "§-chan", emoji: "📜" },
-  { id: "st-hammer", typ: "sticker", s: "ungewoehnlich", name: "Richterhammer", emoji: "🔨" },
-  { id: "kl-gloeckchen", typ: "klick", s: "ungewoehnlich", name: "Glöckchen", emoji: "🔔" },
-  { id: "kl-xylophon", typ: "klick", s: "ungewoehnlich", name: "Xylophon", emoji: "🎶" },
-  { id: "ef-herzen", typ: "effekt", s: "ungewoehnlich", name: "Herzchenregen", emoji: "💕", zeichen: ["♥", "♡", "💕"], farben: ["#ff6fb0", "#ff8cc6", "#ffb3d1"] },
-  { id: "fe-schoko", typ: "fell", s: "ungewoehnlich", name: "Schoko-Mochi", emoji: "🍫", farben: ["#e8c4a8", "#c79a7a"] },
-  { id: "ti-hasenfreund", typ: "titel", s: "ungewoehnlich", name: "Hasenfreund*in", emoji: "🐰" },
-  // ---- Selten ----
-  { id: "g-300", typ: "glitzer", s: "selten", name: "Glitzerschatz", emoji: "💰", wert: 300 },
-  { id: "st-wal", typ: "sticker", s: "selten", name: "Wal", emoji: "🐳" },
-  { id: "st-planet", typ: "sticker", s: "selten", name: "Planet", emoji: "🪐" },
-  { id: "st-richterin", typ: "sticker", s: "selten", name: "Richter-Mochi", emoji: "🧑‍⚖️" },
-  { id: "kl-gummiente", typ: "klick", s: "selten", name: "Gummiente", emoji: "🐤" },
-  { id: "kl-retro", typ: "klick", s: "selten", name: "Retro-Piep", emoji: "👾" },
-  { id: "ef-blasen", typ: "effekt", s: "selten", name: "Seifenblasen", emoji: "🫧", zeichen: ["○", "◦", "°", "○"], farben: ["#7cc4ff", "#a8e6ff", "#c3a6ff"] },
-  { id: "ef-schnee", typ: "effekt", s: "selten", name: "Schneegestöber", emoji: "❄️", zeichen: ["❄", "❅", "❆"], farben: ["#9cc7ff", "#bfe3ff", "#c4aeff"] },
-  { id: "de-minze", typ: "design", s: "selten", name: "Bonbon Minze", emoji: "🌿", farben: ["#5fd3b0", "#7cc4ff"] },
-  { id: "de-pfirsich", typ: "design", s: "selten", name: "Pfirsich", emoji: "🍑", farben: ["#ffb38a", "#ff8fa3"] },
-  { id: "de-lavendel", typ: "design", s: "selten", name: "Lavendelwolke", emoji: "💜", farben: ["#c3a6ff", "#9fb4ff"] },
-  { id: "hu-brille", typ: "hut", s: "selten", name: "Streber-Brille", emoji: "🤓" },
-  { id: "hu-bluemchen", typ: "hut", s: "selten", name: "Blümchen", emoji: "🌼" },
-  { id: "fe-minze", typ: "fell", s: "selten", name: "Minz-Mochi", emoji: "🍃", farben: ["#d4f5ea", "#8fd9bf"] },
-  { id: "fe-lavendel", typ: "fell", s: "selten", name: "Lavendel-Mochi", emoji: "🪻", farben: ["#e8dcff", "#b69cff"] },
-  { id: "fr-frosti", typ: "freund", s: "selten", name: "Frosti der Pinguin", emoji: "🐧" },
-  { id: "ti-boxfan", typ: "titel", s: "selten", name: "Box-Fan", emoji: "📦" },
-  // ---- Episch ----
-  { id: "g-700", typ: "glitzer", s: "episch", name: "Glitzertruhe", emoji: "💎", wert: 700 },
-  { id: "st-drache", typ: "sticker", s: "episch", name: "Drache", emoji: "🐉" },
-  { id: "st-kristall", typ: "sticker", s: "episch", name: "Kristallkugel", emoji: "🔮" },
-  { id: "kl-laser", typ: "klick", s: "episch", name: "Laser pew pew", emoji: "🔫" },
-  { id: "kl-harfe", typ: "klick", s: "episch", name: "Engelsharfe", emoji: "🪽" },
-  { id: "ef-blueten", typ: "effekt", s: "episch", name: "Kirschblüten", emoji: "🌸", zeichen: ["✿", "❀", "🌸"], farben: ["#ffb3d1", "#ff8cc6", "#fff0f6"] },
-  { id: "ef-feuerwerk", typ: "effekt", s: "episch", name: "Feuerwerk", emoji: "🎆", zeichen: ["✷", "✸", "✺", "✹", "✦"], farben: ["#ff3d9a", "#ffd36b", "#7ee0c3", "#6ec6ff", "#b69cff"], extra: 6 },
-  { id: "de-ozean", typ: "design", s: "episch", name: "Ozean", emoji: "🌊", farben: ["#5ec8f2", "#7be0d6"] },
-  { id: "de-matcha", typ: "design", s: "episch", name: "Matcha Latte", emoji: "🍵", farben: ["#a8d672", "#e6d27a"] },
-  { id: "de-erdbeermilch", typ: "design", s: "episch", name: "Erdbeermilch", emoji: "🍓", farben: ["#ff9ab5", "#ffd0a8"] },
-  { id: "de-vaporwave", typ: "design", s: "episch", name: "Vaporwave", emoji: "🌴", farben: ["#ff71ce", "#01cdfe"] },
-  { id: "hu-zauberhut", typ: "hut", s: "episch", name: "Zauberhut", emoji: "🧙" },
-  { id: "hu-kopfhoerer", typ: "hut", s: "episch", name: "Kopfhörer", emoji: "🎧" },
-  { id: "fe-mondstein", typ: "fell", s: "episch", name: "Mondstein-Mochi", emoji: "🌙", farben: ["#d9d6e8", "#9d98b8"] },
-  { id: "fe-geist", typ: "fell", s: "episch", name: "Geister-Mochi", emoji: "👻", farben: ["#f4f0ff", "#c4aeff"] },
-  { id: "ti-profi", typ: "titel", s: "episch", name: "Kawaii-Profi", emoji: "🎀" },
-  // ---- Legendär ----
-  { id: "g-2000", typ: "glitzer", s: "legendaer", name: "Glitzerberg", emoji: "🏔️", wert: 2000 },
-  { id: "st-krone", typ: "sticker", s: "legendaer", name: "Krone", emoji: "👑" },
-  { id: "st-pokal", typ: "sticker", s: "legendaer", name: "Pokal", emoji: "🏆" },
-  { id: "kl-orchester", typ: "klick", s: "legendaer", name: "Orchester", emoji: "🎻" },
-  { id: "ef-muenzen", typ: "effekt", s: "legendaer", name: "Goldregen", emoji: "🪙", zeichen: ["🪙", "✦", "★"], farben: ["#ffd36b", "#ffb703", "#fff3b0"], extra: 3 },
-  { id: "de-gold", typ: "design", s: "legendaer", name: "Goldrausch", emoji: "🥇", farben: ["#ffd36b", "#ffb37a"] },
-  { id: "de-galaxie", typ: "design", s: "legendaer", name: "Galaxie", emoji: "🌌", farben: ["#b79cff", "#6ee7ff"] },
-  { id: "de-gameboy", typ: "design", s: "legendaer", name: "8-Bit", emoji: "🎮", farben: ["#9bbc0f", "#306230"] },
-  { id: "hu-krone", typ: "hut", s: "legendaer", name: "Krone", emoji: "👑" },
-  { id: "hu-zylinder", typ: "hut", s: "legendaer", name: "Nigels Zylinder", emoji: "🎩" },
-  { id: "fe-gold", typ: "fell", s: "legendaer", name: "Gold-Mochi", emoji: "✨", farben: ["#ffe7a0", "#e0b000"] },
-  { id: "ti-baron", typ: "titel", s: "legendaer", name: "Box-Baron*in", emoji: "🎩" },
-  // ---- Mythisch ----
-  { id: "g-10000", typ: "glitzer", s: "mythisch", name: "Glitzer-Jackpot", emoji: "🌠", wert: 10000 },
-  { id: "de-regenbogen", typ: "design", s: "mythisch", name: "Regenbogen", emoji: "🌈", farben: ["#ff6fb0", "#6ec6ff"] },
-  { id: "hu-heiligenschein", typ: "hut", s: "mythisch", name: "Heiligenschein", emoji: "😇" },
-  { id: "fe-regenbogen", typ: "fell", s: "mythisch", name: "Regenbogen-Mochi", emoji: "🦄", farben: ["#ff9ad5", "#9cc7ff"] },
-  { id: "ef-regenbogen", typ: "effekt", s: "mythisch", name: "Regenbogenspur", emoji: "🌈", zeichen: ["★", "♥", "✦", "●"], farben: ["#ff3d6e", "#ff9f43", "#ffd93d", "#3ddc97", "#3d9dff", "#a35cff"], extra: 4 },
-  { id: "fr-glitzerhuf", typ: "freund", s: "mythisch", name: "Einhorn Glitzerhuf", emoji: "🦄" },
-  { id: "ti-legende", typ: "titel", s: "mythisch", name: "Legende von Wiwang", emoji: "🌟" },
-];
-const belohnung = (id) => BELOHNUNGEN.find((b) => b.id === id) || null;
 
 const TAGESBONUS = [50, 80, 120, 160, 220, 300, 500];
 
@@ -144,7 +22,13 @@ const TAGESBONUS = [50, 80, 120, 160, 220, 300, 500];
 // Bonus, Verdienen, Ausrüsten) ist ein Aufruf einer Datenbankfunktion, die würfelt,
 // prüft und den neuen Stand zurückgibt. Hier liegt nur die Anzeige-Kopie.
 const SCHATZ_LEER = () => ({ glitzer: 0, besitz: {}, aus: {}, gutscheine: {}, stats: {}, mitleid: 0, willkommen: true, sticker: [],
-  bonus_offen: false, bonus_serie: 0, bonus_naechster: 1, passiv_heute: 0 });
+  bonus_offen: false, bonus_serie: 0, bonus_naechster: 1, passiv_heute: 0,
+  // seit Update 36 (regeln: 36): Scherben, Glanz, Wachstum, Rezepte, Alben, Gemeinschaft
+  regeln: 0, scherben: {}, schillernd: {}, wachstum: {}, rezepte: {}, alben: {}, aus_seit: {}, wahl: null, kapsel: null, kanzlei: {}, unikate: {},
+  // Wanderpokale (wer sie gerade hat), Geschenke zum Weitergeben, ungeöffnete Post, Zähler für die Orden
+  pokale: {}, geschenke: {}, post: [], zaehler: {} });
+// Kennt der Server die neuen Boxen und Grade schon? (Solange nicht, zeigt die Seite nur die vier alten Boxen.)
+const schatzNeu = () => (schatz().regeln || 0) >= 36;
 let schatzCache = SCHATZ_LEER();
 let schatzNutzer = null;
 let schatzDbBereit = false;
@@ -156,7 +40,8 @@ function schatz() {
 function schatzUebernehmen(z) {
   if (!z || typeof z !== "object") return;
   schatzCache = Object.assign(SCHATZ_LEER(), z);
-  for (const k of ["besitz", "aus", "gutscheine", "stats"]) if (!schatzCache[k] || typeof schatzCache[k] !== "object" || Array.isArray(schatzCache[k])) schatzCache[k] = {};
+  for (const k of ["besitz", "aus", "gutscheine", "stats", "scherben", "schillernd", "wachstum", "rezepte", "alben", "aus_seit", "kanzlei", "unikate", "pokale", "geschenke", "zaehler"]) if (!schatzCache[k] || typeof schatzCache[k] !== "object" || Array.isArray(schatzCache[k])) schatzCache[k] = {};
+  if (!Array.isArray(schatzCache.post)) schatzCache.post = [];
   schatzAnzeige();
   schatzAnwenden();
 }
@@ -217,6 +102,7 @@ async function schatzAbholen() {
 const glitzerText = (n) => Number(n || 0).toLocaleString("de-DE");
 function schatzBesitzt(id) { return !!schatz().besitz[id]; }
 function schatzAusgeruestet(typ) { return schatz().aus[typ] || ""; }
+function schatzSchillert(id) { return !!id && !!schatz().schillernd[id]; }
 
 // ---------- Nebenbei verdienen: der Server entscheidet, wie viel es gibt ----------
 // art: seite, herz, streicheln, fuettern, freund, freund_selten, nigel, angelegt, bezahlt, sticker (detail = Sticker-ID)
@@ -257,11 +143,16 @@ function schatzSeltenheitWuerfeln(chancen) {
   for (const [s, w] of Object.entries(chancen)) { if ((r -= w) <= 0) return s; }
   return Object.keys(chancen)[0];
 }
-function schatzFueller(boxId) {
-  const box = BOXEN.find((b) => b.id === boxId) || BOXEN[0];
-  const st = schatzSeltenheitWuerfeln(box.chancen);
-  const pool = BELOHNUNGEN.filter((b) => b.s === st);
-  return pool[Math.floor(Math.random() * pool.length)];
+const schatzWochentag = () => (new Date(berlinZeit()).getUTCDay() + 6) % 7; // 0 = Montag
+function schatzFueller(boxId, thema = "") {
+  const box = boxNachId(boxId) || BOXEN[0];
+  const typen = box.typen && box.typen[schatzWochentag()], nurNeu = box.regel === "neu" || box.regel === "tausch";
+  for (let i = 0; i < 6; i++) {
+    const st = schatzSeltenheitWuerfeln(box.chancen);
+    const pool = BELOHNUNGEN.filter((b) => b.s === st && (!thema || b.thema === thema) && (!typen || typen.includes(b.typ)) && !(nurNeu && (b.typ === "glitzer" || schatzBesitzt(b.id))));
+    if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+  }
+  return BELOHNUNGEN[Math.floor(Math.random() * BELOHNUNGEN.length)];
 }
 
 // ---------- Ausrüsten (prüft der Server) ----------
@@ -275,17 +166,55 @@ async function schatzAusruesten(id) {
 }
 async function schatzAblegen(typ) { await schatzRpc("kawaii_ausruesten", { p_typ: typ, p_id: "" }); }
 function schatzAnwenden() {
-  const design = schatzAusgeruestet("design").replace(/^de-/, "");
-  if (design) document.documentElement.setAttribute("data-design", design);
-  else document.documentElement.removeAttribute("data-design");
-  try { if (design) localStorage.setItem("wiwang-kawaii-design", design); else localStorage.removeItem("wiwang-kawaii-design"); } catch {}
+  if (!katalogBereit()) { if (kawaiiAn()) katalogHolen().catch((e) => console.warn("Glücksboxen:", e.message)); return; } // ruft sich danach selbst wieder auf
+  designAnwenden();
+  tapeteAnwenden();
+  zeigerAnwenden();
   if (typeof mochiAccessoire === "function") mochiAccessoire();
+  begleiterZeigen();
+  if (typeof himmel === "function" && typeof kawaiiBewegung === "function") himmel(kawaiiBewegung());
   if (typeof themeFarbeSetzen === "function") themeFarbeSetzen();
 }
-// Für js/kawaii.js (Klick-Funken und Funkelspur) und js/kawaii-toene.js (Klick-Klang)
-function kawaiiEffekt() { const b = belohnung(schatzAusgeruestet("effekt")); return b && b.zeichen ? b : null; }
-function kawaiiKlickKlang() { return schatzAusgeruestet("klick").replace(/^kl-/, ""); }
+// Für js/kawaii.js (Klick-Funken und Funkelspur)
+function kawaiiEffekt() {
+  const b = belohnung(schatzAusgeruestet("effekt"));
+  if (!b || !b.zeichen) return null;
+  return schatzSchillert(b.id) ? { ...b, extra: (b.extra || 0) + 5, farben: [...b.farben, "#ff3d6e", "#ffd93d", "#3ddc97", "#3d9dff", "#a35cff"] } : b;
+}
 function schatzTitel() { const b = belohnung(schatzAusgeruestet("titel")); return b ? b.name : ""; }
+// Verfluchtes, das heute Schmerzensgeld bringt (mindestens seit gestern angelegt, höchstens fünf Teile)
+function schatzSchmerzensgeld() {
+  const heute = new Date(berlinZeit()).toISOString().slice(0, 10);
+  const teile = Object.entries(schatz().aus).filter(([, id]) => id && (belohnung(id) || {}).s === "verflucht");
+  const reif = teile.filter(([typ]) => String(schatz().aus_seit[typ] || "9999") < heute);
+  return { getragen: teile.length, reif: reif.length, betrag: Math.min(5, reif.length) * 30 };
+}
+
+// Wanderpokale zahlen Preisgeld, solange sie bei einem stehen
+function schatzPreisgeld() {
+  const n = Object.values(schatz().pokale).filter((p) => p && p.ich).length;
+  return { pokale: n, betrag: Math.min(5, n) * 40 };
+}
+// Womit man in der Tauschkiste bezahlt: alles, was man mehr als einmal hat
+const schatzDoppelte = () => Object.values(schatz().besitz).reduce((a, n) => a + Math.max(0, n - 1), 0);
+// Was Lückenfüller und Tauschkiste noch liefern können
+const schatzLuecken = () => BELOHNUNGEN.filter((b) => b.typ !== "glitzer" && !seltenheit(b.s).sonder && !schatzBesitzt(b.id)).length;
+// Orden, deren Aufgabe geschafft ist
+const schatzOrdenOffen = () => (schatzNeu() ? BELOHNUNGEN.filter((b) => b.s === "orden" && !schatzBesitzt(b.id) && (schatz().zaehler[b.aufgabe] || 0) >= b.teile) : []);
+// Wandelbares wechselt von allein die Gestalt, auch mitten bei der Arbeit
+function schatzVerwandeln() {
+  if (!katalogBereit()) return;
+  const an = Object.values(schatz().aus), neu = wandeln().filter((id) => an.includes(id));
+  if (!neu.length) return;
+  schatzAnwenden();
+  // Offene Boxen-Seite: Titel und Garderobe zeigen (nicht, solange dort gerade etwas eingegeben wird)
+  const el = document.activeElement;
+  if (typeof parseRoute === "function" && parseRoute().page === "boxen" && !document.querySelector("dialog[open], .bx-buehne") && !(el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))) render();
+  if (!kawaiiAn() || typeof mochiSagt !== "function") return;
+  const sichtbar = neu.map(belohnung).find((b) => !["titel", "klick", "melodie", "spruch"].includes(b.typ)), titel = neu.map(belohnung).find((b) => b.typ === "titel");
+  if (sichtbar) mochiSagt(`Huch! „${sichtbar.name}“ sieht plötzlich anders aus! 🎭`, 3600);
+  else if (titel) mochiSagt(`Dein Titel hat sich verwandelt: ${titel.name}! 🎭`, 3600);
+}
 
 // ---------- Tagesbonus und Willkommensgeschenk (Server) ----------
 function schatzTagesbonusOffen() { return schatzDbBereit && !!schatz().bonus_offen; }
@@ -307,11 +236,15 @@ function schatzAnzeige() {
   if (!pille) return;
   const s = schatz();
   pille.querySelector(".kw-glitzer-zahl").textContent = glitzerText(s.glitzer);
+  const konto = document.querySelector(".bx-glitzer strong"); // großer Zähler auf der Seite „Glücksboxen“
+  if (konto) konto.textContent = glitzerText(s.glitzer);
   const offen = schatzTagesbonusOffen();
   pille.classList.toggle("bonus", offen);
   pille.title = `${glitzerText(s.glitzer)} Glitzer – zu den Glücksboxen${offen ? " (Tagesbonus wartet!)" : ""}`;
   pille.setAttribute("aria-label", pille.title);
 }
+
+if (BELOHNUNGEN.length) { katalogFertig(); freundeAnmelden(); } // im Kawaii-Modus schon da (index.html), sonst später: katalogHolen()
 
 (function () {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schatzAnzeige); else schatzAnzeige();
@@ -326,8 +259,9 @@ function schatzAnzeige() {
     schatzAnzeige();
     schatzLaden();
   });
-  setInterval(schatzAbholen, 60000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") schatzAbholen(); });
+  const nachsehen = () => { schatzVerwandeln(); schatzAbholen(); };
+  setInterval(nachsehen, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") nachsehen(); });
 
   // Nebenbei verdienen (nur im Kawaii-Modus, höchstens 400 ✦ am Tag)
   window.addEventListener("hashchange", () => kawaiiGlitzer("seite"));

@@ -1,7 +1,8 @@
 /* =============================================================
    Wiwang Law – Glücksboxen ✦ (js/boxen.js, js/kawaii-schatz.js)
-   Seltenheiten, Boxen, Bühne mit Gewinnband,
-   Sammlung, Glitzer-Anzeige in der Kopfzeile. Layer „kawaii“.
+   Farben der Grade, Boxen, Bühne mit Gewinnband, Kacheln der Sammlung,
+   Glitzer-Anzeige in der Kopfzeile. Layer „kawaii“.
+   Sammlung, Teekessel, Vitrine, Grade: css/14-boxen-sonder.css
    ============================================================= */
 
 @layer kawaii {
@@ -13,6 +14,21 @@
     --s-legendaer: #f5a400;
     --s-mythisch: #ff3d9a;
     --s-regenbogen: linear-gradient(135deg, #ff3d6e, #ff9f43, #ffd93d, #3ddc97, #3d9dff, #a35cff);
+    /* Sondergrade */
+    --s-fluechtig: #2f7de0;
+    --s-relikt: #c8693c;
+    --s-verflucht: #5f9e3a;
+    --s-lebendig: #12a88a;
+    --s-gebraut: #a0703a;
+    --s-kanzlei: #d9803b;
+    --s-wandelbar: #c2459c;
+    --s-wander: #c99a1a;
+    --s-geschenk: #e0485e;
+    --s-orden: #a63a4a;
+    --s-unikat: #5b6b8c;
+    --s-diamant: linear-gradient(135deg, #7fd4ff, #fff 35%, #c9b8ff 60%, #ffd6f0 80%, #9cf0ff);
+    --s-schillernd: #c04fd6;
+    --s-perlmutt: linear-gradient(120deg, #ff9ad5, #ffd9a0, #c9ffd8, #9cd8ff, #d3b0ff, #ff9ad5);
   }
   .s-gewoehnlich { --s: var(--s-gewoehnlich); }
   .s-ungewoehnlich { --s: var(--s-ungewoehnlich); }
@@ -20,6 +36,18 @@
   .s-episch { --s: var(--s-episch); }
   .s-legendaer { --s: var(--s-legendaer); }
   .s-mythisch { --s: var(--s-mythisch); }
+  .s-fluechtig { --s: var(--s-fluechtig); }
+  .s-relikt { --s: var(--s-relikt); }
+  .s-verflucht { --s: var(--s-verflucht); }
+  .s-lebendig { --s: var(--s-lebendig); }
+  .s-gebraut { --s: var(--s-gebraut); }
+  .s-kanzlei { --s: var(--s-kanzlei); }
+  .s-wandelbar { --s: var(--s-wandelbar); }
+  .s-wander { --s: var(--s-wander); }
+  .s-geschenk { --s: var(--s-geschenk); }
+  .s-orden { --s: var(--s-orden); }
+  .s-unikat { --s: var(--s-unikat); }
+  .s-schillernd { --s: var(--s-schillernd); }
 
   /* ---------- Glitzer-Anzeige in der Kopfzeile ---------- */
   .kw-glitzer-pille { display: none; }
@@ -58,6 +86,7 @@
   .bx-glitzer small { font-weight: 700; }
   .bx-glitzer-zeichen { color: #f5a400; font-size: 1.3rem; }
   .bx-titel { padding: 4px 12px; border-radius: var(--radius-pill); background: var(--brand-gold-soft); color: var(--brand-gold-text); font-weight: 800; font-size: 0.85rem; }
+  .bx-titel.schillert { border: 2px solid transparent; background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-perlmutt) border-box; box-shadow: 0 0 12px rgba(211, 176, 255, 0.55); }
   .bx-hinweis { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: var(--space-4); }
   .bx-hinweis > span { font-size: 2rem; }
   .bx-hinweis p { flex: 1; min-width: 220px; margin: 0; }
@@ -76,19 +105,65 @@
   .bx-liste { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
 
   /* ---------- Boxen ---------- */
-  .bx-boxen { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+  /* Bleibt eine Reihe unvollständig, steht sie mittig; „drei“ und „vier“: sonst bliebe in der letzten Reihe eine Box allein */
+  .bx-boxen { --n: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin-bottom: var(--space-4); }
+  .bx-boxen > .card { flex: 0 0 calc((100% - (var(--n) - 1) * var(--space-4)) / var(--n)); min-width: 0; }
   .bx-boxen > .card + .card { margin-top: 0; }
+  .bx-boxen.drei { --n: 3; }
+  @media (max-width: 1180px) { .bx-boxen { --n: 3; } .bx-boxen.vier { --n: 2; } }
+  @media (max-width: 900px) { .bx-boxen, .bx-boxen.drei { --n: 2; } }
+  @media (max-width: 560px) { .bx-boxen, .bx-boxen.drei, .bx-boxen.vier { --n: 1; } }
   .bx-box-karte { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; border-top: 5px solid var(--box-akzent, var(--border-strong)); }
-  .bx-box-karte h2 { margin: 4px 0 0; }
+  .bx-box-karte h3 { margin: 4px 0 0; font-size: 1.15rem; }
+  .bx-box-karte > p { margin: 0; }
+  .bx-gruppe-kopf { margin: var(--space-5, 24px) 0 var(--space-3); }
+  .bx-gruppe-kopf h2 { margin: 0; }
+  .bx-gruppe-kopf p { margin: 2px 0 0; }
   .bx-box-bild { width: 140px; height: 130px; }
   .bx-box-bild .bx-kiste { width: 100%; height: 100%; }
   .box-holz { --box-akzent: #c99a6b; }
   .box-bonbon { --box-akzent: #ff8cc6; }
   .box-sterne { --box-akzent: #4c51b0; }
   .box-mythos { --box-akzent: #9b51ff; }
+  .box-kosmos { --box-akzent: #3a2a9b; }
+  .box-fahndung { --box-akzent: #2f6fd6; }
+  .box-asservat { --box-akzent: #c98a55; }
+  .box-pandora { --box-akzent: #6b3f97; }
+  .box-nest { --box-akzent: #7ac74f; }
+  .box-tresor { --box-akzent: #7d92a8; }
+  .box-prisma { --box-akzent: #c04fd6; }
+  .box-wunder { --box-akzent: #ffc93d; }
+  .box-thema { --box-akzent: #35b597; }
+  .box-verwandlung { --box-akzent: #c2459c; }
+  .box-pokal { --box-akzent: #c99a1a; }
+  .box-paeckchen { --box-akzent: #e0485e; }
+  .box-tag { --box-akzent: #ff6f8f; }
+  .box-luecke { --box-akzent: #3aa6d0; }
+  .box-tausch { --box-akzent: #3da88d; }
+  .box-wahl { --box-akzent: #3d7fd6; }
+  .box-kapsel { --box-akzent: #a87447; }
+
+  /* Zeile mit dem eigenen Stand */
+  .bx-stand { padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--s) 13%, transparent); color: var(--text-primary); font-size: 0.8rem; font-weight: 700; text-decoration: none; }
+  a.bx-stand:hover { background: color-mix(in srgb, var(--s) 24%, transparent); }
+  .bx-thema, .bx-thema select { width: 100%; }
+
+  /* Mischung: ein Balken in den Farben der Grade */
+  .bx-mix { display: flex; gap: 2px; width: 100%; height: 12px; margin-top: 4px; border-radius: 999px; overflow: hidden; background: var(--bg-sunken); }
+  .bx-mix span { min-width: 3px; background: var(--s); }
+  .bx-mix .s-mythisch { background: var(--s-regenbogen); }
+  .bx-mix .s-unikat { background: var(--s-diamant); box-shadow: inset 0 0 0 1px var(--s-unikat); }
+  .bx-mix-mehr { width: 100%; }
+  .bx-mix-mehr summary { cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); padding: 3px 0; }
   .bx-chancen { width: 100%; margin: 6px 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 0.78rem; }
   .bx-chancen li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 8px; border-radius: 8px; background: color-mix(in srgb, var(--s) 12%, transparent); color: var(--text-primary); }
-  .bx-chancen li span { color: var(--s); font-weight: 800; filter: brightness(0.85); }
+  .bx-chancen li span { color: color-mix(in srgb, var(--s) 72%, var(--text-primary)); font-weight: 800; }
+
+  /* Zeitkapsel: vier Stationen */
+  .bx-kapsel-uhr { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.7rem; line-height: 1.25; }
+  .bx-kapsel-uhr li { padding: 5px 4px; border-radius: 10px; background: var(--bg-subtle); border-top: 4px solid var(--border-strong); }
+  .bx-kapsel-uhr li.da { border-top-color: #7ac74f; background: color-mix(in srgb, #7ac74f 16%, var(--bg-surface)); }
+  .bx-kapsel-uhr b, .bx-kapsel-uhr span { display: block; }
   .bx-box-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: auto; padding-top: 6px; }
   .bx-balken { height: 12px; border-radius: 999px; background: var(--bg-sunken); overflow: hidden; }
   .bx-balken span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd36b, #ff8cc6, #9b51ff); }
@@ -135,6 +210,16 @@
   .bx-buehne.offen .bx-buehne-strahlen { opacity: 1; }
   .bx-buehne[data-selten="legendaer"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 200, 60, 0.22) 0 8deg, transparent 8deg 20deg); }
   .bx-buehne[data-selten="mythisch"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 61, 154, 0.22) 0 6deg, rgba(61, 157, 255, 0.18) 6deg 12deg, transparent 12deg 20deg); }
+  .bx-buehne[data-selten="unikat"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(190, 235, 255, 0.3) 0 5deg, rgba(255, 255, 255, 0.12) 5deg 9deg, transparent 9deg 18deg); }
+  .bx-buehne[data-selten="fluechtig"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 77, 94, 0.24) 0 45deg, transparent 45deg 90deg, rgba(77, 157, 255, 0.26) 90deg 135deg, transparent 135deg 180deg); }
+  .bx-buehne[data-selten="verflucht"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(141, 255, 159, 0.14) 0 10deg, transparent 10deg 24deg); }
+  .bx-buehne[data-selten="relikt"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(232, 135, 92, 0.2) 0 8deg, transparent 8deg 20deg); }
+  .bx-buehne[data-selten="lebendig"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(126, 224, 195, 0.2) 0 8deg, transparent 8deg 20deg); }
+  .bx-buehne[data-selten="kanzlei"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 184, 77, 0.2) 0 8deg, transparent 8deg 20deg); }
+  .bx-buehne[data-selten="wandelbar"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 226, 138, 0.2) 0 9deg, transparent 9deg 18deg, rgba(169, 209, 255, 0.2) 18deg 27deg, transparent 27deg 36deg); }
+  .bx-buehne[data-selten="wander"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 200, 60, 0.24) 0 10deg, transparent 10deg 20deg); }
+  .bx-buehne[data-selten="geschenk"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 111, 127, 0.2) 0 10deg, rgba(255, 255, 255, 0.07) 10deg 20deg, transparent 20deg 30deg); }
+  .bx-buehne[data-selten="orden"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 211, 107, 0.2) 0 6deg, transparent 6deg 12deg, rgba(200, 60, 80, 0.2) 12deg 18deg, transparent 18deg 24deg); }
   .bx-buehne[data-selten="episch"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(155, 81, 255, 0.2) 0 8deg, transparent 8deg 20deg); }
   /* margin: auto zentriert und lässt bei viel Inhalt (5×) trotzdem nach oben scrollen */
   .bx-buehne-inhalt { position: relative; margin: auto; width: min(980px, 100%); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
@@ -143,6 +228,16 @@
   .bx-buehne.rollt .bx-buehne-kiste { width: 90px; height: 84px; opacity: 0.9; }
   .bx-buehne .bx-k-deckel-g { transform-box: view-box; transform-origin: 14px 40px; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .bx-buehne.offen .bx-k-deckel-g { transform: translateY(-16px) rotate(-28deg); }
+  .bx-buehne.offen .kiste-tresor .bx-k-deckel-g { transform-origin: 25px 62px; transform: scaleX(0.16) skewY(-10deg); }
+  .bx-buehne.offen .kiste-thema .bx-k-deckel-g { transform-origin: 20px 63px; transform: scaleX(-0.35) skewY(12deg); }
+  .bx-buehne.offen :is(.kiste-prisma, .kiste-kapsel, .kiste-wahl, .kiste-wunder) .bx-k-deckel-g { transform: translateY(-26px); }
+  .bx-buehne.offen :is(.kiste-pokal, .kiste-orden) .bx-k-deckel-g { transform: translateY(-46px); }
+  .bx-buehne.offen .kiste-tag .bx-k-deckel-g { transform: translate(44px, 20px) rotate(32deg); opacity: 0.85; }
+  /* Lückenfüller: Das fehlende Teil schwebt darüber und fällt beim Öffnen an seinen Platz */
+  .kiste-luecke .bx-k-deckel-g { transform-box: view-box; transform-origin: 60px 77px; transform: translate(4px, -36px) rotate(12deg); }
+  .bx-buehne .kiste-luecke .bx-k-deckel-g { transform-origin: 60px 77px; }
+  .bx-buehne.offen .kiste-luecke .bx-k-deckel-g { transform: none; }
+  .bx-buehne.offen .kiste-nest .bx-k-deckel-g { transform-origin: 42px 62px; transform: translate(-6px, -10px) rotate(-42deg); }
   .bx-rollen { position: relative; width: 100%; min-width: 0; display: none; flex-direction: column; gap: 8px; }
   .bx-buehne.rollt .bx-rollen { display: flex; }
   .bx-fenster {
@@ -162,6 +257,7 @@
     text-align: center;
   }
   .bx-band-teil.s-mythisch { background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 61, 154, 0.4)), var(--s-regenbogen); }
+  .bx-band-teil.s-unikat { background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(91, 107, 140, 0.5)), var(--s-diamant); }
   .bx-band-bild { font-size: calc(var(--kachel) * 0.34); line-height: 1; }
   .bx-band-name { font-size: 0.68rem; font-weight: 800; line-height: 1.15; max-height: 2.3em; overflow: hidden; opacity: 0.92; }
   .mehrere .bx-band-name { display: none; }
@@ -182,14 +278,25 @@
     box-shadow: 0 0 0 3px var(--s), 0 0 30px color-mix(in srgb, var(--s) 70%, transparent);
   }
   .mehrere .bx-fund { width: 160px; padding: 12px 10px; }
-  .bx-fund.s-mythisch { background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(30, 10, 40, 0.3)), var(--s-regenbogen); }
+  .mehrere .bx-fund > small { display: none; }
+  .bx-fund.s-mythisch { background: linear-gradient(180deg, rgba(40, 10, 50, 0.08), rgba(40, 10, 50, 0.62) 58%), var(--s-regenbogen); text-shadow: 0 1px 4px rgba(30, 5, 40, 0.65); }
   .bx-fund-selten { padding: 2px 10px; border-radius: 999px; background: var(--s); color: #fff; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; }
   .bx-fund.s-mythisch .bx-fund-selten { background: var(--s-regenbogen); }
-  .bx-fund-bild { font-size: 3.2rem; line-height: 1.1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3)); }
+  .bx-fund.s-unikat { background: linear-gradient(180deg, rgba(20, 30, 60, 0.05), rgba(20, 30, 60, 0.74) 55%), var(--s-diamant); text-shadow: 0 1px 4px rgba(10, 16, 40, 0.75); box-shadow: 0 0 0 3px #dff3ff, 0 0 44px rgba(156, 216, 255, 0.8); }
+  .bx-fund-schiller { padding: 2px 10px; border-radius: 999px; background: var(--s-perlmutt); color: #4a2a5c; font-size: 0.74rem; font-weight: 900; }
+  .bx-fund.schillert { box-shadow: 0 0 0 3px #ffd9f2, 0 0 34px rgba(211, 176, 255, 0.85); }
+  .bx-fund-bild { display: grid; place-items: center; min-height: 76px; font-size: 3.2rem; line-height: 1.1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3)); }
+  .bx-fund-balken { display: block; width: 100%; height: 9px; border-radius: 99px; background: rgba(0, 0, 0, 0.35); overflow: hidden; }
+  .bx-fund-balken i { display: block; height: 100%; border-radius: inherit; background: var(--s); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
   .bx-fund-name { font-size: 1.05rem; }
   .bx-fund-typ { font-size: 0.75rem; opacity: 0.85; font-weight: 700; }
   .bx-fund-status { font-weight: 900; color: #ffe066; }
   .bx-fund.neu .bx-fund-status { color: #7effc4; }
+  .bx-wahl-titel { margin: 0 0 14px; text-align: center; color: #fff; }
+  .bx-und-mehr { margin: 14px 0 0; text-align: center; font-weight: 700; opacity: 0.9; }
+  .bx-buehne.waehlt .bx-fund { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s; }
+  .bx-fund.genommen { transform: scale(1.08); }
+  .bx-fund.verpufft { opacity: 0; transform: scale(0.5) rotate(12deg); }
   .bx-fund small { opacity: 0.85; }
   .bx-buehne-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .bx-buehne .btn:not(.primary) { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); color: #fff; }
@@ -198,8 +305,8 @@
   .bx-swatch { display: inline-block; width: 1.3em; height: 1.3em; border-radius: 30%; background: linear-gradient(135deg, var(--f1), var(--f2)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.2); vertical-align: middle; }
   .bx-fellchen { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--f1) 55%, var(--f2)); font-size: 0.8em; }
 
-  /* Spielknöpfe haben eigene Symbole – kein zusätzliches ♡ davor */
-  [data-kawaii] :is(.bx-seite, .bx-buehne) .btn.primary::before { content: none; }
+  /* Spielknöpfe haben eigene Symbole – kein zusätzliches ♡ davor (Vorrang vor der Regel in css/10-kawaii.css) */
+  [data-kawaii] :is(.bx-seite, .bx-buehne, .bx-detail) .btn.primary:not(:has(svg, img)):not(.icon-only)::before { content: none; }
 
   /* ---------- Sammlung ---------- */
   .bx-fortschritt .card-head strong { font-size: 1.1rem; }
@@ -208,24 +315,43 @@
   .bx-stats dt { font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; }
   .bx-stats dd { margin: 2px 0 0; font-weight: 900; }
   .bx-gruppe { margin-top: var(--space-4); }
-  .bx-teile { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .bx-teile { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
   .bx-teil {
-    position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
-    padding: 12px 6px 9px; border: 2px solid color-mix(in srgb, var(--s, var(--border-strong)) 60%, transparent); border-radius: 16px;
+    position: relative; display: flex; flex-direction: column; min-width: 0;
+    border: 2px solid color-mix(in srgb, var(--s, var(--border-strong)) 60%, transparent); border-radius: 16px;
     background: color-mix(in srgb, var(--s, transparent) 7%, var(--bg-surface)); color: var(--text-primary);
-    font: inherit; font-size: 0.74rem; font-weight: 750; text-align: center; cursor: pointer;
     box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--s, var(--border-subtle)) 55%, transparent);
   }
+  .bx-teil-knopf {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; padding: 12px 6px 9px;
+    border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: 0.74rem; font-weight: 750; text-align: center; cursor: pointer;
+  }
   .bx-teil.fehlt { border-style: dashed; background: var(--bg-subtle); color: var(--text-muted); box-shadow: none; }
-  .bx-teil.fehlt .bx-teil-bild { color: color-mix(in srgb, var(--s) 70%, var(--text-muted)); font-weight: 900; }
+  .bx-teil.halb { border-style: dashed; }
   .bx-teil.an { box-shadow: 0 0 0 3px var(--s, var(--brand-primary)), 0 6px 16px -6px var(--s, var(--brand-primary)); }
-  .bx-teil.standard.an { box-shadow: 0 0 0 3px var(--brand-primary); }
   .bx-teil.s-mythisch.hat { background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-regenbogen) border-box; border-color: transparent; }
-  .bx-teil-bild { font-size: 1.8rem; line-height: 1.15; }
-  .bx-teil-name { line-height: 1.2; }
-  .bx-teil-selten { font-size: 0.64rem; font-weight: 900; color: var(--s, var(--text-muted)); text-transform: uppercase; letter-spacing: 0.04em; }
-  .bx-teil-anzahl { position: absolute; top: 4px; left: 6px; font-size: 0.66rem; color: var(--text-muted); }
-  .bx-teil-an { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--s, var(--brand-primary)); color: #fff; font-size: 0.75rem; box-shadow: 0 0 0 2px var(--bg-surface); }
+  .bx-teil.s-unikat.hat { background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-diamant) border-box; border-color: transparent; }
+  .bx-teil-bild { display: grid; place-items: center; width: 100%; height: 62px; font-size: 2.1rem; line-height: 1.1; }
+  /* Kombi-Sticker: das zweite Emoji sitzt auf, vor oder neben dem ersten */
+  .bx-kombi { position: relative; display: inline-block; line-height: 1.1; }
+  .bx-kombi i { display: inline-block; font-style: normal; line-height: inherit; }
+  .bx-kombi i + i { position: absolute; right: -0.32em; bottom: -0.12em; font-size: 0.56em; line-height: 1; filter: drop-shadow(0 1px 1.5px rgba(40, 10, 50, 0.35)); }
+  .bx-kombi.wo-kopf i { translate: 0 0.12em; }
+  .bx-kombi.wo-kopf i + i { inset: -0.42em auto auto 50%; translate: -50% 0; }
+  .bx-kombi.wo-links i + i { right: auto; left: -0.32em; }
+  .bx-kombi.wo-oben i + i { bottom: auto; top: -0.2em; }
+  .bx-kombi.wo-auge i + i { inset: 48% auto auto 50%; translate: -50% -50%; font-size: 0.66em; }
+  .bx-kombi.wo-vorn i + i { inset: auto auto 0.02em 50%; translate: -50% 0; font-size: 0.6em; }
+  .bx-teil-bild :is(.kw-bild, svg) { width: 66px; height: 62px; overflow: visible; }
+  .bx-teil-name { max-width: 100%; line-height: 1.2; hyphens: auto; overflow-wrap: break-word; }
+  .bx-teil-selten { margin-top: auto; font-size: 0.66rem; font-weight: 800; color: color-mix(in srgb, var(--s, var(--text-muted)) 72%, var(--text-primary)); }
+  .bx-teil-anzahl { position: absolute; top: 5px; left: 7px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); pointer-events: none; }
+  .bx-teil-anlegen {
+    margin: 0 8px 9px; padding: 4px 6px; border: 1.5px solid color-mix(in srgb, var(--s) 45%, transparent); border-radius: 999px;
+    background: var(--bg-surface); color: var(--text-primary); font: inherit; font-size: 0.72rem; font-weight: 800; cursor: pointer;
+  }
+  .bx-teil-anlegen:hover { background: color-mix(in srgb, var(--s) 16%, var(--bg-surface)); }
+  .bx-teil.an .bx-teil-anlegen { background: var(--s); border-color: var(--s); color: #fff; }
 
   /* =============================================================
      Bewegung
@@ -241,7 +367,7 @@
       .bx-buehne.fertig .bx-fund:nth-child(5) { animation-delay: 0.32s; }
       .bx-buehne.fertig .bx-fund.s-mythisch { animation: bx-fund-rein 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, bx-regenbogen 2s linear infinite 0.7s; }
       .bx-buehne.fertig .bx-fund.s-legendaer .bx-fund-bild, .bx-buehne.fertig .bx-fund.s-mythisch .bx-fund-bild { animation: kw-schweben 1.8s ease-in-out infinite; }
-      .bx-buehne[data-selten="legendaer"]::after, .bx-buehne[data-selten="mythisch"]::after {
+      .bx-buehne[data-selten="legendaer"]::after, .bx-buehne[data-selten="mythisch"]::after, .bx-buehne[data-selten="unikat"]::after {
         content: ""; position: fixed; inset: 0; pointer-events: none; background: #fff; animation: bx-blitz 0.7s ease-out forwards;
       }
       .bx-band-teil.gewinner { animation: bx-gewinner 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
