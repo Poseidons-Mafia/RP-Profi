@@ -305,6 +305,16 @@
   .bx-teil.s-mythisch.hat { background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-regenbogen) border-box; border-color: transparent; }
   .bx-teil.s-unikat.hat { background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-diamant) border-box; border-color: transparent; }
   .bx-teil-bild { display: grid; place-items: center; width: 100%; height: 62px; font-size: 2.1rem; line-height: 1.1; }
+  /* Kombi-Sticker: das zweite Emoji sitzt auf, vor oder neben dem ersten */
+  .bx-kombi { position: relative; display: inline-block; line-height: 1.1; }
+  .bx-kombi i { display: inline-block; font-style: normal; line-height: inherit; }
+  .bx-kombi i + i { position: absolute; right: -0.32em; bottom: -0.12em; font-size: 0.56em; line-height: 1; filter: drop-shadow(0 1px 1.5px rgba(40, 10, 50, 0.35)); }
+  .bx-kombi.wo-kopf i { translate: 0 0.12em; }
+  .bx-kombi.wo-kopf i + i { inset: -0.42em auto auto 50%; translate: -50% 0; }
+  .bx-kombi.wo-links i + i { right: auto; left: -0.32em; }
+  .bx-kombi.wo-oben i + i { bottom: auto; top: -0.2em; }
+  .bx-kombi.wo-auge i + i { inset: 48% auto auto 50%; translate: -50% -50%; font-size: 0.66em; }
+  .bx-kombi.wo-vorn i + i { inset: auto auto 0.02em 50%; translate: -50% 0; font-size: 0.6em; }
   .bx-teil-bild :is(.kw-bild, svg) { width: 66px; height: 62px; overflow: visible; }
   .bx-teil-name { max-width: 100%; line-height: 1.2; hyphens: auto; overflow-wrap: break-word; }
   .bx-teil-selten { margin-top: auto; font-size: 0.66rem; font-weight: 800; color: color-mix(in srgb, var(--s, var(--text-muted)) 72%, var(--text-primary)); }

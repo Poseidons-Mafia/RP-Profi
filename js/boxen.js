@@ -64,12 +64,14 @@ function bxKonfetti(anzahl = 60, zeichen = null, farben = null) {
 
 // ---------- Bilder ----------
 const bxSwatch = (b) => `<span class="bx-swatch" style="--f1:${b.farben[0]};--f2:${b.farben[1]}"></span>`;
+// Kombi-Sticker: zwei Emojis werden ein Motiv, z. B. Fuchs mit Waage – { mit: "⚖️", wo: "ecke" } im Katalog
+const bxEmoji = (b) => (b.mit ? new SafeHtml(`<span class="bx-kombi wo-${b.wo || "ecke"}"><i>${esc(b.emoji)}</i><i>${esc(b.mit)}</i></span>`) : b.emoji);
 // Einfaches Bild fürs Band (viele Kacheln auf einmal)
 function bxKleinBild(b) {
   if (b.typ === "design") return new SafeHtml(bxSwatch(b));
   if (b.typ === "fell") return new SafeHtml(`<span class="bx-fellchen" style="--f1:${b.farben[0]};--f2:${b.farben[1]}">🐰</span>`);
   if (b.s === "lebendig" && !schatzBesitzt(b.id)) return "🥚";
-  return b.emoji;
+  return bxEmoji(b);
 }
 // Richtiges Bild: Mochi mit Hut, Website in den Farben des Designs, Tapete, Tierchen …
 function bxBild(b, { fertig = false } = {}) {
@@ -89,7 +91,7 @@ function bxBild(b, { fertig = false } = {}) {
     const f = typeof KAWAII_FREUNDE === "object" && KAWAII_FREUNDE[b.id.replace(/^fr-/, "")];
     return f ? new SafeHtml(`<span class="bx-freundbild">${f.svg}</span>`) : b.emoji;
   }
-  return b.emoji;
+  return bxEmoji(b);
 }
 // Bild, das sich mit jeder Scherbe bzw. jedem Baustein von unten füllt
 function bxFuellBild(b, stand, ziel) {

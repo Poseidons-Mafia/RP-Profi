@@ -288,14 +288,14 @@ function bxZutaten() {
   if (!liste.length) return html`<p class="muted">Du hast noch keine Sticker. Öffne ein paar Boxen – selbst der gewöhnlichste Sticker kann die geheime Zutat sein.</p>`;
   if (!treffer.length) return html`<p class="muted">Diese Zutat steht nicht im Regal.</p>`;
   return html`<div class="bx-zutaten">${treffer.map((b) => html`<button type="button" class="bx-zutat ${[bx.kessel.a, bx.kessel.b].includes(b.id) ? "an" : ""} ${n.heiss[b.id] ? "heiss" : n.kalt[b.id] ? "kalt" : ""}" data-action="bx-zutat" data-id="${b.id}"
-    title="${b.name}${n.heiss[b.id] ? " – gehört in ein Rezept!" : n.kalt[b.id] ? " – war bisher immer kalt" : ""}"><span>${b.emoji}</span><small>${b.name}</small></button>`)}</div>`;
+    title="${b.name}${n.heiss[b.id] ? " – gehört in ein Rezept!" : n.kalt[b.id] ? " – war bisher immer kalt" : ""}"><span>${bxEmoji(b)}</span><small>${b.name}</small></button>`)}</div>`;
 }
 function bxKesselTeil() {
   const k = bx.kessel, a = belohnung(k.a), b = belohnung(k.b), antwort = k.antwort;
   const stand = antwort ? antwort.stand : "";
   const fund = antwort && antwort.id ? belohnung(antwort.id) : null;
   const schon = a && b ? bxNotizen().paare[bxPaar(a.id, b.id)] : undefined;
-  const platz = (z, was) => html`<button type="button" class="bx-kessel-platz ${z ? "voll" : ""}" data-action="bx-zutat-weg" data-platz="${was}" ${z ? "" : "disabled"} title="${z ? "Wieder herausnehmen" : "Unten eine Zutat aussuchen"}"><span>${z ? z.emoji : "+"}</span><small>${z ? z.name : "Zutat"}</small></button>`;
+  const platz = (z, was) => html`<button type="button" class="bx-kessel-platz ${z ? "voll" : ""}" data-action="bx-zutat-weg" data-platz="${was}" ${z ? "" : "disabled"} title="${z ? "Wieder herausnehmen" : "Unten eine Zutat aussuchen"}"><span>${z ? bxEmoji(z) : "+"}</span><small>${z ? z.name : "Zutat"}</small></button>`;
   return html`
     <div class="bx-kessel-buehne">${platz(a, "a")}${bxKessel({ kalt: "kalt", lau: "lau", warm: "warm", neu: "neu", bekannt: "neu" }[stand] || "")}${platz(b, "b")}</div>
     <p class="bx-nigel" aria-live="polite"><b>Nigel:</b> „${antwort ? antwort.spruch : schon !== undefined && a && b ? `Das hatten wir schon: ${["kalt", "lauwarm", "warm"][schon]}. Ich hebe mir das Wasser auf.` : k.spruch || (k.spruch = kwAus(NIGEL_TEE.leer))}“</p>

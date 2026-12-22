@@ -131,8 +131,11 @@ const BELOHNUNG_NACH_ID = new Map();
 const belohnung = (id) => BELOHNUNG_NACH_ID.get(id) || null;
 
 // Kompakte Schreibweise: stuecke(typ, album, grad, [[kennung, emoji, name, text, extra], …])
+// Kombi-Sticker (zwei Emojis, ein Motiv): extra als Text, z. B. "⚖️" (Ecke) oder "👑 kopf" (auch oben, links, auge, vorn)
+const kombi = ([mit, wo]) => (wo ? { mit, wo } : { mit });
 function stuecke(typ, thema, s, liste) {
-  for (const [kennung, emoji, name, text = "", extra = null] of liste) {
+  for (const [kennung, emoji, name, text = "", zusatz = null] of liste) {
+    const extra = typeof zusatz === "string" ? kombi(zusatz.split(" ")) : zusatz;
     const b = { id: `${SCHATZ_TYPEN[typ].kuerzel}-${kennung}`, typ, thema, s, emoji, name, text, ...(extra || {}) };
     BELOHNUNGEN.push(b);
     BELOHNUNG_NACH_ID.set(b.id, b);

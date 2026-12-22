@@ -54,24 +54,29 @@ const tierPruefen = (id, t) => {
 const farben = (id, liste, n, muster = HEX6) => { if (!Array.isArray(liste) || (n && liste.length !== n) || !liste.length || !liste.every((x) => muster.test(x))) F(id, `farben: ${JSON.stringify(liste)}`); };
 
 if (k.nichtEingebunden.length) fehler.push(`Nicht in index.html eingebunden: ${k.nichtEingebunden.join(", ")}`);
-const ids = new Set(), namen = new Map();
+const ids = new Set(), namen = new Map(), motive = new Map();
 const grade = new Set(k.SELTENHEITEN.map((s) => s.id));
 const klangTon = /const KAWAII_KLAENGE = \{/.test(k.lies("js/kawaii-toene.js")) ? k.lies("js/kawaii-toene.js") : "";
 const FELD = { design: ["farben", "flair", "nacht", "alt"], muster: ["k", "h", "m"], himmel: ["zeichen", "farben", "gang"], zeiger: ["farben"], effekt: ["zeichen", "farben", "extra"], fell: ["farben", "innen", "muster", "mf", "alt"],
-  hut: ["svg", "alt"], hals: ["svg"], begleiter: ["tier", "ton", "sagt"], spruch: ["sprueche"], klick: ["klang"], melodie: ["noten", "tempo", "welle"], titel: [], freund: ["tier", "gang", "breite", "dauer", "ton", "funkeln", "sagt"], sticker: [], glitzer: ["wert"] };
+  hut: ["svg", "alt"], hals: ["svg"], begleiter: ["tier", "ton", "sagt"], spruch: ["sprueche"], klick: ["klang"], melodie: ["noten", "tempo", "welle"], titel: [], freund: ["tier", "gang", "breite", "dauer", "ton", "funkeln", "sagt"], sticker: ["mit", "wo"], glitzer: ["wert"] };
 for (const b of k.BELOHNUNGEN) {
   const { id } = b;
   if (ids.has(id)) F(id, "Kennung doppelt"); ids.add(id);
   if (!/^[a-z]+-[a-z0-9]+$/.test(id)) F(id, "Kennung: nur Kleinbuchstaben und Ziffern");
   if (!grade.has(b.s)) F(id, `Grad „${b.s}“`);
   if (!b.emoji || !b.name) F(id, "Emoji oder Name fehlt");
-  if (ZU_NEU.test([b.emoji, ...(b.zeichen || [])].join(" "))) F(id, `Emoji ${b.emoji} ist zu neu`);
+  if (ZU_NEU.test([b.emoji, b.mit || "", ...(b.zeichen || [])].join(" "))) F(id, `Emoji ${b.emoji} ist zu neu`);
   const gleich = `${b.typ}|${b.name}`;
   if (namen.has(gleich)) F(id, `heißt genauso wie ${namen.get(gleich)}: ${b.name}`); namen.set(gleich, id);
   if (b.typ !== "glitzer" && !k.ALBUM_NACH_ID.has(b.thema)) F(id, `Album „${b.thema}“`);
   if (b.name.length > 46) F(id, `Name zu lang (${b.name.length})`);
   if ((b.text || "").length > 110) F(id, `Text zu lang (${b.text.length})`);
-  if (b.typ === "sticker" && !b.text) hinweise.push(`${id}: Sticker ohne Text`);
+  if (b.typ === "sticker") {
+    if (!b.text) hinweise.push(`${id}: Sticker ohne Text`);
+    const motiv = `${b.emoji}+${b.mit || ""}`.replace(/\uFE0F/g, "");
+    if (motive.has(motiv)) F(id, `sieht genauso aus wie ${motive.get(motiv)} (${b.emoji}${b.mit || ""})`); motive.set(motiv, id);
+    if (b.wo && (!b.mit || !["ecke", "kopf", "links", "oben", "auge", "vorn"].includes(b.wo))) F(id, `wo „${b.wo}“`);
+  }
   if (/ "|" |\.\.\./.test(`${b.name} ${b.text}`)) F(id, "gerade Anführungszeichen oder drei Punkte");
   for (const f of Object.keys(b)) if (!["id", "typ", "thema", "s", "emoji", "name", "text", "teile", "zeit", "tipp", ...FELD[b.typ]].includes(f)) F(id, `Feld „${f}“ unbekannt`);
   // Regeln der Grade

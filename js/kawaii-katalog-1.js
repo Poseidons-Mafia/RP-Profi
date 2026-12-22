@@ -26,7 +26,7 @@ album({ id: "naschwerk", name: "Naschwerk", emoji: "🍰", text: "Alles, was kle
       ["pudding", "🍮", "Pudding", "Wackelt bei Fangfragen."],
       ["popcorn", "🍿", "Popcorn", "Für Verhandlungen mit Publikum."],
       ["honig", "🍯", "Honigtopf", "Beweisstück A im Fall Bär gegen Bienenstock."],
-      ["marshmallow", "☁️", "Marshmallow", "Verträgt keine Kritik und kein Lagerfeuer."],
+      ["marshmallow", "☁️", "Marshmallow", "Verträgt keine Kritik und kein Lagerfeuer.", { mit: "🔥" }],
     ],
     titel: [["glueckskeks", "🥠", "Glückskeks"], ["naschkatze", "😋", "Naschkatze", "Hat alles probiert, streitet alles ab."]],
     klick: [["knusper", "🍪", "Knuspern", "Klingt nach Keks im Homeoffice.", { klang: [["r", 3200, 1400, 0, 0.05, 0.4], ["r", 2600, 1200, 0.05, 0.05, 0.3]] }]],
@@ -64,7 +64,7 @@ album({ id: "naschwerk", name: "Naschwerk", emoji: "🍰", text: "Alles, was kle
     zeiger: [["zuckerstange", "🍭", "Lolli-Zeiger", "Klebt nicht. Versprochen.", { farben: ["#ff6fb0", "#fff"], emoji: "🍭" }]],
   },
   legendaer: {
-    sticker: [["hochzeitstorte", "🎂", "Siebenstöckige Torte", "Statik geprüft, Genehmigung liegt vor."]],
+    sticker: [["hochzeitstorte", "🎂", "Siebenstöckige Torte", "Statik geprüft, Genehmigung liegt vor.", { mit: "💍", wo: "kopf" }]],
     hut: [["torte", "🎂", "Tortenkrone", "Mit echten Kerzen. Bitte nicht nicken.", { svg: '<rect x="36" y="40" width="48" height="12" rx="4" fill="#fff" stroke="#ff9acb" stroke-width="1.6"/><path d="M36 44q4 5 8 0t8 0 8 0 8 0 8 0 8 0" fill="none" stroke="#ff8cc6" stroke-width="3"/><rect x="43" y="28" width="34" height="13" rx="4" fill="#ffe3f1" stroke="#ff9acb" stroke-width="1.6"/><path d="M43 32q4 4 8.5 0t8.5 0 8.5 0 8.5 0" fill="none" stroke="#b69cff" stroke-width="2.6"/><g stroke="#fff" stroke-width=".8"><rect x="49" y="16" width="4" height="12" fill="#9cc7ff"/><rect x="58" y="13" width="4" height="15" fill="#ffd36b"/><rect x="67" y="16" width="4" height="12" fill="#7ee0c3"/></g><g fill="#ff9f43"><path d="M51 8q4 4 0 7-4-3 0-7z"/><path d="M60 5q4 4 0 7-4-3 0-7z"/><path d="M69 8q4 4 0 7-4-3 0-7z"/></g>' }]],
     himmel: [["konditorei", "🧁", "Schwebende Konditorei", "Schwerkraft ist auch nur eine Empfehlung.", { zeichen: ["🧁", "🍰", "🍩", "🍪", "🍓", "✦"], farben: ["#ff8cc6"], gang: "steigen" }]],
     titel: [["zuckerbaron", "🍰", "Zuckerbaron*in"]],
@@ -125,13 +125,13 @@ album({ id: "kueche", name: "Nigels Küche", emoji: "🍜", text: "Warmes, Defti
     zeiger: [["staebchen", "🥢", "Stäbchen-Zeiger", "Trifft jedes Reiskorn.", { farben: ["#c0563b", "#fff3dc"], emoji: "🥢" }]],
   },
   legendaer: {
-    sticker: [["samowar", "🫖", "Goldener Samowar", "Kocht seit 1887 ununterbrochen."]],
+    sticker: [["samowar", "🫖", "Goldener Samowar", "Kocht seit 1887 ununterbrochen.", { mit: "👑", wo: "kopf" }]],
     hals: [["geschirrtuch", "🧻", "Nigels Geschirrtuch", "Frisch gestärkt, über der Schulter, immer bereit.", { svg: '<path d="M28 98q32 16 64 0l-4 10q-28 13-56 0z" fill="#fff" stroke="#c9bfd6" stroke-width="1.6"/><path d="M34 104q26 11 52 0" fill="none" stroke="#e0455f" stroke-width="2"/><path d="M74 103l12-3 2 17-13 2z" fill="#fff" stroke="#c9bfd6" stroke-width="1.6"/><path d="M76 107l11-2M77 112l11-2" stroke="#e0455f" stroke-width="1.8"/>' }]],
     titel: [["teezeremonie", "🍵", "Großmeister*in der Teezeremonie"]],
     himmel: [["foodtruck", "🍕", "Pizza-Himmel", "Lieferung unter 30 Minuten oder sie fällt nochmal.", { zeichen: ["🍕", "🍔", "🍟", "🌮", "🍜"], farben: ["#ff9f43"], gang: "fallen" }]],
   },
   mythisch: {
-    sticker: [["ursuppe", "🍲", "Die Ursuppe", "Aus ihr ging alles hervor. Auch das BGB."]],
+    sticker: [["ursuppe", "🍲", "Die Ursuppe", "Aus ihr ging alles hervor. Auch das BGB.", { mit: "🦠", wo: "vorn" }]],
     effekt: [["funkentee", "🫖", "Funkelnder Aufguss", "Bitte bei exakt 80 Grad klicken.", { zeichen: ["✦", "☕", "🍃", "✧", "❋"], farben: ["#a8d672", "#ffd36b", "#e8c27a", "#7fbf6a"], extra: 5 }]],
   },
 });

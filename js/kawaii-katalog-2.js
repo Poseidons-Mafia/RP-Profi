@@ -58,7 +58,7 @@ album({ id: "meer", name: "Tiefsee", emoji: "🌊", text: "Unter der Oberfläche
     titel: [["admiral", "🎖️", "Admiral*in der Aktenflotte"]],
   },
   mythisch: {
-    sticker: [["kraken", "🦑", "Der Kraken", "Verschlingt ganze Aktenschränke."]],
+    sticker: [["kraken", "🦑", "Der Kraken", "Verschlingt ganze Aktenschränke.", { mit: "🗄️" }]],
     fell: [["tiefsee", "🌌", "Tiefsee-Mochi", "Da unten hat noch nie jemand das Licht angemacht.", { farben: ["#2b4a7a", "#5ec8f2"], innen: "#7fd6ff", muster: "galaxie", mf: "#43e0c8" }]],
   },
 });
@@ -85,7 +85,7 @@ album({ id: "buero", name: "Büroalltag", emoji: "🗂️", text: "Montag bis Fr
     sticker: [
       ["taschenrechner", "🧮", "Abakus", "Stürzt nie ab. Höchstens vom Tisch."],
       ["drucker", "🖨️", "Drucker", "Papierstau in Fach 2. Er hat kein Fach 2."],
-      ["zimmerpflanze", "🪴", "Büropflanze", "Lebt von Neonlicht und Restkaffee."],
+      ["zimmerpflanze", "🪴", "Büropflanze", "Lebt von Neonlicht und Restkaffee.", { mit: "💼" }],
       ["bildschirm", "🖥️", "Bildschirm", "87 offene Tabs. Alle wichtig."],
       ["megafon", "📣", "Megafon", "Für Kolleg*innen mit Kopfhörern."],
       ["lampe", "💡", "Geistesblitz", "Kommt immer unter der Dusche, nie im Meeting."],
