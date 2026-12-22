@@ -21,6 +21,9 @@ select t.fehler('select * from public.kawaii_rezepte', 'permission denied');
 select t.fehler('update public.kawaii_schatz set glitzer = 1', 'permission denied');
 select t.fehler('insert into public.kawaii_unikate values (''st-diamant'', auth.uid())', 'permission denied');
 select t.fehler('update public.kawaii_kanzleischatz set stand = 99', 'permission denied');
+select t.fehler('select * from public.kawaii_post', 'permission denied');
+select t.fehler('insert into public.kawaii_pokale values (''st-goldlocher'', auth.uid())', 'permission denied');
+select t.fehler('select public.kawaii_zaehler(null)', 'permission denied');
 select t.fehler('select public.kawaii_fund(auth.uid(), ''{"mythisch":1}'')', 'permission denied');
 select t.fehler('select public.kawaii_ziehen(null, ''mythisch'')', 'permission denied');
 select t.ok((select count(*) > 0 from public.kawaii_boxen), 'Boxen und Chancen sind für alle lesbar');
@@ -42,13 +45,13 @@ select t.ok((t.zeile(auth.uid())).stats->>'ausgegeben' = '6750', 'Fünferpack ko
 do $$
 declare d jsonb; e jsonb; x record; n int; falsch int := 0; g text;
 begin
-  for x in select * from public.kawaii_boxen where regel in ('', 'gleich', 'thema') order by id loop
+  for x in select * from public.kawaii_boxen where regel in ('', 'gleich', 'thema', 'tag', 'neu') order by id loop
     for i in 1..25 loop
       perform t.reich(auth.uid(), 10000000);
       d := public.kawaii_box(x.id, 5, false, case when x.regel = 'thema' then 'kueche' end);
       for e in select * from jsonb_array_elements(d->'ergebnisse') loop
         select s into g from public.kawaii_belohnungen where id = e->>'id';
-        if g is null or g = 'gebraut' then raise exception 'FEHLGESCHLAGEN: % liefert %', x.id, e; end if;
+        if g is null or g in ('gebraut', 'orden') then raise exception 'FEHLGESCHLAGEN: % liefert %', x.id, e; end if;
         if x.regel = 'thema' and (select thema from public.kawaii_belohnungen where id = e->>'id') <> 'kueche' then raise exception 'FEHLGESCHLAGEN: Themenkiste liefert %', e; end if;
         if x.id = 'kosmos' and g not in ('legendaer', 'mythisch', 'unikat') then falsch := falsch + 1; end if;
         if x.id = 'mythos' and g in ('gewoehnlich', 'ungewoehnlich', 'selten') then falsch := falsch + 1; end if;
@@ -57,7 +60,7 @@ begin
     end loop;
   end loop;
   if falsch > 0 then raise exception 'FEHLGESCHLAGEN: % Funde unter der Garantie', falsch; end if;
-  raise notice 'ok  1500 Funde aus allen Boxen: Garantien, Themenkiste, nie Gebrautes';
+  raise notice 'ok  Funde aus allen Boxen: Garantien, Themenkiste, nie Gebrautes, nie Orden';
 end $$;
 
 -- ---------- Glücksgarantie ----------
@@ -133,13 +136,13 @@ select t.fehler('select public.kawaii_ausruesten(''sticker'', ''st-kaffee'')', '
 select t.fehler('select public.kawaii_ausruesten(''titel'', ''st-kaffee'')', 'besitzt du');
 -- Wochenbonus: jede Woche eine andere Box
 do $$ declare d jsonb; g text[] := '{}'; begin
-  for w in 1..7 loop
+  for w in 1..10 loop
     perform t.setz(auth.uid(), format('bonus_tag = public.kawaii_heute() - 1, bonus_serie = %s', w * 7 - 1));
     d := public.kawaii_tagesbonus();
     if d->>'tag' <> '7' then raise exception 'FEHLGESCHLAGEN: Tag 7 %', d; end if;
     g := g || (d->>'gutschein');
   end loop;
-  if (select count(distinct x) from unnest(g) x) <> 7 or exists (select 1 from unnest(g) x where x not in (select id from public.kawaii_boxen)) then raise exception 'FEHLGESCHLAGEN: Gutscheine %', g; end if;
+  if (select count(distinct x) from unnest(g) x) <> 10 or exists (select 1 from unnest(g) x where x not in (select id from public.kawaii_boxen)) then raise exception 'FEHLGESCHLAGEN: Gutscheine %', g; end if;
   raise notice 'ok  Wochenbonus: %', array_to_string(g, ', ');
 end $$;
 
@@ -267,6 +270,135 @@ do $$ declare u uuid := 'cccccccc-0000-0000-0000-000000000007'; d jsonb; begin
   raise notice 'ok  Alben: Stufen, nur einmal, Kosmos-Truhe bei 100 %%';
 end $$;
 
+-- ---------- Wanderpokal ----------
+do $$ declare e jsonb; z jsonb; a uuid := 'cccccccc-0000-0000-0000-000000000009'; b uuid := 'cccccccc-0000-0000-0000-000000000010'; n bigint; begin
+  delete from public.kawaii_pokale; delete from public.kawaii_post;
+  update public.kawaii_schatz set besitz = '{}', stats = '{}', aus = '{}', bonus_tag = null, glitzer = 1000 where user_id in (a, b);
+  perform t.als(a);
+  e := public.kawaii_fund(a, '{"wander":1}', null, 100, 'hu-wanderkrone');
+  if e->>'art' <> 'pokal' or e->>'neu' <> 'true' or e->>'schillernd' <> 'false' then raise exception 'FEHLGESCHLAGEN: Pokal %', e; end if;
+  z := public.kawaii_ausruesten('hut', 'hu-wanderkrone')->'zustand';
+  if z->'aus'->>'hut' <> 'hu-wanderkrone' or not (z->'besitz' ? 'hu-wanderkrone') or z->'pokale'->'hu-wanderkrone'->>'ich' <> 'true' or (select besitz ? 'hu-wanderkrone' from public.kawaii_schatz where user_id = a) then
+    raise exception 'FEHLGESCHLAGEN: Pokal tragen %', z->'pokale'; end if;
+  z := public.kawaii_tagesbonus();
+  if z->>'preisgeld' <> '40' or z->>'glitzer' <> '50' or (z->'zustand'->>'glitzer')::int <> 1090 then raise exception 'FEHLGESCHLAGEN: Preisgeld %', z - 'zustand'; end if;
+  -- selbst noch einmal gezogen werden kann er nicht, solange er bei mir steht
+  if (select public.kawaii_zu_haben(x, a) from public.kawaii_belohnungen x where id = 'hu-wanderkrone') or not (select public.kawaii_zu_haben(x, b) from public.kawaii_belohnungen x where id = 'hu-wanderkrone') then raise exception 'FEHLGESCHLAGEN: Pokal zu haben'; end if;
+  e := public.kawaii_fund(b, '{"wander":1}', null, 0, 'hu-wanderkrone');
+  if e->>'art' <> 'erobert' or e->>'vorher' <> a::text then raise exception 'FEHLGESCHLAGEN: erobert %', e; end if;
+  z := public.kawaii_zustand();
+  if z->'besitz' ? 'hu-wanderkrone' or z->'aus'->>'hut' <> '' or z->'pokale'->'hu-wanderkrone'->>'ich' <> 'false' or z->'pokale'->'hu-wanderkrone'->>'wechsel' <> '1' then raise exception 'FEHLGESCHLAGEN: Pokal weg, Hut auch %', z->'aus'; end if;
+  if jsonb_array_length(z->'post') <> 1 or z->'post'->0->>'art' <> 'trost' then raise exception 'FEHLGESCHLAGEN: Trostpreis %', z->'post'; end if;
+  begin perform public.kawaii_ausruesten('hut', 'hu-wanderkrone'); raise exception 'FEHLGESCHLAGEN: fremder Pokal'; exception when others then if sqlerrm not like '%besitzt du%' then raise; end if; end;
+  n := (z->'post'->0->>'nr')::bigint;
+  perform t.als(b);
+  begin perform public.kawaii_post_oeffnen(n); raise exception 'FEHLGESCHLAGEN: fremde Post'; exception when others then if sqlerrm not like '%schon geöffnet%' then raise; end if; end;
+  perform t.als(a);
+  z := public.kawaii_post_oeffnen(n);
+  if z->'ergebnisse'->0->>'glitzer' <> '100' or (z->'zustand'->>'glitzer')::int <> 1190 or jsonb_array_length(z->'zustand'->'post') <> 0 then raise exception 'FEHLGESCHLAGEN: Trost %', z->'ergebnisse'; end if;
+  begin perform public.kawaii_post_oeffnen(n); raise exception 'FEHLGESCHLAGEN: zweimal geöffnet'; exception when others then if sqlerrm not like '%schon geöffnet%' then raise; end if; end;
+  if public.kawaii_album_stand('{"hu-wanderkrone":1}', 'pokale') <> 0 then raise exception 'FEHLGESCHLAGEN: Pokale zählen nicht fürs Album'; end if;
+  perform set_config('request.jwt.claims', '', false);
+  update public.profiles set status = 'Ausgeschieden' where user_id = b;
+  perform public.kawaii_unikate_freigeben();
+  if exists (select 1 from public.kawaii_pokale where user_id = b) then raise exception 'FEHLGESCHLAGEN: Pokal bleibt bei Ausgeschiedenen'; end if;
+  update public.profiles set status = 'Aktiv' where user_id = b;
+  raise notice 'ok  Wanderpokal: tragen, Preisgeld, erobern, Trostpreis per Post (nur einmal), zurück beim Ausscheiden';
+end $$;
+
+-- ---------- Geschenk ----------
+do $$ declare e jsonb; z jsonb; a uuid := 'cccccccc-0000-0000-0000-000000000009'; b uuid := 'cccccccc-0000-0000-0000-000000000010'; n bigint; begin
+  delete from public.kawaii_post;
+  update public.kawaii_schatz set besitz = '{}', stats = '{}', glitzer = 0, geschenke = '{}', schillernd = '{}' where user_id in (a, b);
+  perform t.als(a);
+  e := public.kawaii_fund(a, '{"geschenk":1}', null, 100, 'st-mixtape');
+  if e->>'art' <> 'geschenk' or e->>'neu' <> 'false' or e->>'schillernd' <> 'false' or e->>'rueck' <> '0' then raise exception 'FEHLGESCHLAGEN: Geschenk gefunden %', e; end if;
+  z := public.kawaii_zustand();
+  if z->'besitz' ? 'st-mixtape' or z->'geschenke'->>'st-mixtape' <> '1' then raise exception 'FEHLGESCHLAGEN: behalten verboten %', z->'geschenke'; end if;
+  begin perform public.kawaii_verschenken('st-mixtape', a); raise exception 'FEHLGESCHLAGEN: an sich selbst'; exception when others then if sqlerrm not like '%nichts schenken%' then raise; end if; end;
+  begin perform public.kawaii_verschenken('st-pausenbrot', b); raise exception 'FEHLGESCHLAGEN: nicht gefunden'; exception when others then if sqlerrm not like '%hast du nicht%' then raise; end if; end;
+  if not exists (select 1 from jsonb_array_elements(public.kawaii_empfaenger('st-mixtape')) x where x->>'user' = b::text and x->>'hat' = 'false') or exists (select 1 from jsonb_array_elements(public.kawaii_empfaenger('st-mixtape')) x where x->>'user' = a::text) then
+    raise exception 'FEHLGESCHLAGEN: Empfängerliste'; end if;
+  z := public.kawaii_verschenken('st-mixtape', b, 3);
+  if (z->'zustand'->>'glitzer')::int <> 60 or z->'zustand'->'geschenke' <> '{}' or z->>'an' <> b::text or z->>'nigel' <> 'false' then raise exception 'FEHLGESCHLAGEN: verschenkt %', z - 'zustand'; end if;
+  if not exists (select 1 from jsonb_array_elements(public.kawaii_empfaenger('st-mixtape')) x where x->>'user' = b::text and x->>'hat' = 'true') then raise exception 'FEHLGESCHLAGEN: unterwegs zählt als „hat es“'; end if;
+  perform t.als(b);
+  z := public.kawaii_zustand();
+  if z->'post'->0->>'art' <> 'geschenk' or z->'post'->0->>'von' <> a::text or z->'post'->0->>'gruss' <> '3' or z->'besitz' ? 'st-mixtape' then raise exception 'FEHLGESCHLAGEN: Post %', z->'post'; end if;
+  z := public.kawaii_post_oeffnen((z->'post'->0->>'nr')::bigint);
+  if z->'ergebnisse'->0->>'art' <> 'bekommen' or z->'ergebnisse'->0->>'neu' <> 'true' or not (z->'zustand'->'besitz' ? 'st-mixtape') or z->'zustand'->'zaehler'->>'bekommen' <> '1' then raise exception 'FEHLGESCHLAGEN: ausgepackt %', z->'ergebnisse'; end if;
+  -- zwei weitere: beim dritten revanchiert sich Nigel; ohne Wunsch sucht er jemanden aus
+  perform t.als(a);
+  for i in 1..2 loop
+    perform public.kawaii_fund(a, '{"geschenk":1}', null, 0, 'st-pausenbrot');
+    z := public.kawaii_verschenken('st-pausenbrot');
+    if z->>'niemand' <> 'false' or z->>'nigel' <> (case when i = 2 then 'true' else 'false' end) or z->>'an' = a::text then raise exception 'FEHLGESCHLAGEN: Nigel sucht aus %', z - 'zustand'; end if;
+  end loop;
+  if z->'zustand'->'post'->0->>'nigel' <> 'true' or z->'zustand'->'zaehler'->>'verschenkt' <> '3' then raise exception 'FEHLGESCHLAGEN: Nigels Päckchen %', z->'zustand'->'post'; end if;
+  z := public.kawaii_post_oeffnen((z->'zustand'->'post'->0->>'nr')::bigint);
+  if z->'ergebnisse'->0->>'nigel' <> 'true' or z->'ergebnisse'->0->>'neu' <> 'true' then raise exception 'FEHLGESCHLAGEN: Nigels Päckchen offen %', z->'ergebnisse'; end if;
+  raise notice 'ok  Geschenk: nie behalten, 60 Dankeschön, Post mit Gruß, jedes dritte Mal ein Päckchen von Nigel';
+end $$;
+
+-- ---------- Orden ----------
+do $$ declare z jsonb; u uuid := 'cccccccc-0000-0000-0000-000000000011'; o record; begin
+  perform t.als(u);
+  update public.kawaii_schatz set besitz = '{"hu-krone":3,"st-keks":1}', stats = '{"boxen": 24}', sticker = '["hallo","kuscheln"]' where user_id = u;
+  begin perform public.kawaii_orden('st-auspacker'); raise exception 'FEHLGESCHLAGEN: zu früh'; exception when others then if sqlerrm not like '%noch nicht erfüllt%' then raise; end if; end;
+  begin perform public.kawaii_orden('st-keks'); raise exception 'FEHLGESCHLAGEN: kein Orden'; exception when others then if sqlerrm not like '%gibt es nicht%' then raise; end if; end;
+  update public.kawaii_schatz set stats = '{"boxen": 25}' where user_id = u;
+  z := public.kawaii_orden('st-auspacker');
+  if z->>'id' <> 'st-auspacker' or not (z->'zustand'->'besitz' ? 'st-auspacker') then raise exception 'FEHLGESCHLAGEN: Orden %', z - 'zustand'; end if;
+  begin perform public.kawaii_orden('st-auspacker'); raise exception 'FEHLGESCHLAGEN: zweimal'; exception when others then if sqlerrm not like '%schon%' then raise; end if; end;
+  z := z->'zustand'->'zaehler';
+  if z->>'stuecke' <> '3' or z->>'typ:hut' <> '1' or z->>'sticker' <> '2' or z->>'boxen' <> '25' then raise exception 'FEHLGESCHLAGEN: Zähler %', z; end if;
+  -- jede Aufgabe ist lösbar: der Zähler kennt sie, und das Ziel ist höchstens so groß wie der Katalog
+  update public.kawaii_schatz set besitz = (select jsonb_object_agg(id, 1) from public.kawaii_belohnungen where typ <> 'glitzer' and s not in ('orden', 'wander', 'kanzlei', 'unikat')) || '{"st-diamant":1,"st-schluessel":1,"st-ufo":1}',
+    wachstum = (select jsonb_object_agg(id, 100) from public.kawaii_belohnungen where s = 'lebendig'), schillernd = (select jsonb_object_agg(id, true) from public.kawaii_belohnungen where typ = 'sticker' and s = 'selten'),
+    alben = (select jsonb_object_agg(thema, 4) from (select distinct thema from public.kawaii_belohnungen where s not in ('orden', 'wander', 'kanzlei', 'unikat')) x), glitzer = 9999999,
+    stats = '{"boxen":99999,"verdient":9999999,"ausgegeben":9999999,"aufguesse":9999,"bausteine":9999,"schmerzensgeld":9999,"verschenkt":9999,"bekommen":9999,"pokale":999,"getauscht":9999,"serie":999}',
+    sticker = (select jsonb_agg(n) from generate_series(1, 40) n) where user_id = u;
+  for o in select * from public.kawaii_belohnungen where s = 'orden' order by id loop
+    if coalesce(((public.kawaii_zustand())->'zaehler'->>o.aufgabe)::bigint, 0) < o.teile then raise exception 'FEHLGESCHLAGEN: unlösbar: % % %', o.id, o.aufgabe, o.teile; end if;
+    exit when o.id > 'st-c'; -- Rest gesammelt prüfen (schneller)
+  end loop;
+  z := (public.kawaii_zustand())->'zaehler';
+  if exists (select 1 from public.kawaii_belohnungen b where b.s = 'orden' and coalesce((z->>b.aufgabe)::bigint, 0) < b.teile) then
+    raise exception 'FEHLGESCHLAGEN: unlösbar: %', (select string_agg(b.id || ' ' || b.aufgabe || ' ' || b.teile, ', ') from public.kawaii_belohnungen b where b.s = 'orden' and coalesce((z->>b.aufgabe)::bigint, 0) < b.teile); end if;
+  raise notice 'ok  Orden: erst nach erfüllter Aufgabe, nur einmal; alle Aufgaben sind lösbar';
+end $$;
+
+-- ---------- Kiste des Tages, Lückenfüller, Tauschkiste ----------
+do $$ declare d jsonb; e jsonb; r public.kawaii_schatz; u uuid := 'cccccccc-0000-0000-0000-000000000011'; arten jsonb; begin
+  perform t.als(u);
+  select typen->(extract(isodow from public.kawaii_heute())::int - 1) into arten from public.kawaii_boxen where id = 'tag';
+  for i in 1..20 loop
+    update public.kawaii_schatz set glitzer = 1000000 where user_id = u;
+    for e in select * from jsonb_array_elements(public.kawaii_box('tag', 5)->'ergebnisse') loop
+      if not arten ? (select typ from public.kawaii_belohnungen where id = e->>'id') then raise exception 'FEHLGESCHLAGEN: Kiste des Tages %', e; end if;
+    end loop;
+  end loop;
+  -- Tauschkiste: fünf Doppelte, das Gewöhnlichste zuerst, eins bleibt immer
+  update public.kawaii_schatz set besitz = '{"st-keks":4,"hu-krone":3,"st-kaffee":1}', glitzer = 0, stats = '{}', mitleid = 0 where user_id = u;
+  d := public.kawaii_box('tausch', 1); r := t.zeile(u);
+  if r.besitz->>'st-keks' <> '1' or r.besitz->>'hu-krone' <> '1' or r.besitz->>'st-kaffee' <> '1' or r.glitzer <> 0 or r.stats->>'getauscht' <> '5' or d->'ergebnisse'->0->>'neu' <> 'true' then raise exception 'FEHLGESCHLAGEN: Tausch % %', r.besitz, d->'ergebnisse'; end if;
+  begin perform public.kawaii_box('tausch', 1); raise exception 'FEHLGESCHLAGEN: ohne Doppelte'; exception when others then if sqlerrm not like 'Dafür brauchst du 5 Doppelte%' then raise; end if; end;
+  update public.kawaii_schatz set besitz = '{"st-keks":21,"hu-krone":4}' where user_id = u;
+  d := public.kawaii_box('tausch', 5); r := t.zeile(u);
+  if jsonb_array_length(d->'ergebnisse') <> 5 or r.besitz->>'st-keks' <> '1' or r.besitz->>'hu-krone' <> '1' or exists (select 1 from jsonb_array_elements(d->'ergebnisse') x where x->>'neu' <> 'true') then raise exception 'FEHLGESCHLAGEN: Fünfertausch % %', r.besitz, d->'ergebnisse'; end if;
+  -- fast alles da: Lückenfüller findet die letzten zwei, dann bleibt er zu
+  update public.kawaii_schatz set glitzer = 1000000, besitz = (select jsonb_object_agg(id, 2) from public.kawaii_belohnungen where typ <> 'glitzer' and id not in ('st-keks', 'hu-krone')) where user_id = u;
+  begin perform public.kawaii_box('luecke', 5); raise exception 'FEHLGESCHLAGEN: Fünferpack bei zwei Lücken'; exception when others then if sqlerrm not like '%nur noch 2 Stücke%' then raise; end if; end;
+  for i in 1..2 loop
+    e := public.kawaii_box('luecke', 1)->'ergebnisse'->0;
+    if e->>'neu' <> 'true' or e->>'id' not in ('st-keks', 'hu-krone') then raise exception 'FEHLGESCHLAGEN: Lückenfüller %', e; end if;
+  end loop;
+  begin perform public.kawaii_box('luecke', 1); raise exception 'FEHLGESCHLAGEN: nichts fehlt'; exception when others then if sqlerrm not like 'Dir fehlt nichts mehr%' then raise; end if; end;
+  begin perform public.kawaii_box('tausch', 1); raise exception 'FEHLGESCHLAGEN: Tausch, obwohl nichts fehlt'; exception when others then if sqlerrm not like 'Dir fehlt nichts mehr%' then raise; end if; end;
+  if (t.zeile(u)).glitzer <> 1000000 - 2 * (select preis from public.kawaii_boxen where id = 'luecke') then raise exception 'FEHLGESCHLAGEN: abgelehnt, aber bezahlt'; end if;
+  raise notice 'ok  Kiste des Tages passt zum Wochentag, Tauschkiste nimmt nur Doppelte, Lückenfüller liefert nur Fehlendes';
+end $$;
+
 -- ---------- Nebenbei verdienen ----------
 set role authenticated;
 select t.als('cccccccc-0000-0000-0000-000000000008');
@@ -282,5 +414,12 @@ update public.profiles set status = 'Ausgeschieden' where user_id = 'dddddddd-00
 set role authenticated;
 select t.als('dddddddd-0000-0000-0000-000000000001');
 select t.ok(jsonb_array_length((public.kawaii_zustand())->'kanzlei'->'st-teamfoto'->'helfer') = 0, 'Ohne Mitgliedschaft keine Namen der Helfenden');
+select t.ok(public.kawaii_empfaenger('st-mixtape') = '[]'::jsonb, 'Ohne Mitgliedschaft keine Liste der Beschenkbaren');
+reset role;
+select public.kawaii_fund('dddddddd-0000-0000-0000-000000000001', '{"geschenk":1}', null, 0, 'st-mixtape'), public.kawaii_fund('cccccccc-0000-0000-0000-000000000009', '{"wander":1}', null, 0, 'st-goldlocher') \g /dev/null
+set role authenticated;
+select t.fehler('select public.kawaii_verschenken(''st-mixtape'', ''cccccccc-0000-0000-0000-000000000009'')', 'nichts schenken');
+select t.ok(d->>'an' is null and d->>'niemand' = 'false', 'Ohne Mitgliedschaft sucht Nigel aus und verrät niemanden') from (select public.kawaii_verschenken('st-mixtape') d) x;
+select t.ok((public.kawaii_zustand())->'pokale'->'st-goldlocher'->>'user' is null and (public.kawaii_zustand())->'pokale' ? 'st-goldlocher', 'Ohne Mitgliedschaft kein Name am Pokal');
 reset role;
 \echo ALLE TESTS BESTANDEN

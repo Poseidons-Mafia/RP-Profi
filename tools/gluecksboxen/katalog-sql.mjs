@@ -54,20 +54,22 @@ const tierPruefen = (id, t) => {
 const farben = (id, liste, n, muster = HEX6) => { if (!Array.isArray(liste) || (n && liste.length !== n) || !liste.length || !liste.every((x) => muster.test(x))) F(id, `farben: ${JSON.stringify(liste)}`); };
 
 if (k.nichtEingebunden.length) fehler.push(`Nicht in index.html eingebunden: ${k.nichtEingebunden.join(", ")}`);
-const ids = new Set(), namen = new Map(), motive = new Map();
+const ids = new Set(), namen = new Map(), motive = new Map(), aufgaben = new Map();
 const grade = new Set(k.SELTENHEITEN.map((s) => s.id));
 const klangTon = /const KAWAII_KLAENGE = \{/.test(k.lies("js/kawaii-toene.js")) ? k.lies("js/kawaii-toene.js") : "";
 const FELD = { design: ["farben", "flair", "nacht", "alt"], muster: ["k", "h", "m"], himmel: ["zeichen", "farben", "gang"], zeiger: ["farben"], effekt: ["zeichen", "farben", "extra"], fell: ["farben", "innen", "muster", "mf", "alt"],
   hut: ["svg", "alt"], hals: ["svg"], begleiter: ["tier", "ton", "sagt"], spruch: ["sprueche"], klick: ["klang"], melodie: ["noten", "tempo", "welle"], titel: [], freund: ["tier", "gang", "breite", "dauer", "ton", "funkeln", "sagt"], sticker: ["mit", "wo"], glitzer: ["wert"] };
-for (const b of k.BELOHNUNGEN) {
+// Wandelbares: jede Gestalt wird geprüft wie ein eigenes Stück (probe = zweite und weitere Gestalt)
+const pruefliste = k.BELOHNUNGEN.flatMap((b) => (b.wandel && k.WANDEL[b.wandel] && b.formen ? b.formen.map((_, i) => ({ ...k.wandelGestalt(b, i), ...(i ? { probe: true } : {}) })) : [b]));
+for (const b of pruefliste) {
   const { id } = b;
-  if (ids.has(id)) F(id, "Kennung doppelt"); ids.add(id);
+  if (!b.probe) { if (ids.has(id)) F(id, "Kennung doppelt"); ids.add(id); }
   if (!/^[a-z]+-[a-z0-9]+$/.test(id)) F(id, "Kennung: nur Kleinbuchstaben und Ziffern");
   if (!grade.has(b.s)) F(id, `Grad „${b.s}“`);
   if (!b.emoji || !b.name) F(id, "Emoji oder Name fehlt");
   if (ZU_NEU.test([b.emoji, b.mit || "", ...(b.zeichen || [])].join(" "))) F(id, `Emoji ${b.emoji} ist zu neu`);
   const gleich = `${b.typ}|${b.name}`;
-  if (namen.has(gleich)) F(id, `heißt genauso wie ${namen.get(gleich)}: ${b.name}`); namen.set(gleich, id);
+  if (namen.has(gleich) && !(b.probe && namen.get(gleich) === id)) F(id, `heißt genauso wie ${namen.get(gleich)}: ${b.name}`); namen.set(gleich, id);
   if (b.typ !== "glitzer" && !k.ALBUM_NACH_ID.has(b.thema)) F(id, `Album „${b.thema}“`);
   if (b.name.length > 46) F(id, `Name zu lang (${b.name.length})`);
   if ((b.text || "").length > 110) F(id, `Text zu lang (${b.text.length})`);
@@ -78,13 +80,27 @@ for (const b of k.BELOHNUNGEN) {
     if (b.wo && (!b.mit || !["ecke", "kopf", "links", "oben", "auge", "vorn"].includes(b.wo))) F(id, `wo „${b.wo}“`);
   }
   if (/ "|" |\.\.\./.test(`${b.name} ${b.text}`)) F(id, "gerade Anführungszeichen oder drei Punkte");
-  for (const f of Object.keys(b)) if (!["id", "typ", "thema", "s", "emoji", "name", "text", "teile", "zeit", "tipp", ...FELD[b.typ]].includes(f)) F(id, `Feld „${f}“ unbekannt`);
+  for (const f of Object.keys(b)) if (!["id", "typ", "thema", "s", "emoji", "name", "text", "teile", "zeit", "tipp", "aufgabe", "wandel", "formen", "form", "probe", ...FELD[b.typ]].includes(f)) F(id, `Feld „${f}“ unbekannt`);
   // Regeln der Grade
   if (b.s === "fluechtig" && !b.zeit) F(id, "Flüchtig ohne zeit");
   if (b.s !== "fluechtig" && b.zeit) F(id, "zeit nur bei Flüchtigen");
   if (b.s === "relikt" && !(b.teile >= 2 && b.teile <= 8)) F(id, "Relikt braucht teile 2–8");
   if (b.s === "kanzlei" && !(b.teile >= 5 && b.teile <= 80)) F(id, "Kanzleischatz braucht teile (Ziel) 5–80");
-  if (!["relikt", "kanzlei"].includes(b.s) && b.teile) F(id, "teile nur bei Relikt und Kanzleischatz");
+  if (!["relikt", "kanzlei", "orden"].includes(b.s) && b.teile) F(id, "teile nur bei Relikt, Kanzleischatz und Orden");
+  if ((b.s === "orden") !== !!b.aufgabe) F(id, "aufgabe genau bei Orden");
+  if (b.s === "orden") {
+    if (!(b.teile >= 1)) F(id, "Orden braucht teile (Ziel)");
+    if (!k.aufgabeText(b)) F(id, `Aufgabe „${b.aufgabe}“ gibt es nicht`);
+    const [art, was] = b.aufgabe.split(":"), alle = was ? k.BELOHNUNGEN.filter((x) => (art === "grad" ? x.s : x.typ) === was).length : Infinity;
+    if (b.teile > alle) F(id, `verlangt ${b.teile}, es gibt aber nur ${alle}`);
+    const doppelt = `${b.aufgabe}|${b.teile}`; if (aufgaben.has(doppelt)) F(id, `gleiche Aufgabe wie ${aufgaben.get(doppelt)}`); aufgaben.set(doppelt, id);
+  }
+  if ((b.s === "wandelbar") !== !!b.wandel) F(id, "wandel genau bei Wandelbarem");
+  if (b.s === "wandelbar" && !b.probe) {
+    if (["begleiter", "freund", "glitzer"].includes(b.typ)) F(id, `${b.typ} kann sich nicht verwandeln`);
+    const w = k.WANDEL[b.wandel], n = (b.formen || []).length;
+    if (!w) F(id, `wandel „${b.wandel}“ gibt es nicht`); else if (n < 2 || (w.namen && n !== w.namen.length)) F(id, `${n} Gestalten, erwartet ${w.namen ? w.namen.length : "mindestens 2"}`);
+  }
   if ((b.s === "gebraut") !== !!b.tipp) F(id, "tipp genau bei Gebrautem");
   if ((b.s === "lebendig") !== (b.typ === "begleiter")) F(id, "Lebendig und Begleiter gehören zusammen");
   if (b.zeit) {
@@ -149,6 +165,8 @@ for (const m of k.lies("supabase-update-32.sql").matchAll(/^  \('([a-z]+-[a-z0-9
 }
 // Boxen und Alben
 for (const x of k.BOXEN) {
+  if (x.typen) for (const [i, arten] of x.typen.entries()) for (const s of Object.keys(x.chancen)) if (!k.BELOHNUNGEN.some((b) => b.s === s && arten.includes(b.typ))) F(x.id, `Wochentag ${i + 1}: nichts im Grad ${s}`);
+  if ((x.regel === "tag") !== (!!x.typen && x.typen.length === 7 && x.tage.length === 7)) F(x.id, "Regel „tag“ braucht typen und tage für sieben Tage");
   const summe = Object.values(x.chancen).reduce((a, c) => a + c, 0);
   if (Math.abs(summe - 100) > 0.35) F(x.id, `Chancen ergeben ${summe}`);
   for (const s of Object.keys(x.chancen)) { if (!grade.has(s)) F(x.id, `Grad „${s}“`); if (!k.BELOHNUNGEN.some((b) => b.s === s)) F(x.id, `kein Stück im Grad ${s}`); }
@@ -166,7 +184,7 @@ if (wenig[0] < 4) fehler.push(`Nur ${wenig[0]} Flüchtige unterwegs am ${new Dat
 // Rezepte
 const paare = new Set();
 for (const [a, b, e] of rezepte) {
-  for (const z of [a, b]) { const x = k.BELOHNUNG_NACH_ID.get(z); if (!x || x.typ !== "sticker") F(e, `Zutat ${z} ist kein Sticker`); else if (["unikat", "kanzlei"].includes(x.s)) F(e, `Zutat ${z} bekommt nicht jede*r`); }
+  for (const z of [a, b]) { const x = k.BELOHNUNG_NACH_ID.get(z); if (!x || x.typ !== "sticker") F(e, `Zutat ${z} ist kein Sticker`); else if (["unikat", "kanzlei", "wander"].includes(x.s)) F(e, `Zutat ${z} bekommt nicht jede*r`); }
   const x = k.BELOHNUNG_NACH_ID.get(e); if (!x || x.s !== "gebraut") F(e, "Rezept ergibt nichts Gebrautes");
   const p = [a, b].sort().join("+"); if (a === b || paare.has(p)) F(e, `Rezept ${p} doppelt`); paare.add(p);
 }
@@ -184,26 +202,31 @@ if (nurPruefen) process.exit(0);
 
 // ---------- SQL schreiben ----------
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
-const zeilen = k.BELOHNUNGEN.map((b) => `(${[q(b.id), q(b.typ), q(b.s), b.wert || 0, q(b.thema), b.teile || 1, b.zeit ? q(JSON.stringify(b.zeit)) : "null"].join(", ")})`);
-const boxen = k.BOXEN.map((x) => `  (${q(x.id)}, ${x.preis}, ${q(JSON.stringify(x.chancen))}, ${x.schiller}, ${q(x.regel || "")})`);
+const zeilen = k.BELOHNUNGEN.map((b) => `(${[q(b.id), q(b.typ), q(b.s), b.wert || 0, q(b.thema), b.teile || 1, b.zeit ? q(JSON.stringify(b.zeit)) : "null", ...(b.aufgabe ? [q(b.aufgabe)] : [])].join(", ")})`);
+const [orden, stuecke] = [zeilen.filter((_, i) => k.BELOHNUNGEN[i].aufgabe), zeilen.filter((_, i) => !k.BELOHNUNGEN[i].aufgabe)];
+const boxen = k.BOXEN.map((x) => `  (${q(x.id)}, ${x.preis}, ${q(JSON.stringify(x.chancen))}, ${x.schiller}, ${q(x.regel || "")}, ${x.typen ? `${q(JSON.stringify(x.typen))}::jsonb` : "null"})`);
 const kanzlei = k.BELOHNUNGEN.filter((b) => b.s === "kanzlei").map((b, i) => `(${q(b.id)}, ${i + 1}, ${b.teile})`);
 const umbrechen = (liste, breite = 150) => { const out = []; let z = ""; for (const x of liste) { if (z && (z + x).length > breite) { out.push(z); z = ""; } z += (z ? ", " : "") + x; } if (z) out.push(z); return out.map((x) => `  ${x}`).join(",\n"); };
 const b64 = Buffer.from(JSON.stringify(rezepte.map(([a, b, e]) => [...[a, b].sort(), e]))).toString("base64").replace(/(.{140})/g, "$1\n    ");
 const sql = `
--- ${k.BELOHNUNGEN.length} Stücke: Kennung, Art, Grad, Glitzer-Wert, Album, Teile (Scherben bzw. Ziel), Zeitfenster
-with neu (id, typ, s, wert, thema, teile, zeit) as (values
-${umbrechen(zeilen)}
+-- ${k.BELOHNUNGEN.length} Stücke: Kennung, Art, Grad, Glitzer-Wert, Album, Teile (Scherben bzw. Ziel), Zeitfenster, bei Orden die Aufgabe
+with stuecke (id, typ, s, wert, thema, teile, zeit) as (values
+${umbrechen(stuecke)}
+), orden (id, typ, s, wert, thema, teile, zeit, aufgabe) as (values
+${umbrechen(orden)}
+), neu as (
+  select *, '' as aufgabe from stuecke union all select * from orden
 ), weg as (
   delete from public.kawaii_belohnungen x where not exists (select 1 from neu n where n.id = x.id)
 )
-insert into public.kawaii_belohnungen (id, typ, s, wert, thema, teile, zeit)
-  select id, typ, s, wert, thema, teile, zeit::jsonb from neu
-on conflict (id) do update set typ = excluded.typ, s = excluded.s, wert = excluded.wert, thema = excluded.thema, teile = excluded.teile, zeit = excluded.zeit;
+insert into public.kawaii_belohnungen (id, typ, s, wert, thema, teile, zeit, aufgabe)
+  select id, typ, s, wert, thema, teile, zeit::jsonb, aufgabe from neu
+on conflict (id) do update set typ = excluded.typ, s = excluded.s, wert = excluded.wert, thema = excluded.thema, teile = excluded.teile, zeit = excluded.zeit, aufgabe = excluded.aufgabe;
 
--- Boxen: Kennung, Preis, Chancen je Grad in Prozent, Chance auf „schillernd“, eigene Regel
-insert into public.kawaii_boxen (id, preis, chancen, schiller, regel) values
+-- Boxen: Kennung, Preis (Tauschkiste: Doppelte), Chancen je Grad in Prozent, Chance auf „schillernd“, eigene Regel, Arten je Wochentag
+insert into public.kawaii_boxen (id, preis, chancen, schiller, regel, typen) values
 ${boxen.join(",\n")}
-on conflict (id) do update set preis = excluded.preis, chancen = excluded.chancen, schiller = excluded.schiller, regel = excluded.regel;
+on conflict (id) do update set preis = excluded.preis, chancen = excluded.chancen, schiller = excluded.schiller, regel = excluded.regel, typen = excluded.typen;
 delete from public.kawaii_boxen where id not in (${k.BOXEN.map((x) => q(x.id)).join(", ")});
 
 -- Kanzleischätze: Kennung, Reihenfolge, Ziel (der gemeinsame Fortschritt bleibt beim erneuten Ausführen erhalten)

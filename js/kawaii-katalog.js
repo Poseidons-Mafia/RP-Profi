@@ -5,7 +5,7 @@
 //  Die Leiter Gewöhnlich → Mythisch sagt, WIE SELTEN etwas ist.
 //  Die Sondergrade haben je eine eigene Regel und sagen, WIE man etwas
 //  bekommt: Zeit, Geduld, Opfer, Wachstum, Wissen, Teamarbeit,
-//  Einmaligkeit, Überraschung.
+//  Einmaligkeit, Abwechslung, Ruhm, Großzügigkeit, Ehrgeiz, Überraschung.
 //
 //  Die Stücke stehen in js/kawaii-katalog-*.js, Zeichnungen und Klänge in
 //  js/kawaii-garderobe.js, js/kawaii-tapeten.js und js/kawaii-klangkiste.js.
@@ -43,6 +43,18 @@ const SELTENHEITEN = [
   { id: "unikat", name: "Unikat", rang: 7, rueck: 0, sonder: true, zeichen: "💎", kern: "Einmaligkeit",
     kurz: "Gibt es in der ganzen Kanzlei genau ein Mal.",
     regel: "Jedes Unikat existiert genau ein Mal. Wer es findet, dessen Name steht dran, und für alle anderen ist es weg. Damit für jede*n etwas bleibt, kann ein Account höchstens drei besitzen." },
+  { id: "wandelbar", name: "Wandelbar", rang: 4, rueck: 130, sonder: true, zeichen: "🎭", kern: "Abwechslung",
+    kurz: "Ein Fund, viele Gestalten: sieht immer wieder anders aus.",
+    regel: "Wandelbares hält es in keiner Gestalt lange aus. Manches wechselt mit der Tageszeit, manches jeden Wochentag, manches mit den Jahreszeiten oder dem Mond. Angelegt verwandelt es sich von allein – so wird dieselbe Website nie langweilig." },
+  { id: "wander", name: "Wanderpokal", rang: 5, rueck: 0, sonder: true, zeichen: "🏆", kern: "Ruhm",
+    kurz: "Gibt es nur ein Mal – bis ihn dir jemand abnimmt.",
+    regel: "Ein Wanderpokal bleibt nicht. Es gibt ihn ein einziges Mal, und wer ihn als Nächstes findet, trägt ihn davon. Solange er bei dir steht, zahlt der Tagesbonus 40 ✦ Preisgeld je Pokal (höchstens 5). Zieht er weiter, tröstet dich ein Päckchen mit 100 ✦." },
+  { id: "geschenk", name: "Geschenk", rang: 3, rueck: 90, sonder: true, zeichen: "🎁", kern: "Großzügigkeit",
+    kurz: "Nicht für dich! Nur zum Verschenken.",
+    regel: "Ein Geschenk, das du findest, darfst du nicht behalten. Du suchst aus, wer es bekommt, und dafür gibt es 60 ✦. In dein eigenes Album kommt es nur, wenn dich jemand beschenkt. Nach jedem dritten Geschenk revanchiert sich Nigel – geben lohnt sich also." },
+  { id: "orden", name: "Orden", rang: 5, rueck: 0, sonder: true, zeichen: "🎖️", kern: "Ehrgeiz",
+    kurz: "Nie in Boxen. Nur für erfüllte Aufgaben.",
+    regel: "Einen Orden kann man nicht finden, nur verdienen. Zu jedem gehört eine Aufgabe: hundert Funde, zehn Relikte, ein volles Album. Hier zählt kein Glück, sondern Dranbleiben – und Nigel steckt ihn dir persönlich an." },
 ];
 // Kein eigenes Stück, sondern ein Glanz, den fast jedes Stück haben kann
 const SCHILLERND = { id: "schillernd", name: "Schillernd", zeichen: "✨", kern: "Überraschung",
@@ -55,7 +67,7 @@ const SELTEN_NACH_ID = new Map(SELTENHEITEN.map((s) => [s.id, s]));
 const seltenheit = (id) => SELTEN_NACH_ID.get(id) || SELTENHEITEN[0];
 
 // ---------- Boxen ----------
-// schiller: Chance auf „schillernd“ je Fund in Prozent · regel: "" | thema | gleich | wahl | kapsel
+// schiller: Chance auf „schillernd“ je Fund in Prozent · regel: "" | thema | gleich | wahl | kapsel | tag | neu | tausch
 const BOX_GRUPPEN = [
   { id: "klassiker", name: "Klassiker", text: "Von allem etwas – je teurer, desto seltener der Inhalt." },
   { id: "spezial", name: "Spezialkisten", text: "Jede ist die beste Quelle für einen Sondergrad." },
@@ -82,12 +94,27 @@ const BOXEN = [
     chancen: { lebendig: 45, selten: 29, episch: 19, legendaer: 6, mythisch: 1 } },
   { id: "tresor", gruppe: "spezial", grad: "kanzlei", name: "Kanzleitresor", preis: 400, schiller: 2, text: "Bausteine für den gemeinsamen Schatz. Du öffnest, alle haben etwas davon.",
     chancen: { kanzlei: 55, selten: 24, episch: 15, legendaer: 5, mythisch: 1 } },
+  { id: "verwandlung", gruppe: "spezial", grad: "wandelbar", name: "Verwandlungskoffer", preis: 420, schiller: 3, text: "Doppelter Boden, falsche Bärte. Was hier herauskommt, sieht morgen schon anders aus.",
+    chancen: { wandelbar: 55, selten: 24, episch: 15, legendaer: 5, mythisch: 1 } },
+  { id: "pokal", gruppe: "spezial", grad: "wander", name: "Pokalkoffer", preis: 600, schiller: 3, text: "Für alle, die gewinnen wollen. Mit etwas Glück trägst du jemandem den Wanderpokal davon.",
+    chancen: { wander: 40, selten: 31, episch: 21, legendaer: 6.8, mythisch: 1.2 } },
+  { id: "paeckchen", gruppe: "spezial", grad: "geschenk", name: "Wichtelpäckchen", preis: 280, schiller: 2, text: "Fast alles hier drin ist nicht für dich. Genau das ist der Spaß daran.",
+    chancen: { geschenk: 75, selten: 16, episch: 7, legendaer: 1.8, mythisch: 0.2 } },
   { id: "prisma", gruppe: "spezial", grad: "schillernd", name: "Prismakugel", preis: 900, schiller: 33, text: "Bricht das Licht: Jeder dritte Fund schillert.",
     chancen: { selten: 45, episch: 40, legendaer: 13, mythisch: 2 } },
   { id: "wunder", gruppe: "eigen", regel: "gleich", name: "Wundertüte", preis: 700, schiller: 3, text: "Jedes Stück im Katalog ist gleich wahrscheinlich. Wirklich jedes – vom Kaugummi bis zum Unikat.",
     chancen: {} }, // berechnet katalogFertig()
   { id: "thema", gruppe: "eigen", regel: "thema", name: "Themenkiste", preis: 500, schiller: 2, text: "Du suchst das Album aus, sie liefert nur daraus. Perfekt für die letzten Lücken.",
     chancen: { gewoehnlich: 22, ungewoehnlich: 26, selten: 26, episch: 17, legendaer: 7.5, mythisch: 1.5 } },
+  { id: "tag", gruppe: "eigen", regel: "tag", name: "Kiste des Tages", preis: 650, schiller: 3, text: "Jeden Wochentag eine andere Art, garantiert mindestens Selten. Du weißt vorher, worauf du dich freust.",
+    chancen: { selten: 56, episch: 32, legendaer: 10, mythisch: 2 },
+    // Montag zuerst: Name des Tages und was dann drin ist
+    tage: ["Titel-Montag", "Klang-Dienstag", "Mode-Mittwoch", "Renovier-Donnerstag", "Glitzer-Freitag", "Freunde-Samstag", "Sticker-Sonntag"],
+    typen: [["titel"], ["klick", "melodie"], ["fell", "hut", "hals"], ["design", "muster"], ["himmel", "effekt", "zeiger"], ["freund", "spruch"], ["sticker"]] },
+  { id: "luecke", gruppe: "eigen", regel: "neu", name: "Lückenfüller", preis: 1100, schiller: 3, text: "Liefert nur, was dir noch fehlt. Garantiert nie etwas Doppeltes.",
+    chancen: { gewoehnlich: 18, ungewoehnlich: 24, selten: 30, episch: 19, legendaer: 7.5, mythisch: 1.5 } },
+  { id: "tausch", gruppe: "eigen", regel: "tausch", name: "Tauschkiste", preis: 5, schiller: 3, text: "Kostet keinen Glitzer, sondern fünf Doppelte. Dafür kommt etwas heraus, das dir noch fehlt.",
+    chancen: { gewoehnlich: 20, ungewoehnlich: 30, selten: 30, episch: 15, legendaer: 4.3, mythisch: 0.7 } },
   { id: "wahl", gruppe: "eigen", regel: "wahl", name: "Qual der Wahl", preis: 800, schiller: 3, text: "Zeigt dir drei Stücke. Behalten darfst du nur eins.",
     chancen: { ungewoehnlich: 20, selten: 43, episch: 25, fluechtig: 4, legendaer: 6.5, mythisch: 1.5 } },
   { id: "kapsel", gruppe: "eigen", regel: "kapsel", name: "Zeitkapsel", preis: 500, schiller: 5, text: "Vergraben und warten. Je länger du es aushältst, desto besser der Inhalt.",
@@ -137,6 +164,7 @@ function stuecke(typ, thema, s, liste) {
   for (const [kennung, emoji, name, text = "", zusatz = null] of liste) {
     const extra = typeof zusatz === "string" ? kombi(zusatz.split(" ")) : zusatz;
     const b = { id: `${SCHATZ_TYPEN[typ].kuerzel}-${kennung}`, typ, thema, s, emoji, name, text, ...(extra || {}) };
+    if (b.wandel) WANDEL_GRUND.set(b.id, { ...b });
     BELOHNUNGEN.push(b);
     BELOHNUNG_NACH_ID.set(b.id, b);
   }
@@ -147,7 +175,55 @@ function album(kopf, inhalt) {
   for (const [s, typen] of Object.entries(inhalt)) for (const [typ, liste] of Object.entries(typen)) stuecke(typ, kopf.id, s, liste);
 }
 // Zählt fürs Album (wie kawaii_album_stand in der Datenbank)
-const imAlbum = (b) => b.typ !== "glitzer" && b.s !== "unikat" && b.s !== "kanzlei";
+const imAlbum = (b) => b.typ !== "glitzer" && !["unikat", "kanzlei", "wander"].includes(b.s);
+
+// ---------- Wandelbares: eine Gestalt je Tageszeit, Wochentag, Jahreszeit, Mond oder Stunde ----------
+// Im Katalog: { wandel: "tageszeit", formen: [{ emoji, farben, svg, … }, …] } – was eine Gestalt nicht angibt, gilt vom Grundstück.
+// wandeln() trägt die Gestalt von jetzt direkt ins Stück ein; alles andere merkt davon nichts.
+const WANDEL_GRUND = new Map();
+const mondAlter = (zeit) => { const p = (zeit - Date.UTC(2000, 0, 6, 19, 14)) / 864e5 / 29.530588853; return (p - Math.floor(p)) * 29.530588853; };
+const WANDEL = {
+  tageszeit: { text: "Wechselt mit der Tageszeit", namen: ["morgens", "mittags", "abends", "nachts"], welche: (z) => { const h = new Date(z).getUTCHours(); return h < 5 || h >= 22 ? 3 : h < 11 ? 0 : h < 17 ? 1 : 2; } },
+  wochentag: { text: "Wechselt jeden Tag", namen: ["montags", "dienstags", "mittwochs", "donnerstags", "freitags", "samstags", "sonntags"], welche: (z) => (new Date(z).getUTCDay() + 6) % 7 },
+  jahreszeit: { text: "Wechselt mit den Jahreszeiten", namen: ["im Frühling", "im Sommer", "im Herbst", "im Winter"], welche: (z) => Math.floor(((new Date(z).getUTCMonth() + 10) % 12) / 3) },
+  mond: { text: "Wechselt mit dem Mond", namen: ["bei Neumond", "bei zunehmendem Mond", "bei Vollmond", "bei abnehmendem Mond"], welche: (z) => Math.floor(((mondAlter(z) + 3.69) % 29.530588853) / 7.383) % 4 },
+  stunde: { text: "Wechselt jede Stunde", namen: null, welche: (z, n) => Math.floor(z / 36e5) % n },
+  tag: { text: "Jeden Tag ein anderes", namen: null, welche: (z, n) => Math.floor(z / 864e5) % n },
+};
+function wandelGestalt(b, i) {
+  const grund = WANDEL_GRUND.get(b.id), g = { ...b, form: i };
+  for (const f of new Set(b.formen.flatMap(Object.keys))) { const w = f in b.formen[i] ? b.formen[i][f] : grund[f]; if (w === undefined) delete g[f]; else g[f] = w; }
+  return g;
+}
+// Liefert die Kennungen, die sich gerade verwandelt haben
+function wandeln(zeit = berlinZeit()) {
+  const neu = [];
+  for (const id of WANDEL_GRUND.keys()) {
+    const b = BELOHNUNG_NACH_ID.get(id), i = b && WANDEL[b.wandel].welche(zeit, b.formen.length);
+    if (!b || b.form === i) continue;
+    const g = wandelGestalt(b, i);
+    for (const f of Object.keys(b)) if (!(f in g)) delete b[f];
+    Object.assign(b, g);
+    neu.push(id);
+  }
+  return neu;
+}
+
+// ---------- Aufgaben der Orden: { aufgabe: "boxen", teile: 100 } – gezählt wird in der Datenbank (kawaii_zaehler) ----------
+const AUFGABEN = {
+  boxen: (z) => `${z} Funde aus Boxen`, verdient: (z) => `Insgesamt ${z} ✦ verdienen`, ausgegeben: (z) => `Insgesamt ${z} ✦ ausgeben`, glitzer: (z) => `${z} ✦ auf einmal besitzen`,
+  aufguesse: (z) => `${z}-mal Tee aufbrühen`, bausteine: (z) => `${z} Bausteine zum Kanzleischatz beisteuern`, schmerzensgeld: (z) => `Insgesamt ${z} ✦ Schmerzensgeld kassieren`,
+  verschenkt: (z, n) => (n === 1 ? "Etwas verschenken" : `${z} Geschenke verschenken`), bekommen: (z, n) => (n === 1 ? "Ein Geschenk auspacken" : `${z} Geschenke auspacken`),
+  pokale: (z, n) => (n === 1 ? "Einen Wanderpokal erobern" : `${z}-mal einen Wanderpokal erobern`), getauscht: (z) => `${z} Doppelte eintauschen`,
+  stuecke: (z) => `${z} verschiedene Stücke sammeln`, schillernd: (z, n) => (n === 1 ? "Ein schillerndes Stück besitzen" : `${z} schillernde Stücke besitzen`),
+  praechtig: (z, n) => (n === 1 ? "Einen Begleiter prächtig werden lassen" : `${z} Begleiter prächtig werden lassen`), alben: (z, n) => (n === 1 ? "Ein Album ganz füllen" : `${z} Alben ganz füllen`),
+  stufen: (z) => `${z} Album-Belohnungen abholen`, serie: (z) => `${z} Tage am Stück den Tagesbonus holen`, sticker: (z) => `${z} Sticker in Mochis Stickeralbum`,
+  grad: (z, n, was) => (SELTEN_NACH_ID.has(was) ? `${z} ${n === 1 ? "Stück" : "Stücke"} vom Grad „${SELTEN_NACH_ID.get(was).name}“ besitzen` : ""), typ: (z, n, was) => (SCHATZ_TYPEN[was] ? `${z} ${n === 1 ? SCHATZ_TYPEN[was].einzeln : SCHATZ_TYPEN[was].name} besitzen` : ""),
+};
+function aufgabeText(b) {
+  const [art, was] = b.aufgabe.split(":");
+  return AUFGABEN[art] ? AUFGABEN[art](b.teile.toLocaleString("de-DE"), b.teile, was) : "";
+}
 
 // ---------- Die langen Listen erst holen, wenn sie jemand braucht ----------
 // js/kawaii-katalog-….js (Liste KATALOG_TEILE in index.html) lädt beim Start nur, wer den Kawaii-Modus benutzt.
@@ -181,7 +257,8 @@ function katalogHolen() {
 // Nach dem Laden aller Teile: Chancen der Wundertüte ausrechnen
 function katalogFertig() {
   katalogDa = true;
-  const pool = BELOHNUNGEN.filter((b) => b.s !== "gebraut");
+  wandeln();
+  const pool = BELOHNUNGEN.filter((b) => b.s !== "gebraut" && b.s !== "orden");
   const c = {};
   for (const b of pool) c[b.s] = (c[b.s] || 0) + 1;
   boxNachId("wunder").chancen = Object.fromEntries(SELTENHEITEN.filter((s) => c[s.id]).map((s) => [s.id, Math.round((c[s.id] / pool.length) * 1000) / 10]));
@@ -208,8 +285,7 @@ function istUnterwegs(z, zeit = berlinZeit()) {
     if (z.von <= z.bis ? md < z.von || md > z.bis : md < z.von && md > z.bis) return false;
   }
   if (z.mond) {
-    const p = (zeit - Date.UTC(2000, 0, 6, 19, 14)) / 864e5 / 29.530588853;
-    const alter = (p - Math.floor(p)) * 29.530588853;
+    const alter = mondAlter(zeit);
     if (alter < 13.3 || alter > 16.3) return false;
   }
   return true;

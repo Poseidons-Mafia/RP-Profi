@@ -15,6 +15,10 @@
 --    gebraut    (Wissen)      nie in Boxen; nur durch das richtige Rezept in Nigels Teekessel
 --    kanzlei    (Teamarbeit)  alle füllen denselben Topf; ist er voll, haben es alle
 --    unikat     (Einmaligkeit) gibt es genau ein Mal in der Kanzlei (höchstens 3 je Account)
+--    wandelbar  (Abwechslung) sieht je nach Tageszeit, Wochentag, Jahreszeit oder Mond anders aus (zeigt die Website)
+--    wander     (Ruhm)        gibt es ein Mal und zieht zum nächsten Finder weiter; bringt Preisgeld, solange er da ist
+--    geschenk   (Großzügigkeit) kann man nicht behalten, nur verschenken; ins eigene Album kommt es nur geschenkt
+--    orden      (Ehrgeiz)     nie in Boxen; nur für erfüllte Aufgaben
 --    schillernd (Überraschung) kein eigenes Stück, sondern ein Glanz, den jedes Stück haben kann
 --
 --  Außerdem behoben: Glitzer-Gewinne („Handvoll Glitzer“ bis „Glitzer-Jackpot“)
@@ -33,13 +37,15 @@ alter table public.kawaii_schatz
   add column if not exists alben      jsonb not null default '{}'::jsonb,   -- { album: abgeholte Stufe 1–4 }
   add column if not exists aus_seit   jsonb not null default '{}'::jsonb,   -- { typ: Datum, seit dem es ausgerüstet ist }
   add column if not exists wahl       jsonb,                                -- offene „Qual der Wahl“: [id, id, id]
-  add column if not exists kapsel     timestamptz;                          -- Zeitkapsel vergraben am
+  add column if not exists kapsel     timestamptz,                          -- Zeitkapsel vergraben am
+  add column if not exists geschenke  jsonb not null default '{}'::jsonb;   -- gefundene Geschenke, die noch verschenkt werden wollen: { id: Anzahl }
 
 -- ---------- Katalog ----------
 alter table public.kawaii_belohnungen
   add column if not exists thema text not null default '',
-  add column if not exists teile integer not null default 1,   -- Relikt: Scherben bis ganz · Kanzleischatz: Ziel
-  add column if not exists zeit  jsonb;                        -- Flüchtige: Zeitfenster (kawaii_unterwegs)
+  add column if not exists teile integer not null default 1,   -- Relikt: Scherben bis ganz · Kanzleischatz und Orden: Ziel
+  add column if not exists zeit  jsonb,                        -- Flüchtige: Zeitfenster (kawaii_unterwegs)
+  add column if not exists aufgabe text not null default '';   -- Orden: was gezählt wird (kawaii_zaehler)
 create index if not exists kawaii_belohnungen_s_idx on public.kawaii_belohnungen (s, thema);
 
 create table if not exists public.kawaii_boxen (
@@ -47,8 +53,9 @@ create table if not exists public.kawaii_boxen (
   preis   integer not null check (preis > 0),
   chancen jsonb   not null default '{}'::jsonb,   -- { grad: Prozent }
   schiller numeric not null default 1.5,          -- Prozent je Fund
-  regel   text    not null default ''             -- '' | thema | gleich | wahl | kapsel
+  regel   text    not null default ''             -- '' | thema | gleich | wahl | kapsel | tag | neu | tausch
 );
+alter table public.kawaii_boxen add column if not exists typen jsonb;  -- Regel „tag“: je Wochentag (Montag zuerst) die Arten
 alter table public.kawaii_boxen enable row level security;
 drop policy if exists "Lesen" on public.kawaii_boxen;
 create policy "Lesen" on public.kawaii_boxen for select to authenticated using (true);
@@ -71,6 +78,34 @@ alter table public.kawaii_unikate enable row level security;
 drop policy if exists "Lesen" on public.kawaii_unikate;
 create policy "Lesen" on public.kawaii_unikate for select to authenticated using (user_id = auth.uid() or public.ist_mitglied());
 
+-- Wanderpokale: bei wem der Pokal gerade steht (gehört nie fest zur Sammlung, kawaii_json rechnet ihn dazu)
+create table if not exists public.kawaii_pokale (
+  id      text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  seit    timestamptz not null default now(),
+  wechsel integer not null default 0
+);
+alter table public.kawaii_pokale enable row level security;
+drop policy if exists "Lesen" on public.kawaii_pokale;
+create policy "Lesen" on public.kawaii_pokale for select to authenticated using (user_id = auth.uid() or public.ist_mitglied());
+
+-- Post: Geschenke von anderen (von = null: Nigel) und Trostpreise für weitergezogene Pokale.
+-- Der Empfänger öffnet sie selbst (kawaii_post_oeffnen) – so fasst niemand einen fremden Spielstand an.
+create table if not exists public.kawaii_post (
+  nr       bigint generated always as identity primary key,
+  an       uuid not null references auth.users(id) on delete cascade,
+  art      text not null check (art in ('geschenk', 'trost')),
+  id       text not null,
+  von      uuid references auth.users(id) on delete set null,
+  gruss    smallint not null default 0 check (gruss between 0 and 30),   -- Nummer eines festen Satzes, kein freier Text
+  glitzer  integer not null default 0,
+  am       timestamptz not null default now(),
+  geoeffnet timestamptz
+);
+create index if not exists kawaii_post_offen_idx on public.kawaii_post (an) where geoeffnet is null;
+alter table public.kawaii_post enable row level security;
+revoke all on public.kawaii_post from anon, authenticated;
+
 -- Kanzleischatz: gemeinsamer Topf je Stück
 create table if not exists public.kawaii_kanzleischatz (
   id     text primary key,
@@ -92,13 +127,13 @@ create policy "Lesen" on public.kawaii_kanzleischatz for select to authenticated
 drop policy if exists "Lesen" on public.kawaii_kanzlei_beitraege;
 create policy "Lesen" on public.kawaii_kanzlei_beitraege for select to authenticated using (user_id = auth.uid() or public.ist_mitglied());
 
-revoke insert, update, delete on public.kawaii_belohnungen, public.kawaii_boxen, public.kawaii_unikate,
+revoke insert, update, delete on public.kawaii_belohnungen, public.kawaii_boxen, public.kawaii_unikate, public.kawaii_pokale,
   public.kawaii_kanzleischatz, public.kawaii_kanzlei_beitraege from anon, authenticated;
 
 -- >>> KATALOG (erzeugt von tools/gluecksboxen/katalog-sql.mjs – nicht von Hand ändern)
 
--- 2229 Stücke: Kennung, Art, Grad, Glitzer-Wert, Album, Teile (Scherben bzw. Ziel), Zeitfenster
-with neu (id, typ, s, wert, thema, teile, zeit) as (values
+-- 2472 Stücke: Kennung, Art, Grad, Glitzer-Wert, Album, Teile (Scherben bzw. Ziel), Zeitfenster, bei Orden die Aufgabe
+with stuecke (id, typ, s, wert, thema, teile, zeit) as (values
   ('g-50', 'glitzer', 'gewoehnlich', 50, '', 1, null), ('g-35', 'glitzer', 'gewoehnlich', 35, '', 1, null),
   ('g-120', 'glitzer', 'ungewoehnlich', 120, '', 1, null), ('g-150', 'glitzer', 'ungewoehnlich', 150, '', 1, null),
   ('g-300', 'glitzer', 'selten', 300, '', 1, null), ('g-333', 'glitzer', 'selten', 333, '', 1, null), ('g-700', 'glitzer', 'episch', 700, '', 1, null),
@@ -1291,33 +1326,201 @@ with neu (id, typ, s, wert, thema, teile, zeit) as (values
   ('ti-warmduscher', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('ti-hochstapler', 'titel', 'gebraut', 0, 'teebuch', 1, null),
   ('ti-heisseluft', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('ti-traumtaenzer', 'titel', 'gebraut', 0, 'teebuch', 1, null),
   ('ti-erbsenzaehler', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('ti-turnbeutel', 'titel', 'gebraut', 0, 'teebuch', 1, null),
-  ('ti-kaffeeklatsch', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('fr-frankenhase', 'freund', 'gebraut', 0, 'teebuch', 1, null)
+  ('ti-kaffeeklatsch', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('fr-frankenhase', 'freund', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-fensterblick', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-garderobenhaken', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-hausbaum', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-launensmiley', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-mondkalender', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-verkleidung', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-kantinenplan', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-getraenk', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-wetterbericht', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-standuhr', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-fahrdienst', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-innerestier', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-handzeichen', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-herzfarbe', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-affenbande', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-katzenlaune', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-buerolaerm', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-schneemannjahr', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-hausbriefkasten', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-tagesfrage', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('st-jahreszeitenteller', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null), ('st-buehnenmaske', 'sticker', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('ti-wochentitel', 'titel', 'wandelbar', 0, 'verwandlung', 1, null), ('ti-tagestitel', 'titel', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('ti-jahrestitel', 'titel', 'wandelbar', 0, 'verwandlung', 1, null), ('ti-mondtitel', 'titel', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('ti-statusmeldung', 'titel', 'wandelbar', 0, 'verwandlung', 1, null), ('ti-dienstplan', 'titel', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('ti-elementartitel', 'titel', 'wandelbar', 0, 'verwandlung', 1, null), ('fe-chamaeleon', 'fell', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('fe-vierjahreszeiten', 'fell', 'wandelbar', 0, 'verwandlung', 1, null), ('fe-himmelszelt', 'fell', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('fe-wermochi', 'fell', 'wandelbar', 0, 'verwandlung', 1, null), ('fe-wechselwaesche', 'fell', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('fe-stimmungsfell', 'fell', 'wandelbar', 0, 'verwandlung', 1, null), ('de-tageslauf', 'design', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('de-wochenfarben', 'design', 'wandelbar', 0, 'verwandlung', 1, null), ('de-vivaldi', 'design', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('de-gezeiten', 'design', 'wandelbar', 0, 'verwandlung', 1, null), ('de-malerlehrling', 'design', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('hu-jedeswetter', 'hut', 'wandelbar', 0, 'verwandlung', 1, null), ('hu-uhrzeithut', 'hut', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('hu-hutderwoche', 'hut', 'wandelbar', 0, 'verwandlung', 1, null), ('ha-wochenkrawatte', 'hals', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('ha-saisonkragen', 'hals', 'wandelbar', 0, 'verwandlung', 1, null), ('hi-vierhimmel', 'himmel', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('hi-echterhimmel', 'himmel', 'wandelbar', 0, 'verwandlung', 1, null), ('hi-wochenhimmel', 'himmel', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('ef-saisonfunken', 'effekt', 'wandelbar', 0, 'verwandlung', 1, null), ('ef-wochenfunken', 'effekt', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('ef-stundenfunken', 'effekt', 'wandelbar', 0, 'verwandlung', 1, null), ('ze-ampelzeiger', 'zeiger', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('ze-bedarfszeiger', 'zeiger', 'wandelbar', 0, 'verwandlung', 1, null), ('ze-saisonzeiger', 'zeiger', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('mu-tapetenwechsel', 'muster', 'wandelbar', 0, 'verwandlung', 1, null), ('mu-fensterbank', 'muster', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('sp-wochenmochi', 'spruch', 'wandelbar', 0, 'verwandlung', 1, null), ('sp-uhrzeitmochi', 'spruch', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('kl-tonleiter', 'klick', 'wandelbar', 0, 'verwandlung', 1, null), ('kl-ueberraschungsklick', 'klick', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('kl-tageszeitklick', 'klick', 'wandelbar', 0, 'verwandlung', 1, null), ('me-uhrzeitlied', 'melodie', 'wandelbar', 0, 'verwandlung', 1, null),
+  ('me-wochenlied', 'melodie', 'wandelbar', 0, 'verwandlung', 1, null), ('st-goldlocher', 'sticker', 'wander', 0, 'pokale', 1, null),
+  ('st-wanderkaktus', 'sticker', 'wander', 0, 'pokale', 1, null), ('st-wanderschuh', 'sticker', 'wander', 0, 'pokale', 1, null),
+  ('st-keksteller', 'sticker', 'wander', 0, 'pokale', 1, null), ('st-fernbedienung', 'sticker', 'wander', 0, 'pokale', 1, null),
+  ('st-fensterplatz', 'sticker', 'wander', 0, 'pokale', 1, null), ('st-chefsessel', 'sticker', 'wander', 0, 'pokale', 1, null),
+  ('st-vordertuer', 'sticker', 'wander', 0, 'pokale', 1, null), ('st-heilertasse', 'sticker', 'wander', 0, 'pokale', 1, null),
+  ('st-naschschluessel', 'sticker', 'wander', 0, 'pokale', 1, null), ('st-letzteswort', 'sticker', 'wander', 0, 'pokale', 1, null),
+  ('st-heizung', 'sticker', 'wander', 0, 'pokale', 1, null), ('ti-platzhirsch', 'titel', 'wander', 0, 'pokale', 1, null),
+  ('ti-augenblick', 'titel', 'wander', 0, 'pokale', 1, null), ('ti-rollstuhlrennen', 'titel', 'wander', 0, 'pokale', 1, null),
+  ('ti-hierstehich', 'titel', 'wander', 0, 'pokale', 1, null), ('hu-wanderkrone', 'hut', 'wander', 0, 'pokale', 1, null),
+  ('ha-siegerschaerpe', 'hals', 'wander', 0, 'pokale', 1, null), ('fe-goldhase', 'fell', 'wander', 0, 'pokale', 1, null),
+  ('de-siegertreppchen', 'design', 'wander', 0, 'pokale', 1, null), ('hi-siegesparade', 'himmel', 'wander', 0, 'pokale', 1, null),
+  ('ef-ruhm', 'effekt', 'wander', 0, 'pokale', 1, null), ('kl-siegersprung', 'klick', 'wander', 0, 'pokale', 1, null),
+  ('st-freundschaftsband', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-gutscheinheft', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-selbstgebacken', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-mixtape', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-urlaubsmuschel', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-gepressterklee', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-guterstift', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-handbrief', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-omasocken', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-ableger', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-halberkeks', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-krimskrams', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-kleineskarussell', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-festeumarmung', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-ehrlicherapplaus', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-grosseslob', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-einestunde', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-letztesstueck', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-ohneanlass', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-gerahmt', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-singfisch', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-duftkerze', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-tausendteile', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-topflappen', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-glueckscent', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-lieblingsmurmel', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-ballonamhandgelenk', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-pausenbrot', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-nachbarpaket', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-wunschzettel', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-schachtelpuppe', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-schutzengel', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-gluecksauge', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-geheimrezept', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-windspiel', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-freundebuch', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-gutenachtkuss', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-wichtelbecher', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('st-restkonfetti', 'sticker', 'geschenk', 0, 'gabentisch', 1, null), ('st-ladekabel', 'sticker', 'geschenk', 0, 'gabentisch', 1, null),
+  ('ti-reichbeschenkt', 'titel', 'geschenk', 0, 'gabentisch', 1, null), ('ti-kuehlschrankliebling', 'titel', 'geschenk', 0, 'gabentisch', 1, null),
+  ('ti-ohnedich', 'titel', 'geschenk', 0, 'gabentisch', 1, null), ('ti-heimlichefans', 'titel', 'geschenk', 0, 'gabentisch', 1, null),
+  ('ti-womitverdient', 'titel', 'geschenk', 0, 'gabentisch', 1, null), ('ti-mochiempfiehlt', 'titel', 'geschenk', 0, 'gabentisch', 1, null),
+  ('ti-groesstesstueck', 'titel', 'geschenk', 0, 'gabentisch', 1, null), ('ti-guterdraht', 'titel', 'geschenk', 0, 'gabentisch', 1, null),
+  ('hu-schleife', 'hut', 'geschenk', 0, 'gabentisch', 1, null), ('hu-papierkrone', 'hut', 'geschenk', 0, 'gabentisch', 1, null),
+  ('ha-lebkuchenherz', 'hals', 'geschenk', 0, 'gabentisch', 1, null), ('ha-halbesherz', 'hals', 'geschenk', 0, 'gabentisch', 1, null),
+  ('fe-geschenkpapier', 'fell', 'geschenk', 0, 'gabentisch', 1, null), ('fe-patchworkdecke', 'fell', 'geschenk', 0, 'gabentisch', 1, null),
+  ('de-gabentisch', 'design', 'geschenk', 0, 'gabentisch', 1, null), ('de-freundschaft', 'design', 'geschenk', 0, 'gabentisch', 1, null),
+  ('mu-geschenkbaender', 'muster', 'geschenk', 0, 'gabentisch', 1, null), ('hi-paketregen', 'himmel', 'geschenk', 0, 'gabentisch', 1, null),
+  ('ef-auspacken', 'effekt', 'geschenk', 0, 'gabentisch', 1, null), ('ef-luftkuesse', 'effekt', 'geschenk', 0, 'gabentisch', 1, null),
+  ('kl-geschenkrascheln', 'klick', 'geschenk', 0, 'gabentisch', 1, null), ('kl-luftkuss', 'klick', 'geschenk', 0, 'gabentisch', 1, null),
+  ('me-geburtstag', 'melodie', 'geschenk', 0, 'gabentisch', 1, null), ('ze-schleifenzeiger', 'zeiger', 'geschenk', 0, 'gabentisch', 1, null),
+  ('fr-paulchenpaket', 'freund', 'geschenk', 0, 'gabentisch', 1, null), ('sp-komplimente', 'spruch', 'geschenk', 0, 'gabentisch', 1, null)
+), orden (id, typ, s, wert, thema, teile, zeit, aufgabe) as (values
+  ('st-auspacker', 'sticker', 'orden', 0, 'ordenskissen', 25, null, 'boxen'),
+  ('st-hundertschaft', 'sticker', 'orden', 0, 'ordenskissen', 100, null, 'boxen'),
+  ('st-schachtelorden', 'sticker', 'orden', 0, 'ordenskissen', 300, null, 'boxen'),
+  ('st-tausendschoen', 'sticker', 'orden', 0, 'ordenskissen', 1000, null, 'boxen'),
+  ('st-boxenolymp', 'sticker', 'orden', 0, 'ordenskissen', 2500, null, 'boxen'),
+  ('st-ersterlohn', 'sticker', 'orden', 0, 'ordenskissen', 2000, null, 'verdient'),
+  ('st-eselorden', 'sticker', 'orden', 0, 'ordenskissen', 25000, null, 'verdient'),
+  ('st-finanzamt', 'sticker', 'orden', 0, 'ordenskissen', 120000, null, 'verdient'),
+  ('st-konjunktur', 'sticker', 'orden', 0, 'ordenskissen', 10000, null, 'ausgegeben'),
+  ('st-geldbeutelloch', 'sticker', 'orden', 0, 'ordenskissen', 60000, null, 'ausgegeben'),
+  ('st-verschwendung', 'sticker', 'orden', 0, 'ordenskissen', 250000, null, 'ausgegeben'),
+  ('st-notgroschen', 'sticker', 'orden', 0, 'ordenskissen', 3000, null, 'glitzer'),
+  ('st-hortorden', 'sticker', 'orden', 0, 'ordenskissen', 15000, null, 'glitzer'),
+  ('st-teelehrling', 'sticker', 'orden', 0, 'ordenskissen', 10, null, 'aufguesse'),
+  ('st-kesselkreuz', 'sticker', 'orden', 0, 'ordenskissen', 60, null, 'aufguesse'),
+  ('st-teeologe', 'sticker', 'orden', 0, 'ordenskissen', 200, null, 'aufguesse'),
+  ('st-maurerkelle', 'sticker', 'orden', 0, 'ordenskissen', 10, null, 'bausteine'),
+  ('st-richtkrone', 'sticker', 'orden', 0, 'ordenskissen', 75, null, 'bausteine'),
+  ('st-tapferkeit', 'sticker', 'orden', 0, 'ordenskissen', 200, null, 'schmerzensgeld'),
+  ('st-maertyrer', 'sticker', 'orden', 0, 'ordenskissen', 2000, null, 'schmerzensgeld'),
+  ('st-geberherz', 'sticker', 'orden', 0, 'ordenskissen', 5, null, 'verschenkt'),
+  ('st-weihnachtsmann', 'sticker', 'orden', 0, 'ordenskissen', 25, null, 'verschenkt'),
+  ('st-heiligsprechung', 'sticker', 'orden', 0, 'ordenskissen', 75, null, 'verschenkt'),
+  ('st-allerliebling', 'sticker', 'orden', 0, 'ordenskissen', 5, null, 'bekommen'),
+  ('st-raubritter', 'sticker', 'orden', 0, 'ordenskissen', 3, null, 'pokale'), ('st-pokalabo', 'sticker', 'orden', 0, 'ordenskissen', 15, null, 'pokale'),
+  ('st-flohmarkt', 'sticker', 'orden', 0, 'ordenskissen', 25, null, 'getauscht'),
+  ('st-umweltengel', 'sticker', 'orden', 0, 'ordenskissen', 150, null, 'getauscht'),
+  ('st-sammelsurium', 'sticker', 'orden', 0, 'ordenskissen', 50, null, 'stuecke'),
+  ('st-setzkasten', 'sticker', 'orden', 0, 'ordenskissen', 200, null, 'stuecke'),
+  ('st-archivrat', 'sticker', 'orden', 0, 'ordenskissen', 500, null, 'stuecke'),
+  ('st-museumsreif', 'sticker', 'orden', 0, 'ordenskissen', 1000, null, 'stuecke'),
+  ('st-fastalles', 'sticker', 'orden', 0, 'ordenskissen', 1800, null, 'stuecke'),
+  ('st-glanzlicht', 'sticker', 'orden', 0, 'ordenskissen', 5, null, 'schillernd'),
+  ('st-diskoorden', 'sticker', 'orden', 0, 'ordenskissen', 30, null, 'schillernd'),
+  ('st-pflegeeltern', 'sticker', 'orden', 0, 'ordenskissen', 3, null, 'praechtig'),
+  ('st-tierpark', 'sticker', 'orden', 0, 'ordenskissen', 25, null, 'praechtig'),
+  ('st-vollesalbum', 'sticker', 'orden', 0, 'ordenskissen', 1, null, 'alben'), ('st-albenregal', 'sticker', 'orden', 0, 'ordenskissen', 8, null, 'alben'),
+  ('st-lueckenlos', 'sticker', 'orden', 0, 'ordenskissen', 25, null, 'alben'),
+  ('st-etappensieg', 'sticker', 'orden', 0, 'ordenskissen', 10, null, 'stufen'),
+  ('st-treppenorden', 'sticker', 'orden', 0, 'ordenskissen', 60, null, 'stufen'),
+  ('st-ohnefehltag', 'sticker', 'orden', 0, 'ordenskissen', 7, null, 'serie'),
+  ('st-monatskarte', 'sticker', 'orden', 0, 'ordenskissen', 30, null, 'serie'),
+  ('st-hunderttage', 'sticker', 'orden', 0, 'ordenskissen', 100, null, 'serie'),
+  ('st-treueseele', 'sticker', 'orden', 0, 'ordenskissen', 365, null, 'serie'),
+  ('st-mochisvertrauen', 'sticker', 'orden', 0, 'ordenskissen', 10, null, 'sticker'),
+  ('st-mochisgrosskreuz', 'sticker', 'orden', 0, 'ordenskissen', 30, null, 'sticker'),
+  ('st-uhrkette', 'sticker', 'orden', 0, 'ordenskissen', 15, null, 'grad:fluechtig'),
+  ('st-nachtwache', 'sticker', 'orden', 0, 'ordenskissen', 80, null, 'grad:fluechtig'),
+  ('st-scherbenglueck', 'sticker', 'orden', 0, 'ordenskissen', 5, null, 'grad:relikt'),
+  ('st-ehrennadel', 'sticker', 'orden', 0, 'ordenskissen', 30, null, 'grad:relikt'),
+  ('st-fluchbrecher', 'sticker', 'orden', 0, 'ordenskissen', 10, null, 'grad:verflucht'),
+  ('st-immun', 'sticker', 'orden', 0, 'ordenskissen', 50, null, 'grad:verflucht'),
+  ('st-ersternte', 'sticker', 'orden', 0, 'ordenskissen', 10, null, 'grad:gebraut'),
+  ('st-teegeheimnis', 'sticker', 'orden', 0, 'ordenskissen', 60, null, 'grad:gebraut'),
+  ('st-kunstsammlung', 'sticker', 'orden', 0, 'ordenskissen', 3, null, 'grad:unikat'),
+  ('st-verwandlungskunst', 'sticker', 'orden', 0, 'ordenskissen', 20, null, 'grad:wandelbar'),
+  ('st-goetterliebling', 'sticker', 'orden', 0, 'ordenskissen', 5, null, 'grad:mythisch'),
+  ('st-stammplatz', 'sticker', 'orden', 0, 'ordenskissen', 30, null, 'grad:mythisch'),
+  ('st-legendenschmied', 'sticker', 'orden', 0, 'ordenskissen', 40, null, 'grad:legendaer'),
+  ('ti-hutmacher', 'titel', 'orden', 0, 'ordenskissen', 25, null, 'typ:hut'),
+  ('ti-kleiderschrank', 'titel', 'orden', 0, 'ordenskissen', 25, null, 'typ:fell'),
+  ('ti-juwelier', 'titel', 'orden', 0, 'ordenskissen', 15, null, 'typ:hals'), ('ti-djrecht', 'titel', 'orden', 0, 'ordenskissen', 15, null, 'typ:melodie'),
+  ('ti-bunterhase', 'titel', 'orden', 0, 'ordenskissen', 10, null, 'typ:freund'),
+  ('ti-zoowaerter', 'titel', 'orden', 0, 'ordenskissen', 25, null, 'typ:begleiter'),
+  ('ti-professor', 'titel', 'orden', 0, 'ordenskissen', 60, null, 'typ:titel'),
+  ('ti-neustreicher', 'titel', 'orden', 0, 'ordenskissen', 25, null, 'typ:design'),
+  ('ti-tapezierer', 'titel', 'orden', 0, 'ordenskissen', 15, null, 'typ:muster'),
+  ('ti-himmelstuermer', 'titel', 'orden', 0, 'ordenskissen', 20, null, 'typ:himmel'),
+  ('ti-pyrotechnik', 'titel', 'orden', 0, 'ordenskissen', 20, null, 'typ:effekt'),
+  ('ti-mausdompteur', 'titel', 'orden', 0, 'ordenskissen', 15, null, 'typ:zeiger'),
+  ('ti-mauskonzert', 'titel', 'orden', 0, 'ordenskissen', 30, null, 'typ:klick'),
+  ('ti-haesisch', 'titel', 'orden', 0, 'ordenskissen', 12, null, 'typ:spruch'),
+  ('hu-generalsmuetze', 'hut', 'orden', 0, 'ordenskissen', 600, null, 'boxen'), ('hu-doktorhut', 'hut', 'orden', 0, 'ordenskissen', 400, null, 'stuecke'),
+  ('hu-schuetzenkoenig', 'hut', 'orden', 0, 'ordenskissen', 12, null, 'alben'),
+  ('ha-ordenskette', 'hals', 'orden', 0, 'ordenskissen', 100, null, 'stufen'), ('ha-schaerpe', 'hals', 'orden', 0, 'ordenskissen', 30, null, 'bausteine'),
+  ('fe-paradeuniform', 'fell', 'orden', 0, 'ordenskissen', 60, null, 'serie'), ('fe-bronze', 'fell', 'orden', 0, 'ordenskissen', 200, null, 'boxen'),
+  ('fe-silber', 'fell', 'orden', 0, 'ordenskissen', 700, null, 'stuecke'), ('de-ordenssaal', 'design', 'orden', 0, 'ordenskissen', 15, null, 'alben'),
+  ('de-ehrenrunde', 'design', 'orden', 0, 'ordenskissen', 45, null, 'serie'), ('me-pomp', 'melodie', 'orden', 0, 'ordenskissen', 1500, null, 'boxen'),
+  ('kl-salut', 'klick', 'orden', 0, 'ordenskissen', 60000, null, 'verdient'),
+  ('ef-ordensregen', 'effekt', 'orden', 0, 'ordenskissen', 60, null, 'schillernd'),
+  ('hi-ehrenspalier', 'himmel', 'orden', 0, 'ordenskissen', 40, null, 'stufen'),
+  ('ze-ordensspange', 'zeiger', 'orden', 0, 'ordenskissen', 60, null, 'getauscht'),
+  ('sp-laudatio', 'spruch', 'orden', 0, 'ordenskissen', 80, null, 'stufen')
+), neu as (
+  select *, '' as aufgabe from stuecke union all select * from orden
 ), weg as (
   delete from public.kawaii_belohnungen x where not exists (select 1 from neu n where n.id = x.id)
 )
-insert into public.kawaii_belohnungen (id, typ, s, wert, thema, teile, zeit)
-  select id, typ, s, wert, thema, teile, zeit::jsonb from neu
-on conflict (id) do update set typ = excluded.typ, s = excluded.s, wert = excluded.wert, thema = excluded.thema, teile = excluded.teile, zeit = excluded.zeit;
+insert into public.kawaii_belohnungen (id, typ, s, wert, thema, teile, zeit, aufgabe)
+  select id, typ, s, wert, thema, teile, zeit::jsonb, aufgabe from neu
+on conflict (id) do update set typ = excluded.typ, s = excluded.s, wert = excluded.wert, thema = excluded.thema, teile = excluded.teile, zeit = excluded.zeit, aufgabe = excluded.aufgabe;
 
--- Boxen: Kennung, Preis, Chancen je Grad in Prozent, Chance auf „schillernd“, eigene Regel
-insert into public.kawaii_boxen (id, preis, chancen, schiller, regel) values
-  ('holz', 100, '{"gewoehnlich":56,"ungewoehnlich":25,"selten":9,"episch":2.5,"legendaer":0.45,"mythisch":0.05,"verflucht":3,"fluechtig":2,"relikt":2}', 1.5, ''),
-  ('bonbon', 250, '{"gewoehnlich":30,"ungewoehnlich":31,"selten":19,"episch":7.2,"legendaer":2.2,"mythisch":0.3,"verflucht":2.3,"fluechtig":3,"relikt":3,"lebendig":2}', 2, ''),
-  ('sterne', 600, '{"selten":50,"episch":27,"legendaer":8.5,"mythisch":1.5,"fluechtig":5,"relikt":4,"lebendig":4}', 3, ''),
-  ('mythos', 1500, '{"episch":62,"legendaer":25,"mythisch":5,"relikt":3,"lebendig":3,"kanzlei":1.5,"unikat":0.5}', 4, ''),
-  ('kosmos', 6000, '{"legendaer":63,"mythisch":30,"unikat":7}', 6, ''),
-  ('fahndung', 300, '{"fluechtig":60,"selten":25,"episch":11,"legendaer":3.4,"mythisch":0.6}', 2, ''),
-  ('asservat', 350, '{"relikt":72,"selten":14,"episch":10,"legendaer":3.5,"mythisch":0.5}', 2, ''),
-  ('pandora', 300, '{"verflucht":50,"selten":28,"episch":17,"legendaer":4.3,"mythisch":0.7}', 2, ''),
-  ('nest', 450, '{"lebendig":45,"selten":29,"episch":19,"legendaer":6,"mythisch":1}', 3, ''),
-  ('tresor', 400, '{"kanzlei":55,"selten":24,"episch":15,"legendaer":5,"mythisch":1}', 2, ''),
-  ('prisma', 900, '{"selten":45,"episch":40,"legendaer":13,"mythisch":2}', 33, ''),
-  ('wunder', 700, '{"gewoehnlich":21.9,"ungewoehnlich":19.1,"selten":14.5,"episch":11.5,"legendaer":6.4,"mythisch":3.1,"fluechtig":8.6,"relikt":3.6,"verflucht":4.4,"lebendig":3.5,"kanzlei":1.2,"unikat":2}', 3, 'gleich'),
-  ('thema', 500, '{"gewoehnlich":22,"ungewoehnlich":26,"selten":26,"episch":17,"legendaer":7.5,"mythisch":1.5}', 2, 'thema'),
-  ('wahl', 800, '{"ungewoehnlich":20,"selten":43,"episch":25,"fluechtig":4,"legendaer":6.5,"mythisch":1.5}', 3, 'wahl'),
-  ('kapsel', 500, '{"selten":35,"episch":40,"legendaer":12,"mythisch":1,"relikt":6,"lebendig":6}', 5, 'kapsel')
-on conflict (id) do update set preis = excluded.preis, chancen = excluded.chancen, schiller = excluded.schiller, regel = excluded.regel;
-delete from public.kawaii_boxen where id not in ('holz', 'bonbon', 'sterne', 'mythos', 'kosmos', 'fahndung', 'asservat', 'pandora', 'nest', 'tresor', 'prisma', 'wunder', 'thema', 'wahl', 'kapsel');
+-- Boxen: Kennung, Preis (Tauschkiste: Doppelte), Chancen je Grad in Prozent, Chance auf „schillernd“, eigene Regel, Arten je Wochentag
+insert into public.kawaii_boxen (id, preis, chancen, schiller, regel, typen) values
+  ('holz', 100, '{"gewoehnlich":56,"ungewoehnlich":25,"selten":9,"episch":2.5,"legendaer":0.45,"mythisch":0.05,"verflucht":3,"fluechtig":2,"relikt":2}', 1.5, '', null),
+  ('bonbon', 250, '{"gewoehnlich":30,"ungewoehnlich":31,"selten":19,"episch":7.2,"legendaer":2.2,"mythisch":0.3,"verflucht":2.3,"fluechtig":3,"relikt":3,"lebendig":2}', 2, '', null),
+  ('sterne', 600, '{"selten":50,"episch":27,"legendaer":8.5,"mythisch":1.5,"fluechtig":5,"relikt":4,"lebendig":4}', 3, '', null),
+  ('mythos', 1500, '{"episch":62,"legendaer":25,"mythisch":5,"relikt":3,"lebendig":3,"kanzlei":1.5,"unikat":0.5}', 4, '', null),
+  ('kosmos', 6000, '{"legendaer":63,"mythisch":30,"unikat":7}', 6, '', null),
+  ('fahndung', 300, '{"fluechtig":60,"selten":25,"episch":11,"legendaer":3.4,"mythisch":0.6}', 2, '', null),
+  ('asservat', 350, '{"relikt":72,"selten":14,"episch":10,"legendaer":3.5,"mythisch":0.5}', 2, '', null),
+  ('pandora', 300, '{"verflucht":50,"selten":28,"episch":17,"legendaer":4.3,"mythisch":0.7}', 2, '', null),
+  ('nest', 450, '{"lebendig":45,"selten":29,"episch":19,"legendaer":6,"mythisch":1}', 3, '', null),
+  ('tresor', 400, '{"kanzlei":55,"selten":24,"episch":15,"legendaer":5,"mythisch":1}', 2, '', null),
+  ('verwandlung', 420, '{"wandelbar":55,"selten":24,"episch":15,"legendaer":5,"mythisch":1}', 3, '', null),
+  ('pokal', 600, '{"wander":40,"selten":31,"episch":21,"legendaer":6.8,"mythisch":1.2}', 3, '', null),
+  ('paeckchen', 280, '{"geschenk":75,"selten":16,"episch":7,"legendaer":1.8,"mythisch":0.2}', 2, '', null),
+  ('prisma', 900, '{"selten":45,"episch":40,"legendaer":13,"mythisch":2}', 33, '', null),
+  ('wunder', 700, '{"gewoehnlich":20.4,"ungewoehnlich":17.8,"selten":13.5,"episch":10.7,"legendaer":6,"mythisch":2.9,"fluechtig":8,"relikt":3.4,"verflucht":4.1,"lebendig":3.3,"kanzlei":1.1,"unikat":1.9,"wandelbar":2.8,"wander":1,"geschenk":2.9}', 3, 'gleich', null),
+  ('thema', 500, '{"gewoehnlich":22,"ungewoehnlich":26,"selten":26,"episch":17,"legendaer":7.5,"mythisch":1.5}', 2, 'thema', null),
+  ('tag', 650, '{"selten":56,"episch":32,"legendaer":10,"mythisch":2}', 3, 'tag', '[["titel"],["klick","melodie"],["fell","hut","hals"],["design","muster"],["himmel","effekt","zeiger"],["freund","spruch"],["sticker"]]'::jsonb),
+  ('luecke', 1100, '{"gewoehnlich":18,"ungewoehnlich":24,"selten":30,"episch":19,"legendaer":7.5,"mythisch":1.5}', 3, 'neu', null),
+  ('tausch', 5, '{"gewoehnlich":20,"ungewoehnlich":30,"selten":30,"episch":15,"legendaer":4.3,"mythisch":0.7}', 3, 'tausch', null),
+  ('wahl', 800, '{"ungewoehnlich":20,"selten":43,"episch":25,"fluechtig":4,"legendaer":6.5,"mythisch":1.5}', 3, 'wahl', null),
+  ('kapsel', 500, '{"selten":35,"episch":40,"legendaer":12,"mythisch":1,"relikt":6,"lebendig":6}', 5, 'kapsel', null)
+on conflict (id) do update set preis = excluded.preis, chancen = excluded.chancen, schiller = excluded.schiller, regel = excluded.regel, typen = excluded.typen;
+delete from public.kawaii_boxen where id not in ('holz', 'bonbon', 'sterne', 'mythos', 'kosmos', 'fahndung', 'asservat', 'pandora', 'nest', 'tresor', 'verwandlung', 'pokal', 'paeckchen', 'prisma', 'wunder', 'thema', 'tag', 'luecke', 'tausch', 'wahl', 'kapsel');
 
 -- Kanzleischätze: Kennung, Reihenfolge, Ziel (der gemeinsame Fortschritt bleibt beim erneuten Ausführen erhalten)
 insert into public.kawaii_kanzleischatz (id, sort, ziel) values
@@ -1388,14 +1591,14 @@ insert into public.kawaii_rezepte (a, b, ergebnis)
 -- ---------- Hilfsfunktionen (nur intern) ----------
 -- Rang für „bester Fund“ (Sondergrade liegen neben der Leiter)
 create or replace function public.kawaii_rang(p_s text) returns integer language sql immutable set search_path = ''
-as $$ select case p_s when 'gewoehnlich' then 1 when 'ungewoehnlich' then 2 when 'selten' then 3 when 'verflucht' then 3
-  when 'fluechtig' then 4 when 'relikt' then 4 when 'lebendig' then 4 when 'kanzlei' then 4 when 'episch' then 4
-  when 'gebraut' then 5 when 'legendaer' then 5 when 'mythisch' then 6 when 'unikat' then 7 else 0 end $$;
+as $$ select case p_s when 'gewoehnlich' then 1 when 'ungewoehnlich' then 2 when 'selten' then 3 when 'verflucht' then 3 when 'geschenk' then 3
+  when 'fluechtig' then 4 when 'relikt' then 4 when 'lebendig' then 4 when 'kanzlei' then 4 when 'wandelbar' then 4 when 'episch' then 4
+  when 'gebraut' then 5 when 'legendaer' then 5 when 'wander' then 5 when 'mythisch' then 6 when 'unikat' then 7 else 0 end $$;
 
 -- Glitzer zurück für Doppelte
 create or replace function public.kawaii_rueck(p_s text) returns integer language sql immutable set search_path = ''
 as $$ select case p_s when 'gewoehnlich' then 10 when 'ungewoehnlich' then 25 when 'selten' then 60 when 'verflucht' then 66
-  when 'fluechtig' then 100 when 'relikt' then 120 when 'lebendig' then 150 when 'episch' then 150
+  when 'geschenk' then 90 when 'wandelbar' then 130 when 'fluechtig' then 100 when 'relikt' then 120 when 'lebendig' then 150 when 'episch' then 150
   when 'legendaer' then 500 when 'mythisch' then 2000 else 0 end $$;
 
 -- Zählt als großer Fund (setzt die Glücksgarantie zurück)
@@ -1455,12 +1658,32 @@ begin
   return letzte;
 end $$;
 
--- Wie viel Prozent eines Albums hat jemand? Unikate, Kanzleischätze und Glitzer zählen nicht mit.
+-- Wie viel Prozent eines Albums hat jemand? Unikate, Kanzleischätze, Wanderpokale und Glitzer zählen nicht mit.
 create or replace function public.kawaii_album_stand(p_besitz jsonb, p_thema text) returns numeric
 language sql stable security definer set search_path = ''
 as $$
   select case when count(*) = 0 then 0 else 100.0 * count(*) filter (where p_besitz ? x.id) / count(*) end
-    from public.kawaii_belohnungen x where x.thema = p_thema and x.typ <> 'glitzer' and x.s not in ('unikat', 'kanzlei')
+    from public.kawaii_belohnungen x where x.thema = p_thema and x.typ <> 'glitzer' and x.s not in ('unikat', 'kanzlei', 'wander')
+$$;
+
+-- Zähler für die Orden: { "boxen": 77, "grad:relikt": 4, "typ:hut": 9, … }. Nur hier gerechnet, die Website zeigt damit den Fortschritt.
+create or replace function public.kawaii_zaehler(r public.kawaii_schatz) returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  with hat as (select b.typ, b.s from jsonb_object_keys(r.besitz) k join public.kawaii_belohnungen b on b.id = k where b.typ <> 'glitzer')
+  select coalesce((select jsonb_object_agg('grad:' || x.s, x.n) from (select h.s, count(*) n from hat h group by h.s) x), '{}'::jsonb)
+      || coalesce((select jsonb_object_agg('typ:' || x.typ, x.n) from (select h.typ, count(*) n from hat h group by h.typ) x), '{}'::jsonb)
+      || (select jsonb_object_agg(v.k, coalesce((r.stats->>v.k)::bigint, 0)) from unnest(array['boxen', 'verdient', 'ausgegeben', 'aufguesse',
+           'bausteine', 'schmerzensgeld', 'verschenkt', 'bekommen', 'pokale', 'getauscht']) v(k))
+      || jsonb_build_object(
+           'stuecke', (select count(*) from hat),
+           'schillernd', (select count(*) from jsonb_object_keys(r.schillernd)),
+           'praechtig', (select count(*) from jsonb_each_text(r.wachstum) e where e.value::int >= 100),
+           'alben', (select count(*) from jsonb_each_text(r.alben) e where e.value = '4'),
+           'stufen', (select coalesce(sum(e.value::int), 0) from jsonb_each_text(r.alben) e),
+           'serie', greatest(coalesce(r.bonus_serie, 0), coalesce((r.stats->>'serie')::int, 0)),
+           'sticker', jsonb_array_length(r.sticker),
+           'glitzer', r.glitzer)
 $$;
 
 -- Zustand für die Website (regeln = 36: die Website zeigt die neuen Boxen erst, wenn der Server sie kennt)
@@ -1470,7 +1693,7 @@ as $$
 declare
   h date := public.kawaii_heute();
   mitglied boolean := public.ist_mitglied();
-  gemeinsam jsonb; schatz jsonb; unikate jsonb;
+  gemeinsam jsonb; schatz jsonb; unikate jsonb; pokale jsonb; meine jsonb; angelegt jsonb; post jsonb;
 begin
   select coalesce(jsonb_object_agg(k.id, 1) filter (where k.fertig is not null), '{}'::jsonb),
          coalesce(jsonb_object_agg(k.id, jsonb_build_object('stand', k.stand, 'ziel', k.ziel, 'fertig', k.fertig, 'sort', k.sort,
@@ -1481,9 +1704,20 @@ begin
   select coalesce(jsonb_object_agg(u.id, jsonb_build_object('ich', u.user_id = r.user_id, 'seit', u.seit,
            'user', case when mitglied then u.user_id end)), '{}'::jsonb)
     into unikate from public.kawaii_unikate u;
+  select coalesce(jsonb_object_agg(p.id, jsonb_build_object('ich', p.user_id = r.user_id, 'seit', p.seit, 'wechsel', p.wechsel,
+           'user', case when mitglied then p.user_id end)), '{}'::jsonb),
+         coalesce(jsonb_object_agg(p.id, 1) filter (where p.user_id = r.user_id), '{}'::jsonb)
+    into pokale, meine from public.kawaii_pokale p;
+  -- Ein Pokal, der weitergezogen ist, ist auch nicht mehr angelegt
+  select coalesce(jsonb_object_agg(e.key, case when x.s = 'wander' and not (meine ? x.id) then '' else e.value end), '{}'::jsonb)
+    into angelegt from jsonb_each_text(r.aus) e left join public.kawaii_belohnungen x on x.id = e.value;
+  -- Absender: Mitglieder sehen alle Namen, alle anderen nur, dass etwas da ist
+  select coalesce(jsonb_agg(jsonb_build_object('nr', x.nr, 'art', x.art, 'id', x.id, 'gruss', x.gruss, 'glitzer', x.glitzer, 'am', x.am,
+           'nigel', x.von is null, 'von', case when mitglied then x.von end) order by x.nr), '[]'::jsonb)
+    into post from (select * from public.kawaii_post p where p.an = r.user_id and p.geoeffnet is null order by p.nr limit 50) x;
   return jsonb_build_object(
     'regeln', 36,
-    'glitzer', r.glitzer, 'besitz', r.besitz || gemeinsam, 'aus', r.aus, 'gutscheine', r.gutscheine, 'stats', r.stats,
+    'glitzer', r.glitzer, 'besitz', r.besitz || gemeinsam || meine, 'aus', angelegt, 'gutscheine', r.gutscheine, 'stats', r.stats,
     'mitleid', r.mitleid, 'willkommen', r.willkommen, 'sticker', r.sticker, 'import_erlaubt', r.import_erlaubt,
     'bonus_offen', r.bonus_tag is distinct from h,
     'bonus_serie', r.bonus_serie,
@@ -1491,7 +1725,8 @@ begin
     'passiv_heute', case when r.passiv_tag = h then r.passiv_summe else 0 end,
     'scherben', r.scherben, 'schillernd', r.schillernd, 'wachstum', r.wachstum, 'rezepte', r.rezepte, 'alben', r.alben,
     'aus_seit', r.aus_seit, 'wahl', r.wahl, 'kapsel', r.kapsel,
-    'kanzlei', schatz, 'unikate', unikate);
+    'kanzlei', schatz, 'unikate', unikate, 'pokale', pokale, 'geschenke', r.geschenke, 'post', post,
+    'zaehler', public.kawaii_zaehler(r));
 end $$;
 
 create or replace function public.kawaii_speichern(r public.kawaii_schatz) returns void
@@ -1501,7 +1736,8 @@ as $$
     stats = r.stats, sticker = r.sticker, zuletzt = r.zuletzt, mitleid = r.mitleid, willkommen = r.willkommen,
     bonus_tag = r.bonus_tag, bonus_serie = r.bonus_serie, rad_tag = r.rad_tag, passiv_tag = r.passiv_tag,
     passiv_summe = r.passiv_summe, scherben = r.scherben, schillernd = r.schillernd, wachstum = r.wachstum,
-    rezepte = r.rezepte, alben = r.alben, aus_seit = r.aus_seit, wahl = r.wahl, kapsel = r.kapsel, aktualisiert = now()
+    rezepte = r.rezepte, alben = r.alben, aus_seit = r.aus_seit, wahl = r.wahl, kapsel = r.kapsel,
+    geschenke = r.geschenke, aktualisiert = now()
   where user_id = r.user_id;
 $$;
 
@@ -1511,7 +1747,9 @@ language sql stable security definer set search_path = ''
 as $$
   select case x.s
     when 'gebraut' then false
+    when 'orden' then false
     when 'fluechtig' then public.kawaii_unterwegs(x.zeit)
+    when 'wander' then not exists (select 1 from public.kawaii_pokale p where p.id = x.id and p.user_id = p_user)
     when 'unikat' then not exists (select 1 from public.kawaii_unikate u where u.id = x.id)
       and (select count(*) from public.kawaii_unikate u where u.user_id = p_user) < 3
     -- immer nur drei Gemeinschafts-Projekte gleichzeitig, damit sie auch fertig werden
@@ -1520,7 +1758,10 @@ as $$
 $$;
 
 -- Ein Stück eines Grads ziehen. Gibt es gerade keins (alle Unikate vergeben, Kanzleischatz voll …), rückt ein fester Ersatz nach.
-create or replace function public.kawaii_ziehen(r public.kawaii_schatz, p_s text, p_thema text default null, p_nicht jsonb default '[]'::jsonb)
+-- p_nicht: Kennungen, die nicht kommen dürfen (Liste oder Objekt) · p_typen: nur diese Arten · p_neu: nur, was noch fehlt (kein Glitzer)
+drop function if exists public.kawaii_ziehen(public.kawaii_schatz, text, text, jsonb);
+create or replace function public.kawaii_ziehen(r public.kawaii_schatz, p_s text, p_thema text default null, p_nicht jsonb default '[]'::jsonb,
+  p_typen text[] default null, p_neu boolean default false)
 returns public.kawaii_belohnungen
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -1529,6 +1770,8 @@ begin
   for i in 1..8 loop
     select x.* into b from public.kawaii_belohnungen x
      where x.s = grad and (p_thema is null or x.thema = p_thema) and not (p_nicht ? x.id)
+       and (p_typen is null or x.typ = any (p_typen))
+       and not (p_neu and (x.typ = 'glitzer' or r.besitz ? x.id))
        and public.kawaii_zu_haben(x, r.user_id)
      order by -ln(1 - random()) / (
        (case when x.typ = 'sticker' then 0.7 else 1 end) *
@@ -1539,15 +1782,27 @@ begin
      limit 1;
     if b.id is not null then return b; end if;
     grad := case grad when 'unikat' then 'mythisch' when 'kanzlei' then 'episch' when 'relikt' then 'episch' when 'lebendig' then 'episch'
+      when 'wander' then 'episch' when 'wandelbar' then 'episch' when 'geschenk' then 'selten'
       when 'mythisch' then 'legendaer' when 'legendaer' then 'episch' when 'episch' then 'selten'
       when 'fluechtig' then 'selten' when 'verflucht' then 'selten' when 'selten' then 'ungewoehnlich' else 'gewoehnlich' end;
   end loop;
+  -- „Nur, was noch fehlt“: unterhalb ist alles da, also das nächste fehlende Stück weiter oben
+  if p_neu then
+    select x.* into b from public.kawaii_belohnungen x
+     where x.s in ('gewoehnlich', 'ungewoehnlich', 'selten', 'episch', 'legendaer', 'mythisch') and x.typ <> 'glitzer' and not (r.besitz ? x.id)
+     order by public.kawaii_rang(x.s), random() limit 1;
+    if b.id is not null then return b; end if;
+  end if;
+  if p_typen is not null then
+    select x.* into b from public.kawaii_belohnungen x where x.typ = any (p_typen) and public.kawaii_zu_haben(x, r.user_id) order by random() limit 1;
+    if b.id is not null then return b; end if;
+  end if;
   -- sollte nie passieren: irgendetwas ohne Themenfilter
   select x.* into b from public.kawaii_belohnungen x where x.s = 'gewoehnlich' order by random() limit 1;
   return b;
 end $$;
 
--- Einzelstücke ausgeschiedener Mitglieder kommen zurück in die Boxen
+-- Einzelstücke und Pokale ausgeschiedener Mitglieder kommen zurück in die Boxen
 create or replace function public.kawaii_unikate_freigeben() returns void
 language plpgsql security definer set search_path = ''
 as $$
@@ -1559,17 +1814,20 @@ begin
       where s.user_id = u.user_id;
     delete from public.kawaii_unikate where id = u.id;
   end loop;
+  delete from public.kawaii_pokale k using public.profiles p where p.user_id = k.user_id and p.status = 'Ausgeschieden';
 end $$;
 
 -- Ein Fund: würfeln (oder festes Stück p_id), gutschreiben, zählen. Die Zeile des Accounts ist schon gesperrt.
-create or replace function public.kawaii_fund(p_user uuid, p_chancen jsonb, p_thema text default null, p_schiller numeric default 1.5, p_id text default null)
+drop function if exists public.kawaii_fund(uuid, jsonb, text, numeric, text);
+create or replace function public.kawaii_fund(p_user uuid, p_chancen jsonb, p_thema text default null, p_schiller numeric default 1.5, p_id text default null,
+  p_typen text[] default null, p_neu boolean default false)
 returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   r public.kawaii_schatz; b public.kawaii_belohnungen; k public.kawaii_kanzleischatz;
   sel text; neu boolean := false; rueck integer := 0; geld integer := 0; schiller boolean := false;
-  art text := ''; stand integer; ziel integer;
+  art text := ''; stand integer; ziel integer; vorher uuid;
 begin
   select * into r from public.kawaii_schatz where user_id = p_user for update;
   if p_id is not null then
@@ -1581,13 +1839,24 @@ begin
       sel := case when random() < 0.9 then 'legendaer' else 'mythisch' end;
     end if;
     if sel = 'unikat' then perform public.kawaii_unikate_freigeben(); end if;
-    b := public.kawaii_ziehen(r, sel, p_thema);
+    b := public.kawaii_ziehen(r, sel, p_thema, '[]'::jsonb, p_typen, p_neu);
   end if;
 
   -- Einzelstück: wer zuerst kommt … (falls es gerade jemand anderes gezogen hat, gibt es etwas Mythisches)
   if b.s = 'unikat' then
     insert into public.kawaii_unikate (id, user_id) values (b.id, p_user) on conflict (id) do nothing;
     if found then art := 'unikat'; else b := public.kawaii_ziehen(r, 'mythisch', p_thema); end if;
+  end if;
+
+  -- Wanderpokal: zieht um. Wer ihn hergeben muss, bekommt einen Trostpreis per Post.
+  if b.s = 'wander' then
+    perform pg_advisory_xact_lock(hashtext('kawaii_pokale'));
+    select p.user_id into vorher from public.kawaii_pokale p where p.id = b.id;
+    insert into public.kawaii_pokale as p (id, user_id) values (b.id, p_user)
+      on conflict (id) do update set user_id = excluded.user_id, seit = now(), wechsel = p.wechsel + 1;
+    if vorher is not null and vorher <> p_user then
+      insert into public.kawaii_post (an, art, id, von, glitzer) values (vorher, 'trost', b.id, p_user, 100);
+    end if;
   end if;
 
   r.mitleid := case when public.kawaii_gross(b.s) then 0 else least(39, r.mitleid + 1) end;
@@ -1598,6 +1867,12 @@ begin
 
   if b.typ = 'glitzer' then
     neu := true; geld := b.wert;
+  elsif b.s = 'wander' then
+    neu := true; art := case when vorher is null then 'pokal' else 'erobert' end;
+    r.stats := public.kawaii_stat(r.stats, 'pokale', 1);
+  elsif b.s = 'geschenk' then
+    art := 'geschenk';  -- nie für einen selbst: wartet auf kawaii_verschenken
+    r.geschenke := r.geschenke || jsonb_build_object(b.id, coalesce((r.geschenke->>b.id)::int, 0) + 1);
   elsif b.s = 'relikt' and not (r.besitz ? b.id) then
     ziel := greatest(1, b.teile);
     stand := coalesce((r.scherben->>b.id)::int, 0) + 1;
@@ -1637,7 +1912,7 @@ begin
   end if;
 
   -- Schillernd: Glanz auf ein Stück, das man (jetzt) besitzt
-  if b.typ <> 'glitzer' and b.s not in ('unikat', 'kanzlei') and r.besitz ? b.id and not (r.schillernd ? b.id)
+  if b.typ <> 'glitzer' and b.s not in ('unikat', 'kanzlei', 'wander', 'geschenk') and r.besitz ? b.id and not (r.schillernd ? b.id)
      and random() * 100 < p_schiller then
     schiller := true;
     r.schillernd := r.schillernd || jsonb_build_object(b.id, true);
@@ -1651,13 +1926,13 @@ begin
   if rueck > 0 then r.glitzer := least(100000000, r.glitzer + rueck); end if;
   if b.s in ('legendaer', 'mythisch', 'unikat') then r.stats := public.kawaii_stat(r.stats, b.s, 1); end if;
   r.stats := public.kawaii_stat(r.stats, 'boxen', 1);
-  if b.typ <> 'glitzer' and r.besitz ? b.id and public.kawaii_rang(b.s) >
+  if b.typ <> 'glitzer' and (r.besitz ? b.id or b.s = 'wander') and public.kawaii_rang(b.s) >
      coalesce((select public.kawaii_rang(x.s) from public.kawaii_belohnungen x where x.id = r.stats->>'bester'), 0) then
     r.stats := jsonb_set(r.stats, '{bester}', to_jsonb(b.id));
   end if;
   perform public.kawaii_speichern(r);
   return jsonb_build_object('id', b.id, 'neu', neu, 'rueck', rueck, 'glitzer', geld, 'schillernd', schiller,
-    'art', art, 'stand', stand, 'ziel', ziel);
+    'art', art, 'stand', stand, 'ziel', ziel, 'vorher', case when vorher is not null and public.ist_mitglied() then vorher end);
 end $$;
 
 -- ---------- Öffentliche Funktionen ----------
@@ -1669,7 +1944,7 @@ as $$
 declare
   r public.kawaii_schatz := public.kawaii_zeile();
   x public.kawaii_boxen; preis integer; gut integer; b public.kawaii_belohnungen;
-  erg jsonb := '[]'::jsonb; ids jsonb := '[]'::jsonb; fest text;
+  erg jsonb := '[]'::jsonb; ids jsonb := '[]'::jsonb; fest text; arten text[]; d record; weg integer; offen integer;
 begin
   select * into x from public.kawaii_boxen where id = p_box;
   if x.id is null then raise exception 'Unbekannte Box.'; end if;
@@ -1685,8 +1960,33 @@ begin
     end if;
   else p_thema := null;
   end if;
+  -- Kiste des Tages: jeden Wochentag andere Arten
+  if x.regel = 'tag' then
+    select array_agg(e.v) into arten from jsonb_array_elements_text(x.typen->(extract(isodow from public.kawaii_heute())::int - 1)) e(v);
+  end if;
+  -- Lückenfüller und Tauschkiste liefern nur Fehlendes – fehlt nichts, bleiben sie zu
+  if x.regel in ('neu', 'tausch') then
+    select count(*) into offen from public.kawaii_belohnungen b2 where b2.typ <> 'glitzer'
+       and b2.s in ('gewoehnlich', 'ungewoehnlich', 'selten', 'episch', 'legendaer', 'mythisch') and not (r.besitz ? b2.id);
+    if offen = 0 then raise exception 'Dir fehlt nichts mehr – diese Kiste hat nichts Neues für dich.'; end if;
+    if offen < p_anzahl then raise exception 'Dir fehlen nur noch % Stücke – öffne diese Kiste einzeln.', offen; end if;
+  end if;
 
-  if p_gratis then
+  if x.regel = 'tausch' then
+    -- Bezahlt wird mit Doppelten: das Gewöhnlichste zuerst, von jedem Stück bleibt immer eins übrig
+    preis := case when p_anzahl = 5 then round(x.preis * 5 * 0.9) else x.preis end;
+    select coalesce(sum(e.value::int - 1), 0) into gut from jsonb_each_text(r.besitz) e where e.value::int > 1;
+    if gut < preis then raise exception 'Dafür brauchst du % Doppelte – du hast %.', preis, gut; end if;
+    offen := preis;
+    for d in select e.key as id, e.value::int as n from jsonb_each_text(r.besitz) e left join public.kawaii_belohnungen b2 on b2.id = e.key
+              where e.value::int > 1 order by public.kawaii_rang(b2.s), e.value::int desc, e.key loop
+      weg := least(d.n - 1, offen);
+      r.besitz := r.besitz || jsonb_build_object(d.id, d.n - weg);
+      offen := offen - weg;
+      exit when offen = 0;
+    end loop;
+    r.stats := public.kawaii_stat(r.stats, 'getauscht', preis);
+  elsif p_gratis then
     p_anzahl := 1;
     gut := coalesce((r.gutscheine->>p_box)::int, 0);
     if gut < 1 then raise exception 'Kein Gutschein für diese Box.'; end if;
@@ -1715,7 +2015,7 @@ begin
     if x.regel = 'gleich' and (select s.mitleid from public.kawaii_schatz s where s.user_id = r.user_id) < 39 then
       select c.id into fest from public.kawaii_belohnungen c where public.kawaii_zu_haben(c, r.user_id) order by random() limit 1;
     end if;
-    erg := erg || public.kawaii_fund(r.user_id, x.chancen, p_thema, x.schiller, fest);
+    erg := erg || public.kawaii_fund(r.user_id, x.chancen, p_thema, x.schiller, fest, arten, x.regel in ('neu', 'tausch'));
   end loop;
   return jsonb_build_object('zustand', public.kawaii_json(public.kawaii_zeile()), 'ergebnisse', erg);
 end $$;
@@ -1825,14 +2125,15 @@ begin
   return jsonb_build_object('zustand', public.kawaii_json(r), 'glitzer', geld, 'stufe', stufe, 'gutschein', gut);
 end $$;
 
--- Tagesbonus: dazu Schmerzensgeld für Verfluchtes, das man mindestens seit gestern trägt (30 ✦ je Stück, höchstens 5)
+-- Tagesbonus: dazu Schmerzensgeld für Verfluchtes, das man mindestens seit gestern trägt (30 ✦ je Stück, höchstens 5),
+-- und Preisgeld für Wanderpokale, die gerade bei einem stehen (40 ✦ je Pokal, höchstens 5)
 create or replace function public.kawaii_tagesbonus() returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
   r public.kawaii_schatz := public.kawaii_zeile();
   h date := public.kawaii_heute();
-  tag integer; betrag integer; gut text; schmerz integer;
+  tag integer; betrag integer; gut text; schmerz integer; preisgeld integer;
 begin
   if r.bonus_tag = h then raise exception 'Der Tagesbonus wurde heute schon abgeholt.'; end if;
   r.bonus_serie := case when r.bonus_tag = h - 1 then r.bonus_serie + 1 else 1 end;
@@ -1841,20 +2142,114 @@ begin
   betrag := (array[50, 80, 120, 160, 220, 300, 500])[tag];
   select least(5, count(*)) * 30 into schmerz from jsonb_each_text(r.aus) e join public.kawaii_belohnungen x on x.id = e.value
     where x.s = 'verflucht' and coalesce((r.aus_seit->>e.key)::date, h) < h;
-  r.glitzer := r.glitzer + betrag + schmerz;
-  r.stats := public.kawaii_stat(r.stats, 'verdient', betrag + schmerz);
+  select least(5, count(*)) * 40 into preisgeld from public.kawaii_pokale p where p.user_id = r.user_id;
+  r.glitzer := r.glitzer + betrag + schmerz + preisgeld;
+  r.stats := public.kawaii_stat(r.stats, 'verdient', betrag + schmerz + preisgeld);
+  r.stats := jsonb_set(r.stats, '{serie}', to_jsonb(greatest(r.bonus_serie, coalesce((r.stats->>'serie')::int, 0))));
   if schmerz > 0 then r.stats := public.kawaii_stat(r.stats, 'schmerzensgeld', schmerz); end if;
   if tag = 7 then
     -- jede Woche eine andere Box
-    gut := (array['bonbon', 'fahndung', 'asservat', 'nest', 'pandora', 'tresor', 'prisma'])[((r.bonus_serie / 7 - 1) % 7) + 1];
+    gut := (array['bonbon', 'fahndung', 'asservat', 'nest', 'paeckchen', 'pandora', 'tresor', 'verwandlung', 'prisma', 'pokal'])[((r.bonus_serie / 7 - 1) % 10) + 1];
     r.gutscheine := jsonb_set(r.gutscheine, array[gut], to_jsonb(coalesce((r.gutscheine->>gut)::int, 0) + 1));
   end if;
   perform public.kawaii_speichern(r);
   return jsonb_build_object('zustand', public.kawaii_json(r), 'tag', tag, 'serie', r.bonus_serie, 'glitzer', betrag,
-    'schmerzensgeld', schmerz, 'gutschein', gut);
+    'schmerzensgeld', schmerz, 'preisgeld', preisgeld, 'gutschein', gut);
 end $$;
 
--- Ausrüsten: nur, was man besitzt (oder was die Kanzlei gemeinsam vollendet hat)
+-- Orden abholen: Der Server zählt nach, ob die Aufgabe erfüllt ist
+create or replace function public.kawaii_orden(p_id text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare r public.kawaii_schatz := public.kawaii_zeile(); b public.kawaii_belohnungen;
+begin
+  select * into b from public.kawaii_belohnungen where id = p_id and s = 'orden';
+  if b.id is null then raise exception 'Diesen Orden gibt es nicht.'; end if;
+  if r.besitz ? p_id then raise exception 'Diesen Orden hast du schon.'; end if;
+  if coalesce((public.kawaii_zaehler(r)->>b.aufgabe)::bigint, 0) < b.teile then raise exception 'Die Aufgabe ist noch nicht erfüllt.'; end if;
+  r.besitz := r.besitz || jsonb_build_object(p_id, 1);
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('zustand', public.kawaii_json(r), 'id', p_id);
+end $$;
+
+-- Wem fehlt ein Geschenk noch? Nur Mitglieder sehen die Liste der Kanzlei.
+create or replace function public.kawaii_empfaenger(p_id text) returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select case when public.ist_mitglied() then coalesce(jsonb_agg(jsonb_build_object('user', p.user_id,
+      'hat', coalesce(s.besitz ? p_id, false) or exists (select 1 from public.kawaii_post x where x.an = p.user_id and x.id = p_id and x.geoeffnet is null))), '[]'::jsonb)
+    else '[]'::jsonb end
+  from public.profiles p left join public.kawaii_schatz s on s.user_id = p.user_id
+  where p.user_id <> auth.uid() and coalesce(p.status, 'Aktiv') <> 'Ausgeschieden'
+$$;
+
+-- Ein gefundenes Geschenk weitergeben (p_an = null: Nigel sucht jemanden aus, am liebsten wen, dem es noch fehlt).
+-- 60 ✦ Dankeschön; nach jedem dritten Geschenk revanchiert sich Nigel mit einem Päckchen.
+create or replace function public.kawaii_verschenken(p_id text, p_an uuid default null, p_gruss integer default 0) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz := public.kawaii_zeile();
+  n integer := coalesce((r.geschenke->>p_id)::int, 0); an uuid; mitglied boolean := public.ist_mitglied(); zurueck text; anzahl integer;
+begin
+  if n < 1 then raise exception 'Dieses Geschenk hast du nicht (mehr).'; end if;
+  if p_an is not null then
+    if not mitglied or p_an = r.user_id or not exists (select 1 from public.profiles p where p.user_id = p_an and coalesce(p.status, 'Aktiv') <> 'Ausgeschieden') then
+      raise exception 'Dieser Person kannst du nichts schenken.';
+    end if;
+    an := p_an;
+  else
+    select p.user_id into an from public.profiles p left join public.kawaii_schatz s on s.user_id = p.user_id
+     where p.user_id <> r.user_id and coalesce(p.status, 'Aktiv') <> 'Ausgeschieden'
+     order by s.user_id is null, coalesce(s.besitz ? p_id, false), random() limit 1;
+  end if;
+  r.geschenke := case when n = 1 then r.geschenke - p_id else r.geschenke || jsonb_build_object(p_id, n - 1) end;
+  r.glitzer := r.glitzer + 60;
+  r.stats := public.kawaii_stat(public.kawaii_stat(r.stats, 'verdient', 60), 'verschenkt', 1);
+  if an is not null then
+    insert into public.kawaii_post (an, art, id, von, gruss) values (an, 'geschenk', p_id, r.user_id, greatest(0, least(30, coalesce(p_gruss, 0))));
+  end if;
+  anzahl := (r.stats->>'verschenkt')::int;
+  if anzahl % 3 = 0 then
+    select x.id into zurueck from public.kawaii_belohnungen x where x.s = 'geschenk'
+     order by r.besitz ? x.id, exists (select 1 from public.kawaii_post o where o.an = r.user_id and o.id = x.id and o.geoeffnet is null), random() limit 1;
+    insert into public.kawaii_post (an, art, id, von, gruss) values (r.user_id, 'geschenk', zurueck, null, 0);
+  end if;
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('zustand', public.kawaii_json(r), 'an', case when mitglied then an end, 'niemand', an is null, 'nigel', zurueck is not null);
+end $$;
+
+-- Post öffnen: ein Geschenk (kommt in die Sammlung, 5 % schillern) oder ein Trostpreis (Glitzer)
+create or replace function public.kawaii_post_oeffnen(p_nr bigint) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz := public.kawaii_zeile();
+  p public.kawaii_post; neu boolean := false; rueck integer := 0; schiller boolean := false;
+begin
+  update public.kawaii_post x set geoeffnet = now() where x.nr = p_nr and x.an = r.user_id and x.geoeffnet is null returning * into p;
+  if p.nr is null then raise exception 'Diese Post ist schon geöffnet.'; end if;
+  if p.art = 'trost' then
+    r.glitzer := r.glitzer + p.glitzer;
+    r.stats := public.kawaii_stat(r.stats, 'verdient', p.glitzer);
+  elsif exists (select 1 from public.kawaii_belohnungen x where x.id = p.id) then
+    neu := not (r.besitz ? p.id);
+    r.besitz := r.besitz || jsonb_build_object(p.id, coalesce((r.besitz->>p.id)::int, 0) + 1);
+    r.stats := public.kawaii_stat(r.stats, 'bekommen', 1);
+    if not neu then rueck := public.kawaii_rueck('geschenk'); r.glitzer := r.glitzer + rueck; end if;
+    if not (r.schillernd ? p.id) and random() * 100 < 5 then
+      schiller := true;
+      r.schillernd := r.schillernd || jsonb_build_object(p.id, true);
+      r.stats := public.kawaii_stat(r.stats, 'schillernd', 1);
+    end if;
+  end if;
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('zustand', public.kawaii_json(r), 'ergebnisse', jsonb_build_array(jsonb_build_object('id', p.id, 'neu', neu, 'rueck', rueck,
+    'glitzer', case when p.art = 'trost' then p.glitzer else 0 end, 'schillernd', schiller, 'art', case when p.art = 'trost' then 'trost' else 'bekommen' end,
+    'von', case when public.ist_mitglied() then p.von end, 'nigel', p.von is null, 'gruss', p.gruss)));
+end $$;
+
+-- Ausrüsten: nur, was man besitzt (oder was die Kanzlei gemeinsam vollendet hat, oder ein Pokal, der gerade da steht)
 create or replace function public.kawaii_ausruesten(p_typ text, p_id text) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -1865,7 +2260,8 @@ begin
   end if;
   if coalesce(p_id, '') <> '' then
     if not exists (select 1 from public.kawaii_belohnungen x where x.id = p_id and x.typ = p_typ)
-       or not (r.besitz ? p_id or exists (select 1 from public.kawaii_kanzleischatz k where k.id = p_id and k.fertig is not null)) then
+       or not (r.besitz ? p_id or exists (select 1 from public.kawaii_kanzleischatz k where k.id = p_id and k.fertig is not null)
+               or exists (select 1 from public.kawaii_pokale p where p.id = p_id and p.user_id = r.user_id)) then
       raise exception 'Das besitzt du (noch) nicht.';
     end if;
   end if;
@@ -1886,7 +2282,8 @@ declare
   h date := public.kawaii_heute();
   betrag integer; abstand interval; letzte timestamptz;
   sticker_ok text[] := array['hallo','kuscheln','nomnom','pssst','karussell','schwindelig','bff','hohoho','nachteule','piepi','tofu','enten','schnecki','flausch','glueck','herzjaeger','herzkoenig','zauberwort','gerufen','parade','geheimcode','logo','konfetti','kaching','flink','erstebox','boxsammler','mythfund','jackpot','glueckstag','sammler',
-    'steckbrief','scherben','autsch','schluepf','teestunde','teemeister','teamgeist','einzelstueck','funkel','geduld','qualwahl','albumvoll'];
+    'steckbrief','scherben','autsch','schluepf','teestunde','teemeister','teamgeist','einzelstueck','funkel','geduld','qualwahl','albumvoll',
+    'wichtel','pokalheld','verwandelt','ordentlich','tauschrausch'];
 begin
   if p_art = 'sticker' then
     if not (coalesce(p_detail, '') = any (sticker_ok)) or r.sticker ? p_detail then
@@ -1922,14 +2319,15 @@ declare f text;
 begin
   foreach f in array array['kawaii_zustand()', 'kawaii_willkommen()', 'kawaii_tagesbonus()', 'kawaii_verdienen(text, text)',
     'kawaii_box(text, integer, boolean, text)', 'kawaii_waehlen(text)', 'kawaii_kapsel()', 'kawaii_brauen(text, text)',
-    'kawaii_album(text)', 'kawaii_ausruesten(text, text)'] loop
+    'kawaii_album(text)', 'kawaii_ausruesten(text, text)', 'kawaii_orden(text)', 'kawaii_empfaenger(text)',
+    'kawaii_verschenken(text, uuid, integer)', 'kawaii_post_oeffnen(bigint)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
   foreach f in array array['kawaii_json(public.kawaii_schatz)', 'kawaii_speichern(public.kawaii_schatz)', 'kawaii_wuerfeln(jsonb)',
     'kawaii_rang(text)', 'kawaii_rueck(text)', 'kawaii_gross(text)', 'kawaii_unterwegs(jsonb, timestamp)', 'kawaii_album_stand(jsonb, text)',
-    'kawaii_zu_haben(public.kawaii_belohnungen, uuid)', 'kawaii_ziehen(public.kawaii_schatz, text, text, jsonb)', 'kawaii_unikate_freigeben()',
-    'kawaii_fund(uuid, jsonb, text, numeric, text)'] loop
+    'kawaii_zu_haben(public.kawaii_belohnungen, uuid)', 'kawaii_ziehen(public.kawaii_schatz, text, text, jsonb, text[], boolean)', 'kawaii_unikate_freigeben()',
+    'kawaii_zaehler(public.kawaii_schatz)', 'kawaii_fund(uuid, jsonb, text, numeric, text, text[], boolean)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
 end $$;

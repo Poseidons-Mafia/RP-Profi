@@ -21,7 +21,7 @@ export function katalogLaden() {
     lies("js/kawaii-katalog.js"), ...teile.map((d) => lies(`js/${d}`)),
     lies("js/kawaii-garderobe.js"), lies("js/kawaii-tapeten.js"), lies("js/kawaii-klangkiste.js"),
     `katalogFertig();
-     ({ SELTENHEITEN, BOXEN, BOX_GRUPPEN, SCHATZ_TYPEN, ALBEN, ALBUM_NACH_ID, BELOHNUNGEN, BELOHNUNG_NACH_ID, imAlbum, istUnterwegs, zeitText, zeitWechsel, berlinZeit,
+     ({ SELTENHEITEN, BOXEN, BOX_GRUPPEN, SCHATZ_TYPEN, ALBEN, ALBUM_NACH_ID, BELOHNUNGEN, BELOHNUNG_NACH_ID, imAlbum, istUnterwegs, zeitText, zeitWechsel, berlinZeit, WANDEL, wandeln, wandelGestalt, AUFGABEN, aufgabeText,
         FELL_MUSTER, TIER_FORM, TIER_OHREN, TIER_SCHWANZ, TIER_FLUEGEL, TIER_MUSTER, TIER_EXTRA, tierBild, mochiBild, hutZeichnung, tapeteUrl, zeigerSvg, designFarben, fbKontrast, notenLesen, KW_WELLEN })`,
   ].join("\n;\n");
   const k = vm.runInNewContext(quelle, { console, Intl, Date, Math, encodeURIComponent }, { filename: "katalog" });

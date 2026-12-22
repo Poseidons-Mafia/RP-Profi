@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================
 #  Glücksboxen: prüft supabase-update-36.sql in einer LOKALEN Postgres-Datenbank
-#  (alle Grade, Boxen, Teekessel, Alben, Gleichzeitigkeit, Zeitfenster, Wirtschaft).
+#  (alle Grade, Boxen, Teekessel, Orden, Geschenke, Alben, Gleichzeitigkeit, Zeitfenster, Wirtschaft).
 #  Berührt NIE die Live-Datenbank.
 #  Aufruf: PGHOST=… PGUSER=postgres ./tools/gluecksboxen/test.sh
 #  Mit VORLAGE_BEHALTEN=1 wird der Aufbau bis Update 35 wiederverwendet (schneller).
@@ -41,17 +41,19 @@ regeln() {
   printf '%s\n' "$out" | grep -E "NOTICE:  ok|ALLE TESTS" | sed 's/^.*NOTICE:  //'
 }
 gleichzeitig() {
-  # Gleichzeitigkeit: 12 Accounts greifen gleichzeitig nach demselben Unikat und füllen denselben Kanzleischatz
+  # Gleichzeitigkeit: 12 Accounts greifen gleichzeitig nach demselben Unikat und Pokal und füllen denselben Kanzleischatz
   psql -d ${DB}_2 -q -v ON_ERROR_STOP=1 -c "delete from public.kawaii_unikate" -c "update public.kawaii_schatz set besitz = '{}', stats = '{}', mitleid = 0" -c "update public.kawaii_kanzleischatz set stand = 0, fertig = null" -c "delete from public.kawaii_kanzlei_beitraege"
-  seq 1 12 | xargs -P 12 -I{} psql -d ${DB}_2 -Atq -v ON_ERROR_STOP=1 -c "select public.kawaii_fund(('cccccccc-0000-0000-0000-0000000000' || lpad('{}', 2, '0'))::uuid, '{\"unikat\":1}', null, 0, 'st-diamant')" -c "select public.kawaii_fund(('cccccccc-0000-0000-0000-0000000000' || lpad('{}', 2, '0'))::uuid, '{\"kanzlei\":1}', null, 0, 'st-weihnachtsfeier')" >/dev/null
+  seq 1 12 | xargs -P 12 -I{} psql -d ${DB}_2 -Atq -v ON_ERROR_STOP=1 -c "select public.kawaii_fund(('cccccccc-0000-0000-0000-0000000000' || lpad('{}', 2, '0'))::uuid, '{\"unikat\":1}', null, 0, 'st-diamant')" -c "select public.kawaii_fund(('cccccccc-0000-0000-0000-0000000000' || lpad('{}', 2, '0'))::uuid, '{\"kanzlei\":1}', null, 0, 'st-weihnachtsfeier')" -c "select public.kawaii_fund(('cccccccc-0000-0000-0000-0000000000' || lpad('{}', 2, '0'))::uuid, '{\"wander\":1}', null, 0, 'st-goldlocher')" >/dev/null
   psql -d ${DB}_2 -Atq -v ON_ERROR_STOP=1 -c "do \$\$ declare n integer; begin
   select count(*) into n from public.kawaii_schatz where besitz ? 'st-diamant';
   if n <> 1 or (select count(*) from public.kawaii_unikate where id = 'st-diamant') <> 1 then raise exception 'Unikat % Mal vergeben', n; end if;
   if (select sum((stats->>'mythisch')::int) from public.kawaii_schatz) <> 11 then raise exception 'Ersatz fürs Unikat fehlt'; end if;
   select stand into n from public.kawaii_kanzleischatz where id = 'st-weihnachtsfeier';
   if n <> 12 or (select sum(anzahl) from public.kawaii_kanzlei_beitraege where id = 'st-weihnachtsfeier') <> 12 then raise exception 'Bausteine verloren: %', n; end if;
+  if (select wechsel from public.kawaii_pokale where id = 'st-goldlocher') <> 11 or (select count(*) from public.kawaii_post where art = 'trost') <> 11 or (select count(distinct an) from public.kawaii_post where art = 'trost') <> 11
+     or exists (select 1 from public.kawaii_post p join public.kawaii_pokale k on k.id = p.id and k.user_id = p.an) then raise exception 'Pokal oder Trostpreise durcheinander'; end if;
 end \$\$"
-  echo "ok  Gleichzeitig: Unikat nur einmal vergeben (die anderen bekommen etwas Mythisches), kein Baustein verloren"
+  echo "ok  Gleichzeitig: Unikat nur einmal vergeben (die anderen bekommen etwas Mythisches), kein Baustein verloren, Pokal zieht 11-mal um und tröstet 11-mal"
 }
 regeln > "$AUS/1" 2>&1 & P1=$!
 gleichzeitig > "$AUS/2" 2>&1 & P2=$!
