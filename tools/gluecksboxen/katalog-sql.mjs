@@ -92,7 +92,7 @@ for (const b of k.BELOHNUNGEN) {
     if (!!b.zeit.von !== !!b.zeit.bis) F(id, "zeit.von und zeit.bis gehören zusammen");
     if (!k.zeitText(b.zeit)) F(id, "zeit ohne Text");
     let da = false; const start = Date.UTC(2026, 0, 1);
-    for (let i = 0; i < 366 * 24 * 60 && !da; i += b.zeit.min ? 5 : 60) da = k.istUnterwegs(b.zeit, start + i * 6e4);
+    for (let i = 0; i < 366 * 24 * 60 && !da; i += b.zeit.min ? Math.min(5, b.zeit.min[1] - b.zeit.min[0]) : 60) da = k.istUnterwegs(b.zeit, start + i * 6e4);
     if (!da) F(id, "ist nie unterwegs");
   }
   // Angaben je Art

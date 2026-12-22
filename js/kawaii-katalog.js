@@ -201,7 +201,7 @@ function zeitText(z) {
   if (z.tag) teile.push(`am ${aufzaehlen(z.tag.map((x) => `${x}.`))}${z.tage ? "" : " jedes Monats"}`);
   if (z.von) teile.push(z.von === z.bis ? `am ${datum(z.von)}` : `${datum(z.von)} bis ${datum(z.bis)}`);
   if (z.mon) teile.push(z.mon.length === 1 ? `im ${MONATE_NAME[z.mon[0]]}` : `${MONATE_NAME[z.mon[0]]} bis ${MONATE_NAME[z.mon[z.mon.length - 1]]}`);
-  if (z.min && !z.std) teile.push(z.min[0] === 0 ? `zu jeder vollen Stunde, ${z.min[1]} Minuten lang` : `jede Stunde ab Minute ${z.min[0]}`);
+  if (z.min && !z.std) teile.push(z.min[0] === 0 ? `zu jeder vollen Stunde, ${z.min[1]} ${z.min[1] === 1 ? "Minute" : "Minuten"} lang` : `jede Stunde ab Minute ${z.min[0]}`);
   if (z.std) teile.push(z.min ? `${z.std[0]}:${String(z.min[0]).padStart(2, "0")}–${z.min[1] === 60 ? `${z.std[1]}:00` : `${z.std[0]}:${String(z.min[1]).padStart(2, "0")}`} Uhr` : `${z.std[0]}–${z.std[1]} Uhr`);
   const text = teile.join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -209,12 +209,15 @@ function zeitText(z) {
 // Minuten bis zum Ende (unterwegs) bzw. bis zum nächsten Auftauchen; null = in den nächsten 400 Tagen nicht
 function zeitWechsel(z, zeit = berlinZeit()) {
   const jetzt = istUnterwegs(z, zeit);
-  const schritt = z.min ? 1 : 60;
-  let t = z.min ? zeit : zeit - (zeit % 36e5);
-  const grenze = z.min ? 60 * 24 * 40 : 24 * 400;
-  for (let i = 1; i <= grenze; i++) {
-    t += schritt * 6e4;
+  const { std, min, mond, ...tag } = z; // tag: alles, was nur vom Datum abhängt
+  const schritt = min ? 6e4 : 36e5;
+  const weiter = (t, takt) => t + takt - (t % takt);
+  let t = min ? zeit + schritt : weiter(zeit, schritt);
+  for (const ende = zeit + 400 * 864e5; t < ende;) {
     if (istUnterwegs(z, t) !== jetzt) return Math.round((t - zeit) / 6e4);
+    if (!jetzt && !istUnterwegs(tag, t)) t = weiter(t, 864e5); // falscher Tag: gleich zur nächsten Mitternacht
+    else if (!jetzt && min && std && !istUnterwegs({ std }, t)) t = weiter(t, 36e5);
+    else t += schritt;
   }
   return null;
 }

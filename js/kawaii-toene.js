@@ -186,6 +186,18 @@ const KAWAII_KLAENGE = {
   quak: (ac) => [0, 0.16, 0.3].forEach((t, i) => kwNote(ac, { f: 360 - i * 25, bis: 260 - i * 20, t, d: 0.11, typ: "square", vol: 0.1 })),
   schnecke: (ac) => kwNote(ac, { f: 320, bis: 250, d: 0.9, vol: 0.2, vib: 3, vibF: 3, an: 0.2 }),
   wolke: (ac) => { kwRauschen(ac, { d: 0.9, von: 900, bis: 500, q: 1, vol: 0.14 }); [88, 91, 95].forEach((n, i) => kwNote(ac, { f: kwHz(n), t: 0.1 + i * 0.12, d: 0.3, vol: 0.12 })); },
+  // Tierstimmen für Begleiter und Freunde aus den Glücksboxen
+  wuff: (ac) => [0, 0.18].forEach((t) => { kwNote(ac, { f: 420, bis: 200, t, d: 0.1, typ: "sawtooth", vol: 0.1 }); kwRauschen(ac, { t, d: 0.06, von: 1200, bis: 500, vol: 0.18 }); }),
+  muh: (ac) => kwNote(ac, { f: 150, bis: 205, d: 0.8, typ: "sawtooth", vol: 0.1, vib: 4, vibF: 6, an: 0.12 }),
+  maeh: (ac) => kwNote(ac, { f: 520, bis: 440, d: 0.55, typ: "sawtooth", vol: 0.07, vib: 45, vibF: 17 }),
+  grunz: (ac) => [0, 0.17].forEach((t) => kwNote(ac, { f: 125, bis: 85, t, d: 0.12, typ: "sawtooth", vol: 0.15, vib: 30, vibF: 42 })),
+  gack: (ac) => { [0, 0.1].forEach((t) => kwNote(ac, { f: 480, bis: 430, t, d: 0.06, typ: "square", vol: 0.07 })); kwNote(ac, { f: 620, bis: 900, t: 0.2, d: 0.2, typ: "square", vol: 0.08 }); },
+  bruell: (ac) => { kwNote(ac, { f: 190, bis: 95, d: 0.7, typ: "sawtooth", vol: 0.13, vib: 24, vibF: 27, an: 0.06 }); kwRauschen(ac, { d: 0.6, von: 700, bis: 250, q: 1, vol: 0.16 }); },
+  huhu: (ac) => { kwNote(ac, { f: 400, bis: 370, d: 0.2, vol: 0.28, an: 0.04 }); kwNote(ac, { f: 400, bis: 350, t: 0.3, d: 0.42, vol: 0.28, vib: 5, vibF: 6, an: 0.05 }); },
+  summ: (ac) => kwNote(ac, { f: 230, bis: 250, d: 0.6, typ: "sawtooth", vol: 0.07, vib: 14, vibF: 26 }),
+  plumps: (ac) => { kwNote(ac, { f: 200, bis: 60, d: 0.18, vol: 0.45 }); kwRauschen(ac, { t: 0.03, d: 0.1, von: 500, bis: 200, vol: 0.22 }); },
+  wackel: (ac) => kwNote(ac, { f: 300, bis: 340, d: 0.5, vol: 0.28, vib: 90, vibF: 9 }),
+  scratch: (ac) => [[500, 2600, 0], [2600, 600, 0.09], [600, 3000, 0.2], [3000, 500, 0.28]].forEach(([von, bis, t]) => kwRauschen(ac, { von, bis, t, d: 0.09, q: 4, vol: 0.4 })),
   // Spielereien
   fangen: (ac) => { [84, 88, 91, 96, 100].forEach((n, i) => kwNote(ac, { f: kwHz(n), typ: "triangle", t: i * 0.045, d: 0.14, vol: 0.28 })); kwNote(ac, { f: kwHz(108), t: 0.25, d: 0.15, vol: 0.08 }); },
   sticker: (ac) => [[72, 0, 0.12], [76, 0.1, 0.12], [79, 0.2, 0.12], [84, 0.32, 0.4]].forEach(([n, t, d]) => { kwNote(ac, { f: kwHz(n), typ: "triangle", t, d, vol: 0.3 }); kwNote(ac, { f: kwHz(n + 12), t, d, vol: 0.06 }); }),

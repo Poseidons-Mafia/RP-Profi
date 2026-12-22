@@ -54,6 +54,20 @@ const FELL_MUSTER = {
     const bunt = (id, x2, y2) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${["#ffb3c7", "#ffd9a0", "#fff3a0", "#bdf5c4", "#aee0ff", "#d8bdff"].map((c, i) => `<stop offset="${i * 0.2}" stop-color="${c}"/>`).join("")}</linearGradient></defs>`;
     return { k: `${bunt(`kwb${nr}`, 1, 0.35)}<rect x="10" y="44" width="100" height="78" fill="url(#kwb${nr})"/>`, l: `${bunt(`kwbl${nr}`, 0, 1)}<rect x="26" y="4" width="28" height="60" fill="url(#kwbl${nr})"/>`, r: `<rect x="66" y="4" width="28" height="60" fill="url(#kwbl${nr})"/>` };
   },
+  mauer: (f) => ({ k: `<path d="M8 56h104M8 68h104M8 98h104M8 109h104M34 44v12M60 44v12M86 44v12M22 56v12M47 56v12M73 56v12M98 56v12M18 98v11M42 98v11M78 98v11M102 98v11M34 109v11M60 109v11M86 109v11" fill="none" stroke="${f}" stroke-width="2.4"/>`, l: `<path d="M26 16h28M26 26h28M40 6v10M34 16v10M46 26v10" fill="none" stroke="${f}" stroke-width="2.2"/>`, r: `<path d="M66 16h28M66 26h28M80 6v10M74 16v10M86 26v10" fill="none" stroke="${f}" stroke-width="2.2"/>` }),
+  strick: (f) => ({ k: `<g fill="none" stroke="${f}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${[52, 61, 100, 109].map((y) => `<path d="M10 ${y}${"l5 5 5-5".repeat(10)}"/>`).join("")}</g>`, l: `<path d="M29 14l5.5 5 5.5-5 5.5 5 5.5-5" fill="none" stroke="${f}" stroke-width="2.4"/>`, r: `<path d="M69 14l5.5 5 5.5-5 5.5 5 5.5-5" fill="none" stroke="${f}" stroke-width="2.4"/>` }),
+  leitung: (f) => ({ k: `<g fill="none" stroke="${f}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 74h12l7-9h10M60 48v9l-7 6M104 74H92l-7-9H75M18 96h13l6 8h9M102 96H89l-6 8h-9M60 117v-9"/></g><g fill="${f}">${[[45, 65], [53, 63], [75, 65], [46, 104], [74, 104], [60, 108], [16, 74], [104, 74]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8"/>`).join("")}</g>`, l: `<path d="M40 8v9l-5 5v8" fill="none" stroke="${f}" stroke-width="2"/><circle cx="35" cy="31" r="2.4" fill="${f}"/>`, r: `<path d="M80 8v9l5 5v8" fill="none" stroke="${f}" stroke-width="2"/><circle cx="85" cy="31" r="2.4" fill="${f}"/>` }),
+  laub: (f) => ({ k: `<g fill="${f}">${[[24, 68, 20], [43, 54, -30], [62, 53, 40], [84, 56, -20], [98, 72, 30], [24, 99, -40], [47, 111, 15], [76, 110, -25], [97, 98, 50]].map(([x, y, w]) => `<path d="M0-7q7 5 0 14-7-9 0-14zM0 5v5" stroke="${f}" stroke-width="1.4" transform="translate(${x} ${y}) rotate(${w})"/>`).join("")}</g>`, l: `<path d="M40 9q6 5 0 13-6-8 0-13z" fill="${f}"/>`, r: `<path d="M80 9q6 5 0 13-6-8 0-13z" fill="${f}"/>` }),
+  loecher: (f) => ({ k: `<g fill="${f}">${[[24, 70, 7], [43, 55, 4.5], [63, 54, 7], [86, 60, 5], [99, 78, 6], [22, 95, 4.5], [40, 110, 6.5], [66, 112, 4.5], [86, 104, 7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`, l: `<circle cx="38" cy="15" r="4" fill="${f}"/>`, r: `<circle cx="82" cy="16" r="4" fill="${f}"/>` }),
+  monde: (f) => ({ k: `<g fill="${f}">${[[24, 68], [44, 54], [64, 52], [85, 57], [98, 73], [25, 98], [48, 110], [76, 110], [95, 99]].map(([x, y]) => `<path d="M${x} ${y - 6}a6 6 0 1 0 5.5 8.500 5 5 0 0 1-5.5-8.500z"/>`).join("")}</g>`, l: `<path d="M41 9a6 6 0 1 0 5 8.500 5 5 0 0 1-5-8.500z" fill="${f}"/>`, r: `<path d="M81 9a6 6 0 1 0 5 8.500 5 5 0 0 1-5-8.500z" fill="${f}"/>` }),
+  zahlen: (f) => ({ k: `<g fill="${f}" font-family="monospace" font-weight="800" font-size="11">${["1011010", "0110101"].map((z, i) => [54, 66, 104, 116].map((y, n) => (n % 2 === i ? `<text x="14" y="${y}" textLength="92">${z}01</text>` : "")).join("")).join("")}</g>`, l: `<text x="36" y="20" font-size="11" font-weight="800" font-family="monospace" fill="${f}">1</text>`, r: `<text x="76" y="20" font-size="11" font-weight="800" font-family="monospace" fill="${f}">0</text>` }),
+  fragen: (f) => ({ k: `<g fill="${f}" font-family="sans-serif" font-weight="900">${[[17, 76, 17], [38, 60, 13], [57, 58, 16], [80, 60, 13], [94, 77, 17], [22, 105, 14], [46, 116, 13], [70, 116, 15], [90, 105, 14]].map(([x, y, s], i) => `<text x="${x}" y="${y}" font-size="${s}" transform="rotate(${i % 2 ? 14 : -12} ${x} ${y})">?</text>`).join("")}</g>`, l: `<text x="36" y="21" font-size="14" font-weight="900" font-family="sans-serif" fill="${f}">?</text>`, r: `<text x="76" y="21" font-size="14" font-weight="900" font-family="sans-serif" fill="${f}">?</text>` }),
+  wirbel: (f) => ({ k: `<g fill="none" stroke="${f}" stroke-width="2.6" stroke-linecap="round">${[[24, 72], [43, 56], [64, 54], [87, 58], [98, 78], [24, 98], [48, 110], [76, 110], [95, 100]].map(([x, y]) => `<path d="M${x} ${y}q3-3 5 0 1 5-5 5.5-7 0-7-6.500 1-8 9-7"/>`).join("")}</g>`, l: `<path d="M40 16q3-2 4 1 0 4-4 4-6-1-5-6 1-6 7-5" fill="none" stroke="${f}" stroke-width="2.2"/>`, r: `<path d="M80 16q3-2 4 1 0 4-4 4-6-1-5-6 1-6 7-5" fill="none" stroke="${f}" stroke-width="2.2"/>` }),
+  schach: (f) => ({ k: `<g fill="${f}">${[46, 58, 94, 106].map((y, n) => Array.from({ length: 5 }, (_, i) => `<rect x="${10 + i * 24 + (n % 2 ? 12 : 0)}" y="${y}" width="12" height="12"/>`).join("")).join("")}</g>`, l: `<path d="M28 8h12v10H28zM40 18h14v10H40z" fill="${f}"/>`, r: `<path d="M68 8h12v10H68zM80 18h14v10H80z" fill="${f}"/>` }),
+  getunkt: (f) => ({ k: `<path d="M8 98q7 5 13 0t13 1 13-1 13 1 13-1 13 1 13-1 13 0v24H8z" fill="${f}"/>`, l: `<path d="M26 5h28v15q-4 5-7 0-4 6-7 0-4 5-7 0-4 4-7 0z" fill="${f}"/>`, r: `<path d="M66 5h28v15q-4 5-7 0-4 6-7 0-4 5-7 0-4 4-7 0z" fill="${f}"/>` }),
+  halb: (f) => ({ k: `<rect x="60" y="44" width="52" height="78" fill="${f}"/>`, l: "", r: `<rect x="66" y="4" width="28" height="60" fill="${f}"/>` }),
+  locken: (f) => ({ k: `<g fill="${f}" stroke="#fff" stroke-opacity=".6" stroke-width="1.4">${[[20, 72, 9], [33, 58, 9], [48, 51, 9], [64, 50, 9], [80, 53, 9], [94, 62, 9], [102, 76, 8], [20, 98, 9], [34, 109, 9], [50, 115, 8], [68, 115, 8], [84, 110, 9], [99, 99, 9]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`, l: `<circle cx="40" cy="12" r="9" fill="${f}"/>`, r: `<circle cx="80" cy="12" r="9" fill="${f}"/>` }),
+  brand: (f) => ({ k: `<path d="M8 74q12-32 52-32t52 32q-24-6-26 6-14 6-26-4-14 10-26 3-4-11-26-5z" fill="${f}" opacity=".8"/>`, l: `<rect x="26" y="4" width="28" height="24" fill="${f}" opacity=".8"/>`, r: "" }),
   mondgesicht: (f) => ({ k: `<path d="M60 46a40 34 0 0 0 0 72q-52 6-52-36t52-36z" fill="${f}" opacity=".55"/>`, l: `<rect x="26" y="4" width="28" height="60" fill="${f}" opacity=".55"/>`, r: "" }),
 };
 function fellTeile(b, nr) {
@@ -123,6 +137,9 @@ const TIER_FORM = {
   tropfen: { d: "M50 20c6 14 30 26 30 48 0 16-13 25-30 25s-30-9-30-25c0-22 24-34 30-48z", kopf: 26, breit: 14, auge: 62 },
   geist: { d: "M50 26c19 0 28 14 28 32v32q-5 6-9 0-5-6-10 0-4 6-9 0-5-6-9 0-5 6-10 0-4-6-9 0V58c0-18 9-32 28-32z", kopf: 26, breit: 27, auge: 54, schwebt: true },
   stern: { d: "M50 18l9.5 21L82 41.5 65.5 57l5 24L50 69 29.5 81l5-24L18 41.5 40.5 39z", kopf: 24, breit: 14, auge: 50, schwebt: true },
+  kuerbis: { d: "M50 41c7-6 17-5 21 1 12 2 17 13 17 24 0 16-12 26-38 26S12 82 12 66c0-11 5-22 17-24 4-6 14-7 21-1z", kopf: 38, breit: 36, auge: 62 },
+  wolke: { d: "M28 88c-14 0-20-9-19-19 1-9 8-14 15-14 1-14 12-22 25-22 12 0 21 8 23 19 12 0 19 7 19 18s-8 18-20 18z", kopf: 35, breit: 38, auge: 62, schwebt: true },
+  herz: { d: "M50 92C21 73 13 60 13 47c0-12 9-20 19-20 8 0 14 4 18 11 4-7 10-11 18-11 10 0 19 8 19 20 0 13-8 26-37 45z", kopf: 33, breit: 32, auge: 50, schwebt: true },
   wuerfel: { d: "M26 34h48q8 0 8 8v42q0 8-8 8H26q-8 0-8-8V42q0-8 8-8z", kopf: 34, breit: 28, auge: 60 },
 };
 const TIER_OHREN = {
@@ -141,6 +158,11 @@ const TIER_OHREN = {
   kiemen: (k, f, r, a) => `<g fill="none" stroke="${a}" stroke-width="6" stroke-linecap="round"><path d="M26 ${k + 12}q-11-6-15-15M22 ${k + 20}q-12-2-19-7M22 ${k + 28}q-10 2-17-1M74 ${k + 12}q11-6 15-15M78 ${k + 20}q12-2 19-7M78 ${k + 28}q10 2 17-1"/></g><g fill="${a}" stroke="${r}" stroke-width="1.4"><circle cx="10" cy="${k - 4}" r="4"/><circle cx="2" cy="${k + 12}" r="4"/><circle cx="4" cy="${k + 27}" r="3.6"/><circle cx="90" cy="${k - 4}" r="4"/><circle cx="98" cy="${k + 12}" r="4"/><circle cx="96" cy="${k + 27}" r="3.6"/></g>`,
   stacheln: (k, f, r, a) => `<path d="M16 ${k + 34}l-9-7 11-3-7-10 12 1-3-12 11 6 1-12 9 9 5-11 5 11 9-9 1 12 11-6-3 12 12-1-7 10 11 3-9 7z" fill="${a}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/>`,
   elch: (k, f, r, a) => `<path d="M36 ${k + 7}q-6-12-14-12-9 1-13-7M22 ${k - 5}q-1-7-6-11M64 ${k + 7}q6-12 14-12 9 1 13-7M78 ${k - 5}q1-7 6-11" fill="none" stroke="${a}" stroke-width="5" stroke-linecap="round"/>`,
+  maus: (k, f, r, a) => `<g stroke="${r}" stroke-width="2.4"><circle cx="25" cy="${k}" r="14" fill="${f}"/><circle cx="75" cy="${k}" r="14" fill="${f}"/></g><circle cx="25" cy="${k}" r="8" fill="${a}"/><circle cx="75" cy="${k}" r="8" fill="${a}"/>`,
+  kamm: (k, f, r, a) => `<path d="M35 ${k + 5}q-5-11 5-13 1-9 9-8 7-5 11 4 10 0 5 13-14 5-30 4z" fill="${a}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/>`,
+  zipfel: (k, f, r, a) => `<path d="M24 ${k + 12}Q34 ${k - 24} 66 ${k - 27}q-7 11 10 39-26 9-52 0z" fill="${a}" stroke="${r}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="66" cy="${k - 26}" r="5" fill="#fff" stroke="${r}" stroke-width="1.6"/>`,
+  puschel: (k, f, r, a) => `<g fill="${a}" stroke="${r}" stroke-width="2"><circle cx="24" cy="${k + 10}" r="10"/><circle cx="76" cy="${k + 10}" r="10"/><circle cx="41" cy="${k - 1}" r="9"/><circle cx="59" cy="${k - 1}" r="9"/><circle cx="50" cy="${k - 9}" r="9"/></g>`,
+  stiel: (k, f, r, a) => `<path d="M45 ${k + 5}q-1-11-7-15l8-3q8 4 9 18z" fill="${a}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/>`,
   keine: () => "",
 };
 const TIER_SCHWANZ = {
@@ -150,6 +172,9 @@ const TIER_SCHWANZ = {
   fisch: (f, r, a) => `<path d="M76 70q14-3 20-16 4 9 0 16 4 7 0 16-6-13-20-16z" fill="${a}" stroke="${r}" stroke-width="2.2" stroke-linejoin="round"/>`,
   teufel: (f, r, a) => `<path d="M74 84q20 0 18-20" fill="none" stroke="${r}" stroke-width="3.6" stroke-linecap="round"/><path d="M92 66l-8-2 8-11 8 11z" fill="${a}" stroke="${r}" stroke-width="1.5" stroke-linejoin="round"/>`,
   pfau: (f, r, a) => `<g stroke="${r}" stroke-width="1.6">${[-62, -38, -14, 14, 38, 62].map((w) => `<g transform="rotate(${w} 50 74)"><path d="M46 60q-5-34 4-44 9 10 4 44z" fill="${f}"/><circle cx="50" cy="24" r="5" fill="${a}"/><circle cx="50" cy="24" r="2" fill="${r}"/></g>`).join("")}</g>`,
+  ringel: (f, r, a) => `<path d="M74 84q26 2 21-32-12 2-15 13-5 9-14 10z" fill="${f}" stroke="${r}" stroke-width="2.4" stroke-linejoin="round"/><path d="M80 66q7 5 14 3M77 74q9 6 16 2M84 58q5 4 11 3" fill="none" stroke="${a}" stroke-width="3.6"/>`,
+  biber: (f, r) => `<path d="M72 86q8-14 22-9 8 8 0 16-12 5-22-7z" fill="${r}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/><path d="M78 81l12 11M84 77l10 10M79 90l10-13M87 93l7-11" stroke="${f}" stroke-width="1.2" opacity=".7"/>`,
+  pferd: (f, r, a) => `<path d="M73 74q20-10 21 6 0 10 7 13-15 4-21-7-3-6-7-3z" fill="${a}" stroke="${r}" stroke-width="2" stroke-linejoin="round"/>`,
   stummel: (f, r) => `<circle cx="81" cy="80" r="7" fill="${f}" stroke="${r}" stroke-width="2.2"/>`,
   keine: () => "",
 };
@@ -168,6 +193,10 @@ const TIER_MUSTER = {
   sterne: (a) => kwStern(30, 47, 5, a) + kwStern(71, 46, 4.5, a) + kwStern(76, 72, 5, a) + kwStern(24, 74, 4, a) + kwStern(50, 40, 3.5, a),
   schuppen: (a) => `<g fill="none" stroke="${a}" stroke-width="2">${[0, 1, 2, 3, 4].map((i) => `<path d="M${22 + i * 11} 46a5.5 5.5 0 0 0 11 0"/>`).join("")}</g>`,
   herz: (a) => kwHerz(50, 78, 7, a),
+  ringel: (a) => `<g fill="${a}"><rect x="6" y="38" width="88" height="7"/><rect x="6" y="76" width="88" height="6"/><rect x="6" y="87" width="88" height="6"/></g>`,
+  maske: (a, y) => `<path d="M18 ${y - 2}q10-12 22-9 10 4 10 8 0-4 10-8 12-3 22 9-2 13-15 13-12 0-17-8-5 8-17 8-13 0-15-13z" fill="${a}" opacity=".85"/><g fill="#fff"><ellipse cx="39" cy="${y}" rx="7" ry="8"/><ellipse cx="61" cy="${y}" rx="7" ry="8"/></g>`,
+  kerne: () => `<g fill="#fff3b0">${[[28, 44], [40, 38], [60, 38], [72, 44], [24, 58], [76, 58], [34, 72], [50, 76], [66, 72], [50, 88]].map(([x, y]) => `<path d="M${x} ${y - 3}q2.6 3 0 6-2.6-3 0-6z"/>`).join("")}</g>`,
+  rippen: (a) => `<g fill="none" stroke="${a}" stroke-width="2.4" stroke-linecap="round" opacity=".75"><path d="M50 42v6M50 80v12M31 43q-10 24 2 46M69 43q10 24-2 46"/></g>`,
   keine: () => "",
 };
 const TIER_EXTRA = {
@@ -180,6 +209,16 @@ const TIER_EXTRA = {
   blume: (k) => kwBlume(66, k + 6, 9, "#ffb3d1", "#ffd36b"),
   schein: (k) => `<ellipse cx="50" cy="${k - 10}" rx="17" ry="4.5" fill="none" stroke="#ffe066" stroke-width="3.5"/>`,
   kristall: () => `<path d="M50 70l7 7-7 12-7-12z" fill="#9be8ff" stroke="#fff" stroke-width="1.5"/>`,
+  krawatte: () => `<path d="M50 77l-5 3 3 5-4 9 6 5 6-5-4-9 3-5z" fill="#3d7fd6" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>`,
+  tasse: () => `<g transform="translate(63 71)"><path d="M-1 0h17v8q0 7-7 7H6q-7 0-7-7z" fill="#fff" stroke="#a88fc0" stroke-width="1.8"/><path d="M16 2q7 0 6 5-1 4-7 4" fill="none" stroke="#a88fc0" stroke-width="1.8"/><path d="M4-4q-2-3 0-6M10-4q-2-3 0-6" fill="none" stroke="#c9b8d8" stroke-width="1.8" stroke-linecap="round"/></g>`,
+  koffer: () => `<g transform="translate(60 75)"><path d="M7 0v-4h9v4" fill="none" stroke="#6f4520" stroke-width="2.2"/><rect width="23" height="16" rx="3" fill="#b87d48" stroke="#6f4520" stroke-width="1.8"/><path d="M0 7h23" stroke="#6f4520" stroke-width="1.4"/><rect x="9" y="4.5" width="5" height="5" rx="1" fill="#ffd36b"/></g>`,
+  akte: () => `<g transform="translate(62 68) rotate(9)"><rect width="18" height="23" rx="2" fill="#fff" stroke="#a88fc0" stroke-width="1.8"/><path d="M4 6h10M4 11h10M4 16h6" stroke="#8a7ca0" stroke-width="1.8" stroke-linecap="round"/></g>`,
+  lupe: () => `<circle cx="22" cy="72" r="10" fill="rgba(200,235,255,.6)" stroke="#6b4a2f" stroke-width="3.2"/><path d="M29 80l8 9" stroke="#6b4a2f" stroke-width="5" stroke-linecap="round"/>`,
+  kopfhoerer: (k, y) => `<path d="M19 ${y}Q17 ${k - 8} 50 ${k - 8}T81 ${y}" fill="none" stroke="#4a5270" stroke-width="5"/><rect x="11" y="${y - 9}" width="12" height="19" rx="6" fill="#ff8cc6" stroke="#4a5270" stroke-width="1.8"/><rect x="77" y="${y - 9}" width="12" height="19" rx="6" fill="#ff8cc6" stroke="#4a5270" stroke-width="1.8"/>`,
+  nachtmuetze: (k) => `<path d="M27 ${k + 9}Q32 ${k - 18} 56 ${k - 17}q20 2 23 23-6-7-13-7 5 5 5 11-22-7-44 0-3 1 0-10z" fill="#8fb4ff" stroke="#5d7fd0" stroke-width="2" stroke-linejoin="round"/><circle cx="79" cy="${k + 9}" r="5.5" fill="#fff" stroke="#5d7fd0" stroke-width="1.5"/>`,
+  kochmuetze: (k) => `<path d="M35 ${k + 4}v-10q-9-2-7-11 3-8 12-5 3-8 11-6 8-2 11 6 10-2 11 6 1 8-8 10v10q-15 5-30 0z" fill="#fff" stroke="#cbbfd8" stroke-width="2" stroke-linejoin="round"/>`,
+  nasenhorn: (k, y) => `<path d="M43 ${y + 7}Q46 ${y - 8} 53 ${y - 14}q3 12 4 21-7 4-14 0z" fill="#fff6e0" stroke="#b9a37a" stroke-width="2" stroke-linejoin="round"/>`,
+  bart: (k, y) => `<path d="M33 ${y + 5}q8 5 17 0 9 5 17 0 4 18-9 24-3 6-8 7-5-1-8-7-13-6-9-24z" fill="#fff" stroke="#d5cbe0" stroke-width="1.8" stroke-linejoin="round"/><path d="M45 ${y + 12}q5 4 10 0" fill="none" stroke="${KW_TINTE}" stroke-width="2.2" stroke-linecap="round"/>`,
   haus: (k, y, f, r, a) => `<circle cx="74" cy="62" r="22" fill="${a}" stroke="${r}" stroke-width="2.4"/><path d="M74 62m0-4a4 4 0 1 1-4 4a8.5 8.5 0 1 1 8.5 8.5a14 14 0 1 1-14-14" fill="none" stroke="${r}" stroke-width="2.4" stroke-linecap="round"/>`,
   tentakel: (k, y, f, r) => `<g fill="none" stroke="${f}" stroke-width="7" stroke-linecap="round"><path d="M30 86q-6 8-14 5M41 90q-2 8-9 8M59 90q2 8 9 8M70 86q6 8 14 5"/></g>`,
   keine: () => "",
@@ -224,7 +263,7 @@ function tierBild(tier, stufe = 2, { riss = 0 } = {}) {
     ${form.schwebt || t.extra === "tentakel" ? "" : `<g fill="${t.fuss || f}" stroke="${r}" stroke-width="2.2"><ellipse cx="38" cy="92" rx="8" ry="5"/><ellipse cx="62" cy="92" rx="8" ry="5"/></g>`}
     <clipPath id="kwt${nr}"><path d="${form.d}"/></clipPath>
     <path d="${form.d}" fill="${f}" stroke="${r}" stroke-width="2.6" stroke-linejoin="round"/>
-    <g clip-path="url(#kwt${nr})">${bauch ? `<ellipse cx="50" cy="${form.schwebt ? 78 : 86}" rx="${form.breit * 0.68}" ry="17" fill="${bauch}"/>` : ""}${(TIER_MUSTER[t.muster] || TIER_MUSTER.keine)(a)}</g>
+    <g clip-path="url(#kwt${nr})">${bauch ? `<ellipse cx="50" cy="${form.schwebt ? 78 : 86}" rx="${form.breit * 0.68}" ry="17" fill="${bauch}"/>` : ""}${(TIER_MUSTER[t.muster] || TIER_MUSTER.keine)(a, y)}</g>
     ${t.ohren === "pilzhut" ? TIER_OHREN.pilzhut(k, f, r, a) : ""}
     ${tierGesicht(t.ohren === "pilzhut" ? Math.max(y, k + 28) : y, baby ? (t.augen === "eins" ? "eins" : "gross") : t.augen, t.mund, a)}
     ${baby || ["tentakel", "haus"].includes(t.extra) ? "" : kwTeil(TIER_EXTRA, t.extra, t.ohren === "keine" ? k : k + 2, y, f, r, a)}`;
