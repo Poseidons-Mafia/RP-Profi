@@ -124,7 +124,7 @@ function bxSeite(route) {
         <div><h1>Glücksboxen</h1>
           <p class="muted">Zeitvertreib ohne echtes Geld: Glitzer sammeln, Boxen öffnen, Alben füllen.</p></div>
         <div class="bx-konto">
-          ${titel ? html`<span class="bx-titel" title="Dein Titel">${titel}</span>` : ""}
+          ${titel ? html`<span class="bx-titel ${schatzSchillert(schatzAusgeruestet("titel")) ? "schillert" : ""}" title="Dein Titel">${schatzSchillert(schatzAusgeruestet("titel")) ? "✨ " : ""}${titel}</span>` : ""}
           <div class="bx-glitzer" title="Dein Glitzer"><span class="bx-glitzer-zeichen" aria-hidden="true">✦</span><strong>${glitzerText(s.glitzer)}</strong><small>Glitzer</small></div>
         </div>
       </div>
@@ -271,7 +271,7 @@ function bxTabBoxen() {
   const bisGarantie = Math.max(1, 40 - (s.mitleid || 0));
   const neu = bxNeu();
   return html`
-    ${neu ? "" : html`<div class="card bx-hinweis"><span aria-hidden="true">📦</span><p><strong>Neue Boxen sind unterwegs.</strong> Siebzehn weitere Boxen, elf Sondergrade und über zweitausend neue Stücke werden gerade freigeschaltet. Bis dahin gelten die gewohnten vier Boxen.</p></div>`}
+    ${neu ? "" : html`<div class="card bx-hinweis"><span aria-hidden="true">📦</span><p><strong>Neue Boxen sind unterwegs.</strong> Siebzehn weitere Boxen, elf Sondergrade und über fünftausend neue Stücke werden gerade freigeschaltet. Bis dahin gelten die gewohnten vier Boxen.</p></div>`}
     ${BOX_GRUPPEN.map((g) => {
       const boxen = BOXEN.filter((b) => b.gruppe === g.id && (neu || BOXEN_ALT.includes(b.id)));
       return boxen.length ? html`<div class="bx-gruppe-kopf"><h2>${g.name}</h2><p class="muted">${g.text}</p></div>
@@ -518,6 +518,7 @@ async function bxOeffnen(boxId, anzahl, gratis) {
 function bxWahlZeigen(buehne, ids) {
   buehne.classList.add("offen", "waehlt");
   const teile = ids.map(belohnung).filter(Boolean);
+  if (!teile.length) { bxBuehneZu(); return; }
   buehne.dataset.selten = teile.reduce((m, b) => (SELTEN_RANG[b.s] > SELTEN_RANG[m.s] ? b : m), teile[0]).s;
   buehne.querySelector(".bx-ergebnis").innerHTML = String(html`<h2 class="bx-wahl-titel">Such dir eins aus!</h2>
     <div class="bx-funde">${teile.map((b) => html`<div class="bx-fund s-${b.s}" data-wahl="${b.id}">
@@ -778,14 +779,22 @@ Object.assign(ACTIONS, {
     toast(`Tagesbonus Tag ${b.tag}: +${b.glitzer} ✦${b.schmerzensgeld ? `, ${b.schmerzensgeld} ✦ Schmerzensgeld` : ""}${b.preisgeld ? `, ${b.preisgeld} ✦ Preisgeld` : ""}${box ? `, dazu ein Gutschein: ${box.name}!` : ""} (Serie: ${b.serie})`);
     bxMochi(b.schmerzensgeld ? "Schmerzensgeld ist auch Geld! 💸" : b.preisgeld ? "Preisgeld! Der Pokal glänzt gleich doppelt! 🏆" : b.serie > 1 ? `${b.serie} Tage am Stück! Du bist toll ♡` : "Schön, dass du da bist! ✦", 3200);
     if (b.schmerzensgeld) bxSticker("autsch");
+    if ((b.serie || 0) >= 7) bxSticker("glueckstag");
     render();
   },
   "bx-ausruesten": async (d, el) => {
     const b = belohnung(d.id);
     try { if (!(await schatzAusruesten(d.id))) return; } catch (e) { toast(e.message, "error"); return; }
-    const an = schatzAusgeruestet(b.typ) === b.id;
     const buehne = el && el.closest(".bx-buehne");
-    if (buehne) { el.textContent = an ? "Angelegt ✓" : "Anlegen"; el.classList.toggle("primary", !an); }
+    if (buehne) {
+      buehne.querySelectorAll('[data-action="bx-ausruesten"]').forEach((k) => {
+        const x = belohnung(k.dataset.id);
+        if (!x || x.typ !== b.typ) return;
+        const aktiv = schatzAusgeruestet(x.typ) === x.id;
+        k.textContent = aktiv ? "Angelegt ✓" : "Anlegen";
+        k.classList.toggle("primary", !aktiv);
+      });
+    }
     bxVorschau(b, el);
     if (buehne) return;
     if (typeof bxDetailNeu === "function") bxDetailNeu(b.id);

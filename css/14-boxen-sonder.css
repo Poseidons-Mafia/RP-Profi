@@ -249,7 +249,7 @@
       .bx-buehne.fertig .bx-fund.s-wander .bx-fund-bild { animation: kw-schweben 1.8s ease-in-out infinite; }
       .kiste-luecke .bx-k-deckel-g { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
       .bx-orden-bereit .bx-teil-bild { animation: bx-funkeln 2.4s ease-in-out infinite; }
-      .bx-teil.schillert .bx-teil-bild, .bx-garderobe-bild.schillert, .bx-detail.schillert .bx-detail-bild { animation: bx-perlmutt 4s linear infinite; }
+      .bx-teil.schillert .bx-teil-bild, .bx-garderobe-bild.schillert, .bx-detail.schillert .bx-detail-bild, .bx-titel.schillert { animation: bx-perlmutt 4s linear infinite; }
       .bx-k-funkeln > * { transform-box: fill-box; transform-origin: center; animation: bx-funkeln 1.8s ease-in-out infinite; }
       .bx-k-funkeln > :nth-child(2) { animation-delay: -0.6s; } .bx-k-funkeln > :nth-child(3) { animation-delay: -1.2s; }
       .bx-k-rauch { animation: bx-dampf 3s ease-in-out infinite; }

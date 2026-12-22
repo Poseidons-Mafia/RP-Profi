@@ -86,6 +86,7 @@
   .bx-glitzer small { font-weight: 700; }
   .bx-glitzer-zeichen { color: #f5a400; font-size: 1.3rem; }
   .bx-titel { padding: 4px 12px; border-radius: var(--radius-pill); background: var(--brand-gold-soft); color: var(--brand-gold-text); font-weight: 800; font-size: 0.85rem; }
+  .bx-titel.schillert { border: 2px solid transparent; background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-perlmutt) border-box; box-shadow: 0 0 12px rgba(211, 176, 255, 0.55); }
   .bx-hinweis { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: var(--space-4); }
   .bx-hinweis > span { font-size: 2rem; }
   .bx-hinweis p { flex: 1; min-width: 220px; margin: 0; }

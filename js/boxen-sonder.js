@@ -466,7 +466,7 @@ async function bxPostOeffnen(nr) {
   bx.laeuft = false;
   bxEnthuellen(buehne, bxErgebnisse(d));
 }
-async function bxVerschenken(id) {
+async function bxVerschenken(id, el = null) {
   const b = belohnung(id);
   if (!b || !schatz().geschenke[id]) return;
   let leute = [];
@@ -488,9 +488,11 @@ async function bxVerschenken(id) {
       bxKonfetti(30, ["🎁", "🎀", "♥"]);
       bxMochi(kwAus(["Hach, ist das schön! ♡", "Da freut sich gleich jemand GANZ doll! 🎁", "Du bist ein Goldstück. Und 60 ✦ reicher!"]), 3400);
       bxSticker("wichtel");
-      const knopf = document.querySelector(`.bx-buehne [data-action="bx-verschenken"][data-id="${id}"]`);
-      if (!knopf) return render();
-      if (!schatz().geschenke[id]) knopf.outerHTML = `<span class="bx-fund-status">Verschenkt ✓</span>`;
+      const knoepfe = [...document.querySelectorAll(`.bx-buehne [data-action="bx-verschenken"][data-id="${id}"]`)];
+      if (!knoepfe.length) return render();
+      const rest = schatz().geschenke[id] || 0;
+      if (!rest) knoepfe.forEach((k) => { k.outerHTML = `<span class="bx-fund-status">Verschenkt ✓</span>`; });
+      else if (el && knoepfe.includes(el) && knoepfe.length > rest) el.outerHTML = `<span class="bx-fund-status">Verschenkt ✓</span>`;
     },
   });
 }
@@ -694,7 +696,7 @@ Object.assign(ACTIONS, {
   "bx-brauen": () => bxBrauen(),
   "bx-orden": (d) => bxOrdenHolen(d.id || ""),
   "bx-post": (d) => bxPostOeffnen(d.nr),
-  "bx-verschenken": (d) => bxVerschenken(d.id),
+  "bx-verschenken": (d, el) => bxVerschenken(d.id, el),
 });
 INPUTS["bx-suche"] = (el) => {
   bx.suche = el.value;

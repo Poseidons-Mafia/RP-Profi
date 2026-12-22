@@ -3065,7 +3065,7 @@ insert into public.kawaii_rezepte (a, b, ergebnis)
 create or replace function public.kawaii_rang(p_s text) returns integer language sql immutable set search_path = ''
 as $$ select case p_s when 'gewoehnlich' then 1 when 'ungewoehnlich' then 2 when 'selten' then 3 when 'verflucht' then 3 when 'geschenk' then 3
   when 'fluechtig' then 4 when 'relikt' then 4 when 'lebendig' then 4 when 'kanzlei' then 4 when 'wandelbar' then 4 when 'episch' then 4
-  when 'gebraut' then 5 when 'legendaer' then 5 when 'wander' then 5 when 'mythisch' then 6 when 'unikat' then 7 else 0 end $$;
+  when 'gebraut' then 5 when 'legendaer' then 5 when 'wander' then 5 when 'orden' then 5 when 'mythisch' then 6 when 'unikat' then 7 else 0 end $$;
 
 -- Glitzer zurück für Doppelte
 create or replace function public.kawaii_rueck(p_s text) returns integer language sql immutable set search_path = ''
@@ -3244,7 +3244,7 @@ begin
      where x.s = grad and (p_thema is null or x.thema = p_thema) and not (p_nicht ? x.id)
        and (p_typen is null or x.typ = any (p_typen))
        and not (p_neu and (x.typ = 'glitzer' or r.besitz ? x.id))
-       and public.kawaii_zu_haben(x, r.user_id)
+       and (grad not in ('gebraut', 'orden', 'fluechtig', 'wander', 'unikat', 'kanzlei') or public.kawaii_zu_haben(x, r.user_id))
      order by -ln(1 - random()) / (
        (case when x.typ = 'sticker' then 0.7 else 1 end) *
        (case when x.typ = 'glitzer' then 1
@@ -3266,7 +3266,10 @@ begin
     if b.id is not null then return b; end if;
   end if;
   if p_typen is not null then
-    select x.* into b from public.kawaii_belohnungen x where x.typ = any (p_typen) and public.kawaii_zu_haben(x, r.user_id) order by random() limit 1;
+    select x.* into b from public.kawaii_belohnungen x
+     where x.typ = any (p_typen) and x.s not in ('gebraut', 'orden')
+       and (x.s not in ('fluechtig', 'wander', 'unikat', 'kanzlei') or public.kawaii_zu_haben(x, r.user_id))
+     order by random() limit 1;
     if b.id is not null then return b; end if;
   end if;
   -- sollte nie passieren: irgendetwas ohne Themenfilter
@@ -3310,7 +3313,7 @@ begin
     if r.mitleid >= 39 and not public.kawaii_gross(sel) then
       sel := case when random() < 0.9 then 'legendaer' else 'mythisch' end;
     end if;
-    if sel = 'unikat' then perform public.kawaii_unikate_freigeben(); end if;
+    if sel in ('unikat', 'wander') then perform public.kawaii_unikate_freigeben(); end if;
     b := public.kawaii_ziehen(r, sel, p_thema, '[]'::jsonb, p_typen, p_neu);
   end if;
 
@@ -3485,7 +3488,10 @@ begin
     fest := null;
     -- Wundertüte: jedes Stück im Katalog ist gleich wahrscheinlich (die Glücksgarantie gilt trotzdem)
     if x.regel = 'gleich' and (select s.mitleid from public.kawaii_schatz s where s.user_id = r.user_id) < 39 then
-      select c.id into fest from public.kawaii_belohnungen c where public.kawaii_zu_haben(c, r.user_id) order by random() limit 1;
+      select c.id into fest from public.kawaii_belohnungen c
+       where c.s not in ('gebraut', 'orden')
+         and (c.s not in ('fluechtig', 'wander', 'unikat', 'kanzlei') or public.kawaii_zu_haben(c, r.user_id))
+       order by random() limit 1;
     end if;
     erg := erg || public.kawaii_fund(r.user_id, x.chancen, p_thema, x.schiller, fest, arten, x.regel in ('neu', 'tausch'));
   end loop;

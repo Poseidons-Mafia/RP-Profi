@@ -247,13 +247,13 @@ function katalogHolen() {
     katalogUnterwegs = null;
     if (teile.some((t) => t.status === "rejected")) {
       // Beim nächsten Versuch von vorn, sonst stünde manches doppelt da
-      ALBEN.length = BELOHNUNGEN.length = 0; ALBUM_NACH_ID.clear(); BELOHNUNG_NACH_ID.clear();
+      ALBEN.length = BELOHNUNGEN.length = 0; ALBUM_NACH_ID.clear(); BELOHNUNG_NACH_ID.clear(); WANDEL_GRUND.clear();
       throw new Error("Die Sammelstücke konnten nicht geladen werden. Bist du offline?");
     }
     katalogFertig();
     freundeAnmelden();
     schatzAnwenden();
-    if (parseRoute().page === "boxen") render();
+    if (typeof parseRoute === "function" && parseRoute().page === "boxen") render();
   });
   return katalogUnterwegs;
 }
