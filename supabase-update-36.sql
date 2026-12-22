@@ -1,0 +1,1164 @@
+-- =============================================================
+--  Wiwang Law – Update 36: Glücksboxen – neue Boxen, neue Seltenheitsgrade
+--
+--  Diesen ganzen Text in Supabase unter "SQL Editor" einfügen und
+--  auf "Run" klicken. Voraussetzung: Updates 31 bis 35.
+--  Kann gefahrlos mehrfach ausgeführt werden. Glitzer, Sammlung,
+--  Gutscheine und Statistik aller Accounts bleiben erhalten.
+--
+--  Bisher sagte ein Seltenheitsgrad nur, WIE SELTEN etwas ist. Die neuen
+--  Grade haben je eine eigene Spielregel – sie sagen, WIE man etwas bekommt:
+--    fluechtig  (Zeit)        nur zu bestimmten Stunden, Tagen, Jahreszeiten
+--    relikt     (Geduld)      kommt in Scherben; genug Scherben = ganzes Stück
+--    verflucht  (Opfer)       schräg, zahlt aber täglich Schmerzensgeld, wenn man es trägt
+--    lebendig   (Wachstum)    ein Ei, das mit jeder geöffneten Box wächst
+--    gebraut    (Wissen)      nie in Boxen; nur durch das richtige Rezept in Nigels Teekessel
+--    kanzlei    (Teamarbeit)  alle füllen denselben Topf; ist er voll, haben es alle
+--    unikat     (Einmaligkeit) gibt es genau ein Mal in der Kanzlei (höchstens 3 je Account)
+--    schillernd (Überraschung) kein eigenes Stück, sondern ein Glanz, den jedes Stück haben kann
+--
+--  Außerdem behoben: Glitzer-Gewinne („Handvoll Glitzer“ bis „Glitzer-Jackpot“)
+--  hatten seit Update 32 den Wert 0 und zahlten nichts aus.
+--
+--  Der Abschnitt KATALOG wird aus js/kawaii-katalog*.js erzeugt:
+--    node tools/gluecksboxen/katalog-sql.mjs
+-- =============================================================
+
+-- ---------- Spielstand: neue Spalten ----------
+alter table public.kawaii_schatz
+  add column if not exists scherben   jsonb not null default '{}'::jsonb,   -- Relikte: { id: Anzahl Scherben }
+  add column if not exists schillernd jsonb not null default '{}'::jsonb,   -- { id: true }
+  add column if not exists wachstum   jsonb not null default '{}'::jsonb,   -- Lebendige: { id: 0–100 }
+  add column if not exists rezepte    jsonb not null default '{}'::jsonb,   -- Gebrautes: { id: [zutat, zutat] }
+  add column if not exists alben      jsonb not null default '{}'::jsonb,   -- { album: abgeholte Stufe 1–4 }
+  add column if not exists aus_seit   jsonb not null default '{}'::jsonb,   -- { typ: Datum, seit dem es ausgerüstet ist }
+  add column if not exists wahl       jsonb,                                -- offene „Qual der Wahl“: [id, id, id]
+  add column if not exists kapsel     timestamptz;                          -- Zeitkapsel vergraben am
+
+-- ---------- Katalog ----------
+alter table public.kawaii_belohnungen
+  add column if not exists thema text not null default '',
+  add column if not exists teile integer not null default 1,   -- Relikt: Scherben bis ganz · Kanzleischatz: Ziel
+  add column if not exists zeit  jsonb;                        -- Flüchtige: Zeitfenster (kawaii_unterwegs)
+create index if not exists kawaii_belohnungen_s_idx on public.kawaii_belohnungen (s, thema);
+
+create table if not exists public.kawaii_boxen (
+  id      text primary key,
+  preis   integer not null check (preis > 0),
+  chancen jsonb   not null default '{}'::jsonb,   -- { grad: Prozent }
+  schiller numeric not null default 1.5,          -- Prozent je Fund
+  regel   text    not null default ''             -- '' | thema | gleich | wahl | kapsel
+);
+alter table public.kawaii_boxen enable row level security;
+drop policy if exists "Lesen" on public.kawaii_boxen;
+create policy "Lesen" on public.kawaii_boxen for select to authenticated using (true);
+
+-- Rezepte sind geheim: niemand darf sie lesen (die Website kennt nur Tipps)
+create table if not exists public.kawaii_rezepte (
+  a text not null, b text not null, ergebnis text not null,
+  primary key (a, b), check (a collate "C" < b collate "C")
+);
+alter table public.kawaii_rezepte enable row level security;
+revoke all on public.kawaii_rezepte from anon, authenticated;
+
+-- Unikate: wer das Einzelstück hat
+create table if not exists public.kawaii_unikate (
+  id      text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  seit    timestamptz not null default now()
+);
+alter table public.kawaii_unikate enable row level security;
+drop policy if exists "Lesen" on public.kawaii_unikate;
+create policy "Lesen" on public.kawaii_unikate for select to authenticated using (user_id = auth.uid() or public.ist_mitglied());
+
+-- Kanzleischatz: gemeinsamer Topf je Stück
+create table if not exists public.kawaii_kanzleischatz (
+  id     text primary key,
+  sort   integer not null default 0,
+  ziel   integer not null check (ziel > 0),
+  stand  integer not null default 0,
+  fertig timestamptz
+);
+create table if not exists public.kawaii_kanzlei_beitraege (
+  id      text not null references public.kawaii_kanzleischatz(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  anzahl  integer not null default 0,
+  primary key (id, user_id)
+);
+alter table public.kawaii_kanzleischatz enable row level security;
+alter table public.kawaii_kanzlei_beitraege enable row level security;
+drop policy if exists "Lesen" on public.kawaii_kanzleischatz;
+create policy "Lesen" on public.kawaii_kanzleischatz for select to authenticated using (true);
+drop policy if exists "Lesen" on public.kawaii_kanzlei_beitraege;
+create policy "Lesen" on public.kawaii_kanzlei_beitraege for select to authenticated using (user_id = auth.uid() or public.ist_mitglied());
+
+revoke insert, update, delete on public.kawaii_belohnungen, public.kawaii_boxen, public.kawaii_unikate,
+  public.kawaii_kanzleischatz, public.kawaii_kanzlei_beitraege from anon, authenticated;
+
+-- >>> KATALOG (erzeugt von tools/gluecksboxen/katalog-sql.mjs – nicht von Hand ändern)
+
+-- 868 Stücke: Kennung, Art, Grad, Glitzer-Wert, Album, Teile (Scherben bzw. Ziel), Zeitfenster
+with neu (id, typ, s, wert, thema, teile, zeit) as (values
+  ('g-50', 'glitzer', 'gewoehnlich', 50, '', 1, null), ('g-35', 'glitzer', 'gewoehnlich', 35, '', 1, null),
+  ('g-120', 'glitzer', 'ungewoehnlich', 120, '', 1, null), ('g-150', 'glitzer', 'ungewoehnlich', 150, '', 1, null),
+  ('g-300', 'glitzer', 'selten', 300, '', 1, null), ('g-333', 'glitzer', 'selten', 333, '', 1, null), ('g-700', 'glitzer', 'episch', 700, '', 1, null),
+  ('g-800', 'glitzer', 'episch', 800, '', 1, null), ('g-2000', 'glitzer', 'legendaer', 2000, '', 1, null),
+  ('g-2500', 'glitzer', 'legendaer', 2500, '', 1, null), ('g-10000', 'glitzer', 'mythisch', 10000, '', 1, null),
+  ('st-erdbeere', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null), ('st-dango', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null),
+  ('st-cupcake', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null), ('st-bonbon', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null),
+  ('st-keks', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null), ('st-lolli', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null),
+  ('st-pudding', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null), ('st-popcorn', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null),
+  ('st-honig', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null), ('st-marshmallow', 'sticker', 'gewoehnlich', 0, 'naschwerk', 1, null),
+  ('ti-glueckskeks', 'titel', 'gewoehnlich', 0, 'naschwerk', 1, null), ('ti-naschkatze', 'titel', 'gewoehnlich', 0, 'naschwerk', 1, null),
+  ('kl-knusper', 'klick', 'gewoehnlich', 0, 'naschwerk', 1, null), ('st-donut', 'sticker', 'ungewoehnlich', 0, 'naschwerk', 1, null),
+  ('st-softeis', 'sticker', 'ungewoehnlich', 0, 'naschwerk', 1, null), ('st-waffel', 'sticker', 'ungewoehnlich', 0, 'naschwerk', 1, null),
+  ('st-pfannkuchen', 'sticker', 'ungewoehnlich', 0, 'naschwerk', 1, null), ('st-tortenstueck', 'sticker', 'ungewoehnlich', 0, 'naschwerk', 1, null),
+  ('st-schokolade', 'sticker', 'ungewoehnlich', 0, 'naschwerk', 1, null), ('fe-schoko', 'fell', 'ungewoehnlich', 0, 'naschwerk', 1, null),
+  ('ti-kruemel', 'titel', 'ungewoehnlich', 0, 'naschwerk', 1, null), ('ef-streusel', 'effekt', 'ungewoehnlich', 0, 'naschwerk', 1, null),
+  ('hi-bonbonregen', 'himmel', 'ungewoehnlich', 0, 'naschwerk', 1, null), ('st-geburtstagstorte', 'sticker', 'selten', 0, 'naschwerk', 1, null),
+  ('st-eisbecher', 'sticker', 'selten', 0, 'naschwerk', 1, null), ('st-mondkuchen', 'sticker', 'selten', 0, 'naschwerk', 1, null),
+  ('de-pfirsich', 'design', 'selten', 0, 'naschwerk', 1, null), ('de-karamell', 'design', 'selten', 0, 'naschwerk', 1, null),
+  ('hu-cupcake', 'hut', 'selten', 0, 'naschwerk', 1, null), ('mu-streusel', 'muster', 'selten', 0, 'naschwerk', 1, null),
+  ('ti-zuckerschock', 'titel', 'selten', 0, 'naschwerk', 1, null), ('me-eiswagen', 'melodie', 'selten', 0, 'naschwerk', 1, null),
+  ('st-zuckerwatte', 'sticker', 'episch', 0, 'naschwerk', 1, null), ('st-bubbletea', 'sticker', 'episch', 0, 'naschwerk', 1, null),
+  ('de-erdbeermilch', 'design', 'episch', 0, 'naschwerk', 1, null), ('de-zuckerwatte', 'design', 'episch', 0, 'naschwerk', 1, null),
+  ('ha-bonbonkette', 'hals', 'episch', 0, 'naschwerk', 1, null), ('ze-zuckerstange', 'zeiger', 'episch', 0, 'naschwerk', 1, null),
+  ('st-hochzeitstorte', 'sticker', 'legendaer', 0, 'naschwerk', 1, null), ('hu-torte', 'hut', 'legendaer', 0, 'naschwerk', 1, null),
+  ('hi-konditorei', 'himmel', 'legendaer', 0, 'naschwerk', 1, null), ('ti-zuckerbaron', 'titel', 'legendaer', 0, 'naschwerk', 1, null),
+  ('de-schlaraffenland', 'design', 'mythisch', 0, 'naschwerk', 1, null), ('fe-einhorneis', 'fell', 'mythisch', 0, 'naschwerk', 1, null),
+  ('st-onigiri', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null), ('st-tee', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null),
+  ('st-toast', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null), ('st-ei', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null),
+  ('st-pommes', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null), ('st-reis', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null),
+  ('st-suppe', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null), ('st-salz', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null),
+  ('st-maiskolben', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null), ('st-sandwich', 'sticker', 'gewoehnlich', 0, 'kueche', 1, null),
+  ('ti-teetrinker', 'titel', 'gewoehnlich', 0, 'kueche', 1, null), ('ti-resteesser', 'titel', 'gewoehnlich', 0, 'kueche', 1, null),
+  ('kl-loeffel', 'klick', 'gewoehnlich', 0, 'kueche', 1, null), ('st-ramen', 'sticker', 'ungewoehnlich', 0, 'kueche', 1, null),
+  ('st-sushi', 'sticker', 'ungewoehnlich', 0, 'kueche', 1, null), ('st-pizza', 'sticker', 'ungewoehnlich', 0, 'kueche', 1, null),
+  ('st-burger', 'sticker', 'ungewoehnlich', 0, 'kueche', 1, null), ('st-kaffee', 'sticker', 'ungewoehnlich', 0, 'kueche', 1, null),
+  ('st-breze', 'sticker', 'ungewoehnlich', 0, 'kueche', 1, null), ('fe-toast', 'fell', 'ungewoehnlich', 0, 'kueche', 1, null),
+  ('ti-kaffee', 'titel', 'ungewoehnlich', 0, 'kueche', 1, null), ('hi-dampf', 'himmel', 'ungewoehnlich', 0, 'kueche', 1, null),
+  ('ef-reiskoerner', 'effekt', 'ungewoehnlich', 0, 'kueche', 1, null), ('st-bento', 'sticker', 'selten', 0, 'kueche', 1, null),
+  ('st-fondue', 'sticker', 'selten', 0, 'kueche', 1, null), ('st-chili', 'sticker', 'selten', 0, 'kueche', 1, null),
+  ('hu-kochmuetze', 'hut', 'selten', 0, 'kueche', 1, null), ('de-sojasauce', 'design', 'selten', 0, 'kueche', 1, null),
+  ('mu-reiskorn', 'muster', 'selten', 0, 'kueche', 1, null), ('me-teekessel', 'melodie', 'selten', 0, 'kueche', 1, null),
+  ('sp-koch', 'spruch', 'selten', 0, 'kueche', 1, null), ('st-paella', 'sticker', 'episch', 0, 'kueche', 1, null),
+  ('st-hummer', 'sticker', 'episch', 0, 'kueche', 1, null), ('de-matcha', 'design', 'episch', 0, 'kueche', 1, null),
+  ('de-kupferkessel', 'design', 'episch', 0, 'kueche', 1, null), ('kl-fritteuse', 'klick', 'episch', 0, 'kueche', 1, null),
+  ('ze-staebchen', 'zeiger', 'episch', 0, 'kueche', 1, null), ('st-samowar', 'sticker', 'legendaer', 0, 'kueche', 1, null),
+  ('ha-geschirrtuch', 'hals', 'legendaer', 0, 'kueche', 1, null), ('ti-teezeremonie', 'titel', 'legendaer', 0, 'kueche', 1, null),
+  ('hi-foodtruck', 'himmel', 'legendaer', 0, 'kueche', 1, null), ('st-ursuppe', 'sticker', 'mythisch', 0, 'kueche', 1, null),
+  ('ef-funkentee', 'effekt', 'mythisch', 0, 'kueche', 1, null), ('st-tulpe', 'sticker', 'gewoehnlich', 0, 'garten', 1, null),
+  ('st-gaensebluemchen', 'sticker', 'gewoehnlich', 0, 'garten', 1, null), ('st-kaktus', 'sticker', 'gewoehnlich', 0, 'garten', 1, null),
+  ('st-setzling', 'sticker', 'gewoehnlich', 0, 'garten', 1, null), ('st-klee', 'sticker', 'gewoehnlich', 0, 'garten', 1, null),
+  ('st-pilz', 'sticker', 'gewoehnlich', 0, 'garten', 1, null), ('st-marienkaefer', 'sticker', 'gewoehnlich', 0, 'garten', 1, null),
+  ('st-blatt', 'sticker', 'gewoehnlich', 0, 'garten', 1, null), ('st-zwiebel', 'sticker', 'gewoehnlich', 0, 'garten', 1, null),
+  ('st-moehre', 'sticker', 'gewoehnlich', 0, 'garten', 1, null), ('ti-giesskanne', 'titel', 'gewoehnlich', 0, 'garten', 1, null),
+  ('ti-unkraut', 'titel', 'gewoehnlich', 0, 'garten', 1, null), ('kl-tropf', 'klick', 'gewoehnlich', 0, 'garten', 1, null),
+  ('st-sonnenblume', 'sticker', 'ungewoehnlich', 0, 'garten', 1, null), ('st-rose', 'sticker', 'ungewoehnlich', 0, 'garten', 1, null),
+  ('st-schmetterling', 'sticker', 'ungewoehnlich', 0, 'garten', 1, null), ('st-biene', 'sticker', 'ungewoehnlich', 0, 'garten', 1, null),
+  ('st-ahorn', 'sticker', 'ungewoehnlich', 0, 'garten', 1, null), ('st-raupe', 'sticker', 'ungewoehnlich', 0, 'garten', 1, null),
+  ('fe-wiese', 'fell', 'ungewoehnlich', 0, 'garten', 1, null), ('hi-pusteblume', 'himmel', 'ungewoehnlich', 0, 'garten', 1, null),
+  ('ti-pusteblume', 'titel', 'ungewoehnlich', 0, 'garten', 1, null), ('st-bonsai', 'sticker', 'selten', 0, 'garten', 1, null),
+  ('st-klee4', 'sticker', 'selten', 0, 'garten', 1, null), ('st-bambus', 'sticker', 'selten', 0, 'garten', 1, null),
+  ('de-minze', 'design', 'selten', 0, 'garten', 1, null), ('de-lavendel', 'design', 'selten', 0, 'garten', 1, null),
+  ('de-sonnenblume', 'design', 'selten', 0, 'garten', 1, null), ('hu-bluemchen', 'hut', 'selten', 0, 'garten', 1, null),
+  ('hu-strohhut', 'hut', 'selten', 0, 'garten', 1, null), ('fe-minze', 'fell', 'selten', 0, 'garten', 1, null),
+  ('fe-lavendel', 'fell', 'selten', 0, 'garten', 1, null), ('mu-blaetter', 'muster', 'selten', 0, 'garten', 1, null),
+  ('me-fruehling', 'melodie', 'selten', 0, 'garten', 1, null), ('st-lotus', 'sticker', 'episch', 0, 'garten', 1, null),
+  ('st-kirschbaum', 'sticker', 'episch', 0, 'garten', 1, null), ('ef-blueten', 'effekt', 'episch', 0, 'garten', 1, null),
+  ('de-dschungel', 'design', 'episch', 0, 'garten', 1, null), ('ha-blumenkette', 'hals', 'episch', 0, 'garten', 1, null),
+  ('ze-gaertner', 'zeiger', 'episch', 0, 'garten', 1, null), ('st-goldapfel', 'sticker', 'legendaer', 0, 'garten', 1, null),
+  ('hu-blumentopf', 'hut', 'legendaer', 0, 'garten', 1, null), ('hi-bluetenregen', 'himmel', 'legendaer', 0, 'garten', 1, null),
+  ('ti-gartenarchitekt', 'titel', 'legendaer', 0, 'garten', 1, null), ('de-elfenwald', 'design', 'mythisch', 0, 'garten', 1, null),
+  ('fe-bluetenmochi', 'fell', 'mythisch', 0, 'garten', 1, null), ('st-huhn', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null),
+  ('st-schwein', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null), ('st-maus', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null),
+  ('st-hund', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null), ('st-katze', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null),
+  ('st-kuh', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null), ('st-ameise', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null),
+  ('st-taube', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null), ('st-schaf', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null),
+  ('st-igel', 'sticker', 'gewoehnlich', 0, 'tiere', 1, null), ('ti-dosenoeffner', 'titel', 'gewoehnlich', 0, 'tiere', 1, null),
+  ('ti-streichelprofi', 'titel', 'gewoehnlich', 0, 'tiere', 1, null), ('kl-mieps', 'klick', 'gewoehnlich', 0, 'tiere', 1, null),
+  ('st-panda', 'sticker', 'ungewoehnlich', 0, 'tiere', 1, null), ('st-fuchs', 'sticker', 'ungewoehnlich', 0, 'tiere', 1, null),
+  ('st-frosch', 'sticker', 'ungewoehnlich', 0, 'tiere', 1, null), ('st-eule', 'sticker', 'ungewoehnlich', 0, 'tiere', 1, null),
+  ('st-koala', 'sticker', 'ungewoehnlich', 0, 'tiere', 1, null), ('st-eichhoernchen', 'sticker', 'ungewoehnlich', 0, 'tiere', 1, null),
+  ('st-pferd', 'sticker', 'ungewoehnlich', 0, 'tiere', 1, null), ('ti-hasenfreund', 'titel', 'ungewoehnlich', 0, 'tiere', 1, null),
+  ('fe-kuh', 'fell', 'ungewoehnlich', 0, 'tiere', 1, null), ('ef-pfoten', 'effekt', 'ungewoehnlich', 0, 'tiere', 1, null),
+  ('st-faultier', 'sticker', 'selten', 0, 'tiere', 1, null), ('st-flamingo', 'sticker', 'selten', 0, 'tiere', 1, null),
+  ('st-otter', 'sticker', 'selten', 0, 'tiere', 1, null), ('fe-fuchs', 'fell', 'selten', 0, 'tiere', 1, null),
+  ('fe-tiger', 'fell', 'selten', 0, 'tiere', 1, null), ('hu-katzenohren', 'hut', 'selten', 0, 'tiere', 1, null),
+  ('de-flamingo', 'design', 'selten', 0, 'tiere', 1, null), ('mu-pfoten', 'muster', 'selten', 0, 'tiere', 1, null),
+  ('sp-katze', 'spruch', 'selten', 0, 'tiere', 1, null), ('st-pfau', 'sticker', 'episch', 0, 'tiere', 1, null),
+  ('st-wolf', 'sticker', 'episch', 0, 'tiere', 1, null), ('fe-panda', 'fell', 'episch', 0, 'tiere', 1, null),
+  ('ha-glocke', 'hals', 'episch', 0, 'tiere', 1, null), ('hi-vogelzug', 'himmel', 'episch', 0, 'tiere', 1, null),
+  ('ze-pfote', 'zeiger', 'episch', 0, 'tiere', 1, null), ('st-loewe', 'sticker', 'legendaer', 0, 'tiere', 1, null),
+  ('fe-leopard', 'fell', 'legendaer', 0, 'tiere', 1, null), ('de-safari', 'design', 'legendaer', 0, 'tiere', 1, null),
+  ('ti-zoodirektor', 'titel', 'legendaer', 0, 'tiere', 1, null), ('st-einhornfohlen', 'sticker', 'mythisch', 0, 'tiere', 1, null),
+  ('ef-glueckskatzen', 'effekt', 'mythisch', 0, 'tiere', 1, null), ('st-fisch', 'sticker', 'gewoehnlich', 0, 'meer', 1, null),
+  ('st-krabbe', 'sticker', 'gewoehnlich', 0, 'meer', 1, null), ('st-muschel', 'sticker', 'gewoehnlich', 0, 'meer', 1, null),
+  ('st-garnele', 'sticker', 'gewoehnlich', 0, 'meer', 1, null), ('st-welle', 'sticker', 'gewoehnlich', 0, 'meer', 1, null),
+  ('st-anker', 'sticker', 'gewoehnlich', 0, 'meer', 1, null), ('st-schildkroete', 'sticker', 'gewoehnlich', 0, 'meer', 1, null),
+  ('st-tropenfisch', 'sticker', 'gewoehnlich', 0, 'meer', 1, null), ('st-boje', 'sticker', 'gewoehnlich', 0, 'meer', 1, null),
+  ('kl-blubb', 'klick', 'gewoehnlich', 0, 'meer', 1, null), ('ti-seepferdchen', 'titel', 'gewoehnlich', 0, 'meer', 1, null),
+  ('ti-landratte', 'titel', 'gewoehnlich', 0, 'meer', 1, null), ('st-kugelfisch', 'sticker', 'ungewoehnlich', 0, 'meer', 1, null),
+  ('st-robbe', 'sticker', 'ungewoehnlich', 0, 'meer', 1, null), ('st-segelboot', 'sticker', 'ungewoehnlich', 0, 'meer', 1, null),
+  ('st-tintenfisch', 'sticker', 'ungewoehnlich', 0, 'meer', 1, null), ('st-perle', 'sticker', 'ungewoehnlich', 0, 'meer', 1, null),
+  ('st-leuchtturm', 'sticker', 'ungewoehnlich', 0, 'meer', 1, null), ('fe-koralle', 'fell', 'ungewoehnlich', 0, 'meer', 1, null),
+  ('ef-fischschwarm', 'effekt', 'ungewoehnlich', 0, 'meer', 1, null), ('hi-luftblasen', 'himmel', 'ungewoehnlich', 0, 'meer', 1, null),
+  ('kl-sonar', 'klick', 'ungewoehnlich', 0, 'meer', 1, null), ('ti-matrose', 'titel', 'ungewoehnlich', 0, 'meer', 1, null),
+  ('st-wal', 'sticker', 'selten', 0, 'meer', 1, null), ('st-delfin', 'sticker', 'selten', 0, 'meer', 1, null),
+  ('st-oktopus', 'sticker', 'selten', 0, 'meer', 1, null), ('ef-blasen', 'effekt', 'selten', 0, 'meer', 1, null),
+  ('hu-taucherbrille', 'hut', 'selten', 0, 'meer', 1, null), ('mu-wellen', 'muster', 'selten', 0, 'meer', 1, null),
+  ('me-seemann', 'melodie', 'selten', 0, 'meer', 1, null), ('ti-seebaer', 'titel', 'selten', 0, 'meer', 1, null),
+  ('st-hai', 'sticker', 'episch', 0, 'meer', 1, null), ('st-flaschenpost', 'sticker', 'episch', 0, 'meer', 1, null),
+  ('de-ozean', 'design', 'episch', 0, 'meer', 1, null), ('de-korallenriff', 'design', 'episch', 0, 'meer', 1, null),
+  ('ha-perlenkette', 'hals', 'episch', 0, 'meer', 1, null), ('ze-anker', 'zeiger', 'episch', 0, 'meer', 1, null),
+  ('sp-pirat', 'spruch', 'episch', 0, 'meer', 1, null), ('st-narwal', 'sticker', 'legendaer', 0, 'meer', 1, null),
+  ('hu-kapitaen', 'hut', 'legendaer', 0, 'meer', 1, null), ('de-atlantis', 'design', 'legendaer', 0, 'meer', 1, null),
+  ('hi-quallen', 'himmel', 'legendaer', 0, 'meer', 1, null), ('ti-admiral', 'titel', 'legendaer', 0, 'meer', 1, null),
+  ('st-kraken', 'sticker', 'mythisch', 0, 'meer', 1, null), ('fe-tiefsee', 'fell', 'mythisch', 0, 'meer', 1, null),
+  ('st-klammer', 'sticker', 'gewoehnlich', 0, 'buero', 1, null), ('st-haftnotiz', 'sticker', 'gewoehnlich', 0, 'buero', 1, null),
+  ('st-ordner', 'sticker', 'gewoehnlich', 0, 'buero', 1, null), ('st-kugelschreiber', 'sticker', 'gewoehnlich', 0, 'buero', 1, null),
+  ('st-reisszwecke', 'sticker', 'gewoehnlich', 0, 'buero', 1, null), ('st-lineal', 'sticker', 'gewoehnlich', 0, 'buero', 1, null),
+  ('st-schere', 'sticker', 'gewoehnlich', 0, 'buero', 1, null), ('st-kalender', 'sticker', 'gewoehnlich', 0, 'buero', 1, null),
+  ('st-telefon', 'sticker', 'gewoehnlich', 0, 'buero', 1, null), ('st-papierkorb', 'sticker', 'gewoehnlich', 0, 'buero', 1, null),
+  ('st-umschlag', 'sticker', 'gewoehnlich', 0, 'buero', 1, null), ('ti-mittagspause', 'titel', 'gewoehnlich', 0, 'buero', 1, null),
+  ('ti-ablage', 'titel', 'gewoehnlich', 0, 'buero', 1, null), ('ti-krawatte', 'titel', 'gewoehnlich', 0, 'buero', 1, null),
+  ('kl-kuli', 'klick', 'gewoehnlich', 0, 'buero', 1, null), ('kl-tippex', 'klick', 'gewoehnlich', 0, 'buero', 1, null),
+  ('st-taschenrechner', 'sticker', 'ungewoehnlich', 0, 'buero', 1, null), ('st-drucker', 'sticker', 'ungewoehnlich', 0, 'buero', 1, null),
+  ('st-zimmerpflanze', 'sticker', 'ungewoehnlich', 0, 'buero', 1, null), ('st-bildschirm', 'sticker', 'ungewoehnlich', 0, 'buero', 1, null),
+  ('st-megafon', 'sticker', 'ungewoehnlich', 0, 'buero', 1, null), ('st-lampe', 'sticker', 'ungewoehnlich', 0, 'buero', 1, null),
+  ('fe-haftnotiz', 'fell', 'ungewoehnlich', 0, 'buero', 1, null), ('hi-papierflieger', 'himmel', 'ungewoehnlich', 0, 'buero', 1, null),
+  ('ef-klammern', 'effekt', 'ungewoehnlich', 0, 'buero', 1, null), ('ti-antworten', 'titel', 'ungewoehnlich', 0, 'buero', 1, null),
+  ('ti-kaffeekueche', 'titel', 'ungewoehnlich', 0, 'buero', 1, null), ('mu-karopapier', 'muster', 'ungewoehnlich', 0, 'buero', 1, null),
+  ('st-stempel', 'sticker', 'selten', 0, 'buero', 1, null), ('st-safe', 'sticker', 'selten', 0, 'buero', 1, null),
+  ('st-kaffeevollautomat', 'sticker', 'selten', 0, 'buero', 1, null), ('hu-brille', 'hut', 'selten', 0, 'buero', 1, null),
+  ('hu-bleistift', 'hut', 'selten', 0, 'buero', 1, null), ('de-aktengrau', 'design', 'selten', 0, 'buero', 1, null),
+  ('sp-buerokrat', 'spruch', 'selten', 0, 'buero', 1, null), ('kl-stempel', 'klick', 'selten', 0, 'buero', 1, null),
+  ('ti-ueberstunde', 'titel', 'selten', 0, 'buero', 1, null), ('st-rohrpost', 'sticker', 'episch', 0, 'buero', 1, null),
+  ('st-goldfueller', 'sticker', 'episch', 0, 'buero', 1, null), ('ha-ausweis', 'hals', 'episch', 0, 'buero', 1, null),
+  ('me-pause', 'melodie', 'episch', 0, 'buero', 1, null), ('ze-textmarker', 'zeiger', 'episch', 0, 'buero', 1, null),
+  ('mu-klammern', 'muster', 'episch', 0, 'buero', 1, null), ('st-eckbuero', 'sticker', 'legendaer', 0, 'buero', 1, null),
+  ('hu-ordnerturm', 'hut', 'legendaer', 0, 'buero', 1, null), ('hi-konfettiakten', 'himmel', 'legendaer', 0, 'buero', 1, null),
+  ('ti-ceo', 'titel', 'legendaer', 0, 'buero', 1, null), ('st-leererschreibtisch', 'sticker', 'mythisch', 0, 'buero', 1, null),
+  ('de-feierabend', 'design', 'mythisch', 0, 'buero', 1, null), ('st-paragraf', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null),
+  ('st-protokoll', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null), ('st-pult', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null),
+  ('st-glas', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null), ('st-zeugin', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null),
+  ('st-kreide', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null), ('st-indiz', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null),
+  ('st-klingel', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null), ('st-fragezeichen', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null),
+  ('st-siegelwachs', 'sticker', 'gewoehnlich', 0, 'gericht', 1, null), ('ti-beisitzer', 'titel', 'gewoehnlich', 0, 'gericht', 1, null),
+  ('ti-schoeffe', 'titel', 'gewoehnlich', 0, 'gericht', 1, null), ('ti-zuhoerer', 'titel', 'gewoehnlich', 0, 'gericht', 1, null),
+  ('kl-raeuspern', 'klick', 'gewoehnlich', 0, 'gericht', 1, null), ('st-paragraph', 'sticker', 'ungewoehnlich', 0, 'gericht', 1, null),
+  ('st-hammer', 'sticker', 'ungewoehnlich', 0, 'gericht', 1, null), ('st-waage', 'sticker', 'ungewoehnlich', 0, 'gericht', 1, null),
+  ('st-fingerabdruck', 'sticker', 'ungewoehnlich', 0, 'gericht', 1, null), ('st-handschellen', 'sticker', 'ungewoehnlich', 0, 'gericht', 1, null),
+  ('st-schloss', 'sticker', 'ungewoehnlich', 0, 'gericht', 1, null), ('st-buch', 'sticker', 'ungewoehnlich', 0, 'gericht', 1, null),
+  ('fe-paragraf', 'fell', 'ungewoehnlich', 0, 'gericht', 1, null), ('kl-hammer', 'klick', 'ungewoehnlich', 0, 'gericht', 1, null),
+  ('ef-paragrafen', 'effekt', 'ungewoehnlich', 0, 'gericht', 1, null), ('ti-einspruch', 'titel', 'ungewoehnlich', 0, 'gericht', 1, null),
+  ('ti-klageweib', 'titel', 'ungewoehnlich', 0, 'gericht', 1, null), ('st-richterin', 'sticker', 'selten', 0, 'gericht', 1, null),
+  ('st-perser', 'sticker', 'selten', 0, 'gericht', 1, null), ('st-lupe', 'sticker', 'selten', 0, 'gericht', 1, null),
+  ('hu-peruecke', 'hut', 'selten', 0, 'gericht', 1, null), ('mu-paragrafen', 'muster', 'selten', 0, 'gericht', 1, null),
+  ('me-trauermarsch', 'melodie', 'selten', 0, 'gericht', 1, null), ('ti-kronzeuge', 'titel', 'selten', 0, 'gericht', 1, null),
+  ('ti-freispruch', 'titel', 'selten', 0, 'gericht', 1, null), ('hi-federn', 'himmel', 'selten', 0, 'gericht', 1, null),
+  ('st-justitia', 'sticker', 'episch', 0, 'gericht', 1, null), ('st-urteil', 'sticker', 'episch', 0, 'gericht', 1, null),
+  ('de-mahagoni', 'design', 'episch', 0, 'gericht', 1, null), ('de-richterrobe', 'design', 'episch', 0, 'gericht', 1, null),
+  ('ha-jabot', 'hals', 'episch', 0, 'gericht', 1, null), ('ze-hammer', 'zeiger', 'episch', 0, 'gericht', 1, null),
+  ('sp-anwalt', 'spruch', 'episch', 0, 'gericht', 1, null), ('st-grundgesetz', 'sticker', 'legendaer', 0, 'gericht', 1, null),
+  ('kl-freispruch', 'klick', 'legendaer', 0, 'gericht', 1, null), ('fe-richterrobe', 'fell', 'legendaer', 0, 'gericht', 1, null),
+  ('ti-verfassung', 'titel', 'legendaer', 0, 'gericht', 1, null), ('ti-kanzler', 'titel', 'legendaer', 0, 'gericht', 1, null),
+  ('hu-justitia', 'hut', 'mythisch', 0, 'gericht', 1, null), ('ti-bverfg', 'titel', 'mythisch', 0, 'gericht', 1, null),
+  ('st-teddy', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null), ('st-wuerfel', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null),
+  ('st-puzzle', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null), ('st-jojo', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null),
+  ('st-drachenschnur', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null), ('st-murmel', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null),
+  ('st-kreisel', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null), ('st-buntstift', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null),
+  ('st-schaukel', 'sticker', 'gewoehnlich', 0, 'spielzimmer', 1, null), ('ti-spielkind', 'titel', 'gewoehnlich', 0, 'spielzimmer', 1, null),
+  ('ti-verliert', 'titel', 'gewoehnlich', 0, 'spielzimmer', 1, null), ('kl-wuerfeln', 'klick', 'gewoehnlich', 0, 'spielzimmer', 1, null),
+  ('st-ballon', 'sticker', 'ungewoehnlich', 0, 'spielzimmer', 1, null), ('st-wasserpistole', 'sticker', 'ungewoehnlich', 0, 'spielzimmer', 1, null),
+  ('st-zauberwuerfel', 'sticker', 'ungewoehnlich', 0, 'spielzimmer', 1, null), ('st-bauklotz', 'sticker', 'ungewoehnlich', 0, 'spielzimmer', 1, null),
+  ('st-springseil', 'sticker', 'ungewoehnlich', 0, 'spielzimmer', 1, null), ('st-kasperl', 'sticker', 'ungewoehnlich', 0, 'spielzimmer', 1, null),
+  ('fe-teddy', 'fell', 'ungewoehnlich', 0, 'spielzimmer', 1, null), ('ef-bausteine', 'effekt', 'ungewoehnlich', 0, 'spielzimmer', 1, null),
+  ('mu-klecks', 'muster', 'ungewoehnlich', 0, 'spielzimmer', 1, null), ('ti-mitspielen', 'titel', 'ungewoehnlich', 0, 'spielzimmer', 1, null),
+  ('st-joystick', 'sticker', 'selten', 0, 'spielzimmer', 1, null), ('st-plueschhase', 'sticker', 'selten', 0, 'spielzimmer', 1, null),
+  ('st-schachspiel', 'sticker', 'selten', 0, 'spielzimmer', 1, null), ('kl-gummiente', 'klick', 'selten', 0, 'spielzimmer', 1, null),
+  ('kl-retro', 'klick', 'selten', 0, 'spielzimmer', 1, null), ('hu-propeller', 'hut', 'selten', 0, 'spielzimmer', 1, null),
+  ('sp-robo', 'spruch', 'selten', 0, 'spielzimmer', 1, null), ('ti-highscore', 'titel', 'selten', 0, 'spielzimmer', 1, null),
+  ('hi-ballons', 'himmel', 'selten', 0, 'spielzimmer', 1, null), ('st-plueschdrache', 'sticker', 'episch', 0, 'spielzimmer', 1, null),
+  ('st-schatzkiste', 'sticker', 'episch', 0, 'spielzimmer', 1, null), ('me-spieluhr', 'melodie', 'episch', 0, 'spielzimmer', 1, null),
+  ('de-bauklotz', 'design', 'episch', 0, 'spielzimmer', 1, null), ('ze-zauberhand', 'zeiger', 'episch', 0, 'spielzimmer', 1, null),
+  ('ha-gloeckchenband', 'hals', 'episch', 0, 'spielzimmer', 1, null), ('de-gameboy', 'design', 'legendaer', 0, 'spielzimmer', 1, null),
+  ('st-goldkassette', 'sticker', 'legendaer', 0, 'spielzimmer', 1, null), ('hu-spielkoenig', 'hut', 'legendaer', 0, 'spielzimmer', 1, null),
+  ('ti-endgegner', 'titel', 'legendaer', 0, 'spielzimmer', 1, null), ('st-karussell', 'sticker', 'mythisch', 0, 'spielzimmer', 1, null),
+  ('fe-pixel', 'fell', 'mythisch', 0, 'spielzimmer', 1, null), ('st-mond', 'sticker', 'gewoehnlich', 0, 'weltall', 1, null),
+  ('st-sternchen', 'sticker', 'gewoehnlich', 0, 'weltall', 1, null), ('st-erde', 'sticker', 'gewoehnlich', 0, 'weltall', 1, null),
+  ('st-antenne', 'sticker', 'gewoehnlich', 0, 'weltall', 1, null), ('st-teleskop', 'sticker', 'gewoehnlich', 0, 'weltall', 1, null),
+  ('st-astrokeks', 'sticker', 'gewoehnlich', 0, 'weltall', 1, null), ('st-satellit', 'sticker', 'gewoehnlich', 0, 'weltall', 1, null),
+  ('st-mondstein', 'sticker', 'gewoehnlich', 0, 'weltall', 1, null), ('ti-raumfahrer', 'titel', 'gewoehnlich', 0, 'weltall', 1, null),
+  ('ti-sterngucker', 'titel', 'gewoehnlich', 0, 'weltall', 1, null), ('kl-bodenstation', 'klick', 'gewoehnlich', 0, 'weltall', 1, null),
+  ('hi-sternchen', 'himmel', 'gewoehnlich', 0, 'weltall', 1, null), ('st-rakete', 'sticker', 'ungewoehnlich', 0, 'weltall', 1, null),
+  ('st-alien', 'sticker', 'ungewoehnlich', 0, 'weltall', 1, null), ('st-sternschnuppe', 'sticker', 'ungewoehnlich', 0, 'weltall', 1, null),
+  ('st-komet', 'sticker', 'ungewoehnlich', 0, 'weltall', 1, null), ('st-sonne', 'sticker', 'ungewoehnlich', 0, 'weltall', 1, null),
+  ('fe-neumond', 'fell', 'ungewoehnlich', 0, 'weltall', 1, null), ('ef-sternenstaub', 'effekt', 'ungewoehnlich', 0, 'weltall', 1, null),
+  ('ze-rakete', 'zeiger', 'ungewoehnlich', 0, 'weltall', 1, null), ('ti-mondsuechtig', 'titel', 'ungewoehnlich', 0, 'weltall', 1, null),
+  ('st-planet', 'sticker', 'selten', 0, 'weltall', 1, null), ('st-raumstation', 'sticker', 'selten', 0, 'weltall', 1, null),
+  ('st-astronautin', 'sticker', 'selten', 0, 'weltall', 1, null), ('hu-alienantennen', 'hut', 'selten', 0, 'weltall', 1, null),
+  ('mu-sternkarte', 'muster', 'selten', 0, 'weltall', 1, null), ('de-mars', 'design', 'selten', 0, 'weltall', 1, null),
+  ('kl-ufo', 'klick', 'selten', 0, 'weltall', 1, null), ('ti-schwerelos', 'titel', 'selten', 0, 'weltall', 1, null),
+  ('de-polarlicht', 'design', 'episch', 0, 'weltall', 1, null), ('fe-mondstein', 'fell', 'episch', 0, 'weltall', 1, null),
+  ('st-schwarzesloch', 'sticker', 'episch', 0, 'weltall', 1, null), ('st-sonnenfinsternis', 'sticker', 'episch', 0, 'weltall', 1, null),
+  ('hi-planeten', 'himmel', 'episch', 0, 'weltall', 1, null), ('me-sphaeren', 'melodie', 'episch', 0, 'weltall', 1, null),
+  ('sp-alien', 'spruch', 'episch', 0, 'weltall', 1, null), ('de-galaxie', 'design', 'legendaer', 0, 'weltall', 1, null),
+  ('st-milchstrasse', 'sticker', 'legendaer', 0, 'weltall', 1, null), ('hu-raumhelm', 'hut', 'legendaer', 0, 'weltall', 1, null),
+  ('ti-intergalaktisch', 'titel', 'legendaer', 0, 'weltall', 1, null), ('st-urknall', 'sticker', 'mythisch', 0, 'weltall', 1, null),
+  ('fe-galaxie', 'fell', 'mythisch', 0, 'weltall', 1, null), ('hi-bigbang', 'himmel', 'mythisch', 0, 'weltall', 1, null),
+  ('st-zauberstab', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null), ('st-hexenbesen', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null),
+  ('st-trank', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null), ('st-kerze', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null),
+  ('st-feder', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null), ('st-runenstein', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null),
+  ('st-froschkoenig', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null), ('st-zauberbuch', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null),
+  ('st-laterne', 'sticker', 'gewoehnlich', 0, 'zauberwald', 1, null), ('ti-lehrling', 'titel', 'gewoehnlich', 0, 'zauberwald', 1, null),
+  ('ti-waldschrat', 'titel', 'gewoehnlich', 0, 'zauberwald', 1, null), ('kl-plopp', 'klick', 'gewoehnlich', 0, 'zauberwald', 1, null),
+  ('st-fee', 'sticker', 'ungewoehnlich', 0, 'zauberwald', 1, null), ('st-zwerg', 'sticker', 'ungewoehnlich', 0, 'zauberwald', 1, null),
+  ('st-traumfaenger', 'sticker', 'ungewoehnlich', 0, 'zauberwald', 1, null), ('st-einmachglas', 'sticker', 'ungewoehnlich', 0, 'zauberwald', 1, null),
+  ('st-mistel', 'sticker', 'ungewoehnlich', 0, 'zauberwald', 1, null), ('ef-herzen', 'effekt', 'ungewoehnlich', 0, 'zauberwald', 1, null),
+  ('ef-runen', 'effekt', 'ungewoehnlich', 0, 'zauberwald', 1, null), ('fe-moos', 'fell', 'ungewoehnlich', 0, 'zauberwald', 1, null),
+  ('ze-zauberstab', 'zeiger', 'ungewoehnlich', 0, 'zauberwald', 1, null), ('ti-simsala', 'titel', 'ungewoehnlich', 0, 'zauberwald', 1, null),
+  ('st-hexe', 'sticker', 'selten', 0, 'zauberwald', 1, null), ('st-pilzkreis', 'sticker', 'selten', 0, 'zauberwald', 1, null),
+  ('st-spiegelei', 'sticker', 'selten', 0, 'zauberwald', 1, null), ('ef-irrlichter', 'effekt', 'selten', 0, 'zauberwald', 1, null),
+  ('hi-feenstaub', 'himmel', 'selten', 0, 'zauberwald', 1, null), ('mu-pilze', 'muster', 'selten', 0, 'zauberwald', 1, null),
+  ('de-hexenkueche', 'design', 'selten', 0, 'zauberwald', 1, null), ('me-hexentanz', 'melodie', 'selten', 0, 'zauberwald', 1, null),
+  ('ti-orakel', 'titel', 'selten', 0, 'zauberwald', 1, null), ('st-drache', 'sticker', 'episch', 0, 'zauberwald', 1, null),
+  ('st-kristall', 'sticker', 'episch', 0, 'zauberwald', 1, null), ('hu-zauberhut', 'hut', 'episch', 0, 'zauberwald', 1, null),
+  ('hu-geweih', 'hut', 'episch', 0, 'zauberwald', 1, null), ('fe-geist', 'fell', 'episch', 0, 'zauberwald', 1, null),
+  ('ha-amulett', 'hals', 'episch', 0, 'zauberwald', 1, null), ('ti-profi', 'titel', 'episch', 0, 'zauberwald', 1, null),
+  ('sp-orakel', 'spruch', 'episch', 0, 'zauberwald', 1, null), ('st-phoenixfeder', 'sticker', 'legendaer', 0, 'zauberwald', 1, null),
+  ('hi-seelen', 'himmel', 'legendaer', 0, 'zauberwald', 1, null), ('kl-portal', 'klick', 'legendaer', 0, 'zauberwald', 1, null),
+  ('ti-erzmagier', 'titel', 'legendaer', 0, 'zauberwald', 1, null), ('hu-heiligenschein', 'hut', 'mythisch', 0, 'zauberwald', 1, null),
+  ('fr-glitzerhuf', 'freund', 'mythisch', 0, 'zauberwald', 1, null), ('st-weltenbaum', 'sticker', 'mythisch', 0, 'zauberwald', 1, null),
+  ('st-note', 'sticker', 'gewoehnlich', 0, 'musikzimmer', 1, null), ('st-trommel', 'sticker', 'gewoehnlich', 0, 'musikzimmer', 1, null),
+  ('st-mikrofon', 'sticker', 'gewoehnlich', 0, 'musikzimmer', 1, null), ('st-tamburin', 'sticker', 'gewoehnlich', 0, 'musikzimmer', 1, null),
+  ('st-radio', 'sticker', 'gewoehnlich', 0, 'musikzimmer', 1, null), ('st-ohrwurm', 'sticker', 'gewoehnlich', 0, 'musikzimmer', 1, null),
+  ('st-kopfhoerer', 'sticker', 'gewoehnlich', 0, 'musikzimmer', 1, null), ('st-triangel', 'sticker', 'gewoehnlich', 0, 'musikzimmer', 1, null),
+  ('ti-unterdusche', 'titel', 'gewoehnlich', 0, 'musikzimmer', 1, null), ('ti-taktgefuehl', 'titel', 'gewoehnlich', 0, 'musikzimmer', 1, null),
+  ('kl-schnipsen', 'klick', 'gewoehnlich', 0, 'musikzimmer', 1, null), ('me-entchen', 'melodie', 'gewoehnlich', 0, 'musikzimmer', 1, null),
+  ('st-gitarre', 'sticker', 'ungewoehnlich', 0, 'musikzimmer', 1, null), ('st-trompete', 'sticker', 'ungewoehnlich', 0, 'musikzimmer', 1, null),
+  ('st-saxofon', 'sticker', 'ungewoehnlich', 0, 'musikzimmer', 1, null), ('st-akkordeon', 'sticker', 'ungewoehnlich', 0, 'musikzimmer', 1, null),
+  ('st-banjo', 'sticker', 'ungewoehnlich', 0, 'musikzimmer', 1, null), ('kl-gloeckchen', 'klick', 'ungewoehnlich', 0, 'musikzimmer', 1, null),
+  ('kl-xylophon', 'klick', 'ungewoehnlich', 0, 'musikzimmer', 1, null), ('fe-noten', 'fell', 'ungewoehnlich', 0, 'musikzimmer', 1, null),
+  ('ef-noten', 'effekt', 'ungewoehnlich', 0, 'musikzimmer', 1, null), ('me-bruederchen', 'melodie', 'ungewoehnlich', 0, 'musikzimmer', 1, null),
+  ('ti-falsch', 'titel', 'ungewoehnlich', 0, 'musikzimmer', 1, null), ('st-fluegel', 'sticker', 'selten', 0, 'musikzimmer', 1, null),
+  ('st-opernmochi', 'sticker', 'selten', 0, 'musikzimmer', 1, null), ('st-jukebox', 'sticker', 'selten', 0, 'musikzimmer', 1, null),
+  ('kl-bass', 'klick', 'selten', 0, 'musikzimmer', 1, null), ('kl-kuhglocke', 'klick', 'selten', 0, 'musikzimmer', 1, null),
+  ('hi-noten', 'himmel', 'selten', 0, 'musikzimmer', 1, null), ('mu-klaviatur', 'muster', 'selten', 0, 'musikzimmer', 1, null),
+  ('me-elise', 'melodie', 'selten', 0, 'musikzimmer', 1, null), ('ti-erstegeige', 'titel', 'selten', 0, 'musikzimmer', 1, null),
+  ('kl-harfe', 'klick', 'episch', 0, 'musikzimmer', 1, null), ('kl-laser', 'klick', 'episch', 0, 'musikzimmer', 1, null),
+  ('hu-kopfhoerer', 'hut', 'episch', 0, 'musikzimmer', 1, null), ('st-stradivari', 'sticker', 'episch', 0, 'musikzimmer', 1, null),
+  ('st-plattenspieler', 'sticker', 'episch', 0, 'musikzimmer', 1, null), ('de-jazzclub', 'design', 'episch', 0, 'musikzimmer', 1, null),
+  ('de-disco', 'design', 'episch', 0, 'musikzimmer', 1, null), ('me-mondschein', 'melodie', 'episch', 0, 'musikzimmer', 1, null),
+  ('ze-taktstock', 'zeiger', 'episch', 0, 'musikzimmer', 1, null), ('kl-orchester', 'klick', 'legendaer', 0, 'musikzimmer', 1, null),
+  ('st-goldeneplatte', 'sticker', 'legendaer', 0, 'musikzimmer', 1, null), ('ha-mikro', 'hals', 'legendaer', 0, 'musikzimmer', 1, null),
+  ('me-ode', 'melodie', 'legendaer', 0, 'musikzimmer', 1, null), ('ti-dirigent', 'titel', 'legendaer', 0, 'musikzimmer', 1, null),
+  ('st-stille', 'sticker', 'mythisch', 0, 'musikzimmer', 1, null), ('me-vivaldi', 'melodie', 'mythisch', 0, 'musikzimmer', 1, null),
+  ('st-muenze', 'sticker', 'gewoehnlich', 0, 'schatzkammer', 1, null), ('st-sparschwein', 'sticker', 'gewoehnlich', 0, 'schatzkammer', 1, null),
+  ('st-kassenbon', 'sticker', 'gewoehnlich', 0, 'schatzkammer', 1, null), ('st-geldbeutel', 'sticker', 'gewoehnlich', 0, 'schatzkammer', 1, null),
+  ('st-schluesselbund', 'sticker', 'gewoehnlich', 0, 'schatzkammer', 1, null), ('st-glasperle', 'sticker', 'gewoehnlich', 0, 'schatzkammer', 1, null),
+  ('st-ehrenurkunde', 'sticker', 'gewoehnlich', 0, 'schatzkammer', 1, null), ('ti-kleingeld', 'titel', 'gewoehnlich', 0, 'schatzkammer', 1, null),
+  ('ti-sparfuchs', 'titel', 'gewoehnlich', 0, 'schatzkammer', 1, null), ('kl-muenzwurf', 'klick', 'gewoehnlich', 0, 'schatzkammer', 1, null),
+  ('st-ring', 'sticker', 'ungewoehnlich', 0, 'schatzkammer', 1, null), ('st-medaille', 'sticker', 'ungewoehnlich', 0, 'schatzkammer', 1, null),
+  ('st-geldkoffer', 'sticker', 'ungewoehnlich', 0, 'schatzkammer', 1, null), ('st-zylinder', 'sticker', 'ungewoehnlich', 0, 'schatzkammer', 1, null),
+  ('ef-muenzkonfetti', 'effekt', 'ungewoehnlich', 0, 'schatzkammer', 1, null), ('hi-geldscheine', 'himmel', 'ungewoehnlich', 0, 'schatzkammer', 1, null),
+  ('fe-kupfer', 'fell', 'ungewoehnlich', 0, 'schatzkammer', 1, null), ('ti-trinkgeld', 'titel', 'ungewoehnlich', 0, 'schatzkammer', 1, null),
+  ('ti-boxfan', 'titel', 'selten', 0, 'schatzkammer', 1, null), ('st-rubin', 'sticker', 'selten', 0, 'schatzkammer', 1, null),
+  ('st-goldbarren', 'sticker', 'selten', 0, 'schatzkammer', 1, null), ('st-perlenschatz', 'sticker', 'selten', 0, 'schatzkammer', 1, null),
+  ('mu-juwelen', 'muster', 'selten', 0, 'schatzkammer', 1, null), ('kl-tresor', 'klick', 'selten', 0, 'schatzkammer', 1, null),
+  ('ze-edelstein', 'zeiger', 'selten', 0, 'schatzkammer', 1, null), ('sp-adel', 'spruch', 'selten', 0, 'schatzkammer', 1, null),
+  ('st-zepter', 'sticker', 'episch', 0, 'schatzkammer', 1, null), ('st-schatztruhe', 'sticker', 'episch', 0, 'schatzkammer', 1, null),
+  ('ha-goldkette', 'hals', 'episch', 0, 'schatzkammer', 1, null), ('de-rubin', 'design', 'episch', 0, 'schatzkammer', 1, null),
+  ('de-smaragd', 'design', 'episch', 0, 'schatzkammer', 1, null), ('hi-edelsteine', 'himmel', 'episch', 0, 'schatzkammer', 1, null),
+  ('st-krone', 'sticker', 'legendaer', 0, 'schatzkammer', 1, null), ('st-pokal', 'sticker', 'legendaer', 0, 'schatzkammer', 1, null),
+  ('ef-muenzen', 'effekt', 'legendaer', 0, 'schatzkammer', 1, null), ('de-gold', 'design', 'legendaer', 0, 'schatzkammer', 1, null),
+  ('hu-krone', 'hut', 'legendaer', 0, 'schatzkammer', 1, null), ('hu-zylinder', 'hut', 'legendaer', 0, 'schatzkammer', 1, null),
+  ('fe-gold', 'fell', 'legendaer', 0, 'schatzkammer', 1, null), ('ti-baron', 'titel', 'legendaer', 0, 'schatzkammer', 1, null),
+  ('ti-legende', 'titel', 'mythisch', 0, 'schatzkammer', 1, null), ('st-steindereisen', 'sticker', 'mythisch', 0, 'schatzkammer', 1, null),
+  ('ze-zepter', 'zeiger', 'mythisch', 0, 'schatzkammer', 1, null), ('st-wolke', 'sticker', 'gewoehnlich', 0, 'wetter', 1, null),
+  ('st-regenschirm', 'sticker', 'gewoehnlich', 0, 'wetter', 1, null), ('st-tropfen', 'sticker', 'gewoehnlich', 0, 'wetter', 1, null),
+  ('st-wind', 'sticker', 'gewoehnlich', 0, 'wetter', 1, null), ('st-schneeflocke', 'sticker', 'gewoehnlich', 0, 'wetter', 1, null),
+  ('st-gummistiefel', 'sticker', 'gewoehnlich', 0, 'wetter', 1, null), ('st-thermometer', 'sticker', 'gewoehnlich', 0, 'wetter', 1, null),
+  ('st-handschuh', 'sticker', 'gewoehnlich', 0, 'wetter', 1, null), ('ti-schirm', 'titel', 'gewoehnlich', 0, 'wetter', 1, null),
+  ('ti-wetterfest', 'titel', 'gewoehnlich', 0, 'wetter', 1, null), ('kl-tropfen', 'klick', 'gewoehnlich', 0, 'wetter', 1, null),
+  ('hi-schaefchen', 'himmel', 'gewoehnlich', 0, 'wetter', 1, null), ('st-gewitter', 'sticker', 'ungewoehnlich', 0, 'wetter', 1, null),
+  ('st-schneekerl', 'sticker', 'ungewoehnlich', 0, 'wetter', 1, null), ('st-regenbogenstueck', 'sticker', 'ungewoehnlich', 0, 'wetter', 1, null),
+  ('st-sonnenbrille', 'sticker', 'ungewoehnlich', 0, 'wetter', 1, null), ('st-tornado', 'sticker', 'ungewoehnlich', 0, 'wetter', 1, null),
+  ('fe-wolke', 'fell', 'ungewoehnlich', 0, 'wetter', 1, null), ('hi-regen', 'himmel', 'ungewoehnlich', 0, 'wetter', 1, null),
+  ('kl-donner', 'klick', 'ungewoehnlich', 0, 'wetter', 1, null), ('ti-wetterfrosch', 'titel', 'ungewoehnlich', 0, 'wetter', 1, null),
+  ('ef-schnee', 'effekt', 'selten', 0, 'wetter', 1, null), ('fr-frosti', 'freund', 'selten', 0, 'wetter', 1, null),
+  ('st-eiskristall', 'sticker', 'selten', 0, 'wetter', 1, null), ('st-fata', 'sticker', 'selten', 0, 'wetter', 1, null),
+  ('hu-regenwolke', 'hut', 'selten', 0, 'wetter', 1, null), ('de-nieselregen', 'design', 'selten', 0, 'wetter', 1, null),
+  ('mu-schneeflocken', 'muster', 'selten', 0, 'wetter', 1, null), ('ti-schoenwetter', 'titel', 'selten', 0, 'wetter', 1, null),
+  ('de-vaporwave', 'design', 'episch', 0, 'wetter', 1, null), ('de-gewitterfront', 'design', 'episch', 0, 'wetter', 1, null),
+  ('st-blitzglas', 'sticker', 'episch', 0, 'wetter', 1, null), ('st-vulkan', 'sticker', 'episch', 0, 'wetter', 1, null),
+  ('ha-winterschal', 'hals', 'episch', 0, 'wetter', 1, null), ('sp-wetter', 'spruch', 'episch', 0, 'wetter', 1, null),
+  ('hi-blitze', 'himmel', 'legendaer', 0, 'wetter', 1, null), ('st-perfekterschnee', 'sticker', 'legendaer', 0, 'wetter', 1, null),
+  ('fe-blitz', 'fell', 'legendaer', 0, 'wetter', 1, null), ('ti-sturm', 'titel', 'legendaer', 0, 'wetter', 1, null),
+  ('de-regenbogen', 'design', 'mythisch', 0, 'wetter', 1, null), ('fe-regenbogen', 'fell', 'mythisch', 0, 'wetter', 1, null),
+  ('ef-regenbogen', 'effekt', 'mythisch', 0, 'wetter', 1, null), ('st-luftschlange', 'sticker', 'gewoehnlich', 0, 'festsaal', 1, null),
+  ('st-einladung', 'sticker', 'gewoehnlich', 0, 'festsaal', 1, null), ('st-glaeser', 'sticker', 'gewoehnlich', 0, 'festsaal', 1, null),
+  ('st-partytroete', 'sticker', 'gewoehnlich', 0, 'festsaal', 1, null), ('st-schleife', 'sticker', 'gewoehnlich', 0, 'festsaal', 1, null),
+  ('st-limo', 'sticker', 'gewoehnlich', 0, 'festsaal', 1, null), ('st-wunderkerze', 'sticker', 'gewoehnlich', 0, 'festsaal', 1, null),
+  ('ti-partylaune', 'titel', 'gewoehnlich', 0, 'festsaal', 1, null), ('ti-buffet', 'titel', 'gewoehnlich', 0, 'festsaal', 1, null),
+  ('kl-troete', 'klick', 'gewoehnlich', 0, 'festsaal', 1, null), ('ef-konfetti', 'effekt', 'gewoehnlich', 0, 'festsaal', 1, null),
+  ('st-geschenk', 'sticker', 'ungewoehnlich', 0, 'festsaal', 1, null), ('st-tanzen', 'sticker', 'ungewoehnlich', 0, 'festsaal', 1, null),
+  ('st-blumenstrauss', 'sticker', 'ungewoehnlich', 0, 'festsaal', 1, null), ('st-pinata', 'sticker', 'ungewoehnlich', 0, 'festsaal', 1, null),
+  ('fe-konfetti', 'fell', 'ungewoehnlich', 0, 'festsaal', 1, null), ('hi-konfettiregen', 'himmel', 'ungewoehnlich', 0, 'festsaal', 1, null),
+  ('mu-wimpelkette', 'muster', 'ungewoehnlich', 0, 'festsaal', 1, null), ('ti-tanzbaer', 'titel', 'ungewoehnlich', 0, 'festsaal', 1, null),
+  ('st-champagnerturm', 'sticker', 'selten', 0, 'festsaal', 1, null), ('st-maskenball', 'sticker', 'selten', 0, 'festsaal', 1, null),
+  ('hu-partyhuetchen', 'hut', 'selten', 0, 'festsaal', 1, null), ('me-walzer', 'melodie', 'selten', 0, 'festsaal', 1, null),
+  ('de-wunderkerze', 'design', 'selten', 0, 'festsaal', 1, null), ('ze-wunderkerze', 'zeiger', 'selten', 0, 'festsaal', 1, null),
+  ('ti-letztegast', 'titel', 'selten', 0, 'festsaal', 1, null), ('ef-feuerwerk', 'effekt', 'episch', 0, 'festsaal', 1, null),
+  ('st-feuerwerk', 'sticker', 'episch', 0, 'festsaal', 1, null), ('st-eistorte', 'sticker', 'episch', 0, 'festsaal', 1, null),
+  ('ha-lametta', 'hals', 'episch', 0, 'festsaal', 1, null), ('kl-korken', 'klick', 'episch', 0, 'festsaal', 1, null),
+  ('sp-party', 'spruch', 'episch', 0, 'festsaal', 1, null), ('st-roterteppich', 'sticker', 'legendaer', 0, 'festsaal', 1, null),
+  ('hi-laternen', 'himmel', 'legendaer', 0, 'festsaal', 1, null), ('hu-feuerwerkshut', 'hut', 'legendaer', 0, 'festsaal', 1, null),
+  ('ti-seele', 'titel', 'legendaer', 0, 'festsaal', 1, null), ('st-mitternachtstanz', 'sticker', 'mythisch', 0, 'festsaal', 1, null),
+  ('kl-applaus', 'klick', 'mythisch', 0, 'festsaal', 1, null), ('st-fruehhahn', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[5,8]}'),
+  ('st-kaffeedieb', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[8,11]}'),
+  ('st-mittagsschlaf', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[12,14]}'),
+  ('st-kuchenbande', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[15,17]}'),
+  ('st-feierabend', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[17,20],"tage":[1,2,3,4,5]}'),
+  ('st-kuehlschranklicht', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[22,2]}'),
+  ('st-mitternacht', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[0,1]}'),
+  ('st-nachtschwaermer', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[22,5]}'),
+  ('st-kuckuck', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"min":[0,6]}'),
+  ('st-schnapszahl', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[11,12],"min":[11,21]}'),
+  ('st-fuenfvorzwoelf', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[11,12],"min":[50,60]}'),
+  ('st-montag', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[1]}'), ('st-dienstag', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[2]}'),
+  ('st-bergfest', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[3]}'), ('st-donnerstag', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[4]}'),
+  ('st-freitag', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[5],"std":[13,24]}'),
+  ('st-samstag', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[6]}'), ('st-sonntag', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[7]}'),
+  ('st-miethai', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tag":[1,2,3]}'),
+  ('st-monatsmitte', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tag":[14,15,16]}'),
+  ('st-einunddreissig', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tag":[31]}'),
+  ('st-werwolf', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"mond":true}'),
+  ('st-fr13', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[5],"tag":[13]}'),
+  ('st-fruehling', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"mon":[3,4,5]}'),
+  ('st-sommerloch', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"mon":[6,7,8]}'),
+  ('st-herbstigel', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"mon":[9,10,11]}'),
+  ('st-schneemann', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"mon":[12,1,2]}'),
+  ('st-valentin', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"von":"02-12","bis":"02-16"}'),
+  ('st-osterhase', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"von":"03-20","bis":"04-25"}'),
+  ('st-aprilscherz', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"von":"04-01","bis":"04-01"}'),
+  ('st-nikolaus', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"von":"12-05","bis":"12-07"}'),
+  ('st-weihnachtself', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"von":"12-18","bis":"12-26"}'),
+  ('st-silvester', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"von":"12-30","bis":"01-02"}'),
+  ('st-kuerbis', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"von":"10-20","bis":"11-02"}'),
+  ('st-paketbote', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[9,17],"tage":[1,2,3,4,5,6]}'),
+  ('st-knoellchen', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[8,19],"tage":[1,2,3,4,5,6]}'),
+  ('st-morgenzeitung', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[5,11]}'),
+  ('st-nachmittagstief', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[13,16]}'),
+  ('st-eichhorn', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[7,18]}'),
+  ('st-abendrot', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[18,22]}'),
+  ('st-primetime', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[20,21],"min":[10,25]}'),
+  ('st-fuchsnacht', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[21,6]}'),
+  ('st-rasenmaeher', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"tage":[6],"std":[7,13]}'),
+  ('st-putzfee', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"std":[5,8],"tage":[1,2,3,4,5]}'),
+  ('st-wichtel', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"mon":[12]}'),
+  ('st-spargel', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"von":"04-15","bis":"06-24"}'),
+  ('st-freibad', 'sticker', 'fluechtig', 0, 'fahndung', 1, '{"mon":[6,7,8],"std":[10,20]}'),
+  ('hu-schlafmuetze', 'hut', 'fluechtig', 0, 'fahndung', 1, '{"std":[21,6]}'), ('hu-elfenohren', 'hut', 'fluechtig', 0, 'fahndung', 1, '{"mon":[12]}'),
+  ('hu-hasenohren', 'hut', 'fluechtig', 0, 'fahndung', 1, '{"mon":[3,4]}'), ('kl-hahnenschrei', 'klick', 'fluechtig', 0, 'fahndung', 1, '{"std":[5,9]}'),
+  ('kl-feierabendgong', 'klick', 'fluechtig', 0, 'fahndung', 1, '{"std":[16,19]}'),
+  ('kl-grille', 'klick', 'fluechtig', 0, 'fahndung', 1, '{"std":[20,4]}'),
+  ('hi-gluehwuermchen', 'himmel', 'fluechtig', 0, 'fahndung', 1, '{"mon":[5,6,7,8,9],"std":[20,5]}'),
+  ('hi-sternschnuppen', 'himmel', 'fluechtig', 0, 'fahndung', 1, '{"von":"08-08","bis":"08-18"}'),
+  ('hi-schneesturm', 'himmel', 'fluechtig', 0, 'fahndung', 1, '{"mon":[12,1,2]}'),
+  ('hi-herbstlaub', 'himmel', 'fluechtig', 0, 'fahndung', 1, '{"mon":[9,10,11]}'),
+  ('ef-morgentau', 'effekt', 'fluechtig', 0, 'fahndung', 1, '{"std":[5,9]}'),
+  ('de-mitternacht', 'design', 'fluechtig', 0, 'fahndung', 1, '{"std":[22,4]}'),
+  ('de-morgenrot', 'design', 'fluechtig', 0, 'fahndung', 1, '{"std":[4,9]}'), ('de-abendrot', 'design', 'fluechtig', 0, 'fahndung', 1, '{"std":[17,22]}'),
+  ('de-butterblume', 'design', 'fluechtig', 0, 'fahndung', 1, '{"std":[11,15]}'),
+  ('de-weihnachten', 'design', 'fluechtig', 0, 'fahndung', 1, '{"von":"12-01","bis":"12-31"}'),
+  ('ti-morgenmuffel', 'titel', 'fluechtig', 0, 'fahndung', 1, '{"std":[6,10]}'),
+  ('ti-wochenende', 'titel', 'fluechtig', 0, 'fahndung', 1, '{"tage":[6,7]}'), ('ti-nachteule', 'titel', 'fluechtig', 0, 'fahndung', 1, '{"std":[1,5]}'),
+  ('ti-kantine', 'titel', 'fluechtig', 0, 'fahndung', 1, '{"std":[11,13]}'),
+  ('ti-puenktlich', 'titel', 'fluechtig', 0, 'fahndung', 1, '{"std":[16,19],"tage":[1,2,3,4,5]}'),
+  ('ti-bruecke', 'titel', 'fluechtig', 0, 'fahndung', 1, '{"tage":[4,5]}'), ('me-stillenacht', 'melodie', 'fluechtig', 0, 'fahndung', 1, '{"mon":[12]}'),
+  ('me-jinglebells', 'melodie', 'fluechtig', 0, 'fahndung', 1, '{"mon":[12]}'), ('st-krug', 'sticker', 'relikt', 0, 'asservaten', 5, null),
+  ('st-tontafel', 'sticker', 'relikt', 0, 'asservaten', 6, null), ('st-dinoei', 'sticker', 'relikt', 0, 'asservaten', 4, null),
+  ('st-pharao', 'sticker', 'relikt', 0, 'asservaten', 5, null), ('st-schatzkarte', 'sticker', 'relikt', 0, 'asservaten', 4, null),
+  ('st-spiegel', 'sticker', 'relikt', 0, 'asservaten', 7, null), ('st-schwert', 'sticker', 'relikt', 0, 'asservaten', 3, null),
+  ('st-maske', 'sticker', 'relikt', 0, 'asservaten', 3, null), ('st-amphore', 'sticker', 'relikt', 0, 'asservaten', 4, null),
+  ('st-zahnrad', 'sticker', 'relikt', 0, 'asservaten', 5, null), ('st-pergament', 'sticker', 'relikt', 0, 'asservaten', 4, null),
+  ('st-mosaik', 'sticker', 'relikt', 0, 'asservaten', 6, null), ('st-schallplatte', 'sticker', 'relikt', 0, 'asservaten', 3, null),
+  ('st-teetasse', 'sticker', 'relikt', 0, 'asservaten', 4, null), ('st-kompass', 'sticker', 'relikt', 0, 'asservaten', 3, null),
+  ('hu-pharao', 'hut', 'relikt', 0, 'asservaten', 5, null), ('hu-wikinger', 'hut', 'relikt', 0, 'asservaten', 4, null),
+  ('hu-roemer', 'hut', 'relikt', 0, 'asservaten', 3, null), ('fe-terrakotta', 'fell', 'relikt', 0, 'asservaten', 5, null),
+  ('fe-kintsugi', 'fell', 'relikt', 0, 'asservaten', 6, null), ('de-pergament', 'design', 'relikt', 0, 'asservaten', 4, null),
+  ('de-buntglas', 'design', 'relikt', 0, 'asservaten', 7, null), ('mu-hieroglyphen', 'muster', 'relikt', 0, 'asservaten', 4, null),
+  ('ha-siegelring', 'hals', 'relikt', 0, 'asservaten', 3, null), ('ti-archaeologe', 'titel', 'relikt', 0, 'asservaten', 3, null),
+  ('ti-restaurator', 'titel', 'relikt', 0, 'asservaten', 4, null), ('me-toccata', 'melodie', 'relikt', 0, 'asservaten', 4, null),
+  ('ti-passwort', 'titel', 'verflucht', 0, 'giftschrank', 1, null), ('ti-capslock', 'titel', 'verflucht', 0, 'giftschrank', 1, null),
+  ('ti-excel', 'titel', 'verflucht', 0, 'giftschrank', 1, null), ('ti-antwortalle', 'titel', 'verflucht', 0, 'giftschrank', 1, null),
+  ('ti-mikro', 'titel', 'verflucht', 0, 'giftschrank', 1, null), ('ti-socken', 'titel', 'verflucht', 0, 'giftschrank', 1, null),
+  ('ti-kuehlschrank', 'titel', 'verflucht', 0, 'giftschrank', 1, null), ('ti-frist', 'titel', 'verflucht', 0, 'giftschrank', 1, null),
+  ('ti-witz', 'titel', 'verflucht', 0, 'giftschrank', 1, null), ('de-senf', 'design', 'verflucht', 0, 'giftschrank', 1, null),
+  ('de-textmarker', 'design', 'verflucht', 0, 'giftschrank', 1, null), ('de-linoleum', 'design', 'verflucht', 0, 'giftschrank', 1, null),
+  ('mu-raufaser', 'muster', 'verflucht', 0, 'giftschrank', 1, null), ('mu-omassofa', 'muster', 'verflucht', 0, 'giftschrank', 1, null),
+  ('hi-fliegen', 'himmel', 'verflucht', 0, 'giftschrank', 1, null), ('hi-socken', 'himmel', 'verflucht', 0, 'giftschrank', 1, null),
+  ('hi-mahnungen', 'himmel', 'verflucht', 0, 'giftschrank', 1, null), ('ze-fettfinger', 'zeiger', 'verflucht', 0, 'giftschrank', 1, null),
+  ('ze-klebefalle', 'zeiger', 'verflucht', 0, 'giftschrank', 1, null), ('ef-kruemel', 'effekt', 'verflucht', 0, 'giftschrank', 1, null),
+  ('ef-schweiss', 'effekt', 'verflucht', 0, 'giftschrank', 1, null), ('fe-ungewaschen', 'fell', 'verflucht', 0, 'giftschrank', 1, null),
+  ('fe-schimmel', 'fell', 'verflucht', 0, 'giftschrank', 1, null), ('fe-rasiert', 'fell', 'verflucht', 0, 'giftschrank', 1, null),
+  ('hu-aluhut', 'hut', 'verflucht', 0, 'giftschrank', 1, null), ('hu-nudelsieb', 'hut', 'verflucht', 0, 'giftschrank', 1, null),
+  ('hu-socke', 'hut', 'verflucht', 0, 'giftschrank', 1, null), ('hu-klobuerste', 'hut', 'verflucht', 0, 'giftschrank', 1, null),
+  ('ha-sossenkrawatte', 'hals', 'verflucht', 0, 'giftschrank', 1, null), ('ha-halskrause', 'hals', 'verflucht', 0, 'giftschrank', 1, null),
+  ('sp-noergel', 'spruch', 'verflucht', 0, 'giftschrank', 1, null), ('sp-besserwisser', 'spruch', 'verflucht', 0, 'giftschrank', 1, null),
+  ('kl-pupskissen', 'klick', 'verflucht', 0, 'giftschrank', 1, null), ('kl-tafel', 'klick', 'verflucht', 0, 'giftschrank', 1, null),
+  ('kl-wecker', 'klick', 'verflucht', 0, 'giftschrank', 1, null), ('me-warteschleife', 'melodie', 'verflucht', 0, 'giftschrank', 1, null),
+  ('me-blockfloete', 'melodie', 'verflucht', 0, 'giftschrank', 1, null), ('be-fristian', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-klausel', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-eulenstein', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-aktula', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-siegfried', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-pilzbert', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-flammbert', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-troepfchen', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-schnuppe', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-kakturo', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-querula', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-donpfau', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-justus', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-axel', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-herrfrack', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-tosti', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-robert', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-donnerlotte', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-moritz', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-stachlinde', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-quentin', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-aschi', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-einhoernchen', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-alois', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-luna', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-frostbert', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('be-knolle', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null),
+  ('be-bibi', 'begleiter', 'lebendig', 0, 'brutkasten', 1, null), ('st-eiskaffee', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-briefwal', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-schweinehund', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-katerfruehstueck', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-gluecksschwein', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-brieftaube', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-postweg', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-henneei', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-flacheerde', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-kuhhandel', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-einigung', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-druckerpresse', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-muscheltelefon', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('st-adventskalender', 'sticker', 'gebraut', 0, 'teebuch', 1, null), ('st-buchstabensuppe', 'sticker', 'gebraut', 0, 'teebuch', 1, null),
+  ('ha-wollschal', 'hals', 'gebraut', 0, 'teebuch', 1, null), ('hu-teekanne', 'hut', 'gebraut', 0, 'teebuch', 1, null),
+  ('hu-zeitung', 'hut', 'gebraut', 0, 'teebuch', 1, null), ('fe-earlgrey', 'fell', 'gebraut', 0, 'teebuch', 1, null),
+  ('fe-klebrig', 'fell', 'gebraut', 0, 'teebuch', 1, null), ('de-stummfilm', 'design', 'gebraut', 0, 'teebuch', 1, null),
+  ('de-earlgrey', 'design', 'gebraut', 0, 'teebuch', 1, null), ('mu-teetassen', 'muster', 'gebraut', 0, 'teebuch', 1, null),
+  ('ef-popcorn', 'effekt', 'gebraut', 0, 'teebuch', 1, null), ('ef-knall', 'effekt', 'gebraut', 0, 'teebuch', 1, null),
+  ('kl-mausklick', 'klick', 'gebraut', 0, 'teebuch', 1, null), ('kl-kikeriki', 'klick', 'gebraut', 0, 'teebuch', 1, null),
+  ('me-hochzeit', 'melodie', 'gebraut', 0, 'teebuch', 1, null), ('ti-nachtschicht', 'titel', 'gebraut', 0, 'teebuch', 1, null),
+  ('ti-kreuzverhoer', 'titel', 'gebraut', 0, 'teebuch', 1, null), ('ti-ausgewogen', 'titel', 'gebraut', 0, 'teebuch', 1, null),
+  ('sp-nigel', 'spruch', 'gebraut', 0, 'teebuch', 1, null), ('st-teamfoto', 'sticker', 'kanzlei', 0, 'gemeinschaft', 8, null),
+  ('st-kaffeekasse', 'sticker', 'kanzlei', 0, 'gemeinschaft', 10, null), ('st-wimpel', 'sticker', 'kanzlei', 0, 'gemeinschaft', 12, null),
+  ('st-betriebsausflug', 'sticker', 'kanzlei', 0, 'gemeinschaft', 14, null), ('st-kicker', 'sticker', 'kanzlei', 0, 'gemeinschaft', 16, null),
+  ('st-weihnachtsfeier', 'sticker', 'kanzlei', 0, 'gemeinschaft', 20, null), ('me-hymne', 'melodie', 'kanzlei', 0, 'gemeinschaft', 12, null),
+  ('ha-kanzleischal', 'hals', 'kanzlei', 0, 'gemeinschaft', 15, null), ('hi-heissluftballons', 'himmel', 'kanzlei', 0, 'gemeinschaft', 14, null),
+  ('mu-wappen', 'muster', 'kanzlei', 0, 'gemeinschaft', 18, null), ('de-kanzleifarben', 'design', 'kanzlei', 0, 'gemeinschaft', 20, null),
+  ('fe-trikot', 'fell', 'kanzlei', 0, 'gemeinschaft', 16, null), ('hu-partyhut', 'hut', 'kanzlei', 0, 'gemeinschaft', 12, null),
+  ('ef-highfive', 'effekt', 'kanzlei', 0, 'gemeinschaft', 10, null), ('ti-teamgeist', 'titel', 'kanzlei', 0, 'gemeinschaft', 8, null),
+  ('ti-gemeinsam', 'titel', 'kanzlei', 0, 'gemeinschaft', 10, null), ('st-schluessel', 'sticker', 'unikat', 0, 'vitrine', 1, null),
+  ('st-erstesmoehrchen', 'sticker', 'unikat', 0, 'vitrine', 1, null), ('st-goldenekeks', 'sticker', 'unikat', 0, 'vitrine', 1, null),
+  ('st-diamant', 'sticker', 'unikat', 0, 'vitrine', 1, null), ('st-gruendungsakte', 'sticker', 'unikat', 0, 'vitrine', 1, null),
+  ('st-nigelslaecheln', 'sticker', 'unikat', 0, 'vitrine', 1, null), ('st-ufo', 'sticker', 'unikat', 0, 'vitrine', 1, null),
+  ('hu-kaiserkrone', 'hut', 'unikat', 0, 'vitrine', 1, null), ('hu-planetenhut', 'hut', 'unikat', 0, 'vitrine', 1, null),
+  ('de-nordlicht', 'design', 'unikat', 0, 'vitrine', 1, null), ('de-sakura', 'design', 'unikat', 0, 'vitrine', 1, null),
+  ('de-obsidian', 'design', 'unikat', 0, 'vitrine', 1, null), ('fe-diamant', 'fell', 'unikat', 0, 'vitrine', 1, null),
+  ('fe-phoenix', 'fell', 'unikat', 0, 'vitrine', 1, null), ('hi-polarstern', 'himmel', 'unikat', 0, 'vitrine', 1, null),
+  ('ze-excalibur', 'zeiger', 'unikat', 0, 'vitrine', 1, null), ('ef-supernova', 'effekt', 'unikat', 0, 'vitrine', 1, null),
+  ('kl-glockenturm', 'klick', 'unikat', 0, 'vitrine', 1, null), ('ha-orden', 'hals', 'unikat', 0, 'vitrine', 1, null),
+  ('ti-dereinzige', 'titel', 'unikat', 0, 'vitrine', 1, null), ('ti-legendevon', 'titel', 'unikat', 0, 'vitrine', 1, null),
+  ('ti-goldenestimme', 'titel', 'unikat', 0, 'vitrine', 1, null), ('me-kanon', 'melodie', 'unikat', 0, 'vitrine', 1, null)
+), weg as (
+  delete from public.kawaii_belohnungen x where not exists (select 1 from neu n where n.id = x.id)
+)
+insert into public.kawaii_belohnungen (id, typ, s, wert, thema, teile, zeit)
+  select id, typ, s, wert, thema, teile, zeit::jsonb from neu
+on conflict (id) do update set typ = excluded.typ, s = excluded.s, wert = excluded.wert, thema = excluded.thema, teile = excluded.teile, zeit = excluded.zeit;
+
+-- Boxen: Kennung, Preis, Chancen je Grad in Prozent, Chance auf „schillernd“, eigene Regel
+insert into public.kawaii_boxen (id, preis, chancen, schiller, regel) values
+  ('holz', 100, '{"gewoehnlich":56,"ungewoehnlich":25,"selten":9,"episch":2.5,"legendaer":0.45,"mythisch":0.05,"verflucht":3,"fluechtig":2,"relikt":2}', 1.5, ''),
+  ('bonbon', 250, '{"gewoehnlich":30,"ungewoehnlich":31,"selten":19,"episch":7.2,"legendaer":2.2,"mythisch":0.3,"verflucht":2.3,"fluechtig":3,"relikt":3,"lebendig":2}', 2, ''),
+  ('sterne', 600, '{"selten":50,"episch":27,"legendaer":8.5,"mythisch":1.5,"fluechtig":5,"relikt":4,"lebendig":4}', 3, ''),
+  ('mythos', 1500, '{"episch":62,"legendaer":25,"mythisch":5,"relikt":3,"lebendig":3,"kanzlei":1.5,"unikat":0.5}', 4, ''),
+  ('kosmos', 6000, '{"legendaer":63,"mythisch":30,"unikat":7}', 6, ''),
+  ('fahndung', 300, '{"fluechtig":60,"selten":25,"episch":11,"legendaer":3.4,"mythisch":0.6}', 2, ''),
+  ('asservat', 350, '{"relikt":72,"selten":14,"episch":10,"legendaer":3.5,"mythisch":0.5}', 2, ''),
+  ('pandora', 300, '{"verflucht":50,"selten":28,"episch":17,"legendaer":4.3,"mythisch":0.7}', 2, ''),
+  ('nest', 450, '{"lebendig":45,"selten":29,"episch":19,"legendaer":6,"mythisch":1}', 3, ''),
+  ('tresor', 400, '{"kanzlei":55,"selten":24,"episch":15,"legendaer":5,"mythisch":1}', 2, ''),
+  ('prisma', 900, '{"selten":45,"episch":40,"legendaer":13,"mythisch":2}', 33, ''),
+  ('wunder', 700, '{"gewoehnlich":21.2,"ungewoehnlich":16.9,"selten":14.8,"episch":11.2,"legendaer":7.8,"mythisch":3.9,"fluechtig":8.5,"relikt":3.2,"verflucht":4.4,"lebendig":3.3,"kanzlei":1.9,"unikat":2.8}', 3, 'gleich'),
+  ('thema', 500, '{"gewoehnlich":22,"ungewoehnlich":26,"selten":26,"episch":17,"legendaer":7.5,"mythisch":1.5}', 2, 'thema'),
+  ('wahl', 800, '{"ungewoehnlich":20,"selten":43,"episch":25,"fluechtig":4,"legendaer":6.5,"mythisch":1.5}', 3, 'wahl'),
+  ('kapsel', 500, '{"selten":35,"episch":40,"legendaer":12,"mythisch":1,"relikt":6,"lebendig":6}', 5, 'kapsel')
+on conflict (id) do update set preis = excluded.preis, chancen = excluded.chancen, schiller = excluded.schiller, regel = excluded.regel;
+delete from public.kawaii_boxen where id not in ('holz', 'bonbon', 'sterne', 'mythos', 'kosmos', 'fahndung', 'asservat', 'pandora', 'nest', 'tresor', 'prisma', 'wunder', 'thema', 'wahl', 'kapsel');
+
+-- Kanzleischätze: Kennung, Reihenfolge, Ziel (der gemeinsame Fortschritt bleibt beim erneuten Ausführen erhalten)
+insert into public.kawaii_kanzleischatz (id, sort, ziel) values
+  ('st-teamfoto', 1, 8), ('st-kaffeekasse', 2, 10), ('st-wimpel', 3, 12), ('st-betriebsausflug', 4, 14), ('st-kicker', 5, 16),
+  ('st-weihnachtsfeier', 6, 20), ('me-hymne', 7, 12), ('ha-kanzleischal', 8, 15), ('hi-heissluftballons', 9, 14), ('mu-wappen', 10, 18),
+  ('de-kanzleifarben', 11, 20), ('fe-trikot', 12, 16), ('hu-partyhut', 13, 12), ('ef-highfive', 14, 10), ('ti-teamgeist', 15, 8), ('ti-gemeinsam', 16, 10)
+on conflict (id) do update set sort = excluded.sort, ziel = excluded.ziel;
+delete from public.kawaii_kanzleischatz where id not in (select id from public.kawaii_belohnungen where s = 'kanzlei');
+
+-- Rezepte für Nigels Teekessel (kodiert, damit man sich beim Lesen nichts verdirbt)
+delete from public.kawaii_rezepte;
+insert into public.kawaii_rezepte (a, b, ergebnis)
+  select x->>0, x->>1, x->>2 from jsonb_array_elements(convert_from(decode('
+    W1sic3Qta2FmZmVlIiwic3Qtc29mdGVpcyIsInN0LWVpc2thZmZlZSJdLFsic3QtdW1zY2hsYWciLCJzdC13YWwiLCJzdC1icmllZndhbCJdLFsic3QtaHVuZCIsInN0LXNjaHdlaW4i
+    LCJzdC1zY2h3ZWluZWh1bmQiXSxbInN0LWVpIiwic3Qta2F0emUiLCJzdC1rYXRlcmZydWVoc3R1ZWNrIl0sWyJzdC1rbGVlIiwic3Qtc2Nod2VpbiIsInN0LWdsdWVja3NzY2h3ZWlu
+    Il0sWyJzdC10YXViZSIsInN0LXVtc2NobGFnIiwic3QtYnJpZWZ0YXViZSJdLFsic3Qtc2NoaWxka3JvZXRlIiwic3QtdW1zY2hsYWciLCJzdC1wb3N0d2VnIl0sWyJzdC1laSIsInN0
+    LWh1aG4iLCJzdC1oZW5uZWVpIl0sWyJzdC1waXp6YSIsInN0LXBsYW5ldCIsInN0LWZsYWNoZWVyZGUiXSxbInN0LWt1aCIsInN0LXdhYWdlIiwic3Qta3VoaGFuZGVsIl0sWyJzdC1m
+    dWNocyIsInN0LWh1aG4iLCJzdC1laW5pZ3VuZyJdLFsic3QtZHJ1Y2tlciIsInN0LWhhbW1lciIsInN0LWRydWNrZXJwcmVzc2UiXSxbInN0LW11c2NoZWwiLCJzdC10ZWxlZm9uIiwi
+    c3QtbXVzY2hlbHRlbGVmb24iXSxbInN0LWthbGVuZGVyIiwic3Qtc2Nob2tvbGFkZSIsInN0LWFkdmVudHNrYWxlbmRlciJdLFsic3QtcGFyYWdyYXBoIiwic3QtcmFtZW4iLCJzdC1i
+    dWNoc3RhYmVuc3VwcGUiXSxbInN0LXNjaGFmIiwic3Qtc2NoZXJlIiwiaGEtd29sbHNjaGFsIl0sWyJzdC1iaWVuZSIsInN0LXRlZSIsImh1LXRlZWthbm5lIl0sWyJzdC1oYWZ0bm90
+    aXoiLCJzdC1saW5lYWwiLCJodS16ZWl0dW5nIl0sWyJzdC1rdWgiLCJzdC10ZWUiLCJmZS1lYXJsZ3JleSJdLFsic3QtZmluZ2VyYWJkcnVjayIsInN0LWhvbmlnIiwiZmUta2xlYnJp
+    ZyJdLFsic3QtZHJ1Y2tlciIsInN0LXBhbmRhIiwiZGUtc3R1bW1maWxtIl0sWyJzdC1yb3NlIiwic3QtdGVlIiwiZGUtZWFybGdyZXkiXSxbInN0LW1hcmllbmthZWZlciIsInN0LXRl
+    ZSIsIm11LXRlZXRhc3NlbiJdLFsic3QtY2hpbGkiLCJzdC1tYWlza29sYmVuIiwiZWYtcG9wY29ybiJdLFsic3Qta3VnZWxmaXNjaCIsInN0LXJlaXNzendlY2tlIiwiZWYta25hbGwi
+    XSxbInN0LWJpbGRzY2hpcm0iLCJzdC1tYXVzIiwia2wtbWF1c2tsaWNrIl0sWyJzdC1odWhuIiwic3Qta2FmZmVlIiwia2wta2lrZXJpa2kiXSxbInN0LWhhbmRzY2hlbGxlbiIsInN0
+    LXJvc2UiLCJtZS1ob2NoemVpdCJdLFsic3QtZXVsZSIsInN0LWthZmZlZSIsInRpLW5hY2h0c2NoaWNodCJdLFsic3QtZnJhZ2V6ZWljaGVuIiwic3QtemV1Z2luIiwidGkta3JldXp2
+    ZXJob2VyIl0sWyJzdC1rZWtzIiwic3Qtd2FhZ2UiLCJ0aS1hdXNnZXdvZ2VuIl0sWyJzdC1rbGluZ2VsIiwic3QtdGVlIiwic3AtbmlnZWwiXSxbInN0LWthZmZlZSIsInN0LW1hcmll
+    bmthZWZlciIsIm11LXRlZXRhc3NlbiJdXQ==', 'base64'), 'UTF8')::jsonb) x;
+-- <<< KATALOG
+
+-- ---------- Hilfsfunktionen (nur intern) ----------
+-- Rang für „bester Fund“ (Sondergrade liegen neben der Leiter)
+create or replace function public.kawaii_rang(p_s text) returns integer language sql immutable set search_path = ''
+as $$ select case p_s when 'gewoehnlich' then 1 when 'ungewoehnlich' then 2 when 'selten' then 3 when 'verflucht' then 3
+  when 'fluechtig' then 4 when 'relikt' then 4 when 'lebendig' then 4 when 'kanzlei' then 4 when 'episch' then 4
+  when 'gebraut' then 5 when 'legendaer' then 5 when 'mythisch' then 6 when 'unikat' then 7 else 0 end $$;
+
+-- Glitzer zurück für Doppelte
+create or replace function public.kawaii_rueck(p_s text) returns integer language sql immutable set search_path = ''
+as $$ select case p_s when 'gewoehnlich' then 10 when 'ungewoehnlich' then 25 when 'selten' then 60 when 'verflucht' then 66
+  when 'fluechtig' then 100 when 'relikt' then 120 when 'lebendig' then 150 when 'episch' then 150
+  when 'legendaer' then 500 when 'mythisch' then 2000 else 0 end $$;
+
+-- Zählt als großer Fund (setzt die Glücksgarantie zurück)
+create or replace function public.kawaii_gross(p_s text) returns boolean language sql immutable set search_path = ''
+as $$ select p_s in ('legendaer', 'mythisch', 'unikat') $$;
+
+-- Ist ein Flüchtiger gerade unterwegs? Alle Angaben müssen zutreffen (deutsche Zeit):
+--   std [von, bis) · min [von, bis) · tage [1=Mo … 7=So] · tag [Tag im Monat] · mon [Monate] · von/bis „MM-TT“ · mond (Vollmond)
+create or replace function public.kawaii_unterwegs(z jsonb, t timestamp default (now() at time zone 'Europe/Berlin')) returns boolean
+language plpgsql stable set search_path = ''
+as $$
+declare
+  h integer := extract(hour from t); m integer := extract(minute from t);
+  md text := to_char(t, 'MM-DD'); v integer; b integer; phase double precision;
+begin
+  if z is null then return true; end if;
+  if z ? 'std' then
+    v := (z->'std'->>0)::int; b := (z->'std'->>1)::int;
+    if v < b then
+      if h < v or h >= b then return false; end if;
+    elsif h < v and h >= b then return false;
+    end if;
+  end if;
+  if z ? 'min' and (m < (z->'min'->>0)::int or m >= (z->'min'->>1)::int) then return false; end if;
+  if z ? 'tage' and not (z->'tage' @> to_jsonb(extract(isodow from t)::int)) then return false; end if;
+  if z ? 'tag' and not (z->'tag' @> to_jsonb(extract(day from t)::int)) then return false; end if;
+  if z ? 'mon' and not (z->'mon' @> to_jsonb(extract(month from t)::int)) then return false; end if;
+  if z ? 'von' then
+    if (z->>'von') collate "C" <= (z->>'bis') collate "C" then
+      if md collate "C" < (z->>'von') collate "C" or md collate "C" > (z->>'bis') collate "C" then return false; end if;
+    elsif md collate "C" < (z->>'von') collate "C" and md collate "C" > (z->>'bis') collate "C" then return false;
+    end if;
+  end if;
+  if z ? 'mond' then
+    phase := extract(epoch from (t - timestamp '2000-01-06 19:14')) / 86400.0 / 29.530588853;
+    phase := (phase - floor(phase)) * 29.530588853;
+    if phase < 13.3 or phase > 16.3 then return false; end if;
+  end if;
+  return true;
+end $$;
+
+-- Einen Grad auswürfeln
+drop function if exists public.kawaii_wuerfeln(text);
+create or replace function public.kawaii_wuerfeln(p_chancen jsonb) returns text
+language plpgsql volatile set search_path = ''
+as $$
+declare k text; w numeric; rest numeric; letzte text;
+begin
+  select random()::numeric * sum(e.value::numeric) into rest from jsonb_each_text(p_chancen) e;
+  for k, w in select e.key, e.value::numeric from jsonb_each_text(p_chancen) e loop
+    if w > 0 then
+      letzte := k;
+      rest := rest - w;
+      if rest <= 0 then return k; end if;
+    end if;
+  end loop;
+  return letzte;
+end $$;
+
+-- Wie viel Prozent eines Albums hat jemand? Unikate, Kanzleischätze und Glitzer zählen nicht mit.
+create or replace function public.kawaii_album_stand(p_besitz jsonb, p_thema text) returns numeric
+language sql stable security definer set search_path = ''
+as $$
+  select case when count(*) = 0 then 0 else 100.0 * count(*) filter (where p_besitz ? x.id) / count(*) end
+    from public.kawaii_belohnungen x where x.thema = p_thema and x.typ <> 'glitzer' and x.s not in ('unikat', 'kanzlei')
+$$;
+
+-- Zustand für die Website (regeln = 36: die Website zeigt die neuen Boxen erst, wenn der Server sie kennt)
+create or replace function public.kawaii_json(r public.kawaii_schatz) returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  h date := public.kawaii_heute();
+  mitglied boolean := public.ist_mitglied();
+  gemeinsam jsonb; schatz jsonb; unikate jsonb;
+begin
+  select coalesce(jsonb_object_agg(k.id, 1) filter (where k.fertig is not null), '{}'::jsonb),
+         coalesce(jsonb_object_agg(k.id, jsonb_build_object('stand', k.stand, 'ziel', k.ziel, 'fertig', k.fertig, 'sort', k.sort,
+           'ich', coalesce((select b.anzahl from public.kawaii_kanzlei_beitraege b where b.id = k.id and b.user_id = r.user_id), 0),
+           'helfer', case when mitglied then coalesce((select jsonb_agg(jsonb_build_object('user', b.user_id, 'anzahl', b.anzahl) order by b.anzahl desc)
+             from public.kawaii_kanzlei_beitraege b where b.id = k.id), '[]'::jsonb) else '[]'::jsonb end)), '{}'::jsonb)
+    into gemeinsam, schatz from public.kawaii_kanzleischatz k;
+  select coalesce(jsonb_object_agg(u.id, jsonb_build_object('ich', u.user_id = r.user_id, 'seit', u.seit,
+           'user', case when mitglied then u.user_id end)), '{}'::jsonb)
+    into unikate from public.kawaii_unikate u;
+  return jsonb_build_object(
+    'regeln', 36,
+    'glitzer', r.glitzer, 'besitz', r.besitz || gemeinsam, 'aus', r.aus, 'gutscheine', r.gutscheine, 'stats', r.stats,
+    'mitleid', r.mitleid, 'willkommen', r.willkommen, 'sticker', r.sticker, 'import_erlaubt', r.import_erlaubt,
+    'bonus_offen', r.bonus_tag is distinct from h,
+    'bonus_serie', r.bonus_serie,
+    'bonus_naechster', case when r.bonus_tag = h - 1 then (r.bonus_serie % 7) + 1 when r.bonus_tag = h then ((r.bonus_serie) % 7) + 1 else 1 end,
+    'passiv_heute', case when r.passiv_tag = h then r.passiv_summe else 0 end,
+    'scherben', r.scherben, 'schillernd', r.schillernd, 'wachstum', r.wachstum, 'rezepte', r.rezepte, 'alben', r.alben,
+    'aus_seit', r.aus_seit, 'wahl', r.wahl, 'kapsel', r.kapsel,
+    'kanzlei', schatz, 'unikate', unikate);
+end $$;
+
+create or replace function public.kawaii_speichern(r public.kawaii_schatz) returns void
+language sql security definer set search_path = ''
+as $$
+  update public.kawaii_schatz set glitzer = least(100000000, greatest(0, r.glitzer)), besitz = r.besitz, aus = r.aus, gutscheine = r.gutscheine,
+    stats = r.stats, sticker = r.sticker, zuletzt = r.zuletzt, mitleid = r.mitleid, willkommen = r.willkommen,
+    bonus_tag = r.bonus_tag, bonus_serie = r.bonus_serie, rad_tag = r.rad_tag, passiv_tag = r.passiv_tag,
+    passiv_summe = r.passiv_summe, scherben = r.scherben, schillernd = r.schillernd, wachstum = r.wachstum,
+    rezepte = r.rezepte, alben = r.alben, aus_seit = r.aus_seit, wahl = r.wahl, kapsel = r.kapsel, aktualisiert = now()
+  where user_id = r.user_id;
+$$;
+
+-- Welche Stücke können für diesen Account gerade aus einer Box kommen?
+create or replace function public.kawaii_zu_haben(x public.kawaii_belohnungen, p_user uuid) returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select case x.s
+    when 'gebraut' then false
+    when 'fluechtig' then public.kawaii_unterwegs(x.zeit)
+    when 'unikat' then not exists (select 1 from public.kawaii_unikate u where u.id = x.id)
+      and (select count(*) from public.kawaii_unikate u where u.user_id = p_user) < 3
+    -- immer nur drei Gemeinschafts-Projekte gleichzeitig, damit sie auch fertig werden
+    when 'kanzlei' then x.id in (select k.id from public.kawaii_kanzleischatz k where k.fertig is null order by k.sort, k.id limit 3)
+    else true end
+$$;
+
+-- Ein Stück eines Grads ziehen. Gibt es gerade keins (alle Unikate vergeben, Kanzleischatz voll …), rückt ein fester Ersatz nach.
+create or replace function public.kawaii_ziehen(r public.kawaii_schatz, p_s text, p_thema text default null, p_nicht jsonb default '[]'::jsonb)
+returns public.kawaii_belohnungen
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare b public.kawaii_belohnungen; grad text := p_s;
+begin
+  for i in 1..8 loop
+    select x.* into b from public.kawaii_belohnungen x
+     where x.s = grad and (p_thema is null or x.thema = p_thema) and not (p_nicht ? x.id)
+       and public.kawaii_zu_haben(x, r.user_id)
+     order by -ln(1 - random()) / (
+       (case when x.typ = 'sticker' then 0.7 else 1 end) *
+       (case when x.typ = 'glitzer' then 1
+             when r.scherben ? x.id then 3          -- angefangene Relikte zuerst
+             when r.besitz ? x.id then 0.6          -- Neues etwas wahrscheinlicher als Doppeltes
+             else 1 end))
+     limit 1;
+    if b.id is not null then return b; end if;
+    grad := case grad when 'unikat' then 'mythisch' when 'kanzlei' then 'episch' when 'relikt' then 'episch' when 'lebendig' then 'episch'
+      when 'mythisch' then 'legendaer' when 'legendaer' then 'episch' when 'episch' then 'selten'
+      when 'fluechtig' then 'selten' when 'verflucht' then 'selten' when 'selten' then 'ungewoehnlich' else 'gewoehnlich' end;
+  end loop;
+  -- sollte nie passieren: irgendetwas ohne Themenfilter
+  select x.* into b from public.kawaii_belohnungen x where x.s = 'gewoehnlich' order by random() limit 1;
+  return b;
+end $$;
+
+-- Einzelstücke ausgeschiedener Mitglieder kommen zurück in die Boxen
+create or replace function public.kawaii_unikate_freigeben() returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare u record;
+begin
+  for u in select k.id, k.user_id from public.kawaii_unikate k join public.profiles p on p.user_id = k.user_id where p.status = 'Ausgeschieden' loop
+    update public.kawaii_schatz s set besitz = s.besitz - u.id,
+      aus = (select coalesce(jsonb_object_agg(e.key, case when e.value = to_jsonb(u.id) then '""'::jsonb else e.value end), '{}'::jsonb) from jsonb_each(s.aus) e)
+      where s.user_id = u.user_id;
+    delete from public.kawaii_unikate where id = u.id;
+  end loop;
+end $$;
+
+-- Ein Fund: würfeln (oder festes Stück p_id), gutschreiben, zählen. Die Zeile des Accounts ist schon gesperrt.
+create or replace function public.kawaii_fund(p_user uuid, p_chancen jsonb, p_thema text default null, p_schiller numeric default 1.5, p_id text default null)
+returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz; b public.kawaii_belohnungen; k public.kawaii_kanzleischatz;
+  sel text; neu boolean := false; rueck integer := 0; geld integer := 0; schiller boolean := false;
+  art text := ''; stand integer; ziel integer;
+begin
+  select * into r from public.kawaii_schatz where user_id = p_user for update;
+  if p_id is not null then
+    select * into b from public.kawaii_belohnungen where id = p_id;
+  end if;
+  if b.id is null then
+    sel := public.kawaii_wuerfeln(p_chancen);
+    if r.mitleid >= 39 and not public.kawaii_gross(sel) then
+      sel := case when random() < 0.9 then 'legendaer' else 'mythisch' end;
+    end if;
+    if sel = 'unikat' then perform public.kawaii_unikate_freigeben(); end if;
+    b := public.kawaii_ziehen(r, sel, p_thema);
+  end if;
+
+  -- Einzelstück: wer zuerst kommt … (falls es gerade jemand anderes gezogen hat, gibt es etwas Mythisches)
+  if b.s = 'unikat' then
+    insert into public.kawaii_unikate (id, user_id) values (b.id, p_user) on conflict (id) do nothing;
+    if found then art := 'unikat'; else b := public.kawaii_ziehen(r, 'mythisch', p_thema); end if;
+  end if;
+
+  r.mitleid := case when public.kawaii_gross(b.s) then 0 else least(39, r.mitleid + 1) end;
+
+  -- Alles Lebendige wächst mit jeder Box um 1, der ausgerüstete Begleiter um 3
+  select coalesce(jsonb_object_agg(e.key, least(100, e.value::int + case when r.aus->>'begleiter' = e.key then 3 else 1 end)), '{}'::jsonb)
+    into r.wachstum from jsonb_each_text(r.wachstum) e;
+
+  if b.typ = 'glitzer' then
+    neu := true; geld := b.wert;
+  elsif b.s = 'relikt' and not (r.besitz ? b.id) then
+    ziel := greatest(1, b.teile);
+    stand := coalesce((r.scherben->>b.id)::int, 0) + 1;
+    if stand >= ziel then
+      art := 'ganz'; neu := true; stand := ziel;
+      r.scherben := r.scherben - b.id;
+      r.besitz := r.besitz || jsonb_build_object(b.id, 1);
+    else
+      art := 'scherbe';
+      r.scherben := r.scherben || jsonb_build_object(b.id, stand);
+    end if;
+  elsif b.s = 'kanzlei' then
+    update public.kawaii_kanzleischatz x set stand = x.stand + 1, fertig = case when x.stand + 1 >= x.ziel then now() end
+      where x.id = b.id and x.fertig is null returning * into k;
+    geld := 40;  -- kleines Dankeschön für alle, die mithelfen
+    if k.id is not null then
+      insert into public.kawaii_kanzlei_beitraege (id, user_id, anzahl) values (b.id, p_user, 1)
+        on conflict (id, user_id) do update set anzahl = public.kawaii_kanzlei_beitraege.anzahl + 1;
+      stand := k.stand; ziel := k.ziel; art := case when k.fertig is null then 'baustein' else 'vollendet' end;
+      neu := k.fertig is not null;
+    else
+      art := 'baustein';
+      select x.stand, x.ziel into stand, ziel from public.kawaii_kanzleischatz x where x.id = b.id;
+    end if;
+    r.stats := public.kawaii_stat(r.stats, 'bausteine', 1);
+  elsif b.s = 'lebendig' and r.besitz ? b.id and coalesce((r.wachstum->>b.id)::int, 100) < 100 then
+    art := 'futter'; stand := least(100, (r.wachstum->>b.id)::int + 15); ziel := 100;
+    r.wachstum := r.wachstum || jsonb_build_object(b.id, stand);
+    r.besitz := r.besitz || jsonb_build_object(b.id, coalesce((r.besitz->>b.id)::int, 1) + 1);
+  elsif r.besitz ? b.id then
+    r.besitz := r.besitz || jsonb_build_object(b.id, coalesce((r.besitz->>b.id)::int, 1) + 1);
+    rueck := public.kawaii_rueck(b.s);
+  else
+    neu := true;
+    r.besitz := r.besitz || jsonb_build_object(b.id, 1);
+    if b.s = 'lebendig' then art := 'ei'; stand := 0; ziel := 100; r.wachstum := r.wachstum || jsonb_build_object(b.id, 0); end if;
+  end if;
+
+  -- Schillernd: Glanz auf ein Stück, das man (jetzt) besitzt
+  if b.typ <> 'glitzer' and b.s not in ('unikat', 'kanzlei') and r.besitz ? b.id and not (r.schillernd ? b.id)
+     and random() * 100 < p_schiller then
+    schiller := true;
+    r.schillernd := r.schillernd || jsonb_build_object(b.id, true);
+    r.stats := public.kawaii_stat(r.stats, 'schillernd', 1);
+  end if;
+
+  if geld > 0 then
+    r.glitzer := least(100000000, r.glitzer + geld);
+    r.stats := public.kawaii_stat(r.stats, 'verdient', geld);
+  end if;
+  if rueck > 0 then r.glitzer := least(100000000, r.glitzer + rueck); end if;
+  if b.s in ('legendaer', 'mythisch', 'unikat') then r.stats := public.kawaii_stat(r.stats, b.s, 1); end if;
+  r.stats := public.kawaii_stat(r.stats, 'boxen', 1);
+  if b.typ <> 'glitzer' and r.besitz ? b.id and public.kawaii_rang(b.s) >
+     coalesce((select public.kawaii_rang(x.s) from public.kawaii_belohnungen x where x.id = r.stats->>'bester'), 0) then
+    r.stats := jsonb_set(r.stats, '{bester}', to_jsonb(b.id));
+  end if;
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('id', b.id, 'neu', neu, 'rueck', rueck, 'glitzer', geld, 'schillernd', schiller,
+    'art', art, 'stand', stand, 'ziel', ziel);
+end $$;
+
+-- ---------- Öffentliche Funktionen ----------
+-- Box öffnen (p_thema nur für die Themenkiste)
+drop function if exists public.kawaii_box(text, integer, boolean);
+create or replace function public.kawaii_box(p_box text, p_anzahl integer, p_gratis boolean default false, p_thema text default null) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz := public.kawaii_zeile();
+  x public.kawaii_boxen; preis integer; gut integer; b public.kawaii_belohnungen;
+  erg jsonb := '[]'::jsonb; ids jsonb := '[]'::jsonb; fest text;
+begin
+  select * into x from public.kawaii_boxen where id = p_box;
+  if x.id is null then raise exception 'Unbekannte Box.'; end if;
+  if x.regel = 'kapsel' then raise exception 'Die Zeitkapsel wird vergraben, nicht geöffnet.'; end if;
+  if p_anzahl is null or p_anzahl not in (1, 5) then raise exception 'Ungültige Anzahl.'; end if;
+  if x.regel = 'wahl' then
+    p_anzahl := 1;
+    if r.wahl is not null then raise exception 'Du hast noch eine Wahl offen – such dir erst ein Stück aus.'; end if;
+  end if;
+  if x.regel = 'thema' then
+    if not exists (select 1 from public.kawaii_belohnungen where thema = p_thema and p_thema <> '' and s = 'gewoehnlich') then
+      raise exception 'Bitte erst ein Album auswählen.';
+    end if;
+  else p_thema := null;
+  end if;
+
+  if p_gratis then
+    p_anzahl := 1;
+    gut := coalesce((r.gutscheine->>p_box)::int, 0);
+    if gut < 1 then raise exception 'Kein Gutschein für diese Box.'; end if;
+    r.gutscheine := jsonb_set(r.gutscheine, array[p_box], to_jsonb(gut - 1));
+  else
+    preis := case when p_anzahl = 5 then round(x.preis * 5 * 0.9) else x.preis end;
+    if r.glitzer < preis then raise exception 'Nicht genug Glitzer.'; end if;
+    r.glitzer := r.glitzer - preis;
+    r.stats := public.kawaii_stat(r.stats, 'ausgegeben', preis);
+  end if;
+
+  if x.regel = 'wahl' then
+    for i in 1..3 loop
+      b := public.kawaii_ziehen(r, case when i = 1 and r.mitleid >= 39 then 'legendaer' else public.kawaii_wuerfeln(x.chancen) end, null, ids);
+      ids := ids || to_jsonb(b.id);
+    end loop;
+    r.wahl := ids;
+    perform public.kawaii_speichern(r);
+    return jsonb_build_object('zustand', public.kawaii_json(r), 'wahl', ids, 'ergebnisse', '[]'::jsonb);
+  end if;
+
+  perform public.kawaii_speichern(r);
+  for i in 1..p_anzahl loop
+    fest := null;
+    -- Wundertüte: jedes Stück im Katalog ist gleich wahrscheinlich (die Glücksgarantie gilt trotzdem)
+    if x.regel = 'gleich' and (select s.mitleid from public.kawaii_schatz s where s.user_id = r.user_id) < 39 then
+      select c.id into fest from public.kawaii_belohnungen c where public.kawaii_zu_haben(c, r.user_id) order by random() limit 1;
+    end if;
+    erg := erg || public.kawaii_fund(r.user_id, x.chancen, p_thema, x.schiller, fest);
+  end loop;
+  return jsonb_build_object('zustand', public.kawaii_json(public.kawaii_zeile()), 'ergebnisse', erg);
+end $$;
+
+-- Qual der Wahl: eins der drei Stücke behalten
+create or replace function public.kawaii_waehlen(p_id text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare r public.kawaii_schatz := public.kawaii_zeile(); erg jsonb;
+begin
+  if r.wahl is null or not (r.wahl ? p_id) then raise exception 'Dieses Stück steht nicht zur Wahl.'; end if;
+  update public.kawaii_schatz set wahl = null where user_id = r.user_id;
+  erg := public.kawaii_fund(r.user_id, '{"selten":1}'::jsonb, null,
+    (select x.schiller from public.kawaii_boxen x where x.id = 'wahl'), p_id);
+  return jsonb_build_object('zustand', public.kawaii_json(public.kawaii_zeile()), 'ergebnisse', jsonb_build_array(erg));
+end $$;
+
+-- Zeitkapsel: vergraben, warten, ausgraben. Ab 1 Tag 1 Fund, ab 3 Tagen 3, ab 7 Tagen 5 (einer Legendär), ab 14 Tagen 7 (einer Mythisch)
+create or replace function public.kawaii_kapsel() returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz := public.kawaii_zeile();
+  x public.kawaii_boxen; tage numeric; n integer; erg jsonb := '[]'::jsonb;
+begin
+  select * into x from public.kawaii_boxen where id = 'kapsel';
+  if r.kapsel is null then
+    if r.glitzer < x.preis then raise exception 'Nicht genug Glitzer.'; end if;
+    r.glitzer := r.glitzer - x.preis;
+    r.stats := public.kawaii_stat(r.stats, 'ausgegeben', x.preis);
+    r.kapsel := now();
+    perform public.kawaii_speichern(r);
+    return jsonb_build_object('zustand', public.kawaii_json(r), 'vergraben', true, 'ergebnisse', '[]'::jsonb);
+  end if;
+  tage := extract(epoch from now() - r.kapsel) / 86400.0;
+  if tage < 1 then raise exception 'Die Zeitkapsel braucht mindestens einen Tag.'; end if;
+  n := case when tage >= 14 then 7 when tage >= 7 then 5 when tage >= 3 then 3 else 1 end;
+  update public.kawaii_schatz set kapsel = null where user_id = r.user_id;
+  for i in 1..n loop
+    erg := erg || public.kawaii_fund(r.user_id, case when i = 1 and tage >= 14 then '{"mythisch":1}'::jsonb
+      when i = 1 and tage >= 7 then '{"legendaer":1}'::jsonb else x.chancen end, null, x.schiller);
+  end loop;
+  return jsonb_build_object('zustand', public.kawaii_json(public.kawaii_zeile()), 'ergebnisse', erg, 'tage', floor(tage));
+end $$;
+
+-- Nigels Teekessel: zwei Sticker aufbrühen (25 ✦ Tee). Die Sticker bleiben erhalten.
+-- waerme: 0 kalt (keine der beiden ist Zutat eines noch unbekannten Rezepts), 1 lauwarm (eine), 2 warm (beide, aber nicht zusammen)
+create or replace function public.kawaii_brauen(p_a text, p_b text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz := public.kawaii_zeile();
+  va text := least(p_a collate "C", p_b collate "C"); vb text := greatest(p_a collate "C", p_b collate "C");
+  id_neu text; waerme integer; schiller boolean := false;
+begin
+  if p_a is null or p_b is null or p_a = p_b then raise exception 'Nigel braucht zwei verschiedene Zutaten.'; end if;
+  if not (r.besitz ? p_a and r.besitz ? p_b)
+     or (select count(*) from public.kawaii_belohnungen x where x.id in (p_a, p_b) and x.typ = 'sticker') <> 2 then
+    raise exception 'Zutaten sind Sticker, die du schon besitzt.';
+  end if;
+  select z.ergebnis into id_neu from public.kawaii_rezepte z where z.a = va and z.b = vb;
+  if id_neu is not null and r.besitz ? id_neu then
+    return jsonb_build_object('zustand', public.kawaii_json(r), 'id', id_neu, 'bekannt', true);
+  end if;
+  if r.glitzer < 25 then raise exception 'Der Tee kostet 25 Glitzer.'; end if;
+  r.glitzer := r.glitzer - 25;
+  r.stats := public.kawaii_stat(public.kawaii_stat(r.stats, 'ausgegeben', 25), 'aufguesse', 1);
+  if id_neu is not null then
+    r.besitz := r.besitz || jsonb_build_object(id_neu, 1);
+    r.rezepte := r.rezepte || jsonb_build_object(id_neu, jsonb_build_array(p_a, p_b));
+    r.stats := public.kawaii_stat(r.stats, 'gebraut', 1);
+    if random() * 100 < 5 then
+      schiller := true;
+      r.schillernd := r.schillernd || jsonb_build_object(id_neu, true);
+      r.stats := public.kawaii_stat(r.stats, 'schillernd', 1);
+    end if;
+    perform public.kawaii_speichern(r);
+    return jsonb_build_object('zustand', public.kawaii_json(r), 'id', id_neu, 'neu', true, 'schillernd', schiller);
+  end if;
+  select (exists (select 1 from public.kawaii_rezepte z where p_a in (z.a, z.b) and not (r.besitz ? z.ergebnis)))::int
+       + (exists (select 1 from public.kawaii_rezepte z where p_b in (z.a, z.b) and not (r.besitz ? z.ergebnis)))::int into waerme;
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('zustand', public.kawaii_json(r), 'waerme', waerme);
+end $$;
+
+-- Album: Belohnungen für 25, 50, 75 und 100 % (alle noch nicht abgeholten Stufen auf einmal)
+create or replace function public.kawaii_album(p_thema text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz := public.kawaii_zeile();
+  prozent numeric; alt integer; stufe integer; geld integer := 0; gut text;
+begin
+  prozent := public.kawaii_album_stand(r.besitz, p_thema);
+  alt := coalesce((r.alben->>p_thema)::int, 0);
+  stufe := floor(prozent / 25);
+  if stufe <= alt then raise exception 'Für dieses Album gibt es gerade nichts abzuholen.'; end if;
+  for i in (alt + 1)..stufe loop geld := geld + (array[100, 250, 500, 1500])[i]; end loop;
+  if stufe = 4 then
+    gut := 'kosmos';
+    r.gutscheine := jsonb_set(r.gutscheine, array[gut], to_jsonb(coalesce((r.gutscheine->>gut)::int, 0) + 1));
+  end if;
+  r.alben := r.alben || jsonb_build_object(p_thema, stufe);
+  r.glitzer := r.glitzer + geld;
+  r.stats := public.kawaii_stat(r.stats, 'verdient', geld);
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('zustand', public.kawaii_json(r), 'glitzer', geld, 'stufe', stufe, 'gutschein', gut);
+end $$;
+
+-- Tagesbonus: dazu Schmerzensgeld für Verfluchtes, das man mindestens seit gestern trägt (30 ✦ je Stück, höchstens 5)
+create or replace function public.kawaii_tagesbonus() returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz := public.kawaii_zeile();
+  h date := public.kawaii_heute();
+  tag integer; betrag integer; gut text; schmerz integer;
+begin
+  if r.bonus_tag = h then raise exception 'Der Tagesbonus wurde heute schon abgeholt.'; end if;
+  r.bonus_serie := case when r.bonus_tag = h - 1 then r.bonus_serie + 1 else 1 end;
+  r.bonus_tag := h;
+  tag := ((r.bonus_serie - 1) % 7) + 1;
+  betrag := (array[50, 80, 120, 160, 220, 300, 500])[tag];
+  select least(5, count(*)) * 30 into schmerz from jsonb_each_text(r.aus) e join public.kawaii_belohnungen x on x.id = e.value
+    where x.s = 'verflucht' and coalesce((r.aus_seit->>e.key)::date, h) < h;
+  r.glitzer := r.glitzer + betrag + schmerz;
+  r.stats := public.kawaii_stat(r.stats, 'verdient', betrag + schmerz);
+  if schmerz > 0 then r.stats := public.kawaii_stat(r.stats, 'schmerzensgeld', schmerz); end if;
+  if tag = 7 then
+    -- jede Woche eine andere Box
+    gut := (array['bonbon', 'fahndung', 'asservat', 'nest', 'pandora', 'tresor', 'prisma'])[((r.bonus_serie / 7 - 1) % 7) + 1];
+    r.gutscheine := jsonb_set(r.gutscheine, array[gut], to_jsonb(coalesce((r.gutscheine->>gut)::int, 0) + 1));
+  end if;
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('zustand', public.kawaii_json(r), 'tag', tag, 'serie', r.bonus_serie, 'glitzer', betrag,
+    'schmerzensgeld', schmerz, 'gutschein', gut);
+end $$;
+
+-- Ausrüsten: nur, was man besitzt (oder was die Kanzlei gemeinsam vollendet hat)
+create or replace function public.kawaii_ausruesten(p_typ text, p_id text) returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare r public.kawaii_schatz := public.kawaii_zeile();
+begin
+  if p_typ not in ('design', 'muster', 'himmel', 'zeiger', 'fell', 'hut', 'hals', 'begleiter', 'spruch', 'effekt', 'klick', 'melodie', 'titel') then
+    raise exception 'Ungültiger Typ.';
+  end if;
+  if coalesce(p_id, '') <> '' then
+    if not exists (select 1 from public.kawaii_belohnungen x where x.id = p_id and x.typ = p_typ)
+       or not (r.besitz ? p_id or exists (select 1 from public.kawaii_kanzleischatz k where k.id = p_id and k.fertig is not null)) then
+      raise exception 'Das besitzt du (noch) nicht.';
+    end if;
+  end if;
+  if coalesce(r.aus->>p_typ, '') <> coalesce(p_id, '') then
+    r.aus := r.aus || jsonb_build_object(p_typ, coalesce(p_id, ''));
+    r.aus_seit := r.aus_seit || jsonb_build_object(p_typ, public.kawaii_heute());
+  end if;
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('zustand', public.kawaii_json(r));
+end $$;
+
+-- Nebenbei verdienen (wie Update 32, dazu neue Sticker im Stickeralbum und alle Box-Freunde)
+create or replace function public.kawaii_verdienen(p_art text, p_detail text default '') returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  r public.kawaii_schatz := public.kawaii_zeile();
+  h date := public.kawaii_heute();
+  betrag integer; abstand interval; letzte timestamptz;
+  sticker_ok text[] := array['hallo','kuscheln','nomnom','pssst','karussell','schwindelig','bff','hohoho','nachteule','piepi','tofu','enten','schnecki','flausch','glueck','herzjaeger','herzkoenig','zauberwort','gerufen','parade','geheimcode','logo','konfetti','kaching','flink','erstebox','boxsammler','mythfund','jackpot','glueckstag','sammler',
+    'steckbrief','scherben','autsch','schluepf','teestunde','teemeister','teamgeist','einzelstueck','funkel','geduld','qualwahl','albumvoll'];
+begin
+  if p_art = 'sticker' then
+    if not (coalesce(p_detail, '') = any (sticker_ok)) or r.sticker ? p_detail then
+      return jsonb_build_object('zustand', public.kawaii_json(r), 'betrag', 0);
+    end if;
+    r.sticker := r.sticker || to_jsonb(p_detail);
+    betrag := 40;
+  else
+    select v.b, v.a into betrag, abstand from (values
+      ('seite', 1, interval '3 seconds'), ('herz', 25, interval '100 seconds'), ('streicheln', 3, interval '4 seconds'),
+      ('fuettern', 5, interval '3 seconds'), ('freund', 10, interval '20 seconds'), ('freund_selten', 30, interval '20 seconds'),
+      ('nigel', 5, interval '10 seconds'), ('angelegt', 15, interval '8 seconds'), ('bezahlt', 20, interval '8 seconds')
+    ) as v(art, b, a) where v.art = p_art;
+    if betrag is null then raise exception 'Unbekannte Art.'; end if;
+    if p_art = 'freund_selten' and not exists (select 1 from jsonb_object_keys((public.kawaii_json(r))->'besitz') k where k like 'fr-%') then betrag := 0; end if;
+    letzte := (r.zuletzt->>p_art)::timestamptz;
+    if letzte is not null and letzte + abstand > now() then betrag := 0; end if;
+    if r.passiv_tag is distinct from h then r.passiv_tag := h; r.passiv_summe := 0; end if;
+    betrag := greatest(0, least(betrag, 400 - r.passiv_summe));
+    if betrag = 0 then return jsonb_build_object('zustand', public.kawaii_json(r), 'betrag', 0); end if;
+    r.passiv_summe := r.passiv_summe + betrag;
+    r.zuletzt := jsonb_set(r.zuletzt, array[p_art], to_jsonb(now()));
+  end if;
+  r.glitzer := r.glitzer + betrag;
+  r.stats := public.kawaii_stat(r.stats, 'verdient', betrag);
+  perform public.kawaii_speichern(r);
+  return jsonb_build_object('zustand', public.kawaii_json(r), 'betrag', betrag);
+end $$;
+
+-- ---------- Rechte ----------
+do $$
+declare f text;
+begin
+  foreach f in array array['kawaii_zustand()', 'kawaii_willkommen()', 'kawaii_tagesbonus()', 'kawaii_verdienen(text, text)',
+    'kawaii_box(text, integer, boolean, text)', 'kawaii_waehlen(text)', 'kawaii_kapsel()', 'kawaii_brauen(text, text)',
+    'kawaii_album(text)', 'kawaii_ausruesten(text, text)'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+  foreach f in array array['kawaii_json(public.kawaii_schatz)', 'kawaii_speichern(public.kawaii_schatz)', 'kawaii_wuerfeln(jsonb)',
+    'kawaii_rang(text)', 'kawaii_rueck(text)', 'kawaii_gross(text)', 'kawaii_unterwegs(jsonb, timestamp)', 'kawaii_album_stand(jsonb, text)',
+    'kawaii_zu_haben(public.kawaii_belohnungen, uuid)', 'kawaii_ziehen(public.kawaii_schatz, text, text, jsonb)', 'kawaii_unikate_freigeben()',
+    'kawaii_fund(uuid, jsonb, text, numeric, text)'] loop
+    execute format('revoke execute on function public.%s from public, anon, authenticated', f);
+  end loop;
+end $$;

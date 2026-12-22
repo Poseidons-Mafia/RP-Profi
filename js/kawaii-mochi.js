@@ -158,12 +158,18 @@ const MOCHI_FELLE = ["schoko", "minze", "lavendel", "mondstein", "geist", "gold"
 function mochiAccessoire() {
   if (!mochiEl) return;
   // Hut und Fell aus den Glücksboxen (js/kawaii-schatz.js); ohne Hut gilt die Jahreszeit
-  const hut = typeof schatzAusgeruestet === "function" ? schatzAusgeruestet("hut").replace(/^hu-/, "") : "";
-  const fell = typeof schatzAusgeruestet === "function" ? schatzAusgeruestet("fell").replace(/^fe-/, "") : "";
+  const an = (typ) => (typeof schatzAusgeruestet === "function" ? schatzAusgeruestet(typ) : "");
+  const hut = an("hut").replace(/^hu-/, "");
+  const fell = an("fell").replace(/^fe-/, "");
   const acc = hut ? "" : mochiJahreszeit();
   for (const k of ["weihnachten", "party", "halloween", "fruehling", "sommer"]) mochiEl.classList.toggle("acc-" + k, acc === k);
   for (const k of MOCHI_HUETE) mochiEl.classList.toggle("hut-" + k, hut === k);
   for (const k of MOCHI_FELLE) mochiEl.classList.toggle("fell-" + k, fell === k);
+  if (typeof garderobeAnlegen === "function" && typeof schatzSchillert === "function") {
+    garderobeAnlegen(mochiEl, { fell: belohnung(an("fell")), hut: belohnung(an("hut")), hals: belohnung(an("hals")) });
+    mochiEl.classList.toggle("schillert", ["fell", "hut", "hals"].some((t) => schatzSchillert(an(t))));
+    mochiEl.classList.toggle("laune-schillert", schatzSchillert(an("spruch")));
+  }
 }
 
 function mochiSagt(text, dauer = 3400) {
@@ -220,6 +226,9 @@ function mochiFreundschaftsStufe() {
 }
 
 function mochiSpruch() {
+  // Laune aus den Glücksboxen (js/kawaii-garderobe.js): meistens spricht dann sie
+  const laune = typeof mochiLaune === "function" ? mochiLaune() : null;
+  if (laune && Math.random() < 0.75) return kwAus(laune.sprueche);
   const extra = [];
   if (mochiNacht()) extra.push(...MOCHI_NACHT);
   const jz = mochiJahreszeit();
