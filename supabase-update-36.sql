@@ -2063,6 +2063,15 @@ end $$;
 
 -- Nigels Teekessel: zwei Sticker aufbrühen (25 ✦ Tee). Die Sticker bleiben erhalten.
 -- waerme: 0 kalt (keine der beiden ist Zutat eines noch unbekannten Rezepts), 1 lauwarm (eine), 2 warm (beide, aber nicht zusammen)
+-- Hat jemand ein Stück gerade? Eigenes, fertiger Kanzleischatz oder ein Wanderpokal, der bei dieser Person steht
+create or replace function public.kawaii_hat(r public.kawaii_schatz, p_id text) returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select r.besitz ? p_id
+      or exists (select 1 from public.kawaii_kanzleischatz k where k.id = p_id and k.fertig is not null)
+      or exists (select 1 from public.kawaii_pokale p where p.id = p_id and p.user_id = r.user_id);
+$$;
+
 create or replace function public.kawaii_brauen(p_a text, p_b text) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -2072,7 +2081,7 @@ declare
   id_neu text; waerme integer; schiller boolean := false;
 begin
   if p_a is null or p_b is null or p_a = p_b then raise exception 'Nigel braucht zwei verschiedene Zutaten.'; end if;
-  if not (r.besitz ? p_a and r.besitz ? p_b)
+  if not (public.kawaii_hat(r, p_a) and public.kawaii_hat(r, p_b))
      or (select count(*) from public.kawaii_belohnungen x where x.id in (p_a, p_b) and x.typ = 'sticker') <> 2 then
     raise exception 'Zutaten sind Sticker, die du schon besitzt.';
   end if;
@@ -2158,18 +2167,25 @@ begin
 end $$;
 
 -- Orden abholen: Der Server zählt nach, ob die Aufgabe erfüllt ist
-create or replace function public.kawaii_orden(p_id text) returns jsonb
+create or replace function public.kawaii_orden(p_id text default null) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
-declare r public.kawaii_schatz := public.kawaii_zeile(); b public.kawaii_belohnungen;
+declare r public.kawaii_schatz := public.kawaii_zeile(); z jsonb := public.kawaii_zaehler(r); b public.kawaii_belohnungen; ids jsonb;
 begin
-  select * into b from public.kawaii_belohnungen where id = p_id and s = 'orden';
-  if b.id is null then raise exception 'Diesen Orden gibt es nicht.'; end if;
-  if r.besitz ? p_id then raise exception 'Diesen Orden hast du schon.'; end if;
-  if coalesce((public.kawaii_zaehler(r)->>b.aufgabe)::bigint, 0) < b.teile then raise exception 'Die Aufgabe ist noch nicht erfüllt.'; end if;
-  r.besitz := r.besitz || jsonb_build_object(p_id, 1);
+  if p_id is null then -- alles auf einmal, was gerade geschafft ist
+    select jsonb_agg(x.id order by x.teile, x.id) into ids from public.kawaii_belohnungen x
+     where x.s = 'orden' and not (r.besitz ? x.id) and coalesce((z->>x.aufgabe)::bigint, 0) >= x.teile;
+    if ids is null then raise exception 'Gerade ist kein Orden zu verleihen.'; end if;
+  else
+    select * into b from public.kawaii_belohnungen where id = p_id and s = 'orden';
+    if b.id is null then raise exception 'Diesen Orden gibt es nicht.'; end if;
+    if r.besitz ? p_id then raise exception 'Diesen Orden hast du schon.'; end if;
+    if coalesce((z->>b.aufgabe)::bigint, 0) < b.teile then raise exception 'Die Aufgabe ist noch nicht erfüllt.'; end if;
+    ids := jsonb_build_array(p_id);
+  end if;
+  r.besitz := r.besitz || (select jsonb_object_agg(e.v, 1) from jsonb_array_elements_text(ids) e(v));
   perform public.kawaii_speichern(r);
-  return jsonb_build_object('zustand', public.kawaii_json(r), 'id', p_id);
+  return jsonb_build_object('zustand', public.kawaii_json(r), 'ids', ids);
 end $$;
 
 -- Wem fehlt ein Geschenk noch? Nur Mitglieder sehen die Liste der Kanzlei.
@@ -2259,9 +2275,7 @@ begin
     raise exception 'Ungültiger Typ.';
   end if;
   if coalesce(p_id, '') <> '' then
-    if not exists (select 1 from public.kawaii_belohnungen x where x.id = p_id and x.typ = p_typ)
-       or not (r.besitz ? p_id or exists (select 1 from public.kawaii_kanzleischatz k where k.id = p_id and k.fertig is not null)
-               or exists (select 1 from public.kawaii_pokale p where p.id = p_id and p.user_id = r.user_id)) then
+    if not exists (select 1 from public.kawaii_belohnungen x where x.id = p_id and x.typ = p_typ) or not public.kawaii_hat(r, p_id) then
       raise exception 'Das besitzt du (noch) nicht.';
     end if;
   end if;
@@ -2327,7 +2341,7 @@ begin
   foreach f in array array['kawaii_json(public.kawaii_schatz)', 'kawaii_speichern(public.kawaii_schatz)', 'kawaii_wuerfeln(jsonb)',
     'kawaii_rang(text)', 'kawaii_rueck(text)', 'kawaii_gross(text)', 'kawaii_unterwegs(jsonb, timestamp)', 'kawaii_album_stand(jsonb, text)',
     'kawaii_zu_haben(public.kawaii_belohnungen, uuid)', 'kawaii_ziehen(public.kawaii_schatz, text, text, jsonb, text[], boolean)', 'kawaii_unikate_freigeben()',
-    'kawaii_zaehler(public.kawaii_schatz)', 'kawaii_fund(uuid, jsonb, text, numeric, text, text[], boolean)'] loop
+    'kawaii_zaehler(public.kawaii_schatz)', 'kawaii_hat(public.kawaii_schatz, text)', 'kawaii_fund(uuid, jsonb, text, numeric, text, text[], boolean)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
 end $$;

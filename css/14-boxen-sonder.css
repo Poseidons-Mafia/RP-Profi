@@ -1,5 +1,5 @@
 /* =============================================================
-   Wiwang Law – Glücksboxen ✦: Sammlung, Teekessel, Gemeinsam, Grade
+   Wiwang Law – Glücksboxen ✦: Sammlung, Teekessel, Orden, Gemeinsam, Grade
    (js/boxen-sonder.js, js/boxen-kisten.js). Farben der Grade und
    Grundkacheln: css/12-boxen.css. Layer „kawaii“.
    ============================================================= */
@@ -106,6 +106,35 @@
   .bx-quelle { display: inline-block; margin: 0 6px 4px 0; padding: 2px 10px; border-radius: 999px; background: var(--bg-surface); font-weight: 700; }
   .bx-quelle small { color: var(--text-secondary); }
 
+  /* Wandelbares: alle Gestalten nebeneinander, die jetzige hervorgehoben */
+  .bx-gestalten { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; margin-top: 8px; }
+  .bx-gestalten > span { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 4px; border-radius: 12px; background: var(--bg-surface); opacity: 0.72; }
+  .bx-gestalten > .jetzt { opacity: 1; box-shadow: 0 0 0 2.5px var(--s); }
+  .bx-gestalten .bx-teil-bild { height: 48px; font-size: 1.8rem; }
+  .bx-gestalten .bx-teil-bild :is(.kw-bild, svg) { width: 52px; height: 48px; }
+  .bx-gestalten .bx-tapete { width: 58px; height: 44px; }
+  .bx-gestalten .bx-himmelbild { width: 60px; height: 46px; font-size: 0.8rem; }
+  .bx-gestalten .bx-zeigerbild svg { width: 34px; height: 34px; }
+  .bx-gestalten small { max-width: 100%; font-size: 0.66rem; font-weight: 700; line-height: 1.15; text-align: center; hyphens: auto; overflow-wrap: break-word; }
+
+  /* ---------- Orden ---------- */
+  .bx-orden-bereit > li { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 18px; background: linear-gradient(135deg, #fff3c4, #ffe08a); }
+  .bx-orden-bereit .bx-rezept { flex: 1; background: none; color: #4a3300; }
+  .bx-orden-bereit .bx-rezept small { color: #6b4a00; }
+  .bx-orden-bereit .bx-teil-bild { filter: brightness(0) opacity(0.3) !important; } /* golden bleibt golden, auch nachts */
+  .bx-orden-bereit > li > .btn { align-self: stretch; }
+  .bx-orden-bereit + .bx-rezepte, .bx-orden-bereit { margin-top: 8px; }
+  .bx-rezept .bx-balken { height: 8px; margin: 5px 0 3px; }
+  .bx-rezept > span:last-child { flex: 1; min-width: 0; }
+
+  /* ---------- Post ---------- */
+  .bx-post { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .bx-post li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--s) 9%, var(--bg-surface)); box-shadow: inset 4px 0 0 var(--s); }
+  .bx-post li > span:nth-child(2) { flex: 1; min-width: 0; }
+  .bx-post-bild { font-size: 1.9rem; line-height: 1; }
+  .bx-post b, .bx-post small { display: block; }
+  .bx-post small { color: var(--text-secondary); line-height: 1.35; }
+
   /* ---------- Teekessel ---------- */
   .bx-kessel-buehne { display: grid; grid-template-columns: 112px minmax(150px, 250px) 112px; justify-content: center; align-items: center; gap: 14px; }
   .bx-kessel { width: 100%; overflow: visible; }
@@ -164,6 +193,7 @@
   .bx-schild { align-self: stretch; margin: auto -8px 0; padding: 5px 8px; background: linear-gradient(180deg, #e9c46a, #c9982f); color: #3d2a00; font-weight: 900; font-size: 0.74rem; }
   .bx-schaustueck.frei .bx-schild { background: var(--bg-sunken); color: var(--text-secondary); }
   .bx-schaustueck.meins { box-shadow: 0 0 0 3px #7fd4ff, 0 8px 22px -8px #7fd4ff; }
+  .s-wander .bx-schaustueck.meins { box-shadow: 0 0 0 3px #ffd36b, 0 8px 22px -8px #e0a100; }
 
   /* ---------- Grade ---------- */
   .bx-leiter { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; text-align: center; }
@@ -173,8 +203,8 @@
   .bx-leiter b { font-size: 0.84rem; overflow-wrap: anywhere; } .bx-leiter small { font-size: 0.7rem; color: var(--text-secondary); }
   .bx-grade { columns: 2 380px; column-gap: var(--space-3); margin-top: var(--space-3); }
   .bx-grade > .bx-grad { break-inside: avoid; margin: 0 0 var(--space-3); border-top: 6px solid var(--s); }
-  .bx-grade > .bx-grad.s-unikat { border-image: var(--s-diamant) 1; }
-  .bx-grade > .bx-grad.s-schillernd { border-image: var(--s-perlmutt) 1; }
+  .bx-grade > .bx-grad.s-unikat { border-color: transparent; background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-diamant) border-box; }
+  .bx-grade > .bx-grad.s-schillernd { border-color: transparent; background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--s-perlmutt) border-box; }
   .bx-grad-kopf { display: flex; align-items: center; gap: 14px; }
   .bx-grad-kopf > span { font-size: 2.3rem; line-height: 1; }
   .bx-grad-kopf h3 { margin: 0; font-size: 1.25rem; }
@@ -215,6 +245,10 @@
       .bx-fund.schillert { animation: bx-fund-rein 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, bx-perlmutt 3s linear infinite 0.7s; }
       .bx-buehne[data-selten="fluechtig"]::after { content: ""; position: fixed; inset: 0; pointer-events: none; animation: bx-blaulicht 0.5s steps(1) 5; }
       .bx-buehne[data-selten="verflucht"] .bx-funde { animation: bx-spuk 0.5s ease-in-out 2; }
+      .bx-buehne.fertig .bx-fund.s-wandelbar .bx-fund-bild { animation: bx-wandelt 3.2s ease-in-out infinite 0.8s; }
+      .bx-buehne.fertig .bx-fund.s-wander .bx-fund-bild { animation: kw-schweben 1.8s ease-in-out infinite; }
+      .kiste-luecke .bx-k-deckel-g { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+      .bx-orden-bereit .bx-teil-bild { animation: bx-funkeln 2.4s ease-in-out infinite; }
       .bx-teil.schillert .bx-teil-bild, .bx-garderobe-bild.schillert, .bx-detail.schillert .bx-detail-bild { animation: bx-perlmutt 4s linear infinite; }
       .bx-k-funkeln > * { transform-box: fill-box; transform-origin: center; animation: bx-funkeln 1.8s ease-in-out infinite; }
       .bx-k-funkeln > :nth-child(2) { animation-delay: -0.6s; } .bx-k-funkeln > :nth-child(3) { animation-delay: -1.2s; }
@@ -227,6 +261,7 @@
       }
     }
   }
+  @keyframes bx-wandelt { 0%, 62%, 100% { transform: scaleX(1); } 74% { transform: scaleX(-1); } 86% { transform: scaleX(1); } }
   @keyframes bx-kocht { from { translate: -1px 0; rotate: -1deg; } to { translate: 1px -1px; rotate: 1deg; } }
   @keyframes bx-deckel-klappert { from { transform: translateY(0); } to { transform: translateY(-5px) rotate(2deg); } }
   @keyframes bx-dampf { 0%, 100% { transform: translateY(2px); opacity: 0.35; } 50% { transform: translateY(-5px); opacity: 1; } }

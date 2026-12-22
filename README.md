@@ -427,13 +427,14 @@ und Änderungen erscheinen bei allen sofort.
   (`js/kawaii-spiele.js`, `css/11-kawaii-spiele.css`): Freunde laufen vorbei (Küken Piepi, Katze Tofu, Familie Quak, Schnecki
   mit Akte, Wolke Flausch), Glücksherzen zum Fangen, Konfetti bei „angelegt“, Münzregen bei „bezahlt“, Geheimwörter in der Suche
   (kawaii, mochi, freunde, liebe, schnee, party, möhre, nigel, regenbogen), ↑↑↓↓←→←→ B A, Logo 7× anklicken, Maus schütteln,
-  Schnee im Winter, Blüten im Frühling. **Stickeralbum** mit über 40 Stickern unter Einstellungen → Darstellung; „Überraschungen“
+  Schnee im Winter, Blüten im Frühling. **Stickeralbum** mit fast 50 Stickern unter Einstellungen → Darstellung; „Überraschungen“
   (Freunde und Glücksherzen) dort abschaltbar.
 - **Glücksboxen ✦** (`#/boxen`, Menüpunkt „Boxen“ in der Gruppe „Spaß“ nur im Kawaii-Modus, über die Suche immer): Zeitvertreib
   **ohne echtes Geld**. Glitzer (✦) gibt es fürs Benutzen der Website (Tagesbonus mit 7-Tage-Serie, Glücksherzen, Sticker, Mochi,
-  Freunde, Seitenwechsel, Anlegen, bezahlte Rechnungen, Nigel – nebenbei höchstens 400 ✦ am Tag). **15 Boxen:** fünf Klassiker
-  (Holz bis Kosmos), sechs Spezialkisten (je die beste Quelle für einen Sondergrad) und vier mit eigenen Regeln: Wundertüte (jedes
-  Stück gleich wahrscheinlich), Themenkiste (Album aussuchen), Qual der Wahl (eins von dreien), Zeitkapsel (vergraben und bis zu
+  Freunde, Seitenwechsel, Anlegen, bezahlte Rechnungen, Nigel – nebenbei höchstens 400 ✦ am Tag). **21 Boxen:** fünf Klassiker
+  (Holz bis Kosmos), neun Spezialkisten (je die beste Quelle für einen Sondergrad) und sieben mit eigenen Regeln: Wundertüte (jedes
+  Stück gleich wahrscheinlich), Themenkiste (Album aussuchen), Kiste des Tages (jeden Wochentag eine andere Art), Lückenfüller (nur
+  was noch fehlt), Tauschkiste (kostet Doppelte statt Glitzer), Qual der Wahl (eins von dreien), Zeitkapsel (vergraben und bis zu
   14 Tage warten). Glücksgarantie: spätestens der 40. Fund ist legendär. Keine Box zahlt im Schnitt mehr zurück, als sie kostet.
   **Grade:** Die Leiter Gewöhnlich → Mythisch sagt, *wie selten* etwas ist. Die Sondergrade sagen, *wie* man es bekommt, und haben je
   eine eigene Regel:
@@ -444,10 +445,16 @@ und Änderungen erscheinen bei allen sofort.
   - 🫖 **Gebraut** (Wissen): in keiner Box, nur aus zwei Stickern in Nigels Teekessel (Hinweise: kalt, lauwarm, warm).
   - 🤝 **Kanzleischatz** (Teamarbeit): alle füllen denselben Topf, am Ende hat ihn die ganze Kanzlei.
   - 💎 **Unikat** (Einmaligkeit): gibt es genau ein Mal, höchstens drei je Account; beim Ausscheiden kommt es zurück in die Boxen.
+  - 🎭 **Wandelbar** (Abwechslung): wechselt mit Uhrzeit, Wochentag, Jahreszeit, Mond … von allein die Gestalt, auch angelegt.
+  - 🏆 **Wanderpokal** (Ruhm): gibt es einmal; wer ihn als Nächstes findet, nimmt ihn mit. Bringt 40 ✦ Preisgeld am Tag (höchstens 5
+    Pokale), beim Verlust 100 ✦ Trostpreis.
+  - 🎁 **Geschenk** (Großzügigkeit): darf man nicht behalten, nur verschenken (+60 ✦). Ins eigene Album kommt es nur von anderen –
+    oder nach jedem dritten verschenkten von Nigel.
+  - 🎖️ **Orden** (Ehrgeiz): in keiner Box, wird für eine erfüllte Aufgabe verliehen.
   - ✨ **Schillernd** (Überraschung): kein Grad, sondern ein Extra, das jedes Stück treffen kann und seine Wirkung verstärkt.
 
   Reiter: Boxen, **Sammlung** (Alben mit Belohnungen bei 25/50/75/100 %, Arten, Grade, Suche, Garderobe), **Teekessel**,
-  **Gemeinsam** (Kanzleischatz und Unikat-Vitrine), **Grade** (Regeln mit eigenem Stand). Stücke: Sticker, Titel, Designs, Tapeten,
+  **Orden** (Aufgaben mit Fortschritt), **Gemeinsam** (Post, Geschenke, Kanzleischatz, Wanderpokale und Unikat-Vitrine), **Grade** (Regeln mit eigenem Stand). Stücke: Sticker, Titel, Designs, Tapeten,
   Himmel, Mauszeiger, Glitzer-Effekte, Mochis Fell, Hüte, Schmuck und Launen, Begleiter, Klick-Klänge, Melodien und Freunde.
   Der Spielstand gehört zum **Account** und liegt nur in der Datenbank – gleich auf allen Geräten. **Es rechnet nur der Server**
   (Datenbankfunktionen `kawaii_*`): Er würfelt, prüft Guthaben, Besitz und Zeitfenster und begrenzt das Verdienen (feste Beträge,

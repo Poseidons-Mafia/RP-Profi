@@ -107,7 +107,7 @@ function mochiBild({ fell = null, hut = null, hals = null } = {}) {
 function garderobeAnlegen(el, { fell, hut, hals }) {
   const svg = el.querySelector("svg");
   if (!svg) return;
-  const an = [fell, hut, hals].map((b) => (b ? b.id : "")).join("|");
+  const an = [fell, hut, hals].map((b) => (b ? b.id + (b.form ?? "") : "")).join("|"); // form: Gestalt von Wandelbarem
   if (el.dataset.garderobe === an) return;
   el.dataset.garderobe = an;
   svg.querySelectorAll(".kw-muster, .kw-hut-neu, .kw-hals").forEach((n) => n.remove());

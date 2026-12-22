@@ -298,6 +298,14 @@ do $$ declare e jsonb; z jsonb; a uuid := 'cccccccc-0000-0000-0000-000000000009'
   if z->'ergebnisse'->0->>'glitzer' <> '100' or (z->'zustand'->>'glitzer')::int <> 1190 or jsonb_array_length(z->'zustand'->'post') <> 0 then raise exception 'FEHLGESCHLAGEN: Trost %', z->'ergebnisse'; end if;
   begin perform public.kawaii_post_oeffnen(n); raise exception 'FEHLGESCHLAGEN: zweimal geöffnet'; exception when others then if sqlerrm not like '%schon geöffnet%' then raise; end if; end;
   if public.kawaii_album_stand('{"hu-wanderkrone":1}', 'pokale') <> 0 then raise exception 'FEHLGESCHLAGEN: Pokale zählen nicht fürs Album'; end if;
+  -- Zutat im Teekessel: ein Pokal nur, solange er bei mir steht, ein Kanzleischatz, sobald er fertig ist
+  update public.kawaii_schatz set besitz = '{"st-kaffee":1}' where user_id = a;
+  begin perform public.kawaii_brauen('st-goldlocher', 'st-kaffee'); raise exception 'FEHLGESCHLAGEN: fremder Pokal als Zutat'; exception when others then if sqlerrm not like 'Zutaten sind Sticker%' then raise; end if; end;
+  begin perform public.kawaii_brauen('st-weihnachtsfeier', 'st-kaffee'); raise exception 'FEHLGESCHLAGEN: unfertiger Kanzleischatz als Zutat'; exception when others then if sqlerrm not like 'Zutaten sind Sticker%' then raise; end if; end;
+  perform public.kawaii_fund(a, '{"wander":1}', null, 0, 'st-goldlocher');
+  update public.kawaii_kanzleischatz set fertig = now() where id = 'st-weihnachtsfeier';
+  if public.kawaii_brauen('st-goldlocher', 'st-kaffee')->>'waerme' is null or public.kawaii_brauen('st-kaffee', 'st-weihnachtsfeier')->>'waerme' is null then raise exception 'FEHLGESCHLAGEN: Pokal und Kanzleischatz als Zutat'; end if;
+  update public.kawaii_kanzleischatz set fertig = null where id = 'st-weihnachtsfeier';
   perform set_config('request.jwt.claims', '', false);
   update public.profiles set status = 'Ausgeschieden' where user_id = b;
   perform public.kawaii_unikate_freigeben();
@@ -348,7 +356,7 @@ do $$ declare z jsonb; u uuid := 'cccccccc-0000-0000-0000-000000000011'; o recor
   begin perform public.kawaii_orden('st-keks'); raise exception 'FEHLGESCHLAGEN: kein Orden'; exception when others then if sqlerrm not like '%gibt es nicht%' then raise; end if; end;
   update public.kawaii_schatz set stats = '{"boxen": 25}' where user_id = u;
   z := public.kawaii_orden('st-auspacker');
-  if z->>'id' <> 'st-auspacker' or not (z->'zustand'->'besitz' ? 'st-auspacker') then raise exception 'FEHLGESCHLAGEN: Orden %', z - 'zustand'; end if;
+  if z->'ids' <> '["st-auspacker"]' or not (z->'zustand'->'besitz' ? 'st-auspacker') then raise exception 'FEHLGESCHLAGEN: Orden %', z - 'zustand'; end if;
   begin perform public.kawaii_orden('st-auspacker'); raise exception 'FEHLGESCHLAGEN: zweimal'; exception when others then if sqlerrm not like '%schon%' then raise; end if; end;
   z := z->'zustand'->'zaehler';
   if z->>'stuecke' <> '3' or z->>'typ:hut' <> '1' or z->>'sticker' <> '2' or z->>'boxen' <> '25' then raise exception 'FEHLGESCHLAGEN: Zähler %', z; end if;
@@ -365,7 +373,11 @@ do $$ declare z jsonb; u uuid := 'cccccccc-0000-0000-0000-000000000011'; o recor
   z := (public.kawaii_zustand())->'zaehler';
   if exists (select 1 from public.kawaii_belohnungen b where b.s = 'orden' and coalesce((z->>b.aufgabe)::bigint, 0) < b.teile) then
     raise exception 'FEHLGESCHLAGEN: unlösbar: %', (select string_agg(b.id || ' ' || b.aufgabe || ' ' || b.teile, ', ') from public.kawaii_belohnungen b where b.s = 'orden' and coalesce((z->>b.aufgabe)::bigint, 0) < b.teile); end if;
-  raise notice 'ok  Orden: erst nach erfüllter Aufgabe, nur einmal; alle Aufgaben sind lösbar';
+  -- alle auf einmal abholen
+  z := public.kawaii_orden();
+  if jsonb_array_length(z->'ids') <> (select count(*) from public.kawaii_belohnungen where s = 'orden') then raise exception 'FEHLGESCHLAGEN: alle Orden %', z->'ids'; end if;
+  begin perform public.kawaii_orden(); raise exception 'FEHLGESCHLAGEN: nichts zu verleihen'; exception when others then if sqlerrm not like '%kein Orden%' then raise; end if; end;
+  raise notice 'ok  Orden: erst nach erfüllter Aufgabe, nur einmal, auch alle zusammen; alle Aufgaben sind lösbar';
 end $$;
 
 -- ---------- Kiste des Tages, Lückenfüller, Tauschkiste ----------

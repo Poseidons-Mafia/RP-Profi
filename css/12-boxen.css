@@ -21,6 +21,10 @@
     --s-lebendig: #12a88a;
     --s-gebraut: #a0703a;
     --s-kanzlei: #d9803b;
+    --s-wandelbar: #c2459c;
+    --s-wander: #c99a1a;
+    --s-geschenk: #e0485e;
+    --s-orden: #a63a4a;
     --s-unikat: #5b6b8c;
     --s-diamant: linear-gradient(135deg, #7fd4ff, #fff 35%, #c9b8ff 60%, #ffd6f0 80%, #9cf0ff);
     --s-schillernd: #c04fd6;
@@ -38,6 +42,10 @@
   .s-lebendig { --s: var(--s-lebendig); }
   .s-gebraut { --s: var(--s-gebraut); }
   .s-kanzlei { --s: var(--s-kanzlei); }
+  .s-wandelbar { --s: var(--s-wandelbar); }
+  .s-wander { --s: var(--s-wander); }
+  .s-geschenk { --s: var(--s-geschenk); }
+  .s-orden { --s: var(--s-orden); }
   .s-unikat { --s: var(--s-unikat); }
   .s-schillernd { --s: var(--s-schillernd); }
 
@@ -96,13 +104,14 @@
   .bx-liste { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
 
   /* ---------- Boxen ---------- */
-  /* Bleibt eine Reihe unvollständig, steht sie mittig */
+  /* Bleibt eine Reihe unvollständig, steht sie mittig; „drei“ und „vier“: sonst bliebe in der letzten Reihe eine Box allein */
   .bx-boxen { --n: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); margin-bottom: var(--space-4); }
   .bx-boxen > .card { flex: 0 0 calc((100% - (var(--n) - 1) * var(--space-4)) / var(--n)); min-width: 0; }
   .bx-boxen > .card + .card { margin-top: 0; }
-  @media (max-width: 1180px) { .bx-boxen { --n: 3; } }
-  @media (max-width: 900px) { .bx-boxen { --n: 2; } }
-  @media (max-width: 560px) { .bx-boxen { --n: 1; } }
+  .bx-boxen.drei { --n: 3; }
+  @media (max-width: 1180px) { .bx-boxen { --n: 3; } .bx-boxen.vier { --n: 2; } }
+  @media (max-width: 900px) { .bx-boxen, .bx-boxen.drei { --n: 2; } }
+  @media (max-width: 560px) { .bx-boxen, .bx-boxen.drei, .bx-boxen.vier { --n: 1; } }
   .bx-box-karte { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; border-top: 5px solid var(--box-akzent, var(--border-strong)); }
   .bx-box-karte h3 { margin: 4px 0 0; font-size: 1.15rem; }
   .bx-box-karte > p { margin: 0; }
@@ -124,6 +133,12 @@
   .box-prisma { --box-akzent: #c04fd6; }
   .box-wunder { --box-akzent: #ffc93d; }
   .box-thema { --box-akzent: #35b597; }
+  .box-verwandlung { --box-akzent: #c2459c; }
+  .box-pokal { --box-akzent: #c99a1a; }
+  .box-paeckchen { --box-akzent: #e0485e; }
+  .box-tag { --box-akzent: #ff6f8f; }
+  .box-luecke { --box-akzent: #3aa6d0; }
+  .box-tausch { --box-akzent: #3da88d; }
   .box-wahl { --box-akzent: #3d7fd6; }
   .box-kapsel { --box-akzent: #a87447; }
 
@@ -200,6 +215,10 @@
   .bx-buehne[data-selten="relikt"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(232, 135, 92, 0.2) 0 8deg, transparent 8deg 20deg); }
   .bx-buehne[data-selten="lebendig"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(126, 224, 195, 0.2) 0 8deg, transparent 8deg 20deg); }
   .bx-buehne[data-selten="kanzlei"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 184, 77, 0.2) 0 8deg, transparent 8deg 20deg); }
+  .bx-buehne[data-selten="wandelbar"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 226, 138, 0.2) 0 9deg, transparent 9deg 18deg, rgba(169, 209, 255, 0.2) 18deg 27deg, transparent 27deg 36deg); }
+  .bx-buehne[data-selten="wander"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 200, 60, 0.24) 0 10deg, transparent 10deg 20deg); }
+  .bx-buehne[data-selten="geschenk"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 111, 127, 0.2) 0 10deg, rgba(255, 255, 255, 0.07) 10deg 20deg, transparent 20deg 30deg); }
+  .bx-buehne[data-selten="orden"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(255, 211, 107, 0.2) 0 6deg, transparent 6deg 12deg, rgba(200, 60, 80, 0.2) 12deg 18deg, transparent 18deg 24deg); }
   .bx-buehne[data-selten="episch"] .bx-buehne-strahlen { background: repeating-conic-gradient(from 0deg, rgba(155, 81, 255, 0.2) 0 8deg, transparent 8deg 20deg); }
   /* margin: auto zentriert und lässt bei viel Inhalt (5×) trotzdem nach oben scrollen */
   .bx-buehne-inhalt { position: relative; margin: auto; width: min(980px, 100%); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
@@ -211,6 +230,12 @@
   .bx-buehne.offen .kiste-tresor .bx-k-deckel-g { transform-origin: 25px 62px; transform: scaleX(0.16) skewY(-10deg); }
   .bx-buehne.offen .kiste-thema .bx-k-deckel-g { transform-origin: 20px 63px; transform: scaleX(-0.35) skewY(12deg); }
   .bx-buehne.offen :is(.kiste-prisma, .kiste-kapsel, .kiste-wahl, .kiste-wunder) .bx-k-deckel-g { transform: translateY(-26px); }
+  .bx-buehne.offen :is(.kiste-pokal, .kiste-orden) .bx-k-deckel-g { transform: translateY(-46px); }
+  .bx-buehne.offen .kiste-tag .bx-k-deckel-g { transform: translate(44px, 20px) rotate(32deg); opacity: 0.85; }
+  /* Lückenfüller: Das fehlende Teil schwebt darüber und fällt beim Öffnen an seinen Platz */
+  .kiste-luecke .bx-k-deckel-g { transform-box: view-box; transform-origin: 60px 77px; transform: translate(4px, -36px) rotate(12deg); }
+  .bx-buehne .kiste-luecke .bx-k-deckel-g { transform-origin: 60px 77px; }
+  .bx-buehne.offen .kiste-luecke .bx-k-deckel-g { transform: none; }
   .bx-buehne.offen .kiste-nest .bx-k-deckel-g { transform-origin: 42px 62px; transform: translate(-6px, -10px) rotate(-42deg); }
   .bx-rollen { position: relative; width: 100%; min-width: 0; display: none; flex-direction: column; gap: 8px; }
   .bx-buehne.rollt .bx-rollen { display: flex; }
@@ -267,6 +292,7 @@
   .bx-fund-status { font-weight: 900; color: #ffe066; }
   .bx-fund.neu .bx-fund-status { color: #7effc4; }
   .bx-wahl-titel { margin: 0 0 14px; text-align: center; color: #fff; }
+  .bx-und-mehr { margin: 14px 0 0; text-align: center; font-weight: 700; opacity: 0.9; }
   .bx-buehne.waehlt .bx-fund { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s; }
   .bx-fund.genommen { transform: scale(1.08); }
   .bx-fund.verpufft { opacity: 0; transform: scale(0.5) rotate(12deg); }

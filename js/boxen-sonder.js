@@ -1,23 +1,27 @@
 // =============================================================
-//  Wiwang Law – Glücksboxen ✦: Sammlung, Teekessel, Gemeinsam und Grade
+//  Wiwang Law – Glücksboxen ✦: Sammlung, Teekessel, Orden, Gemeinsam, Grade
 //  Rahmen, Boxen und Bühne: js/boxen.js · Gestaltung: css/14-boxen-sonder.css
 //
 //  Sammlung   Alben | Arten | Grade, jedes Stück mit eigener Karte;
 //             Fehlendes ist nur als Schatten zu sehen (mit Hinweis, wo es steckt)
 //  Teekessel  zwei Sticker aufbrühen und Nigels Rezepte herausfinden
-//  Gemeinsam  Kanzleischatz (alle füllen denselben Topf) und Unikat-Vitrine
+//  Orden      Aufgaben mit Fortschritt; geschafft = abholen
+//  Gemeinsam  Post, Geschenke zum Weitergeben, Kanzleischatz (alle füllen
+//             denselben Topf), Wanderpokale und Unikat-Vitrine
 //  Grade      was jeder Grad bedeutet – mit dem eigenen Stand
 // =============================================================
 
 Object.assign(bx, { filter: "alle", suche: "", liste: [], kessel: { a: "", b: "", antwort: null, suche: "" } });
 BX_REITER.sammlung = (route) => bxTabSammlung(route);
 BX_REITER.teekessel = () => bxTabKessel();
+BX_REITER.orden = () => bxTabOrden();
 BX_REITER.gemeinsam = () => bxTabGemeinsam();
 BX_REITER.grade = () => bxTabGrade();
 
 const bxArt = (b) => SCHATZ_TYPEN[b.typ];
 const bxNachGrad = (a, b) => SELTEN_FOLGE[a.s] - SELTEN_FOLGE[b.s];
 const bxSammelbar = () => BELOHNUNGEN.filter((b) => b.typ !== "glitzer");
+const bxKannSchillern = (b) => imAlbum(b) && b.s !== "orden";
 const bxPunkt = (text) => (text.endsWith(".") ? text : `${text}.`); // „1 Std.“ bekommt keinen zweiten Punkt
 const bxAnzahl = (n, eins, viele) => `${glitzerText(n)} ${n === 1 ? eins : viele}`;
 const bxBalken = (prozent, klasse = "") => html`<div class="bx-balken ${klasse}"><span style="width:${Math.max(0, Math.min(100, prozent))}%"></span></div>`;
@@ -33,21 +37,23 @@ function bxAlbumStand(id) {
 }
 const bxAlbenOffen = () => ALBEN.filter((a) => bxAlbumStand(a.id).offen);
 
+// Diese Stücke kennt man mit Namen, auch ohne sie zu haben
+const bxBekannt = (b) => schatzBesitzt(b.id) || ["unikat", "kanzlei", "wander", "orden"].includes(b.s) || !!schatz().scherben[b.id] || !!schatz().geschenke[b.id];
+
 // ---------- Kachel ----------
 // zusatz: was unter dem Namen steht („grad“, „art“ oder „album“)
 function bxKachel(b, zusatz = "grad") {
   const s = schatz();
   const da = schatzBesitzt(b.id), st = seltenheit(b.s), t = bxArt(b);
   const an = t.ausruestbar && schatzAusgeruestet(b.typ) === b.id;
-  const offen = da || b.s === "unikat" || b.s === "kanzlei"; // diese beiden kennt die ganze Kanzlei
   const scherben = !da && b.s === "relikt" ? s.scherben[b.id] || 0 : 0;
   const topf = b.s === "kanzlei" && !da ? s.kanzlei[b.id] : null;
   const unten = zusatz === "art" ? t.einzeln : zusatz === "album" ? (ALBUM_NACH_ID.get(b.thema) || {}).name || st.name : st.name;
   const bild = scherben ? bxFuellBild(b, scherben, b.teile) : topf ? bxFuellBild(b, topf.stand, topf.ziel) : bxBild(b);
   return html`<div class="bx-teil s-${b.s} ${da ? "hat" : scherben || topf ? "halb" : "fehlt"} ${an ? "an" : ""} ${da && schatzSchillert(b.id) ? "schillert" : ""}">
-    <button type="button" class="bx-teil-knopf" data-action="bx-teil" data-id="${b.id}" title="${offen ? b.name : "???"} · ${st.name}">
+    <button type="button" class="bx-teil-knopf" data-action="bx-teil" data-id="${b.id}" title="${bxDetailTitel(b)} · ${st.name}">
       <span class="bx-teil-bild">${bild}</span>
-      <span class="bx-teil-name">${offen || scherben ? b.name : "???"}</span>
+      <span class="bx-teil-name">${bxDetailTitel(b)}</span>
       <span class="bx-teil-selten">${unten}</span>
     </button>
     ${da && s.besitz[b.id] > 1 ? html`<span class="bx-teil-anzahl" title="${s.besitz[b.id]}× gefunden">×${s.besitz[b.id]}</span>` : scherben ? html`<span class="bx-teil-anzahl">${scherben}/${b.teile}</span>` : topf ? html`<span class="bx-teil-anzahl">${topf.stand}/${topf.ziel}</span>` : ""}
@@ -132,7 +138,7 @@ function bxUebersichtGrade() {
   return html`<div class="bx-ordner-raster">${SELTENHEITEN.map((g) => {
     const teile = BELOHNUNGEN.filter((b) => b.s === g.id && b.typ !== "glitzer");
     return bxOrdner({ href: `#/boxen/sammlung/grad-${g.id}`, bild: g.zeichen || "★", klasse: `s-${g.id}`, name: g.name, text: g.kurz || `Leiter, Stufe ${g.rang} von 6 · doppelt +${glitzerText(g.rueck)} ✦`, hat: teile.filter((b) => schatzBesitzt(b.id)).length, alle: teile.length });
-  })}${bxOrdner({ href: "#/boxen/sammlung/grad-schillernd", bild: "✨", klasse: "s-schillernd", name: "Schillernd", text: SCHILLERND.kurz, hat: schillernd, alle: bxSammelbar().filter(imAlbum).length })}</div>`;
+  })}${bxOrdner({ href: "#/boxen/sammlung/grad-schillernd", bild: "✨", klasse: "s-schillernd", name: "Schillernd", text: SCHILLERND.kurz, hat: schillernd, alle: bxSammelbar().filter(bxKannSchillern).length })}</div>`;
 }
 function bxStatistik() {
   const s = schatz(), bester = belohnung(s.stats.bester);
@@ -141,7 +147,7 @@ function bxStatistik() {
     ${zeile("Funde aus Boxen", glitzerText(s.stats.boxen || 0))}
     ${zeile("Bester Fund", bester ? html`${bester.emoji} ${bester.name}` : "–")}
     ${zeile("Legendär / Mythisch / Unikat", `${s.stats.legendaer || 0} / ${s.stats.mythisch || 0} / ${s.stats.unikat || 0}`)}
-    ${schatzNeu() ? html`${zeile("Schillernd gefunden", glitzerText(s.stats.schillernd || 0))}${zeile("Bausteine beigesteuert", glitzerText(s.stats.bausteine || 0))}${zeile("Teekessel: Versuche / Rezepte", `${glitzerText(s.stats.aufguesse || 0)} / ${glitzerText(s.stats.gebraut || 0)}`)}${zeile("Schmerzensgeld", `${glitzerText(s.stats.schmerzensgeld || 0)} ✦`)}` : ""}
+    ${schatzNeu() ? html`${zeile("Schillernd gefunden", glitzerText(s.stats.schillernd || 0))}${zeile("Bausteine beigesteuert", glitzerText(s.stats.bausteine || 0))}${zeile("Teekessel: Versuche / Rezepte", `${glitzerText(s.stats.aufguesse || 0)} / ${glitzerText(s.stats.gebraut || 0)}`)}${zeile("Schmerzensgeld", `${glitzerText(s.stats.schmerzensgeld || 0)} ✦`)}${zeile("Verschenkt / bekommen", `${glitzerText(s.stats.verschenkt || 0)} / ${glitzerText(s.stats.bekommen || 0)}`)}${zeile("Pokale erobert", glitzerText(s.stats.pokale || 0))}${zeile("Doppelte eingetauscht", glitzerText(s.stats.getauscht || 0))}` : ""}
     ${zeile("Glitzer verdient", `${glitzerText(s.stats.verdient || 0)} ✦`)}
     ${zeile("Glitzer ausgegeben", `${glitzerText(s.stats.ausgegeben || 0)} ✦`)}
   </dl></section>`;
@@ -204,15 +210,27 @@ const SCHILLER_WIRKUNG = {
   hals: "Mochi schimmert in wechselnden Farben.", begleiter: "Glitzert neben Mochi in wechselnden Farben.", spruch: "Mochis Sprechblase schimmert.", klick: "Klingt mit einem leisen Echo, eine Oktave höher.",
   melodie: "Bekommt eine zweite Stimme.", titel: "Glänzt oben auf der Seite.", freund: "Zieht eine Glitzerspur hinter sich her.", sticker: "Glänzt im Album.",
 };
-// Wo steckt das Stück am ehesten? (Anteil des Grads je Box – ohne Zeitkapsel, die hat eigene Garantien)
+// Wo steckt das Stück am ehesten? (Anteil des Grads je Box – ohne die Kisten mit eigenen Regeln, dazu der passende Tag für die Kiste des Tages)
 function bxQuellen(b) {
-  const l = BOXEN.filter((x) => x.chancen[b.s] && x.regel !== "kapsel" && x.regel !== "thema").sort((x, y) => y.chancen[b.s] / y.preis - x.chancen[b.s] / x.preis);
-  return l.slice(0, 3);
+  const l = BOXEN.filter((x) => x.chancen[b.s] && !["kapsel", "thema", "tag", "neu", "tausch"].includes(x.regel)).sort((x, y) => y.chancen[b.s] / y.preis - x.chancen[b.s] / x.preis);
+  const quelle = (name, zusatz) => html`<span class="bx-quelle">${name} <small>${zusatz}</small></span>`;
+  const tag = boxNachId("tag"), i = tag.typen.findIndex((t) => t.includes(b.typ));
+  return html`${l.slice(0, 3).map((x) => quelle(x.name, `${bxZahl(x.chancen[b.s])} % ${seltenheit(b.s).name}`))}${tag.chancen[b.s] && i >= 0 && bxNeu() ? quelle(tag.name, WANDEL.wochentag.namen[i]) : ""}`;
+}
+// Alle Gestalten eines wandelbaren Stücks nebeneinander
+function bxGestalten(b) {
+  const namen = WANDEL[b.wandel].namen;
+  return html`<div class="bx-gestalten">${b.formen.map((f, i) => {
+    const g = wandelGestalt(b, i);
+    return html`<span class="${i === b.form ? "jetzt" : ""}"><span class="bx-teil-bild">${bxBild(g, { fertig: true })}</span><small>${f.name ? g.name : namen ? namen[i] : i === b.form ? "jetzt" : ""}</small></span>`;
+  })}</div>`;
 }
 function bxDetailInhalt(b) {
   const s = schatz(), da = schatzBesitzt(b.id), st = seltenheit(b.s), t = bxArt(b), a = ALBUM_NACH_ID.get(b.thema);
   const an = t.ausruestbar && schatzAusgeruestet(b.typ) === b.id, schillert = da && schatzSchillert(b.id);
-  const topf = s.kanzlei[b.id], scherben = s.scherben[b.id] || 0, uni = s.unikate[b.id];
+  const topf = s.kanzlei[b.id], scherben = s.scherben[b.id] || 0, uni = s.unikate[b.id], pokal = s.pokale[b.id], warten = s.geschenke[b.id] || 0;
+  const geschafft = b.s === "orden" && !da && (s.zaehler[b.aufgabe] || 0) >= b.teile;
+  const bei = (x) => (x.ich ? "dir" : x.user ? personName(x.user, "jemandem aus der Kanzlei") : "jemandem aus der Kanzlei");
   const zeilen = [];
   const zeile = (name, wert) => zeilen.push(html`<div><dt>${name}</dt><dd>${wert}</dd></div>`);
   if (b.s === "fluechtig") {
@@ -230,29 +248,43 @@ function bxDetailInhalt(b) {
   }
   if (b.s === "kanzlei" && topf) zeile(topf.fertig ? "Vollendet" : "Bausteine", html`${topf.fertig ? fmt.datum(topf.fertig) : html`<b>${topf.stand} von ${topf.ziel}</b>${bxBalken((topf.stand / topf.ziel) * 100, "s-kanzlei")}`}${topf.ich ? html`<span class="small muted">Davon von dir: ${topf.ich}</span>` : ""}`);
   if (b.s === "unikat") zeile("Gehört", uni ? html`${uni.ich ? "dir" : uni.user ? personName(uni.user, "jemandem aus der Kanzlei") : "schon jemandem"} <span class="small muted">seit ${fmt.datum(uni.seit)}</span>` : "noch niemandem");
+  if (b.s === "wandelbar") zeile("Verwandlung", da ? html`${WANDEL[b.wandel].text}:${bxGestalten(b)}` : `${WANDEL[b.wandel].text} – ${b.formen.length} Gestalten`);
+  if (b.s === "wander") {
+    zeile("Steht bei", pokal ? html`${bei(pokal)} <span class="small muted">seit ${fmt.datum(pokal.seit)}${pokal.wechsel ? `, schon ${pokal.wechsel}-mal umgezogen` : ""}</span>` : "noch niemandem");
+    zeile("Preisgeld", "40 ✦ am Tag, solange er bei dir steht (höchstens 5 Pokale)");
+  }
+  if (warten) zeile("Zum Verschenken", bxAnzahl(warten, "Stück wartet", "Stücke warten"));
+  if (b.s === "geschenk" && !da) zeile("Für dein Album", "Nur, wenn es dir jemand schenkt. Nach jedem dritten Geschenk von dir revanchiert sich Nigel.");
+  if (b.s === "orden") {
+    const stand = Math.min(b.teile, s.zaehler[b.aufgabe] || 0);
+    zeile("Aufgabe", html`${aufgabeText(b)}${da ? " ✓" : html`${bxBalken((stand / b.teile) * 100, "s-orden")}<span class="small muted">${glitzerText(stand)} von ${glitzerText(b.teile)}</span>`}`);
+  }
   if (b.s === "verflucht") zeile("Schmerzensgeld", "30 ✦ am Tag, wenn du es seit mindestens gestern trägst (höchstens 5 Teile)");
   if (da && b.typ === "spruch") zeile("So klingt das", html`${b.sprueche.slice(0, 3).map((x) => html`„${x}“<br>`)}`);
   if (da && b.typ === "effekt") zeile("Funken", b.zeichen.join(" "));
   if (t.wirkung) zeile(t.einzeln, t.wirkung);
   if (schillert) zeile("✨ Schillernd", SCHILLER_WIRKUNG[b.typ] || SCHILLERND.kurz);
-  else if (da && imAlbum(b) && schatzNeu()) zeile("✨ Schillernd", html`<span class="muted">noch nicht – das kann auch ein doppelter Fund bringen.</span>`);
-  if (!da && b.s !== "gebraut" && !(b.s === "unikat" && uni)) zeile("Steckt am ehesten in", bxQuellen(b).map((x) => html`<span class="bx-quelle">${x.name} <small>${bxZahl(x.chancen[b.s])} % ${st.name}</small></span>`));
+  else if (da && bxKannSchillern(b) && schatzNeu()) zeile("✨ Schillernd", html`<span class="muted">noch nicht – das kann auch ein doppelter Fund bringen.</span>`);
+  if (!da && !["gebraut", "orden", "geschenk"].includes(b.s) && !(b.s === "unikat" && uni)) zeile("Steckt am ehesten in", bxQuellen(b));
   if (da && s.besitz[b.id] > 1) zeile("Gefunden", `${s.besitz[b.id]}×`);
   const halb = scherben ? bxFuellBild(b, scherben, b.teile) : topf && !topf.fertig ? bxFuellBild(b, topf.stand, topf.ziel) : null;
   const pos = bx.liste.indexOf(b.id);
   const pfeil = (n, zeichen, label) => html`<button type="button" class="btn icon-only bx-blaettern" data-action="bx-teil" data-id="${bx.liste[pos + n] || ""}" ${pos < 0 || !bx.liste[pos + n] ? "disabled" : ""} aria-label="${label}">${zeichen}</button>`;
-  return html`<div class="bx-detail s-${b.s} ${da ? "hat" : halb ? "halb" : b.s === "unikat" ? "hat" : "fehlt"} ${schillert ? "schillert" : ""}" data-stueck="${b.id}">
+  const zeigen = da || b.s === "unikat" || b.s === "wander" || warten; // das Bild kennt man schon
+  return html`<div class="bx-detail s-${b.s} ${zeigen ? "hat" : halb ? "halb" : "fehlt"} ${schillert ? "schillert" : ""}" data-stueck="${b.id}">
     <div class="bx-detail-bild">${halb || bxBild(b)}</div>
     <p class="bx-detail-marken"><span class="bx-fund-selten">${st.zeichen ? `${st.zeichen} ` : ""}${st.name}</span>${schillert ? html`<span class="bx-fund-schiller">✨ Schillernd</span>` : ""}${a ? html`<a href="#/boxen/sammlung/album-${a.id}" data-action="bx-zum-album" data-id="${a.id}">${a.emoji} ${a.name}</a>` : ""}</p>
-    ${da || halb || b.s === "unikat" ? html`<p class="bx-detail-text">${b.text}</p>` : html`<p class="bx-detail-text muted">Noch nicht gefunden.</p>`}
+    ${zeigen || halb ? html`<p class="bx-detail-text">${b.text}</p>` : html`<p class="bx-detail-text muted">${b.s === "orden" ? "Noch nicht verliehen." : "Noch nicht gefunden."}</p>`}
     <dl class="bx-detail-liste">${zeilen}</dl>
     <div class="dialog-actions">${pfeil(-1, "‹", "Vorheriges Stück")}${pfeil(1, "›", "Nächstes Stück")}<span class="spacer"></span>
       ${da && (b.typ === "klick" || b.typ === "melodie") ? html`<button type="button" class="btn" data-action="bx-anhoeren" data-id="${b.id}">▶ Anhören</button>` : ""}
       ${da && b.typ === "freund" ? html`<button type="button" class="btn primary" data-action="bx-rufen" data-id="${b.id}">Herbeirufen</button>` : ""}
+      ${warten ? html`<button type="button" class="btn primary" data-action="bx-verschenken" data-id="${b.id}">Verschenken …</button>` : ""}
+      ${geschafft ? html`<button type="button" class="btn primary" data-action="bx-orden" data-id="${b.id}">Anstecken lassen 🎖️</button>` : ""}
       ${da && t.ausruestbar ? html`<button type="button" class="btn ${an ? "" : "primary"}" data-action="bx-ausruesten" data-id="${b.id}">${an ? "Ablegen" : "Anlegen"}</button>` : ""}
     </div></div>`;
 }
-const bxDetailTitel = (b) => (schatzBesitzt(b.id) || b.s === "unikat" || b.s === "kanzlei" || schatz().scherben[b.id] ? b.name : "???");
+function bxDetailTitel(b) { return bxBekannt(b) ? b.name : "???"; }
 function bxDetail(id) {
   const b = belohnung(id);
   if (b) openDialog({ title: bxDetailTitel(b), body: bxDetailInhalt(b) });
@@ -374,6 +406,131 @@ async function bxBrauen() {
   bxKesselZeichnen();
 }
 
+// ---------- Reiter „Orden“ ----------
+// Je Aufgabe steht nur die nächste Stufe da, das Weiteste zuerst
+function bxOrdenListe() {
+  const z = schatz().zaehler, alle = BELOHNUNGEN.filter((b) => b.s === "orden").sort((a, b) => a.teile - b.teile);
+  const stand = (b) => Math.min(b.teile, z[b.aufgabe] || 0), bereit = schatzOrdenOffen().sort((a, b) => a.teile - b.teile);
+  const naechste = new Map();
+  for (const b of alle) if (!schatzBesitzt(b.id) && !bereit.includes(b)) { const n = naechste.get(b.aufgabe); if (n) n.danach.push(b); else naechste.set(b.aufgabe, { b, stand: stand(b), danach: [] }); }
+  return { alle, bereit, hat: alle.filter((b) => schatzBesitzt(b.id)), offen: [...naechste.values()].sort((x, y) => y.stand / y.b.teile - x.stand / x.b.teile || x.b.teile - y.b.teile) };
+}
+function bxTabOrden() {
+  if (!schatzDbBereit) return html`<section class="card"><p class="muted">Nigel poliert noch die Orden …</p></section>`;
+  const { alle, bereit, hat, offen } = bxOrdenListe();
+  bx.liste = [...bereit, ...offen.map((x) => x.b), ...hat].map((b) => b.id);
+  const karte = (b, unten) => html`<button type="button" class="bx-rezept" data-action="bx-teil" data-id="${b.id}"><span class="bx-teil-bild">${bxBild(b)}</span><span><b>${b.name}</b><small>${aufgabeText(b)}</small>${unten}</span></button>`;
+  return html`
+    <section class="card s-orden">
+      <div class="card-head"><h2>🎖️ Orden</h2><strong>${hat.length}/${alle.length}</strong></div>
+      ${bxBalken((hat.length / Math.max(1, alle.length)) * 100, "s-orden")}
+      <p class="muted">Einen Orden kann man nicht finden, nur verdienen. Gezählt wird ganz nebenbei – ist eine Aufgabe geschafft, steckt Nigel ihn dir an.</p>
+      ${bereit.length ? html`<div class="card-head"><h3>Geschafft!</h3>${bereit.length > 1 ? html`<button type="button" class="btn small primary" data-action="bx-orden">Alle ${bereit.length} anstecken lassen</button>` : ""}</div>
+        <ul class="bx-rezepte bx-orden-bereit">${bereit.slice(0, 6).map((b) => html`<li class="fehlt">${karte(b, "")}<button type="button" class="btn small primary" data-action="bx-orden" data-id="${b.id}">Anstecken</button></li>`)}</ul>
+        ${bereit.length > 6 ? html`<p class="small muted">… und ${bereit.length - 6} weitere. Am schnellsten geht es mit „Alle anstecken lassen“.</p>` : ""}` : ""}
+    </section>
+    <section class="card bx-gruppe s-orden">
+      <div class="card-head"><h3>In Arbeit</h3><span class="small muted">je Aufgabe die nächste Stufe</span></div>
+      ${offen.length ? html`<ul class="bx-rezepte">${offen.map(({ b, stand, danach }) => html`<li class="fehlt">${karte(b, html`${bxBalken((stand / b.teile) * 100, "s-orden")}<small><strong>${glitzerText(stand)} von ${glitzerText(b.teile)}</strong>${danach.length ? ` · danach ${aufzaehlen(danach.map((x) => glitzerText(x.teile)))}` : ""}</small>`)}</li>`)}</ul>`
+        : html`<p><b>Alle Aufgaben geschafft!</b> Nigel hat Haltung angenommen. 🎖️</p>`}
+    </section>
+    ${hat.length ? html`<section class="card bx-gruppe"><div class="card-head"><h3>Schon verliehen</h3><span class="small muted">${hat.length} von ${alle.length}</span></div><div class="bx-teile">${hat.map((b) => bxKachel(b, "art"))}</div></section>` : ""}`;
+}
+async function bxOrdenHolen(id) {
+  if (bx.laeuft) return;
+  bx.laeuft = true;
+  let d;
+  try { d = await schatzRpc("kawaii_orden", id ? { p_id: id } : {}); }
+  catch (e) { bx.laeuft = false; toast(e.message, "error"); return render(); }
+  closeDialogs();
+  // Bei sehr vielen auf einmal zeigt die Bühne nur die größten – der Rest liegt schon in der Sammlung
+  const alle = d.ids.map((x) => ({ id: x, b: belohnung(x), neu: true, art: "orden" })).filter((e) => e.b).reverse(), zeigt = alle.slice(0, 10);
+  const buehne = bxBuehne({ id: "orden", name: "Ordensverleihung" }, zeigt.length);
+  try { await bxAufmachen(buehne); } catch (e) { console.error(e); }
+  bx.laeuft = false;
+  bxEnthuellen(buehne, zeigt);
+  if (alle.length > zeigt.length) buehne.querySelector(".bx-ergebnis").insertAdjacentHTML("beforeend", `<p class="bx-und-mehr">… und ${alle.length - zeigt.length} weitere. Alle liegen auf deinem Ordenskissen.</p>`);
+}
+
+// ---------- Post und Geschenke ----------
+async function bxPostOeffnen(nr) {
+  const p = schatz().post.find((x) => String(x.nr) === String(nr));
+  if (bx.laeuft || !p) return;
+  bx.laeuft = true;
+  let d;
+  try { d = await schatzRpc("kawaii_post_oeffnen", { p_nr: p.nr }); }
+  catch (e) { bx.laeuft = false; toast(e.message, "error"); return render(); }
+  bxBuehneWeg();
+  const buehne = bxBuehne({ id: "post", name: "Deine Post" }, 1, bxKiste(p.art === "trost" ? "pokal" : "paeckchen"));
+  try { await bxAufmachen(buehne); } catch (e) { console.error(e); }
+  bx.laeuft = false;
+  bxEnthuellen(buehne, bxErgebnisse(d));
+}
+async function bxVerschenken(id) {
+  const b = belohnung(id);
+  if (!b || !schatz().geschenke[id]) return;
+  let leute = [];
+  try { const { data } = await db.rpc("kawaii_empfaenger", { p_id: id }); if (Array.isArray(data)) leute = data; } catch {}
+  leute = leute.map((l) => ({ ...l, name: personName(l.user, "") })).filter((l) => l.name).sort((a, b2) => a.hat - b2.hat || a.name.localeCompare(b2.name, "de"));
+  openForm({
+    title: `„${b.name}“ verschenken`,
+    intro: leute.length ? "Es landet als Päckchen in der Post. Wem es noch fehlt, steht oben." : "Nigel überreicht es jemandem aus der Kanzlei, dem es noch fehlt.",
+    fields: [
+      ...(leute.length ? [{ name: "an", label: "Für wen?", type: "select", emptyLabel: "Nigel soll aussuchen", options: leute.map((l) => ({ value: l.user, label: l.name + (l.hat ? " (hat es schon)" : "") })) }] : []),
+      { name: "gruss", label: "Grußkarte", type: "select", required: true, options: GRUESSE.map((g, i) => ({ value: i, label: g })) },
+    ],
+    submitLabel: "Verschenken · +60 ✦",
+    onSubmit: async (v) => {
+      const d = await schatzRpc("kawaii_verschenken", { p_id: id, p_an: v.an || null, p_gruss: Number(v.gruss) || 0 });
+      toast(d.niemand ? "Gerade ist niemand da, der es bekommen könnte. Die 60 ✦ gibt’s trotzdem!" : `„${b.name}“ ist unterwegs – ${d.an ? `an ${personName(d.an, "jemanden aus der Kanzlei")}` : "an jemanden aus der Kanzlei"}. +60 ✦ 🎁`);
+      if (d.nigel) setTimeout(() => toast("Nigel revanchiert sich: In deiner Post wartet ein Päckchen! 🫖"), 900);
+      bxTon("enthuell_geschenk");
+      bxKonfetti(30, ["🎁", "🎀", "♥"]);
+      bxMochi(kwAus(["Hach, ist das schön! ♡", "Da freut sich gleich jemand GANZ doll! 🎁", "Du bist ein Goldstück. Und 60 ✦ reicher!"]), 3400);
+      bxSticker("wichtel");
+      const knopf = document.querySelector(`.bx-buehne [data-action="bx-verschenken"][data-id="${id}"]`);
+      if (!knopf) return render();
+      if (!schatz().geschenke[id]) knopf.outerHTML = `<span class="bx-fund-status">Verschenkt ✓</span>`;
+    },
+  });
+}
+function bxPostTeil() {
+  const post = schatz().post;
+  if (!post.length) return "";
+  const von = (p, sonst) => (p.nigel ? "Nigel" : personName(p.von, sonst));
+  return html`<section class="card s-geschenk">
+    <div class="card-head"><h2>📬 Post für dich</h2><span class="small muted">${bxAnzahl(post.length, "ungeöffnete Sendung", "ungeöffnete Sendungen")}</span></div>
+    <ul class="bx-post">${post.map((p) => html`<li><span class="bx-post-bild" aria-hidden="true">${p.art === "trost" ? "🏆" : "🎁"}</span>
+      <span>${p.art === "trost" ? html`<b>„${(belohnung(p.id) || {}).name || "Dein Pokal"}“ ist weitergezogen</b><small>Steht jetzt bei ${von(p, "jemand anderem")}. Im Umschlag: ein Trostpreis.</small>`
+        : html`<b>Ein Geschenk von ${von(p, "jemandem aus der Kanzlei")}</b><small>„${GRUESSE[p.gruss] || GRUESSE[0]}“</small>`}<small>${fmt.relativ(p.am)}</small></span>
+      <button type="button" class="btn small primary" data-action="bx-post" data-nr="${p.nr}">Öffnen</button></li>`)}</ul></section>`;
+}
+function bxGeschenkeTeil() {
+  const s = schatz(), warten = Object.entries(s.geschenke).map(([id, n]) => ({ b: belohnung(id), n })).filter((x) => x.b);
+  const bis = 3 - ((s.stats.verschenkt || 0) % 3);
+  bx.liste.push(...warten.map((x) => x.b.id));
+  return html`<section class="card bx-gruppe s-geschenk">
+    <div class="card-head"><h2>🎁 Zum Verschenken</h2><a class="btn small" href="#/boxen">Zum Wichtelpäckchen</a></div>
+    <p class="muted">Geschenke darfst du nicht behalten. Such aus, wer sich freuen soll – das gibt 60 ✦, und nach ${bis === 1 ? "dem nächsten Geschenk" : `${bis} weiteren Geschenken`} revanchiert sich Nigel.</p>
+    ${warten.length ? html`<div class="bx-teile">${warten.map(({ b, n }) => html`<div class="bx-teil s-geschenk hat"><button type="button" class="bx-teil-knopf" data-action="bx-teil" data-id="${b.id}"><span class="bx-teil-bild">${bxBild(b)}</span><span class="bx-teil-name">${b.name}</span><span class="bx-teil-selten">${bxArt(b).einzeln}</span></button>
+      ${n > 1 ? html`<span class="bx-teil-anzahl">×${n}</span>` : ""}<button type="button" class="bx-teil-anlegen" data-action="bx-verschenken" data-id="${b.id}">Verschenken</button></div>`)}</div>` : html`<p class="small">Gerade wartet nichts. Im Wichtelpäckchen stecken die meisten Geschenke.</p>`}
+  </section>`;
+}
+// Wanderpokale: meine zuerst, dann die anderen vergebenen, dann die freien
+function bxPokaleTeil() {
+  const s = schatz(), rang = (b) => { const p = s.pokale[b.id]; return !p ? 2 : p.ich ? 0 : 1; };
+  const alle = BELOHNUNGEN.filter((b) => b.s === "wander").sort((a, b) => rang(a) - rang(b)), preis = schatzPreisgeld();
+  bx.liste.push(...alle.map((b) => b.id));
+  return html`<section class="card bx-gruppe s-wander">
+    <div class="card-head"><h2>🏆 Wanderpokale</h2><a class="btn small" href="#/boxen">Zum Pokalkoffer</a></div>
+    <p class="muted">Jeden gibt es nur ein Mal, und wer ihn als Nächstes findet, nimmt ihn mit. ${preis.pokale ? html`Bei dir ${preis.pokale === 1 ? "steht" : "stehen"} gerade <b>${preis.pokale}</b> – das macht <b>${preis.betrag} ✦</b> Preisgeld am Tag.` : "Solange er bei dir steht, zahlt er 40 ✦ Preisgeld am Tag."}</p>
+    <div class="bx-vitrine">${alle.map((b) => {
+      const p = s.pokale[b.id];
+      return html`<button type="button" class="bx-schaustueck ${p ? (p.ich ? "meins" : "weg") : "frei"}" data-action="bx-teil" data-id="${b.id}"><span class="bx-teil-bild">${bxBild(b)}</span><b>${b.name}</b><small>${p ? `seit ${fmt.datum(p.seit)}` : bxArt(b).einzeln}</small>
+        <span class="bx-schild">${p ? (p.ich ? "Bei dir!" : `Bei ${personName(p.user, "jemandem")}`) : "Noch frei"}</span></button>`;
+    })}</div></section>`;
+}
+
 // ---------- Reiter „Gemeinsam“ ----------
 function bxTabGemeinsam() {
   const s = schatz();
@@ -382,10 +539,14 @@ function bxTabGemeinsam() {
   const fertig = Object.entries(s.kanzlei).filter(([, k]) => k.fertig).map(([id, k]) => ({ b: belohnung(id), ...k })).filter((p) => p.b).sort((a, b) => (a.fertig < b.fertig ? 1 : -1));
   const unikate = BELOHNUNGEN.filter((b) => b.s === "unikat");
   const meine = unikate.filter((b) => (s.unikate[b.id] || {}).ich).length;
-  bx.liste = [...aktiv.map((p) => p.b.id), ...unikate.map((b) => b.id), ...fertig.map((p) => p.b.id)];
+  bx.liste = [];
+  const post = bxPostTeil(), geschenke = bxGeschenkeTeil();
+  bx.liste.push(...aktiv.map((p) => p.b.id), ...fertig.map((p) => p.b.id));
+  const pokale = bxPokaleTeil();
+  bx.liste.push(...unikate.map((b) => b.id));
   const helfer = (p) => (p.helfer || []).slice(0, 6).map((h) => html`<span class="bx-helfer">${personName(h.user, "Jemand")} <b>${h.anzahl}</b></span>`);
-  return html`
-    <section class="card s-kanzlei">
+  return html`${post}${geschenke}
+    <section class="card bx-gruppe s-kanzlei">
       <div class="card-head"><h2>🤝 Kanzleischatz</h2><a class="btn small" href="#/boxen">Zum Kanzleitresor</a></div>
       <p class="muted">Jeder Fund ist ein Baustein für den gemeinsamen Topf. Ist er voll, gehört das Stück der ganzen Kanzlei – auch allen, die später dazukommen.</p>
       ${aktiv.length ? html`<div class="bx-projekte">${aktiv.map((p) => html`<article class="bx-projekt">
@@ -397,6 +558,7 @@ function bxTabGemeinsam() {
       ${spaeter.length ? html`<p class="small muted">Danach geht es weiter mit: ${spaeter.map((p) => p.b.name).join(", ")}.</p>` : ""}
       ${fertig.length ? html`<h3 class="section-title">Schon vollendet</h3><div class="bx-teile">${fertig.map((p) => bxKachel(p.b, "art"))}</div>` : ""}
     </section>
+    ${pokale}
     <section class="card bx-gruppe s-unikat">
       <div class="card-head"><h2>💎 Unikat-Vitrine</h2><span class="small muted">${unikate.filter((b) => !s.unikate[b.id]).length} von ${unikate.length} noch zu haben · du hast ${meine} von höchstens 3</span></div>
       <p class="muted">Jedes dieser Stücke gibt es genau ein Mal. Wer es findet, dessen Name steht auf dem Schild. Scheidet jemand aus der Kanzlei aus, kommt es zurück in die Boxen.</p>
@@ -437,6 +599,24 @@ function bxGradStand(id) {
     const l = teile.filter((b) => schatzBesitzt(b.id)).sort((a, b) => (wachstumVon(b.id) % 100) - (wachstumVon(a.id) % 100));
     const gross = l.filter((b) => wachstumVon(b.id) >= 100).length;
     return l.length ? html`<h4>Dein Tierheim (${l.length}${gross ? `, ${gross} davon prächtig` : ""})</h4><div class="bx-minis">${l.slice(0, 12).map((b) => mini(b, wachstumVon(b.id) >= 100 ? "Prächtig!" : html`${WACHSTUM_STUFEN[wachstumStufe(wachstumVon(b.id))].name}, ${wachstumVon(b.id)} von 100${bxBalken(wachstumVon(b.id))}`, bxBild(b)))}</div>` : html`<p class="small muted">Noch kein Ei im Nest. Im Nestkörbchen ist die Chance am größten.</p>`;
+  }
+  if (id === "wandelbar") {
+    const l = teile.filter((b) => schatzBesitzt(b.id));
+    return l.length ? html`<h4>Sieht gerade so aus${l.length > 12 ? ` (12 von ${l.length})` : ""}</h4><div class="bx-minis">${l.slice(0, 12).map((b) => mini(b, WANDEL[b.wandel].namen ? WANDEL[b.wandel].namen[b.form] : `Gestalt ${b.form + 1} von ${b.formen.length}`, bxBild(b)))}</div>` : html`<p class="small muted">Noch nichts Wandelbares gefunden. Im Verwandlungskoffer ist die Chance am größten.</p>`;
+  }
+  if (id === "wander") {
+    const da = teile.filter((b) => s.pokale[b.id]), meine = da.filter((b) => s.pokale[b.id].ich);
+    return html`${meine.length ? html`<h4>Bei dir</h4><div class="bx-minis">${meine.slice(0, 12).map((b) => mini(b, `seit ${fmt.datum(s.pokale[b.id].seit)}`, bxBild(b)))}</div>` : html`<p class="small muted">Bei dir steht gerade keiner.</p>`}
+      <p class="small"><b>${da.length - meine.length}</b> zum Erobern, <b>${teile.length - da.length}</b> noch frei. <a href="#/boxen/gemeinsam">Zu den Pokalen</a></p>`;
+  }
+  if (id === "geschenk") {
+    const n = s.stats.verschenkt || 0;
+    return html`<p class="small">Du hast <b>${bxAnzahl(n, "Geschenk", "Geschenke")}</b> gemacht und <b>${glitzerText(s.stats.bekommen || 0)}</b> bekommen. Bis Nigel sich revanchiert, fehlen noch <b>${3 - (n % 3)}</b>. <a href="#/boxen/gemeinsam">Zu den Geschenken</a></p>`;
+  }
+  if (id === "orden") {
+    const { bereit, offen, hat } = bxOrdenListe();
+    return html`<p class="small"><b>${hat.length} von ${teile.length}</b> verliehen${bereit.length ? html`, <b>${bereit.length}</b> zum Abholen` : ""}. <a href="#/boxen/orden">Zu den Aufgaben</a></p>
+      ${offen.length ? html`<h4>Fast geschafft</h4><div class="bx-minis">${offen.slice(0, 4).map(({ b, stand }) => html`<button type="button" class="bx-mini fehlt" data-action="bx-teil" data-id="${b.id}"><span class="bx-teil-bild">${bxKleinBild(b)}</span><span><b>${aufgabeText(b)}</b><small>${glitzerText(stand)} von ${glitzerText(b.teile)}</small>${bxBalken((stand / b.teile) * 100, "s-orden")}</span></button>`)}</div>` : ""}`;
   }
   if (id === "gebraut") return html`<p class="small"><b>${teile.filter((b) => schatzBesitzt(b.id)).length} von ${teile.length}</b> Rezepten gefunden. <a href="#/boxen/teekessel">Zum Teekessel</a></p>`;
   if (id === "kanzlei") return html`<p class="small">${bxProjekte().slice(0, 3).map((p) => html`${p.b.emoji} ${p.b.name}: <b>${p.stand}/${p.ziel}</b><br>`)}<a href="#/boxen/gemeinsam">Zum Kanzleischatz</a></p>`;
@@ -512,6 +692,9 @@ Object.assign(ACTIONS, {
   },
   "bx-zutat-weg": (d) => { bx.kessel[d.platz === "b" ? "b" : "a"] = ""; bx.kessel.antwort = null; bxKesselZeichnen(); },
   "bx-brauen": () => bxBrauen(),
+  "bx-orden": (d) => bxOrdenHolen(d.id || ""),
+  "bx-post": (d) => bxPostOeffnen(d.nr),
+  "bx-verschenken": (d) => bxVerschenken(d.id),
 });
 INPUTS["bx-suche"] = (el) => {
   bx.suche = el.value;

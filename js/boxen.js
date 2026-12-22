@@ -1,33 +1,36 @@
 // =============================================================
 //  Wiwang Law – Glücksboxen ✦ (#/boxen, dazu /sammlung, /teekessel,
-//  /gemeinsam, /grade, /konten)
-//  Hier: Seite, Boxen, Bühne und Konten. Sammlung, Teekessel, Kanzleischatz
-//  und Grade: js/boxen-sonder.js · Zeichnungen: js/boxen-kisten.js
+//  /orden, /gemeinsam, /grade, /konten)
+//  Hier: Seite, Boxen, Bühne und Konten. Sammlung, Teekessel, Orden, Post,
+//  Kanzleischatz und Grade: js/boxen-sonder.js · Zeichnungen: js/boxen-kisten.js
 //  Regeln und Spielstand: js/kawaii-schatz.js · Katalog: js/kawaii-katalog*.js
 //  Gestaltung: css/12-boxen.css, css/14-boxen-sonder.css
 //
 //  Zeitvertreib ohne echtes Geld. Die Box wackelt, springt auf, dann rattert
 //  ein Band voller Belohnungen vorbei und bleibt beim Gewinn stehen.
-//  Einige Boxen haben eigene Regeln: Themenkiste (Album aussuchen), Qual der
-//  Wahl (eins von dreien), Zeitkapsel (vergraben und warten), Wundertüte
-//  (alles gleich wahrscheinlich). Gewürfelt wird immer auf dem Server.
+//  Einige Boxen haben eigene Regeln: Themenkiste (Album aussuchen), Kiste des
+//  Tages (jeden Wochentag eine andere Art), Lückenfüller (nur Fehlendes),
+//  Tauschkiste (kostet Doppelte), Qual der Wahl (eins von dreien), Zeitkapsel
+//  (vergraben und warten), Wundertüte (alles gleich wahrscheinlich).
+//  Gewürfelt wird immer auf dem Server.
 //  Menüpunkt nur im Kawaii-Modus; über die Suche („Glücksboxen“) immer.
 // =============================================================
 
 NAV.splice(Math.max(0, NAV.findIndex((n) => n.unten)), 0, {
   page: "boxen", label: "Glücksboxen", kurz: "Boxen", href: "#/boxen", gruppe: "Spaß", taste: "b",
-  worte: "überraschungsbox lootbox sammlung designs sticker glitzer belohnungen kawaii teekessel unikat relikt",
+  worte: "überraschungsbox lootbox sammlung designs sticker glitzer belohnungen kawaii teekessel unikat relikt orden pokal geschenk",
   zeigen: () => typeof kawaiiAn === "function" && kawaiiAn(),
 });
 NAV_ICON_PFADE.boxen = "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10.5 4 7 3.5 7 6s3 1 5 1zm0 0c1.5-3 5-3.5 5-1s-3 1-5 1z";
 // Solange die Datenbank die neuen Regeln noch nicht kennt (Update 36), bleiben die neuen Reiter und Boxen verborgen
 const bxNeu = () => !schatzDbBereit || schatzNeu();
 BEREICH_REITER.boxen = [
-  { id: "", label: "Boxen", worte: "überraschungsbox öffnen kiste truhe zeitkapsel wundertüte pandora" },
+  { id: "", label: "Boxen", worte: "überraschungsbox öffnen kiste truhe zeitkapsel wundertüte pandora tauschkiste doppelte lückenfüller" },
   { id: "sammlung", label: "Sammlung", worte: "alben ausrüsten designs mochi fell hut tapete mauszeiger begleiter effekte klänge melodie titel statistik" },
   { id: "teekessel", label: "Teekessel", zeigen: bxNeu, worte: "nigel brauen rezepte zutaten gebraut" },
-  { id: "gemeinsam", label: "Gemeinsam", zeigen: bxNeu, worte: "kanzleischatz unikat vitrine einzelstück baustein" },
-  { id: "grade", label: "Grade", zeigen: bxNeu, worte: "seltenheit flüchtig relikt verflucht lebendig gebraut kanzleischatz unikat schillernd regeln" },
+  { id: "orden", label: "Orden", zeigen: bxNeu, worte: "aufgaben erfolge abzeichen medaille verdienen fortschritt" },
+  { id: "gemeinsam", label: "Gemeinsam", zeigen: bxNeu, worte: "kanzleischatz unikat vitrine einzelstück baustein wanderpokal verschenken geschenk post" },
+  { id: "grade", label: "Grade", zeigen: bxNeu, worte: "seltenheit flüchtig relikt verflucht lebendig gebraut kanzleischatz unikat wandelbar wanderpokal geschenk orden schillernd regeln" },
   { id: "konten", label: "Konten", recht: "glitzer_lesen", worte: "glitzer aufladen abziehen verwaltung accounts guthaben spielstand" },
 ];
 
@@ -100,6 +103,9 @@ function bxFuellBild(b, stand, ziel) {
   return html`<span class="bx-fuell" style="--p:${p}%"><span class="bx-fuell-leer">${bild}</span><span class="bx-fuell-voll">${bild}</span></span>`;
 }
 const bxPreis = (box, anzahl) => (anzahl === 5 ? Math.round(box.preis * 5 * 0.9) : box.preis);
+const bxPreisText = (box, anzahl) => `${glitzerText(bxPreis(box, anzahl))} ${box.regel === "tausch" ? "Doppelte" : "✦"}`; // Tauschkiste: bezahlt wird mit Doppelten
+const bxBezahlbar = (box, anzahl) => (box.regel === "tausch" ? schatzDoppelte() : schatz().glitzer) >= bxPreis(box, anzahl) && (!bxNurNeues(box) || schatzLuecken() >= anzahl);
+const bxNurNeues = (box) => box.regel === "neu" || box.regel === "tausch";
 
 // ---------- Seite ----------
 const BX_REITER = {}; // Reiter → Inhalt; js/boxen-sonder.js trägt seine ein
@@ -110,7 +116,8 @@ function bxSeite(route) {
   const titel = schatzTitel();
   const inhalt = BX_REITER[aktiv ? aktiv.id : ""] || bxTabBoxen;
   const tag = s.bonus_naechster || 1;
-  const schmerz = schatzNeu() ? schatzSchmerzensgeld() : { betrag: 0 };
+  const schmerz = schatzNeu() ? schatzSchmerzensgeld() : { betrag: 0 }, preis = schatzNeu() ? schatzPreisgeld() : { betrag: 0 };
+  const dazu = [schmerz.betrag && `+${schmerz.betrag} ✦ Schmerzensgeld 💀`, preis.betrag && `+${preis.betrag} ✦ Preisgeld 🏆`].filter(Boolean).join(", ");
   return html`
     <div class="page bx-seite">
       <div class="page-head">
@@ -126,7 +133,7 @@ function bxSeite(route) {
         <button class="btn primary" data-action="kawaii-waehlen" data-wert="an">Kawaii-Modus an ♡</button></div>` : ""}
       ${schatzTagesbonusOffen() ? html`<button type="button" class="bx-bonus" data-action="bx-bonus">
         <span class="bx-bonus-bild" aria-hidden="true">🎁</span>
-        <span><strong>Tagesbonus abholen!</strong><small>Tag ${tag} von 7 · +${TAGESBONUS[tag - 1]} ✦${tag === 7 ? " + Gratis-Box" : ""}${schmerz.betrag ? ` · dazu +${schmerz.betrag} ✦ Schmerzensgeld 💀` : ""}</small></span>
+        <span><strong>Tagesbonus abholen!</strong><small>Tag ${tag} von 7 · +${TAGESBONUS[tag - 1]} ✦${tag === 7 ? " + Gratis-Box" : ""}${dazu ? ` · dazu ${dazu}` : ""}</small></span>
         <span class="bx-bonus-pfeil" aria-hidden="true">→</span></button>` : schatzDbBereit ? html`<p class="bx-serie small muted">🔥 Tagesbonus-Serie: <strong>${s.bonus_serie || 0} ${(s.bonus_serie || 0) === 1 ? "Tag" : "Tage"}</strong> – morgen gibt’s den nächsten.</p>`
         : html`<p class="bx-serie small muted">Dein Spielstand wird geladen …</p>`}
       ${reiterLeiste("boxen", aktiv, bxZahlen())}
@@ -146,7 +153,9 @@ function bxZahlen() {
   const s = schatz();
   const boxen = (s.wahl ? 1 : 0) + (bxKapselTage() >= 14 ? 1 : 0);
   const alben = typeof bxAlbenOffen === "function" ? bxAlbenOffen().length : 0;
-  return { zahlen: { "": boxen, sammlung: alben }, titel: { "": "Offene Wahl oder reife Zeitkapsel", sammlung: "Album-Belohnungen zum Abholen" } };
+  const warten = Object.values(s.geschenke).reduce((a, n) => a + n, 0);
+  return { zahlen: { "": boxen, sammlung: alben, orden: schatzOrdenOffen().length, gemeinsam: s.post.length + warten },
+    titel: { "": "Offene Wahl oder reife Zeitkapsel", sammlung: "Album-Belohnungen zum Abholen", orden: "Orden zum Abholen", gemeinsam: "Ungeöffnete Post und Geschenke zum Weitergeben" } };
 }
 
 // ---------- Reiter „Boxen“ ----------
@@ -186,6 +195,24 @@ function bxBoxStand(box) {
     const p = bxProjekte()[0];
     return p ? html`<a class="bx-stand s-kanzlei" href="#/boxen/gemeinsam">🤝 ${p.b.emoji} <b>${p.stand}/${p.ziel}</b> Bausteine</a>` : html`<span class="bx-stand s-kanzlei">🤝 Alles vollendet!</span>`;
   }
+  if (box.id === "verwandlung") {
+    const l = alle("wandelbar"), n = l.filter((b) => schatzBesitzt(b.id)).length;
+    return html`<a class="bx-stand s-wandelbar" href="#/boxen/grade">🎭 ${n ? html`<b>${n} von ${l.length}</b> verwandeln sich für dich` : html`<b>${l.length}</b> Verwandlungskünstler warten`}</a>`;
+  }
+  if (box.id === "pokal") {
+    const p = Object.values(s.pokale), meine = p.filter((x) => x.ich).length, frei = alle("wander").length - p.length;
+    return html`<a class="bx-stand s-wander" href="#/boxen/gemeinsam">🏆 <b>${meine}</b> bei dir, <b>${p.length - meine}</b> zum Erobern, <b>${frei}</b> frei</a>`;
+  }
+  if (box.id === "paeckchen") {
+    const warten = Object.values(s.geschenke).reduce((a, n) => a + n, 0), n = s.stats.verschenkt || 0;
+    return html`<a class="bx-stand s-geschenk" href="#/boxen/gemeinsam">🎁 ${warten ? html`<b>${warten}</b> ${warten === 1 ? "wartet" : "warten"} aufs Verschenken` : n ? html`<b>${n}</b> schon verschenkt` : "Verschenken bringt 60 ✦"}</a>`;
+  }
+  if (box.regel === "tag") {
+    const i = schatzWochentag();
+    return html`<span class="bx-stand s-ungewoehnlich">📅 Heute <b>${box.tage[i]}</b>: ${aufzaehlen(box.typen[i].map((t) => SCHATZ_TYPEN[t].name))}</span>`;
+  }
+  if (box.regel === "neu") { const n = schatzLuecken(); return html`<span class="bx-stand s-ungewoehnlich">🧩 ${n ? html`Dir fehlen noch <b>${glitzerText(n)}</b> Stücke` : "Dir fehlt nichts mehr!"}</span>`; }
+  if (box.regel === "tausch") { const n = schatzDoppelte(); return html`<span class="bx-stand s-ungewoehnlich">♻️ Du hast <b>${glitzerText(n)}</b> ${n === 1 ? "Doppeltes" : "Doppelte"}</span>`; }
   if (box.id === "prisma") return html`<span class="bx-stand s-schillernd">✨ <b>${Object.keys(s.schillernd).length}</b> Stücke schillern schon</span>`;
   if (box.id === "kosmos") {
     const frei = alle("unikat").filter((b) => !s.unikate[b.id]).length;
@@ -211,8 +238,8 @@ function bxKnoepfe(box) {
   }
   return html`
     ${gutscheine ? html`<button class="btn primary bx-gratis" data-action="bx-oeffnen" data-box="${box.id}" data-anzahl="1" data-gratis="1">🎟️ Gratis öffnen (${gutscheine})</button>` : ""}
-    <button class="btn ${gutscheine ? "" : "primary"}" data-action="bx-oeffnen" data-box="${box.id}" data-anzahl="1" ${s.glitzer < box.preis ? "disabled" : ""}>Öffnen · ${glitzerText(box.preis)} ✦</button>
-    ${box.regel === "wahl" ? "" : html`<button class="btn" data-action="bx-oeffnen" data-box="${box.id}" data-anzahl="5" ${s.glitzer < bxPreis(box, 5) ? "disabled" : ""} title="10 % Rabatt">5× · ${glitzerText(bxPreis(box, 5))} ✦</button>`}`;
+    <button class="btn ${gutscheine ? "" : "primary"}" data-action="bx-oeffnen" data-box="${box.id}" data-anzahl="1" ${bxBezahlbar(box, 1) ? "" : "disabled"}>${box.regel === "tausch" ? "Tauschen" : "Öffnen"} · ${bxPreisText(box, 1)}</button>
+    ${box.regel === "wahl" ? "" : html`<button class="btn" data-action="bx-oeffnen" data-box="${box.id}" data-anzahl="5" ${bxBezahlbar(box, 5) ? "" : "disabled"} title="10 % Rabatt">5× · ${bxPreisText(box, 5)}</button>`}`;
 }
 function bxKapselUhr() {
   const tage = bxKapselTage();
@@ -244,11 +271,11 @@ function bxTabBoxen() {
   const bisGarantie = Math.max(1, 40 - (s.mitleid || 0));
   const neu = bxNeu();
   return html`
-    ${neu ? "" : html`<div class="card bx-hinweis"><span aria-hidden="true">📦</span><p><strong>Neue Boxen sind unterwegs.</strong> Elf weitere Boxen, sieben Sondergrade und viele Hundert neue Stücke werden gerade freigeschaltet. Bis dahin gelten die gewohnten vier Boxen.</p></div>`}
+    ${neu ? "" : html`<div class="card bx-hinweis"><span aria-hidden="true">📦</span><p><strong>Neue Boxen sind unterwegs.</strong> Siebzehn weitere Boxen, elf Sondergrade und über zweitausend neue Stücke werden gerade freigeschaltet. Bis dahin gelten die gewohnten vier Boxen.</p></div>`}
     ${BOX_GRUPPEN.map((g) => {
       const boxen = BOXEN.filter((b) => b.gruppe === g.id && (neu || BOXEN_ALT.includes(b.id)));
       return boxen.length ? html`<div class="bx-gruppe-kopf"><h2>${g.name}</h2><p class="muted">${g.text}</p></div>
-        <div class="bx-boxen">${boxen.map(bxKarte)}</div>` : "";
+        <div class="bx-boxen ${boxen.length % 4 === 1 ? "drei" : boxen.length === 4 ? "vier" : ""}">${boxen.map(bxKarte)}</div>` : "";
     })}
     <section class="card bx-garantie">
       <div class="card-head"><h2>Glücksgarantie</h2><span class="small muted">Spätestens der 40. Fund ist etwas Legendäres.</span></div>
@@ -260,7 +287,8 @@ function bxTabBoxen() {
       <ul class="bx-liste">
         <li><b>🎁 Tagesbonus</b> jeden Tag – Serie bis Tag 7 (+500 ✦ und eine Gratis-Box, jede Woche eine andere)</li>
         ${neu ? html`<li><b>📔 Alben</b> füllen: Belohnungen bei 25, 50, 75 und 100 %</li>
-        <li><b>💀 Schmerzensgeld</b>: Verfluchtes tragen bringt 30 ✦ am Tag je Teil</li>` : ""}
+        <li><b>🎁 Verschenken</b>: +60 ✦ für jedes Geschenk, das du weitergibst</li>
+        <li><b>🏆 Preisgeld</b>: 40 ✦ am Tag für jeden Wanderpokal, der bei dir steht · <b>💀 Schmerzensgeld</b>: 30 ✦ am Tag für jedes verfluchte Teil, das du trägst</li>` : ""}
         <li><b>💛 Glücksherzen</b> fangen (+25 ✦), <b>Sticker</b> freischalten (+40 ✦)</li>
         <li><b>🐰 Mochi</b> streicheln und füttern, <b>Freunde</b> anklicken</li>
         <li><b>📁 Arbeiten</b>: Seitenwechsel, etwas anlegen (+15 ✦), Rechnung bezahlt (+20 ✦), Nigel fertig (+5 ✦) – im Kawaii-Modus, bis 400 ✦ am Tag</li>
@@ -567,12 +595,24 @@ function bxFundStatus(e) {
     case "vollendet": return `Vollendet! Jetzt haben es alle · +${e.glitzer} ✦`;
     case "futter": return `Futter! Wachstum ${e.stand} von 100`;
     case "ei": return "NEU! Ein Ei …";
+    case "pokal": return "Der Pokal steht jetzt bei dir!";
+    case "erobert": return e.vorher ? `Erobert! Vorher bei ${personName(e.vorher, "jemand anderem")}` : "Erobert! Er stand woanders";
+    case "geschenk": return "Zum Verschenken!";
+    case "trost": return `+${glitzerText(e.glitzer)} ✦ Trostpreis`;
+    case "bekommen": return e.neu ? "NEU! Ein Geschenk für dich" : `Hattest du schon · +${glitzerText(e.rueck)} ✦`;
+    case "orden": return "Verliehen!";
     default: return e.neu ? "NEU!" : e.rueck ? `Doppelt · +${glitzerText(e.rueck)} ✦ zurück` : "Doppelt";
   }
 }
 function bxFundHinweis(e) {
   if (e.art === "ei") return "Mach es zum Begleiter, dann wächst es dreimal so schnell.";
   if (e.art === "scherbe") return e.ziel - e.stand === 1 ? "Nur noch eine Scherbe!" : `Noch ${e.ziel - e.stand} Scherben.`;
+  if (e.art === "pokal" || e.art === "erobert") return "Bringt 40 ✦ Preisgeld am Tag, bis ihn dir jemand abnimmt.";
+  if (e.art === "geschenk") return "Behalten darfst du es nicht. Wer soll sich freuen?";
+  if (e.art === "trost") return `${e.nigel || !e.von ? "Jemand" : personName(e.von, "Jemand")} hat dir den Pokal abgenommen. Hol ihn dir zurück!`;
+  if (e.art === "bekommen") return html`„${GRUESSE[e.gruss] || GRUESSE[0]}“ <b>– ${e.nigel ? "Nigel" : personName(e.von, "jemand aus der Kanzlei")}</b>`;
+  if (e.art === "orden") return aufgabeText(e.b);
+  if (e.neu && e.b.s === "wandelbar") return `${WANDEL[e.b.wandel].text}. Schau morgen noch mal hin!`;
   if (e.neu && e.b.s === "verflucht") return "Trägst du es, gibt’s 30 ✦ Schmerzensgeld am Tag.";
   if (e.neu && e.b.s === "fluechtig") return `Geschnappt! ${zeitText(e.b.zeit)}.`;
   if (e.neu && e.b.typ === "freund") return "Läuft ab jetzt mit vorbei!";
@@ -594,6 +634,7 @@ function bxFundKarte(e) {
     ${halb ? html`<span class="bx-fund-balken"><i style="width:${Math.round((e.stand / e.ziel) * 100)}%"></i></span>` : ""}
     ${bxFundHinweis(e) ? html`<small>${bxFundHinweis(e)}</small>` : ""}
     ${anlegbar ? html`<button type="button" class="btn small ${an ? "" : "primary"}" data-action="bx-ausruesten" data-id="${e.b.id}">${an ? "Angelegt ✓" : "Anlegen"}</button>` : ""}
+    ${e.art === "geschenk" ? html`<button type="button" class="btn small primary" data-action="bx-verschenken" data-id="${e.b.id}">Verschenken …</button>` : ""}
   </div>`;
 }
 
@@ -609,11 +650,16 @@ const BX_FEIER = {
   lebendig: (e) => (bxKonfetti(28, ["🌱", "♥", "🐾"]), e.art === "futter" ? ["Happa happa! Das wächst ja wie verrückt 🌱", 3200] : ["Pssst … es wackelt! Ein Ei! 🥚💕", 3800]),
   kanzlei: (e) => { if (e.art === "vollendet") { bxKonfetti(150); bxKonfetti(40, ["🤝", "🎉", "★"]); if (typeof kawaiiParty === "function") kawaiiParty(6); return ["VOLLENDET! Jetzt hat es die GANZE Kanzlei! 🎉🤝", 5200]; } bxKonfetti(24, ["🤝", "🧱", "♥"]); return ["Ein Baustein für uns alle! Teamwork ♡", 3200]; },
   verflucht: () => { bxKonfetti(26, ["💀", "👻", "🕸️"], ["#8dff9f", "#5a3380"]); return [["Oh nein. OH NEIN. 💀", "Das … ziehst du aber nicht an, oder? ODER?", "Nimm’s mit Humor – und mit Schmerzensgeld 💸"], 3600]; },
+  wandelbar: () => { bxKonfetti(34, ["🎭", "🎩", "✨"]); bxKonfetti(30, null, ["#e0568f", "#ffd36b", "#5a3380", "#7ee0c3"]); return [["Hä? War das eben nicht noch was anderes? 🎭", "Simsalabim! Morgen sieht es schon anders aus!", "Nicht blinzeln, sonst verwandelt es sich!"], 3600]; },
+  wander: (e) => { if (e.art === "trost") return ["Kopf hoch! Den holen wir uns ZURÜCK! 🏆", 3600]; bxKonfetti(110, null, ["#ffd36b", "#ffb703", "#fff3b0", "#c0392b"]); bxKonfetti(24, ["🏆", "🎺", "★"]); return e.art === "erobert" ? ["EROBERT! Der Pokal zieht um – zu DIR! 🏆🎺", 4600] : ["Der Wanderpokal gehört dir! Also … vorerst! 🏆", 4400]; },
+  geschenk: (e) => { bxKonfetti(34, ["🎁", "🎀", "♥"]); return e.art === "bekommen" ? ["Ein Geschenk nur für DICH! Ohhh ♡", 3800] : [["Das ist nicht für dich! Für wen denn? 🎁", "Geben macht glücklich. Und bringt 60 ✦!", "Uiii, wen überraschen wir damit?"], 3600]; },
+  orden: () => { bxKonfetti(80, null, ["#ffd36b", "#c0392b", "#fff3b0", "#3d86ff"]); bxKonfetti(18, ["🎖️", "★"]); return [["Stillhalten … ich steck ihn dir an! 🎖️", "Verdient! Aber sowas von verdient! 🎖️", "Nigel hat sogar kurz gelächelt! Also fast."], 4200]; },
   selten: () => { bxKonfetti(24, ["✦", "★"], ["#3d86ff", "#9cc7ff"]); return [["Selten! Nicht schlecht ♡", "Oh, was Blaues! ✦"], 2600]; },
 };
 const bxWucht = (e) => SELTEN_RANG[e.b.s] + (e.schillernd ? 0.6 : 0) + (e.art === "vollendet" || e.art === "ganz" ? 1.6 : e.art === "scherbe" || e.art === "futter" || e.art === "baustein" ? -0.5 : 0);
 
-function bxEnthuellen(buehne, ergebnisse, box) {
+// box fehlt, wenn keine Kiste aufging: Post oder ein verliehener Orden
+function bxEnthuellen(buehne, ergebnisse, box = null) {
   buehne.classList.add("fertig");
   const beste = ergebnisse.reduce((m, e) => (bxWucht(e) > bxWucht(m) ? e : m), ergebnisse[0]);
   const st = beste.b.s;
@@ -621,20 +667,21 @@ function bxEnthuellen(buehne, ergebnisse, box) {
   buehne.dataset.selten = st;
   buehne.classList.toggle("glanz", ergebnisse.some((e) => e.schillernd));
   buehne.querySelector(".bx-ergebnis").innerHTML = String(html`<div class="bx-funde">${ergebnisse.map(bxFundKarte)}</div>`);
-  const nochmalPreis = bxPreis(box, bx.letzteBox.anzahl);
   buehne.querySelector(".bx-buehne-knoepfe").innerHTML = String(html`
-    <button type="button" class="btn primary" data-action="bx-nochmal" ${s.glitzer < nochmalPreis ? "disabled" : ""}>${box.regel === "kapsel" ? "Wieder vergraben" : "Nochmal"} · ${glitzerText(nochmalPreis)} ✦</button>
+    ${box ? html`<button type="button" class="btn primary" data-action="bx-nochmal" ${bxBezahlbar(box, bx.letzteBox.anzahl) ? "" : "disabled"}>${box.regel === "kapsel" ? "Wieder vergraben" : "Nochmal"} · ${bxPreisText(box, bx.letzteBox.anzahl)}</button>`
+      : beste.b.s !== "orden" && s.post.length ? html`<button type="button" class="btn primary" data-action="bx-post" data-nr="${s.post[0].nr}">Nächstes öffnen (${s.post.length})</button>` : ""}
     <button type="button" class="btn" data-action="bx-buehne-zu">Fertig</button>`);
   buehne.querySelector("[data-action='bx-buehne-zu']").focus({ preventScroll: true });
 
-  bxTon(beste.art === "scherbe" ? "scherbe" : "enthuell_" + st);
+  bxTon(beste.art === "scherbe" ? "scherbe" : beste.art === "trost" ? "kaching" : "enthuell_" + st);
   if (ergebnisse.some((e) => e.schillernd)) setTimeout(() => { bxTon("schillern"); bxKonfetti(26, ["✨", "✦"], ["#ff9ad5", "#9cf0ff", "#fff59a", "#b58cff"]); }, 420);
   const feier = BX_FEIER[st] ? BX_FEIER[st](beste) : Math.random() < 0.4 ? [["Nächstes Mal wird’s was Großes! 🍀", "Hübsch! ♡", "Sammeln macht Spaß ✿"], 2400] : null;
   if (feier) bxMochi(Array.isArray(feier[0]) ? kwAus(feier[0]) : feier[0], feier[1]);
   if (typeof mochiStimmung === "function") mochiStimmung(SELTEN_RANG[st] >= SELTEN_RANG.episch ? "froh" : "", 2400);
 
   // Sticker für Erfolge
-  bxSticker("erstebox");
+  if (box) bxSticker("erstebox");
+  if (box && box.regel === "tausch") bxSticker("tauschrausch");
   if ((s.stats.boxen || 0) >= 50) bxSticker("boxsammler");
   for (const e of ergebnisse) {
     if (e.b.s === "mythisch") bxSticker("mythfund");
@@ -642,6 +689,9 @@ function bxEnthuellen(buehne, ergebnisse, box) {
     if (e.art === "ganz") bxSticker("scherben");
     if (e.b.s === "kanzlei") bxSticker("teamgeist");
     if (e.art === "unikat") bxSticker("einzelstueck");
+    if (e.b.s === "wandelbar") bxSticker("verwandelt");
+    if (e.art === "pokal" || e.art === "erobert") bxSticker("pokalheld");
+    if (e.art === "orden") bxSticker("ordentlich");
     if (e.schillernd) bxSticker("funkel");
   }
 }
@@ -723,10 +773,10 @@ Object.assign(ACTIONS, {
     if (!b) return;
     bxTon("enthuell_selten");
     bxKonfetti(60, null);
-    bxKonfetti(20, b.schmerzensgeld ? ["🎁", "✦", "💀"] : ["🎁", "✦"]);
+    bxKonfetti(20, ["🎁", "✦", ...(b.schmerzensgeld ? ["💀"] : []), ...(b.preisgeld ? ["🏆"] : [])]);
     const box = b.gutschein && boxNachId(b.gutschein);
-    toast(`Tagesbonus Tag ${b.tag}: +${b.glitzer} ✦${b.schmerzensgeld ? ` und ${b.schmerzensgeld} ✦ Schmerzensgeld` : ""}${box ? `, dazu ein Gutschein: ${box.name}!` : ""} (Serie: ${b.serie})`);
-    bxMochi(b.schmerzensgeld ? "Schmerzensgeld ist auch Geld! 💸" : b.serie > 1 ? `${b.serie} Tage am Stück! Du bist toll ♡` : "Schön, dass du da bist! ✦", 3200);
+    toast(`Tagesbonus Tag ${b.tag}: +${b.glitzer} ✦${b.schmerzensgeld ? `, ${b.schmerzensgeld} ✦ Schmerzensgeld` : ""}${b.preisgeld ? `, ${b.preisgeld} ✦ Preisgeld` : ""}${box ? `, dazu ein Gutschein: ${box.name}!` : ""} (Serie: ${b.serie})`);
+    bxMochi(b.schmerzensgeld ? "Schmerzensgeld ist auch Geld! 💸" : b.preisgeld ? "Preisgeld! Der Pokal glänzt gleich doppelt! 🏆" : b.serie > 1 ? `${b.serie} Tage am Stück! Du bist toll ♡` : "Schön, dass du da bist! ✦", 3200);
     if (b.schmerzensgeld) bxSticker("autsch");
     render();
   },

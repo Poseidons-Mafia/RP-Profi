@@ -60,6 +60,11 @@ const KAWAII_STICKER = [
   { id: "funkel", emoji: "🪩", name: "Es schillert!", text: "Ein schillerndes Stück gefunden", tipp: "Manches glänzt anders als der Rest …" },
   { id: "geduld", emoji: "⏳", name: "Engelsgeduld", text: "Eine Zeitkapsel 14 Tage liegen gelassen", tipp: "Vergrab etwas – und lass es ganz lange liegen." },
   { id: "qualwahl", emoji: "🤔", name: "Qual der Wahl", text: "Aus drei Funden einen ausgesucht", tipp: "Drei Funde, eine Entscheidung." },
+  { id: "verwandelt", emoji: "🎭", name: "Simsalabim", text: "Etwas Wandelbares gefunden", tipp: "Manche Funde sehen morgen schon wieder anders aus …" },
+  { id: "pokalheld", emoji: "🏅", name: "Pokalverdächtig", text: "Einen Wanderpokal nach Hause geholt", tipp: "Hol dir einen Wanderpokal, notfalls bei anderen." },
+  { id: "wichtel", emoji: "🎄", name: "Wichtel", text: "Etwas verschenkt", tipp: "Manches ist zu schön zum Behalten. Verschenk es!" },
+  { id: "ordentlich", emoji: "🎖️", name: "Ordentlich", text: "Den ersten Orden verliehen bekommen", tipp: "Nigel verleiht Orden für geschaffte Aufgaben." },
+  { id: "tauschrausch", emoji: "♻️", name: "Tauschrausch", text: "Doppelte gegen Neues getauscht", tipp: "Wohin mit den ganzen Doppelten?" },
   { id: "albumvoll", emoji: "📔", name: "Bis zum letzten Bild", text: "Ein ganzes Album vollgemacht", tipp: "Mach ein Album komplett voll." },
   { id: "sammler", emoji: "🏆", name: "Sammelfieber", text: "20 Sticker gesammelt", tipp: "Sammle 20 Sticker." },
 ];

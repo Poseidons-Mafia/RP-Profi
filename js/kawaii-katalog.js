@@ -225,6 +225,10 @@ function aufgabeText(b) {
   return AUFGABEN[art] ? AUFGABEN[art](b.teile.toLocaleString("de-DE"), b.teile, was) : "";
 }
 
+// Grußkarten für Geschenke: Gespeichert wird nur die Nummer – darum nie umsortieren, Neues kommt ans Ende (höchstens 31)
+const GRUESSE = ["Einfach so.", "Danke für deine Hilfe!", "Das hast du toll gemacht!", "Für dich – du hast es dir verdient.", "Kopf hoch, morgen wird’s besser.", "Alles Gute!",
+  "Musste sofort an dich denken.", "Frag nicht, woher ich das habe.", "Bitte nicht weitersagen.", "Das ist kein Bestechungsversuch.", "Mit den besten Empfehlungen der Rechtsabteilung.", "Nächstes Mal zahlst du den Kaffee."];
+
 // ---------- Die langen Listen erst holen, wenn sie jemand braucht ----------
 // js/kawaii-katalog-….js (Liste KATALOG_TEILE in index.html) lädt beim Start nur, wer den Kawaii-Modus benutzt.
 // Alle anderen bekommen sie beim Einschalten oder beim Öffnen der Seite „Glücksboxen“ – spart ihnen den Download.

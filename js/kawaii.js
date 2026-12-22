@@ -80,15 +80,16 @@ let himmelEl = null;
 function himmel(an) {
   if (!an) { if (himmelEl) { himmelEl.remove(); himmelEl = null; } return; }
   const wahl = typeof schatzAusgeruestet === "function" ? schatzAusgeruestet("himmel") : "";
-  if (himmelEl && himmelEl.dataset.wahl === wahl) return;
+  const eigen = wahl && typeof kawaiiHimmel === "function" ? kawaiiHimmel() : null; // aus den Glücksboxen
+  const stand = eigen ? `${wahl}:${eigen.form ?? ""}:${eigen.schillert}` : wahl;
+  if (himmelEl && himmelEl.dataset.wahl === stand) return;
   if (himmelEl) himmelEl.remove();
   himmelEl = document.createElement("div");
-  himmelEl.dataset.wahl = wahl;
+  himmelEl.dataset.wahl = stand;
   himmelEl.className = "kw-himmel";
   himmelEl.setAttribute("aria-hidden", "true");
   // Jahreszeit: Schnee im Winter, Blüten im Frühling, Herzen im Februar
   const monat = new Date().getMonth() + 1;
-  const eigen = wahl && typeof kawaiiHimmel === "function" ? kawaiiHimmel() : null; // aus den Glücksboxen
   const farben = eigen && eigen.farben ? eigen.farben : KAWAII_FARBEN;
   if (eigen) himmelEl.classList.add("gang-" + (eigen.gang || "steigen"));
   if (eigen && eigen.schillert) himmelEl.classList.add("schillert");

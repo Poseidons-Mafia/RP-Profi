@@ -24,7 +24,9 @@ const TAGESBONUS = [50, 80, 120, 160, 220, 300, 500];
 const SCHATZ_LEER = () => ({ glitzer: 0, besitz: {}, aus: {}, gutscheine: {}, stats: {}, mitleid: 0, willkommen: true, sticker: [],
   bonus_offen: false, bonus_serie: 0, bonus_naechster: 1, passiv_heute: 0,
   // seit Update 36 (regeln: 36): Scherben, Glanz, Wachstum, Rezepte, Alben, Gemeinschaft
-  regeln: 0, scherben: {}, schillernd: {}, wachstum: {}, rezepte: {}, alben: {}, aus_seit: {}, wahl: null, kapsel: null, kanzlei: {}, unikate: {} });
+  regeln: 0, scherben: {}, schillernd: {}, wachstum: {}, rezepte: {}, alben: {}, aus_seit: {}, wahl: null, kapsel: null, kanzlei: {}, unikate: {},
+  // Wanderpokale (wer sie gerade hat), Geschenke zum Weitergeben, ungeöffnete Post, Zähler für die Orden
+  pokale: {}, geschenke: {}, post: [], zaehler: {} });
 // Kennt der Server die neuen Boxen und Grade schon? (Solange nicht, zeigt die Seite nur die vier alten Boxen.)
 const schatzNeu = () => (schatz().regeln || 0) >= 36;
 let schatzCache = SCHATZ_LEER();
@@ -38,7 +40,8 @@ function schatz() {
 function schatzUebernehmen(z) {
   if (!z || typeof z !== "object") return;
   schatzCache = Object.assign(SCHATZ_LEER(), z);
-  for (const k of ["besitz", "aus", "gutscheine", "stats", "scherben", "schillernd", "wachstum", "rezepte", "alben", "aus_seit", "kanzlei", "unikate"]) if (!schatzCache[k] || typeof schatzCache[k] !== "object" || Array.isArray(schatzCache[k])) schatzCache[k] = {};
+  for (const k of ["besitz", "aus", "gutscheine", "stats", "scherben", "schillernd", "wachstum", "rezepte", "alben", "aus_seit", "kanzlei", "unikate", "pokale", "geschenke", "zaehler"]) if (!schatzCache[k] || typeof schatzCache[k] !== "object" || Array.isArray(schatzCache[k])) schatzCache[k] = {};
+  if (!Array.isArray(schatzCache.post)) schatzCache.post = [];
   schatzAnzeige();
   schatzAnwenden();
 }
@@ -140,11 +143,13 @@ function schatzSeltenheitWuerfeln(chancen) {
   for (const [s, w] of Object.entries(chancen)) { if ((r -= w) <= 0) return s; }
   return Object.keys(chancen)[0];
 }
+const schatzWochentag = () => (new Date(berlinZeit()).getUTCDay() + 6) % 7; // 0 = Montag
 function schatzFueller(boxId, thema = "") {
   const box = boxNachId(boxId) || BOXEN[0];
+  const typen = box.typen && box.typen[schatzWochentag()], nurNeu = box.regel === "neu" || box.regel === "tausch";
   for (let i = 0; i < 6; i++) {
     const st = schatzSeltenheitWuerfeln(box.chancen);
-    const pool = BELOHNUNGEN.filter((b) => b.s === st && (!thema || b.thema === thema));
+    const pool = BELOHNUNGEN.filter((b) => b.s === st && (!thema || b.thema === thema) && (!typen || typen.includes(b.typ)) && !(nurNeu && (b.typ === "glitzer" || schatzBesitzt(b.id))));
     if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
   }
   return BELOHNUNGEN[Math.floor(Math.random() * BELOHNUNGEN.length)];
@@ -183,6 +188,32 @@ function schatzSchmerzensgeld() {
   const teile = Object.entries(schatz().aus).filter(([, id]) => id && (belohnung(id) || {}).s === "verflucht");
   const reif = teile.filter(([typ]) => String(schatz().aus_seit[typ] || "9999") < heute);
   return { getragen: teile.length, reif: reif.length, betrag: Math.min(5, reif.length) * 30 };
+}
+
+// Wanderpokale zahlen Preisgeld, solange sie bei einem stehen
+function schatzPreisgeld() {
+  const n = Object.values(schatz().pokale).filter((p) => p && p.ich).length;
+  return { pokale: n, betrag: Math.min(5, n) * 40 };
+}
+// Womit man in der Tauschkiste bezahlt: alles, was man mehr als einmal hat
+const schatzDoppelte = () => Object.values(schatz().besitz).reduce((a, n) => a + Math.max(0, n - 1), 0);
+// Was Lückenfüller und Tauschkiste noch liefern können
+const schatzLuecken = () => BELOHNUNGEN.filter((b) => b.typ !== "glitzer" && !seltenheit(b.s).sonder && !schatzBesitzt(b.id)).length;
+// Orden, deren Aufgabe geschafft ist
+const schatzOrdenOffen = () => (schatzNeu() ? BELOHNUNGEN.filter((b) => b.s === "orden" && !schatzBesitzt(b.id) && (schatz().zaehler[b.aufgabe] || 0) >= b.teile) : []);
+// Wandelbares wechselt von allein die Gestalt, auch mitten bei der Arbeit
+function schatzVerwandeln() {
+  if (!katalogBereit()) return;
+  const an = Object.values(schatz().aus), neu = wandeln().filter((id) => an.includes(id));
+  if (!neu.length) return;
+  schatzAnwenden();
+  // Offene Boxen-Seite: Titel und Garderobe zeigen (nicht, solange dort gerade etwas eingegeben wird)
+  const el = document.activeElement;
+  if (typeof parseRoute === "function" && parseRoute().page === "boxen" && !document.querySelector("dialog[open], .bx-buehne") && !(el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))) render();
+  if (!kawaiiAn() || typeof mochiSagt !== "function") return;
+  const sichtbar = neu.map(belohnung).find((b) => !["titel", "klick", "melodie", "spruch"].includes(b.typ)), titel = neu.map(belohnung).find((b) => b.typ === "titel");
+  if (sichtbar) mochiSagt(`Huch! „${sichtbar.name}“ sieht plötzlich anders aus! 🎭`, 3600);
+  else if (titel) mochiSagt(`Dein Titel hat sich verwandelt: ${titel.name}! 🎭`, 3600);
 }
 
 // ---------- Tagesbonus und Willkommensgeschenk (Server) ----------
@@ -228,8 +259,9 @@ if (BELOHNUNGEN.length) { katalogFertig(); freundeAnmelden(); } // im Kawaii-Mod
     schatzAnzeige();
     schatzLaden();
   });
-  setInterval(schatzAbholen, 60000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") schatzAbholen(); });
+  const nachsehen = () => { schatzVerwandeln(); schatzAbholen(); };
+  setInterval(nachsehen, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") nachsehen(); });
 
   // Nebenbei verdienen (nur im Kawaii-Modus, höchstens 400 ✦ am Tag)
   window.addEventListener("hashchange", () => kawaiiGlitzer("seite"));
