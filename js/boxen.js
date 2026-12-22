@@ -1,30 +1,27 @@
 // =============================================================
-//  Wiwang Law – Glücksboxen ✦ (#/boxen, #/boxen/rad, /automat, /sammlung)
+//  Wiwang Law – Glücksboxen ✦ (#/boxen, #/boxen/sammlung, /konten)
 //  Logik der Belohnungen: js/kawaii-schatz.js · Gestaltung: css/12-boxen.css
 //
 //  Zeitvertreib ohne echtes Geld. Vier Boxen (Holz, Bonbon, Sternen,
 //  Mythos): Die Box wackelt, springt auf, dann rattert ein Band voller
 //  Belohnungen vorbei und bleibt beim Gewinn stehen. 5× öffnen mit Rabatt.
-//  Dazu Glücksrad (1× am Tag gratis), Spielautomat und die Sammlung zum
-//  Ausrüsten von Designs, Mochi-Fell und -Hüten, Effekten, Klängen, Titeln.
+//  Dazu die Sammlung zum Ausrüsten von Designs, Mochi-Fell und -Hüten, Effekten, Klängen, Titeln.
 //  Menüpunkt nur im Kawaii-Modus; über die Suche („Glücksboxen“) immer.
 // =============================================================
 
 NAV.splice(Math.max(0, NAV.findIndex((n) => n.unten)), 0, {
   page: "boxen", label: "Glücksboxen", kurz: "Boxen", href: "#/boxen", gruppe: "Spaß", taste: "b",
-  worte: "überraschungsbox lootbox gamble glücksspiel glücksrad spielautomat slots sammlung designs sticker glitzer belohnungen kawaii",
+  worte: "überraschungsbox lootbox sammlung designs sticker glitzer belohnungen kawaii",
   zeigen: () => typeof kawaiiAn === "function" && kawaiiAn(),
 });
 NAV_ICON_PFADE.boxen = "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C10.5 4 7 3.5 7 6s3 1 5 1zm0 0c1.5-3 5-3.5 5-1s-3 1-5 1z";
 BEREICH_REITER.boxen = [
   { id: "", label: "Boxen", worte: "überraschungsbox öffnen kiste truhe" },
-  { id: "rad", label: "Glücksrad", kurz: "Rad", worte: "drehen gratis täglich" },
-  { id: "automat", label: "Spielautomat", kurz: "Automat", worte: "slots einarmiger bandit einsatz" },
   { id: "sammlung", label: "Sammlung", worte: "ausrüsten designs mochi fell hut effekte klänge titel statistik" },
   { id: "konten", label: "Konten", recht: "glitzer_lesen", worte: "glitzer aufladen abziehen verwaltung accounts guthaben spielstand" },
 ];
 
-const bx = { konten: { zeit: 0 }, laeuft: false, frisch: false, einsatz: 25, radWinkel: 0, letzteBox: null, automatText: "" };
+const bx = { konten: { zeit: 0 }, laeuft: false, frisch: false, letzteBox: null };
 
 const bxTon = (name) => { if (typeof kawaiiTon === "function") kawaiiTon(name, { trotzdem: typeof kawaiiToeneAn === "function" && kawaiiToeneAn() }); };
 const bxBewegung = () => typeof animationenAn !== "function" || animationenAn();
@@ -84,7 +81,7 @@ function bxSeite(route) {
   const aktiv = aktiverReiter("boxen", route.id);
   const s = schatz();
   const titel = schatzTitel();
-  const inhalt = { "": bxTabBoxen, rad: bxTabRad, automat: bxTabAutomat, sammlung: bxTabSammlung, konten: bxTabKonten }[aktiv ? aktiv.id : ""] || bxTabBoxen;
+  const inhalt = { "": bxTabBoxen, sammlung: bxTabSammlung, konten: bxTabKonten }[aktiv ? aktiv.id : ""] || bxTabBoxen;
   return html`
     <div class="page bx-seite">
       <div class="page-head">
@@ -137,92 +134,10 @@ function bxTabBoxen() {
       <h2>So sammelst du Glitzer ✦</h2>
       <ul class="bx-liste">
         <li><b>🎁 Tagesbonus</b> jeden Tag – Serie bis Tag 7 (+500 ✦ und eine Gratis-Box)</li>
-        <li><b>🎡 Glücksrad</b> einmal am Tag gratis drehen</li>
         <li><b>💛 Glücksherzen</b> fangen (+25 ✦), <b>Sticker</b> freischalten (+40 ✦)</li>
         <li><b>🐰 Mochi</b> streicheln und füttern, <b>Freunde</b> anklicken</li>
         <li><b>📁 Arbeiten</b>: Seitenwechsel, etwas anlegen (+15 ✦), Rechnung bezahlt (+20 ✦), Nigel fertig (+5 ✦) – im Kawaii-Modus, bis 400 ✦ am Tag</li>
-        <li><b>🎰 Spielautomat</b> – mit etwas Glück</li>
       </ul>
-    </section>`;
-}
-
-const RAD_FELDER = [
-  { text: "25 ✦", glitzer: 25, w: 24, farbe: "#ffd6ea" },
-  { text: "🎁 Holz", gutschein: "holz", w: 12, farbe: "#e8dcff" },
-  { text: "50 ✦", glitzer: 50, w: 22, farbe: "#d4f5ea" },
-  { text: "250 ✦", glitzer: 250, w: 8, farbe: "#fff0c2" },
-  { text: "75 ✦", glitzer: 75, w: 14, farbe: "#ffd6ea" },
-  { text: "🍬 Bonbon", gutschein: "bonbon", w: 5, farbe: "#e8dcff" },
-  { text: "100 ✦", glitzer: 100, w: 14, farbe: "#d4f5ea" },
-  { text: "💰 1000", glitzer: 1000, w: 1, farbe: "#ffd36b", jackpot: true },
-];
-const RAD_PREIS = 60;
-function bxRadSvg() {
-  const cx = 160, cy = 160, r = 150;
-  const p = (grad, rr = r) => { const a = (grad * Math.PI) / 180; return `${(cx + rr * Math.sin(a)).toFixed(2)} ${(cy - rr * Math.cos(a)).toFixed(2)}`; };
-  const felder = RAD_FELDER.map((f, i) => {
-    const a0 = i * 45 - 22.5, a1 = i * 45 + 22.5;
-    return `<path d="M${cx} ${cy}L${p(a0)}A${r} ${r} 0 0 1 ${p(a1)}Z" fill="${f.farbe}" stroke="#fff" stroke-width="3"/>
-      <text transform="rotate(${i * 45} ${cx} ${cy})" x="${cx}" y="${cy - r * 0.66}" text-anchor="middle" dominant-baseline="middle" class="${f.jackpot ? "jackpot" : ""}">${f.text}</text>`;
-  }).join("");
-  const lichter = Array.from({ length: 16 }, (_, i) => `<circle class="bx-rad-licht" cx="${p(i * 22.5, r + 6).split(" ")[0]}" cy="${p(i * 22.5, r + 6).split(" ")[1]}" r="4" style="animation-delay:${(i % 2) * 0.4}s"/>`).join("");
-  return new SafeHtml(`<svg class="bx-rad" viewBox="0 0 320 340" aria-hidden="true">
-    <circle cx="${cx}" cy="${cy}" r="${r + 10}" class="bx-rad-rand"/>${lichter}
-    <g class="bx-rad-scheibe" style="transform:rotate(${bx.radWinkel}deg)">${felder}</g>
-    <circle cx="${cx}" cy="${cy}" r="24" class="bx-rad-mitte"/><text x="${cx}" y="${cy + 1}" text-anchor="middle" dominant-baseline="middle" class="bx-rad-herz">♥</text>
-    <path class="bx-rad-zeiger" d="M160 30l-14-26h28z"/>
-  </svg>`);
-}
-function bxTabRad() {
-  const s = schatz();
-  const gratis = !!s.rad_gratis;
-  return html`
-    <section class="card bx-rad-karte">
-      <div class="bx-rad-buehne">${bxRadSvg()}</div>
-      <div class="bx-rad-seite">
-        <h2>Glücksrad</h2>
-        <p class="muted">Einmal am Tag gratis drehen. Danach kostet jede Drehung ${RAD_PREIS} ✦.</p>
-        <button class="btn primary gross" data-action="bx-rad" ${!gratis && s.glitzer < RAD_PREIS ? "disabled" : ""}>${gratis ? "🎡 Gratis drehen!" : `🎡 Drehen · ${RAD_PREIS} ✦`}</button>
-        <p class="bx-rad-text" aria-live="polite">${bx.radText || ""}</p>
-        <ul class="bx-liste small"><li>Glitzer von 25 bis 250 ✦</li><li>Gutscheine für eine Holzkiste oder Bonbon-Box</li><li><b>Jackpot: 1000 ✦</b></li></ul>
-      </div>
-    </section>`;
-}
-
-const AUTOMAT = [
-  { z: "🥕", w: 30, x3: 3 }, { z: "🍓", w: 25, x3: 5 }, { z: "💗", w: 20, x3: 8 }, { z: "⭐", w: 12, x3: 15 },
-  { z: "🎀", w: 8, x3: 25 }, { z: "💎", w: 4, x3: 50 }, { z: "🐰", w: 1, x3: 150 },
-];
-const AUTOMAT_EINSAETZE = [10, 25, 50, 100];
-function bxSymbol() {
-  let r = Math.random() * AUTOMAT.reduce((a, b) => a + b.w, 0);
-  for (const s of AUTOMAT) { if ((r -= s.w) <= 0) return s.z; }
-  return AUTOMAT[0].z;
-}
-function bxTabAutomat() {
-  const s = schatz();
-  if (!AUTOMAT_EINSAETZE.includes(bx.einsatz)) bx.einsatz = 25;
-  const walze = (i) => html`<div class="bx-walze" data-walze="${i}"><div class="bx-walze-band">${["🍓", (bx.letzteWalzen || ["🐰", "🐰", "🐰"])[i], "⭐"].map((z) => html`<span>${z}</span>`)}</div></div>`;
-  return html`
-    <section class="card bx-automat-karte">
-      <div class="bx-automat">
-        <div class="bx-automat-kopf">✦ MOCHI-SLOTS ✦</div>
-        <div class="bx-walzen">${walze(0)}${walze(1)}${walze(2)}<div class="bx-gewinnlinie" aria-hidden="true"></div></div>
-        <p class="bx-automat-text" aria-live="polite">${bx.automatText || "Viel Glück! 🍀"}</p>
-        <div class="bx-automat-unten">
-          <div class="seg-tabs" role="group" aria-label="Einsatz">${AUTOMAT_EINSAETZE.map((e) => html`<button type="button" class="seg-tab ${bx.einsatz === e ? "active" : ""}" aria-pressed="${bx.einsatz === e}" data-action="bx-einsatz" data-wert="${e}" ${s.glitzer < e ? "disabled" : ""}>${e} ✦</button>`)}</div>
-          <button class="btn primary gross bx-hebel" data-action="bx-hebel" ${s.glitzer < bx.einsatz ? "disabled" : ""}>Hebel ziehen!</button>
-        </div>
-      </div>
-      <div class="bx-gewinntabelle">
-        <h2>Gewinne</h2>
-        <table class="bx-tabelle"><tbody>
-          ${[...AUTOMAT].reverse().map((a) => html`<tr><td>${a.z}${a.z}${a.z}</td><td>${a.x3}×</td></tr>`)}
-          <tr><td>🐰🐰 + ?</td><td>10×</td></tr>
-          <tr><td class="text">zwei gleiche</td><td>1,5×</td></tr>
-        </tbody></table>
-        <p class="small muted">Gewinn = Einsatz × Faktor. Gespielt: ${s.stats.slots || 0} · gewonnen: ${glitzerText(s.stats.slotsGewinn || 0)} ✦</p>
-      </div>
     </section>`;
 }
 
@@ -263,7 +178,6 @@ function bxTabSammlung() {
         <div><dt>Legendär / Mythisch</dt><dd>${s.stats.legendaer || 0} / ${s.stats.mythisch || 0}</dd></div>
         <div><dt>Glitzer verdient</dt><dd>${glitzerText(s.stats.verdient || 0)} ✦</dd></div>
         <div><dt>Glitzer ausgegeben</dt><dd>${glitzerText(s.stats.ausgegeben || 0)} ✦</dd></div>
-        <div><dt>Glücksrad gedreht</dt><dd>${s.stats.rad || 0}</dd></div>
       </dl>
     </section>
     ${["design", "fell", "hut", "effekt", "klick", "titel", "freund", "sticker"].map(gruppe)}`;
@@ -337,7 +251,7 @@ function bxTabKonten() {
 }
 
 VIEWS.boxen = (route) => { bx.frisch = true; return bxSeite(route); };
-// Dauerhaft: Während Rad oder Automat laufen, zeichnen Live-Updates die Seite nicht neu
+// Dauerhaft: Während eine Box aufgeht, zeichnen Live-Updates die Seite nicht neu
 VIEWS.boxen.dauerhaft = true;
 VIEWS.boxen.aktualisieren = (route) => {
   if (bx.frisch) { bx.frisch = false; return; }
@@ -530,121 +444,6 @@ function bxEnthuellen(buehne, ergebnisse, box) {
   }
 }
 
-// ---------- Glücksrad ----------
-async function bxRadDrehen() {
-  if (bx.laeuft) return;
-  const scheibe = document.querySelector(".bx-rad-scheibe");
-  const knopf = document.querySelector("[data-action='bx-rad']");
-  if (!scheibe) return;
-  bx.laeuft = true;
-  if (knopf) knopf.disabled = true;
-  let antwort;
-  try { antwort = await schatzRpc("kawaii_rad"); }
-  catch (e) { bx.laeuft = false; if (knopf) knopf.disabled = false; toast(e.message, "error"); return; }
-  const idx = Number(antwort.feld) || 0;
-  const start = bx.radWinkel;
-  const rest = (((-idx * 45 - start) % 360) + 360) % 360;
-  const ende = start + 360 * 6 + rest + kwZufall(-16, 16);
-  const dauer = bxBewegung() ? 5200 : 400;
-  bxTon("hebel");
-  const anim = scheibe.animate([{ transform: `rotate(${start}deg)` }, { transform: `rotate(${ende}deg)` }],
-    { duration: dauer, easing: "cubic-bezier(0.15, 0.85, 0.15, 1)", fill: "forwards" });
-  let letztes = -1;
-  let dreht = true;
-  const zeiger = document.querySelector(".bx-rad-zeiger");
-  const tick = () => {
-    if (!dreht) return;
-    const m = new DOMMatrixReadOnly(getComputedStyle(scheibe).transform);
-    const winkel = (Math.atan2(m.b, m.a) * 180) / Math.PI;
-    const feld = Math.round(((((-winkel) % 360) + 360) % 360) / 45) % 8;
-    if (feld !== letztes) {
-      letztes = feld;
-      bxTon("klack");
-      if (zeiger) { zeiger.classList.remove("wippt"); void zeiger.getBoundingClientRect(); zeiger.classList.add("wippt"); }
-    }
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-  await anim.finished.catch(() => {});
-  dreht = false;
-  bx.radWinkel = ende % 360;
-  bx.laeuft = false;
-  const f = RAD_FELDER[idx];
-  if (f.glitzer) { schatzPlus(`+${glitzerText(f.glitzer)} ✦`); bx.radText = f.jackpot ? "💰 JACKPOT! +1000 ✦" : `Gewonnen: +${f.glitzer} ✦`; }
-  else bx.radText = `Gewonnen: ein Gutschein für die ${BOXEN.find((b) => b.id === f.gutschein).name}! 🎟️`;
-  if (f.jackpot) {
-    bxTon("jackpot");
-    bxKonfetti(130, null, ["#ffd36b", "#ffb703", "#ff8cc6"]);
-    bxKonfetti(30, ["🪙", "💰", "✦"]);
-    if (typeof kawaiiSticker === "function") kawaiiSticker("jackpot");
-    bxMochi("JACKPOT!!! 💰💰💰", 4500);
-  } else {
-    bxTon(f.gutschein ? "enthuell_selten" : "enthuell_ungewoehnlich");
-    bxKonfetti(30);
-  }
-  render();
-}
-
-// ---------- Spielautomat ----------
-async function bxAutomat() {
-  if (bx.laeuft) return;
-  const einsatz = bx.einsatz;
-  bx.laeuft = true;
-  let antwort;
-  try { antwort = await schatzRpc("kawaii_automat", { p_einsatz: einsatz }); }
-  catch (e) { bx.laeuft = false; toast(e.message, "error"); return; }
-  const ergebnis = antwort.walzen;
-  const walzen = [...document.querySelectorAll(".bx-walze")];
-  const hebel = document.querySelector(".bx-hebel");
-  if (hebel) { hebel.disabled = true; hebel.classList.add("gezogen"); }
-  document.querySelector(".bx-automat-text").textContent = "Dreht … 🎰";
-  bxTon("hebel");
-  const hoehe = walzen[0] ? walzen[0].querySelector("span").offsetHeight : 64;
-  const schnell = !bxBewegung();
-  const rattern = setInterval(() => bxTon("ratter"), 75);
-  const stopps = walzen.map((w, i) => {
-    const band = w.querySelector(".bx-walze-band");
-    const n = 24 + i * 6;
-    const symbole = Array.from({ length: n }, () => bxSymbol());
-    symbole[n - 2] = ergebnis[i];
-    band.innerHTML = symbole.map((z) => `<span>${z}</span>`).join("");
-    const weg = (n - 3) * hoehe;
-    const a = band.animate([{ transform: "translateY(0)" }, { transform: `translateY(${-weg}px)` }],
-      { duration: schnell ? 300 + i * 100 : 1300 + i * 520, easing: "cubic-bezier(0.25, 0.1, 0.2, 1.08)", fill: "forwards" });
-    return a.finished.then(() => { bxTon("stopp"); w.classList.add("steht"); }).catch(() => {});
-  });
-  await Promise.all(stopps);
-  clearInterval(rattern);
-  bx.letzteWalzen = ergebnis;
-  // Auswertung kommt vom Server
-  const faktor = Number(antwort.faktor) || 0;
-  const gewinn = Number(antwort.gewinn) || 0;
-  const drei = ergebnis[0] === ergebnis[1] && ergebnis[1] === ergebnis[2] ? ergebnis[0] : null;
-  if (gewinn > 0) schatzPlus(`+${glitzerText(gewinn)} ✦`);
-  bx.laeuft = false;
-  if (drei === "🐰") {
-    bx.automatText = `🐰🐰🐰 MOCHI-JACKPOT! +${glitzerText(gewinn)} ✦`;
-    bxTon("jackpot");
-    bxKonfetti(150);
-    bxKonfetti(40, ["🐰", "🥕", "✦", "♥"]);
-    if (typeof kawaiiParty === "function") kawaiiParty(8);
-    if (typeof kawaiiSticker === "function") kawaiiSticker("jackpot");
-    bxMochi("Das bin ja ICH! Dreimal! JACKPOT! 🐰✨", 4500);
-  } else if (faktor >= 8) {
-    bx.automatText = `${ergebnis.join("")} Großer Gewinn! +${glitzerText(gewinn)} ✦`;
-    bxTon("enthuell_legendaer");
-    bxKonfetti(70, ["🪙", "✦", "★"]);
-  } else if (gewinn > 0) {
-    bx.automatText = `${ergebnis.join("")} Gewonnen: +${glitzerText(gewinn)} ✦`;
-    bxTon("kaching");
-    bxKonfetti(18, ["🪙", "✦"]);
-  } else {
-    bx.automatText = `${ergebnis.join("")} Leider nichts – nochmal? 🍀`;
-    bxTon("niete");
-  }
-  render();
-}
-
 // ---------- Aktionen ----------
 Object.assign(ACTIONS, {
   "bx-konten-neu": () => bxKontenLaden(true),
@@ -696,9 +495,6 @@ Object.assign(ACTIONS, {
     bxMochi(b.serie > 1 ? `${b.serie} Tage am Stück! Du bist toll ♡` : "Schön, dass du da bist! ✦", 3200);
     render();
   },
-  "bx-rad": () => bxRadDrehen(),
-  "bx-einsatz": (d) => { bx.einsatz = Number(d.wert) || 25; render(); },
-  "bx-hebel": () => bxAutomat(),
   "bx-ausruesten": async (d, el) => {
     try { if (!(await schatzAusruesten(d.id))) return; } catch (e) { toast(e.message, "error"); return; }
     const an = Object.values(schatz().aus).includes(d.id);

@@ -4,9 +4,9 @@
 //
 //  Reiner Zeitvertreib ohne echtes Geld: Glitzer (✦) gibt es fürs Benutzen
 //  der Website (Tagesbonus, Glücksherzen, Sticker, Mochi, Seitenwechsel,
-//  Anlegen …) und in den Spielen. Damit öffnet man Überraschungsboxen.
+//  Anlegen …). Damit öffnet man Überraschungsboxen.
 //  Spielstand liegt nur in der Datenbank (kawaii_schatz). Seit Update 32 rechnet
-//  ausschließlich der Server: Boxen, Rad, Automat, Bonus, Verdienen, Ausrüsten
+//  ausschließlich der Server: Boxen, Bonus, Verdienen, Ausrüsten
 //  sind Datenbankfunktionen (würfeln, prüfen, begrenzen). Der Browser zeigt nur an.
 //  Aufladungen der Verwaltung (Recht „glitzer_schreiben“) wirken sofort.
 //
@@ -140,11 +140,11 @@ const belohnung = (id) => BELOHNUNGEN.find((b) => b.id === id) || null;
 const TAGESBONUS = [50, 80, 120, 160, 220, 300, 500];
 
 // ---------- Spielstand: kommt vom Server (Update 32) ----------
-// Der Browser rechnet nichts mehr selbst: Jede Änderung (Box, Rad, Automat,
+// Der Browser rechnet nichts mehr selbst: Jede Änderung (Box,
 // Bonus, Verdienen, Ausrüsten) ist ein Aufruf einer Datenbankfunktion, die würfelt,
 // prüft und den neuen Stand zurückgibt. Hier liegt nur die Anzeige-Kopie.
 const SCHATZ_LEER = () => ({ glitzer: 0, besitz: {}, aus: {}, gutscheine: {}, stats: {}, mitleid: 0, willkommen: true, sticker: [],
-  bonus_offen: false, bonus_serie: 0, bonus_naechster: 1, rad_gratis: false, passiv_heute: 0 });
+  bonus_offen: false, bonus_serie: 0, bonus_naechster: 1, passiv_heute: 0 });
 let schatzCache = SCHATZ_LEER();
 let schatzNutzer = null;
 let schatzDbBereit = false;

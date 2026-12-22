@@ -241,7 +241,7 @@ function cmdAktionen() {
     { titel: "Tastenkürzel anzeigen", sub: "Alle Abkürzungen auf einen Blick", kbd: "?", icon: "tastatur", los: () => tastenkuerzelZeigen() },
     { titel: "Design umschalten", sub: "Hell / Dunkel", icon: "einstellungen", los: () => ACTIONS["theme-umschalten"]() },
     { titel: "Kawaii-Modus ♡", sub: "An / aus – Pastell, Herzchen und Mochi", icon: "herz", los: () => ACTIONS["kawaii-umschalten"]({}) },
-    { titel: "Glücksboxen ✦", sub: "Überraschungsboxen, Glücksrad, Spielautomat, Designs", icon: "boxen", los: () => go("boxen") },
+    { titel: "Glücksboxen ✦", sub: "Überraschungsboxen, Sammlung, Designs", icon: "boxen", los: () => go("boxen") },
     { titel: "Mein Profil bearbeiten", sub: "Anzeigename, Telefon, Anrede", icon: "profil", nurBeiSuche: true, los: () => ACTIONS["profil-bearbeiten"]({}) },
     { titel: "Charakter wechseln", sub: "Charaktere verwalten", icon: "wechseln", nurBeiSuche: true, los: () => ACTIONS["charakter-menue"]({}) },
   ];

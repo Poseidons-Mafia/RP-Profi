@@ -47,10 +47,12 @@ const KAWAII_STICKER = [
   { id: "erstebox", emoji: "🎁", name: "Auspacken!", text: "Die erste Glücksbox geöffnet", tipp: "Schau mal in die Glücksboxen." },
   { id: "boxsammler", emoji: "🗃️", name: "Kistenstapler", text: "50 Glücksboxen geöffnet", tipp: "Öffne 50 Glücksboxen." },
   { id: "mythfund", emoji: "🌈", name: "Mythischer Fund", text: "Etwas Mythisches gezogen", tipp: "Das Seltenste vom Seltenen …" },
-  { id: "jackpot", emoji: "🎰", name: "Jackpot!", text: "Den Jackpot geknackt", tipp: "Glücksrad oder Spielautomat – ganz oben gewinnen." },
+  { id: "jackpot", emoji: "🎰", name: "Jackpot!", text: "Den Jackpot geknackt", tipp: "", alt: true },
   { id: "glueckstag", emoji: "📅", name: "Treue Seele", text: "7 Tage Tagesbonus am Stück", tipp: "Hol dir eine Woche lang jeden Tag den Tagesbonus." },
   { id: "sammler", emoji: "🏆", name: "Sammelfieber", text: "20 Sticker gesammelt", tipp: "Sammle 20 Sticker." },
 ];
+// Sticker mit „alt“ gibt es nicht mehr zu holen – sichtbar nur noch für alle, die sie schon haben
+const kawaiiStickerSichtbar = (hat) => KAWAII_STICKER.filter((s) => !s.alt || hat.includes(s.id));
 
 function kawaiiStickerListe() {
   try { const l = JSON.parse(localStorage.getItem(KAWAII_STICKER_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch { return []; }
@@ -74,7 +76,7 @@ function kawaiiSticker(id) {
     kwStickerEl.href = "#/einstellungen";
     document.body.append(kwStickerEl);
   }
-  kwStickerEl.innerHTML = `<span class="kw-sticker-bild"></span><span><small>Neuer Sticker! (${liste.length}/${KAWAII_STICKER.length})</small><strong></strong></span>`;
+  kwStickerEl.innerHTML = `<span class="kw-sticker-bild"></span><span><small>Neuer Sticker! (${liste.length}/${kawaiiStickerSichtbar(liste).length})</small><strong></strong></span>`;
   kwStickerEl.querySelector(".kw-sticker-bild").textContent = s.emoji;
   kwStickerEl.querySelector("strong").textContent = s.name;
   kwStickerEl.title = s.text;
@@ -431,13 +433,14 @@ function kawaiiStickerAlbum() {
   const ueberraschungen = kawaiiUeberraschungenAn();
   const knopf = (wert, label) => html`<button type="button" class="seg-tab ${(ueberraschungen ? "an" : "aus") === wert ? "active" : ""}" aria-pressed="${(ueberraschungen ? "an" : "aus") === wert}"
     data-action="kawaii-ueberraschungen" data-wert="${wert}">${label}</button>`;
-  const anzahlHat = KAWAII_STICKER.filter((s) => hat.includes(s.id)).length;
+  const sichtbar = kawaiiStickerSichtbar(hat);
+  const anzahlHat = sichtbar.filter((s) => hat.includes(s.id)).length;
   return html`
     <h3 class="section-title">Überraschungen</h3>
     <div class="seg-tabs" role="group" aria-label="Überraschungen">${knopf("aus", "Aus")}${knopf("an", "An ✧")}</div>
     <p class="small muted">Ab und zu laufen Piepi, Tofu, Familie Quak, Schnecki und Flausch vorbei, und Glücksherzen steigen auf. Anklicken lohnt sich!</p>
-    <h3 class="section-title">Stickeralbum <span class="kw-album-zahl">${anzahlHat}/${KAWAII_STICKER.length}</span></h3>
-    <div class="kw-album">${KAWAII_STICKER.map((s) => {
+    <h3 class="section-title">Stickeralbum <span class="kw-album-zahl">${anzahlHat}/${sichtbar.length}</span></h3>
+    <div class="kw-album">${sichtbar.map((s) => {
       const da = hat.includes(s.id);
       return html`<button type="button" class="kw-sticker ${da ? "hat" : "fehlt"}" data-action="kawaii-sticker" data-id="${s.id}" title="${da ? s.text : s.tipp}">
         <span class="kw-sticker-bild">${da ? s.emoji : "?"}</span><span class="kw-sticker-name">${da ? s.name : "???"}</span></button>`;

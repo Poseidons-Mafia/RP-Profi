@@ -1,6 +1,6 @@
 /* =============================================================
    Wiwang Law – Glücksboxen ✦ (js/boxen.js, js/kawaii-schatz.js)
-   Seltenheiten, Boxen, Bühne mit Gewinnband, Glücksrad, Spielautomat,
+   Seltenheiten, Boxen, Bühne mit Gewinnband,
    Sammlung, Glitzer-Anzeige in der Kopfzeile. Layer „kawaii“.
    ============================================================= */
 
@@ -198,47 +198,8 @@
   .bx-swatch { display: inline-block; width: 1.3em; height: 1.3em; border-radius: 30%; background: linear-gradient(135deg, var(--f1), var(--f2)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7), 0 2px 6px rgba(0, 0, 0, 0.2); vertical-align: middle; }
   .bx-fellchen { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, var(--f1) 55%, var(--f2)); font-size: 0.8em; }
 
-  /* ---------- Glücksrad ---------- */
-  .bx-rad-karte { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: center; }
-  .bx-rad-buehne { width: min(380px, 100%); }
-  .bx-rad { width: 100%; height: auto; overflow: visible; }
-  .bx-rad-rand { fill: #ff8cc6; stroke: #fff; stroke-width: 4; filter: drop-shadow(0 8px 18px rgba(214, 69, 143, 0.4)); }
-  .bx-rad-licht { fill: #fff3b0; }
-  .bx-rad-scheibe { transform-box: view-box; transform-origin: 160px 160px; }
-  .bx-rad text { font: 900 15px/1 var(--font-sans); fill: #4a2a44; }
-  .bx-rad text.jackpot { fill: #8a5d00; font-size: 16px; }
-  .bx-rad-mitte { fill: #fff; stroke: #ff8cc6; stroke-width: 5; }
-  .bx-rad .bx-rad-herz { fill: #ff6fb0; font-size: 22px; }
-  .bx-rad-zeiger { fill: #ff4f9a; stroke: #fff; stroke-width: 3; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 0; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25)); }
-  .bx-rad-seite { flex: 1; min-width: 240px; max-width: 420px; }
-  .bx-rad-text { min-height: 1.5em; font-weight: 900; font-size: 1.15rem; color: var(--brand-text); }
-  .btn.gross { min-height: 50px; padding: 0 26px; font-size: 1.05rem; }
-
-  /* ---------- Spielautomat ---------- */
-  .bx-automat-karte { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; }
-  .bx-automat {
-    width: min(460px, 100%); padding: 18px; border-radius: 28px;
-    background: linear-gradient(180deg, #ff8cc6, #b69cff); box-shadow: 0 12px 30px -10px rgba(155, 81, 255, 0.7), inset 0 0 0 4px rgba(255, 255, 255, 0.5);
-    display: flex; flex-direction: column; gap: 14px; align-items: center;
-  }
-  .bx-automat-kopf { padding: 6px 18px; border-radius: 999px; background: #4a2a44; color: #ffe066; font-weight: 900; letter-spacing: 0.12em; box-shadow: 0 0 14px rgba(255, 224, 102, 0.6); }
-  .bx-walzen { position: relative; display: flex; gap: 10px; padding: 12px; border-radius: 18px; background: #fff; box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.15); }
-  .bx-walze { width: 92px; height: calc(var(--sym, 72px) * 3); overflow: hidden; border-radius: 12px; background: linear-gradient(180deg, #f3e8ff, #fff 30%, #fff 70%, #f3e8ff); }
-  .bx-walze-band { display: flex; flex-direction: column; }
-  .bx-walze-band span { height: var(--sym, 72px); display: grid; place-items: center; font-size: 2.6rem; line-height: 1; }
-  .bx-gewinnlinie { position: absolute; left: 6px; right: 6px; top: 50%; height: 3px; translate: 0 -50%; background: rgba(255, 79, 154, 0.55); border-radius: 3px; pointer-events: none; }
-  .bx-automat-text { margin: 0; min-height: 1.5em; color: #fff; font-weight: 900; font-size: 1.05rem; text-align: center; text-shadow: 0 1px 2px rgba(74, 42, 68, 0.5); }
-  .bx-automat-unten { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .bx-automat .seg-tabs { background: rgba(255, 255, 255, 0.5); }
-  .bx-gewinntabelle { min-width: 220px; }
-  .bx-tabelle { border-collapse: collapse; width: 100%; }
-  .bx-tabelle td { padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); }
-  .bx-tabelle td:first-child { font-size: 1.15rem; letter-spacing: 0.1em; }
-  .bx-tabelle td:last-child { text-align: right; font-weight: 900; color: var(--brand-text); }
-  .bx-tabelle td.text { font-size: 0.85rem; letter-spacing: 0; }
   /* Spielknöpfe haben eigene Symbole – kein zusätzliches ♡ davor */
   [data-kawaii] :is(.bx-seite, .bx-buehne) .btn.primary::before { content: none; }
-  @media (max-width: 600px) { .bx-walze { width: 74px; --sym: 60px; } .bx-walze-band span { font-size: 2.1rem; } }
 
   /* ---------- Sammlung ---------- */
   .bx-fortschritt .card-head strong { font-size: 1.1rem; }
@@ -291,10 +252,6 @@
       }
       .bx-bonus { animation: bx-bonus-glanz 3s ease-in-out infinite; background-size: 200% 100%; }
       .bx-bonus-bild { animation: bx-wackeln 0.25s ease-in-out infinite alternate; display: inline-block; }
-      .bx-rad-licht { animation: bx-licht 0.8s steps(1) infinite; }
-      .bx-rad-zeiger.wippt { animation: bx-zeiger 0.12s ease-out; }
-      .bx-hebel.gezogen { animation: bx-hebel 0.5s ease; }
-      .bx-walze.steht { animation: bx-walze-stopp 0.25s ease; }
       [data-kawaii] .kw-glitzer-pille.hops { animation: kw-jelly 0.5s ease; }
       [data-kawaii] .kw-glitzer-pille.bonus::after { animation: bx-wackeln 0.25s ease-in-out infinite alternate; }
     }
@@ -311,10 +268,6 @@
   @keyframes bx-gewinner { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1.06); } }
   @keyframes bx-mythos-glimmen { 0%, 100% { filter: drop-shadow(0 0 8px rgba(155, 81, 255, 0.5)); } 50% { filter: drop-shadow(0 0 18px rgba(255, 61, 154, 0.8)); } }
   @keyframes bx-bonus-glanz { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
-  @keyframes bx-licht { 50% { fill: #ff8cc6; } }
-  @keyframes bx-zeiger { 50% { transform: rotate(-14deg); } }
-  @keyframes bx-hebel { 30% { transform: translateY(6px) scale(0.96); } }
-  @keyframes bx-walze-stopp { 40% { transform: translateY(5px); } }
 }
 
 /* Konten (Verwaltung) */
