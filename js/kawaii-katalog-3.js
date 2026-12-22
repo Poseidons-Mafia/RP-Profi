@@ -186,7 +186,7 @@ album({ id: "musikzimmer", name: "Musikzimmer", emoji: "🎻", text: "Ruhezeiten
       ["mikrofon", "🎤", "Mikrofon", "Eins, zwei, Protest, eins, zwei."],
       ["tamburin", "🪘", "Bongo", "Klopf zurück, sie antwortet."],
       ["radio", "📻", "Küchenradio", "Spielt seit 1994 dieselben fünf Lieder."],
-      ["ohrwurm", "🪱", "Ohrwurm", "Na na na. Bitte sehr."],
+      ["ohrwurm", "👂", "Ohrwurm", "Na na na. Bitte sehr.", "🪱"],
       ["kopfhoerer", "🎧", "Kopfhörer", "Bedeutet: „Ich höre dich nicht.“ Auch ohne Musik."],
       ["triangel", "🔺", "Triangel", "Ein Einsatz pro Sinfonie. Den verpasst man."],
     ],

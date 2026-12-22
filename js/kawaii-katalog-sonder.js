@@ -23,7 +23,7 @@ album({ id: "fahndung", name: "Fahndungsliste", emoji: "🚨", grad: "fluechtig"
       ["kuckuck", "🐦", "Kuckuck aus der Uhr", "Taucht auf, ruft seinen Namen, verschwindet.", { zeit: { min: [0, 6] } }],
       ["schnapszahl", "🕚", "11:11 Uhr", "Schnell, wünsch dir was!", { zeit: { std: [11, 12], min: [11, 21] } }],
       ["fuenfvorzwoelf", "🕦", "Fünf vor zwölf", "Für alle, die Fristen als Nervenkitzel verstehen.", { zeit: { std: [11, 12], min: [50, 60] } }],
-      ["montag", "🥱", "Das Montagsmonster", "Frisst gute Laune zum Frühstück.", { zeit: { tage: [1] } }],
+      ["montag", "🥱", "Das Montagsmonster", "Frisst gute Laune zum Frühstück.", { mit: "📅", zeit: { tage: [1] } }],
       ["dienstag", "🦡", "Dienstagsdachs", "Gräbt sich durch die Woche.", { zeit: { tage: [2] } }],
       ["bergfest", "🐐", "Bergfestziege", "Steht mittwochs ganz oben und meckert ins Tal.", { zeit: { tage: [3] } }],
       ["donnerstag", "⚡", "Donnerstagsdonner", "Kracht einmal, dann ist fast Wochenende.", { mit: "📅", zeit: { tage: [4] } }],
