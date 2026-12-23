@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script>if (location.pathname.endsWith('/propulsion')) document.write('<base href="/propulsion/">')</script>
+<title>Propulsion</title>
+<meta name="claude:search" content="Propulsion ist ein 3D-Parkour-Spiel in der Third-Person-Ansicht für den Browser. Man rennt und springt über die Dächer einer Low-Poly-Stadt und jagt die eigene Bestzeit. Eine Cyborg-Hand, die man mit der Maus steuert, schießt nach unten und schubst die Figur per Rückstoß über Schluchten und auf Türme. Freerunning, Rocket Jump, Mirror's-Edge-artig, third person parkour platformer, mit Tastatur, Maus oder Touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100,500;0,100,700;1,125,900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#14303b;--paper:#fff6e9;--red:#d93a26;--sun:#ffc22e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#f3b584;color:var(--ink);font:500 16px/1.5 Archivo,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+#menu{position:fixed;inset:0;display:flex;align-items:center;padding:24px max(6vw,20px);overflow:auto;pointer-events:none}
+#card{pointer-events:auto;width:min(480px,100%);background:var(--paper);padding:28px;border-radius:6px;margin-block:auto}
+h1{font:italic 900 clamp(38px,6vw,52px)/1.05 Archivo,Impact,sans-serif;font-stretch:125%;margin:0 0 10px;font-variant-numeric:tabular-nums}
+p{margin:0 0 18px}
+#start{width:100%;min-height:54px;background:var(--red);color:#fff;font-weight:700;font-size:18px;border-radius:4px}
+#start:hover{background:#bd2e1c}#start:disabled{background:#8a9a9d;cursor:default}
+#row{display:flex;gap:18px;align-items:center;margin-top:8px;flex-wrap:wrap}
+#row button{background:none;padding:0;text-decoration:underline;text-underline-offset:4px}
+#chosen{border-top:2px solid rgb(20 48 59/.2);padding-top:12px;margin-bottom:14px}
+#chosen b{display:block;font-size:20px;line-height:1.3}
+#choose,#next{width:100%;min-height:48px;margin-top:8px;background:var(--ink);color:var(--paper);font-weight:700;border-radius:4px}
+#choose{background:none;color:var(--ink);border:2px solid var(--ink)}#choose:hover{background:var(--ink);color:var(--paper)}
+#sl{display:flex;align-items:center;gap:14px;min-height:44px}#sens{flex:1;height:44px;margin:0;accent-color:var(--red)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:8px 0 0;font-size:15px}
+summary{min-height:44px;line-height:44px;cursor:pointer;font-weight:700}#keys dl{margin-top:0}
+dt{font-weight:700}dd{margin:0}
+.touch .kb,body:not(.touch) .tc{display:none}
+
+#picker{position:fixed;inset:0;background:var(--paper);padding:clamp(16px,3.5vh,40px) max(20px,calc(50vw - 600px));display:grid;grid-template:auto minmax(0,1fr)/220px minmax(0,1fr);grid-template-areas:"top top" "cats cat";gap:14px 36px}
+#picker header{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:16px}
+#picker h1{margin:0;font-size:clamp(28px,5vw,46px)}
+#back{flex:none;background:none;border:2px solid var(--ink);border-radius:4px;padding:0 18px;font-weight:700}#back:hover{background:var(--ink);color:var(--paper)}
+#cats{grid-area:cats;display:flex;flex-direction:column;gap:4px;overflow:auto}
+#cats button{flex:none;background:none;text-align:left;font-weight:700;font-size:18px;padding:0 14px;border-radius:4px;white-space:nowrap}
+#cats button:hover{background:rgb(20 48 59/.1)}#cats [aria-pressed=true],#cats [aria-pressed=true]:hover{background:var(--ink);color:var(--paper)}
+#cats button:focus-visible{outline-offset:-3px;outline-color:var(--red)}
+#cat{grid-area:cat;overflow:auto;padding:0 5px 5px}#cat h2{margin:0;font-size:24px;line-height:1.3}#cat p{margin:0}
+#catTraits{display:grid;grid-template-columns:1fr 1fr;gap:2px 34px;margin:8px 0 14px;padding-left:18px;font-size:15px;line-height:1.4}#catTraits li::marker{color:var(--red)}
+#cards{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;gap:16px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:2px 10px;padding:0 0 12px;text-align:left;border-radius:6px;overflow:hidden;background:#fff;box-shadow:0 0 0 2px rgb(20 48 59/.16)}
+button.card:hover{box-shadow:0 0 0 3px var(--ink)}.card[aria-current]{box-shadow:0 0 0 4px var(--red)}
+.card img{grid-column:1/-1;width:100%;height:clamp(96px,20vh,260px);object-fit:cover;display:block;margin-bottom:8px;background:var(--ink)}
+.card b{font-size:19px;line-height:1.25;padding-left:14px}.card time{grid-area:2/2;padding-right:14px;font-size:15px;line-height:24px;font-variant-numeric:tabular-nums}
+.card span{grid-column:1/-1;padding:0 14px;font-size:15px;line-height:1.35}
+.soon{display:flex;align-items:center;justify-content:center;min-height:calc(clamp(96px,20vh,260px) + 78px);padding:0;font-weight:700;background:none;box-shadow:none;border:2px dashed rgb(20 48 59/.35);color:rgb(20 48 59/.72)}
+
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;color:#fff;text-shadow:0 1px 3px rgb(20 48 59/.75)}
+.playing #hud{opacity:1}
+#time{position:absolute;top:12px;left:0;right:0;text-align:center;font:italic 900 clamp(40px,5vw,64px)/1.1 Archivo,Impact,sans-serif;font-stretch:125%;font-variant-numeric:tabular-nums;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill}
+#hud.wait #time{opacity:.7}
+#times{position:absolute;top:14px;left:20px;display:grid;grid-template-columns:auto auto;gap:0 12px;margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#times.new #hudLast,#times.record dd{animation:mark 1.6s}
+@keyframes mark{0%,60%{color:#35f0ff;transform:scale(1.18);transform-origin:0 50%}}
+#pause{position:absolute;top:10px;right:16px;pointer-events:auto;background:var(--paper);color:var(--ink);padding:0 16px;border-radius:4px;font-weight:700;text-shadow:none}
+body:not(.touch) #pause{display:none}
+#toast{position:absolute;top:max(22%,152px);left:0;right:0;text-align:center;font:italic 900 34px/1.1 Archivo,Impact,sans-serif;opacity:0;transition:opacity .25s}
+#toast.on{opacity:1}#toast.good{color:#d8ffb0}#toast.bad{color:#ffd0c4}
+body.playing:not(.touch) #view{cursor:none}
+#focus{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 0 5px #35f0ff,inset 0 0 90px rgb(53 240 255/.55)}
+.medal{display:inline-block;width:1em;height:1.333em;flex:none}.medal svg{display:block;width:100%;height:100%;overflow:visible}
+#medalNow{position:absolute;top:66px;left:20px;display:grid;gap:2px;font-weight:700;font-variant-numeric:tabular-nums}
+#medalNow span:not(.medal){display:flex;align-items:center;gap:8px}#medalNow span:empty{display:none}#medalNow .medal{font-size:18px}
+#goals{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:0 0 14px;padding:0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}#goals li{display:flex;align-items:center;gap:6px}#goals .medal{font-size:18px}
+#golds{flex:none;margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;white-space:nowrap}#golds .medal{font-size:20px}
+.card{position:relative}.card .medals{position:absolute;top:8px;right:8px;display:flex;gap:7px;padding:5px 8px;background:var(--paper);border-radius:4px;font-size:18px}.card .medal{padding:0}.card .off{color:rgb(20 48 59/.5)}
+#toast.award{display:flex;flex-direction:column;align-items:center;gap:10px}#toast.award .medal{font-size:64px;animation:drop .5s cubic-bezier(.2,1.5,.4,1)}
+#toast.award>span:last-child{-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:none}#toast.gold{color:#ffd95e}#toast.mint{color:#9dffd9;font-size:44px}#toast.mint .medal{font-size:110px;animation:spin 1.1s cubic-bezier(.2,.9,.3,1)}
+#mint{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,transparent 35%,rgb(90 255 190/.75));box-shadow:inset 0 0 0 8px #7dffcb}#mint.on{animation:glow 4.5s ease-out}
+@keyframes drop{0%{transform:translateY(-40px) scale(.4);opacity:0}}@keyframes spin{0%{transform:rotateY(1080deg) scale(.1)}}@keyframes glow{0%{opacity:0}6%{opacity:1}45%{opacity:.6}}
+#hint{position:absolute;top:94px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--paper);color:var(--ink);text-shadow:none;text-align:center;font-weight:700;padding:9px 18px;border-radius:4px;opacity:0;transition:opacity .25s}
+#hint.on{opacity:1}
+#ammo{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);text-align:center;font-weight:700}
+#cells{display:flex;gap:7px;justify-content:center}
+#cells i{width:46px;height:15px;border-radius:3px;border:2px solid #fff;background:rgb(20 48 59/.55);transform:skewX(-14deg)}
+#cells i.on{background:#35f0ff}
+#ammo.empty #cells i{border-color:#ff8a78}
+#empty{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;background:var(--red);text-shadow:none;padding:5px 14px;border-radius:4px;visibility:hidden}
+#ammo.empty #empty{visibility:visible}
+#locked{display:none;width:max-content;background:var(--paper);color:var(--ink);text-shadow:none;padding:5px 14px;border-radius:4px}
+.wait.rookie #locked{display:block}.wait #cells,.wait #empty{display:none}
+#ammo.full #cells i{animation:full .4s}
+#ammo.dry #cells{animation:dry .25s}
+@keyframes full{0%{background:#fff;box-shadow:0 0 0 5px rgb(255 255 255/.8)}}
+@keyframes dry{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.touch #ammo{bottom:150px}
+#pads{display:none}
+.touch.playing #pads{display:block}
+#pads button{position:fixed;background:var(--paper);color:var(--ink);font-weight:700;border-radius:50%;opacity:.88;touch-action:none}
+#pads button:active{background:var(--sun)}
+#bJump{width:98px;height:98px;right:22px;bottom:34px}
+#bSlide{width:84px;height:84px;right:128px;bottom:22px;font-size:15px}
+#stick{position:fixed;width:110px;height:110px;margin:-55px;border:3px solid var(--paper);border-radius:50%;opacity:0;pointer-events:none}
+#stick.on{opacity:.85}
+#stick i{position:absolute;inset:27px;border-radius:50%;background:var(--paper)}
+@media(max-width:760px){#menu{padding:16px}#card{margin-block:auto 0;padding:20px;width:100%}dl{margin-top:12px;font-size:14px;gap:2px 14px}p{margin-bottom:12px}#times{left:16px}#picker header{gap:12px}#picker h1{font-size:23px}#golds{font-size:16px}#back{padding:0 12px}#hint{top:72px}#toast{top:max(24%,132px)}}
+@media(max-width:480px){#medalNow{top:14px;left:136px;gap:0;font-size:14px;line-height:24px}#medalNow span:not(.medal){gap:5px}#medalNow .medal{font-size:14px}#toast.mint{font-size:36px}#time{top:62px;font-size:48px}#hint{top:126px}#toast{top:max(24%,226px)}}
+@media(max-width:760px){#picker{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"top" "cats" "cat";gap:12px;padding:16px}#cats{flex-direction:row;overflow:auto hidden;margin-inline:-16px;padding-inline:16px}#catTraits{grid-template-columns:1fr}#cards{gap:12px}.card img{height:auto;aspect-ratio:16/9}.card time{grid-area:auto;grid-column:1/-1;padding:0 14px}.soon{min-height:120px}}
+@media(max-height:480px){#card{padding:16px 20px}h1{font-size:32px}dl{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#ammo.dry #cells,#toast.award .medal,#toast.mint .medal{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Spielansicht"></canvas>
+<div id="hud">
+  <div id="time">0:00,00</div>
+  <dl id="times"><dt>Letzte</dt><dd id="hudLast"></dd><dt>Beste</dt><dd id="hudBest"></dd></dl>
+  <div id="medalNow"><span id="hudMedal"></span><span id="hudNext"></span></div>
+  <div id="mint"></div>
+  <button id="pause">Pause</button>
+  <div id="focus"></div>
+  <div id="toast" role="status"></div>
+  <div id="hint"></div>
+  <div id="ammo"><div id="empty">Leer: Boden oder Wand berühren</div><div id="locked">Zeit und Schüsse starten an der Lichtschranke</div><div id="cells" role="img" aria-label="Schüsse im Vorrat"><i></i><i></i><i></i></div></div>
+</div>
+<div id="stick"><i></i></div>
+<div id="pads"><button id="bSlide">Rutschen</button><button id="bJump">Springen</button></div>
+<main id="menu">
+  <div id="card">
+    <h1 id="title">Propulsion</h1>
+    <p id="lead">Der Rückstoß deiner Hand schleudert dich in die Gegenrichtung. Flieg so schnell du kannst in den Zielring.</p>
+    <p id="chosen"><b id="levelName"></b><span id="info"></span></p>
+    <ul id="goals" aria-label="Medaillen"></ul>
+    <button id="start" disabled>Lädt …</button>
+    <button id="choose">Level wählen</button>
+    <button id="next" hidden>Nächstes Level</button>
+    <div id="row">
+      <button id="again" hidden>Neu starten</button>
+      <button id="mute">Ton aus</button>
+    </div>
+    <label id="sl" for="sens">Armtempo <input id="sens" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
+    <details id="keys"><summary>Steuerung</summary><dl>
+      <dt class="kb">WASD</dt><dd class="kb">Laufen</dd>
+      <dt class="kb">Maus</dt><dd class="kb">Arm bewegen</dd>
+      <dt class="kb">Klick</dt><dd class="kb">Schießen</dd>
+      <dt class="kb">Rechtsklick</dt><dd class="kb">In der Luft halten für Zeitlupe</dd>
+      <dt>Nachladen</dt><dd>Boden oder Wand berühren</dd>
+      <dt class="kb">Leertaste</dt><dd class="kb">Springen, von Wänden abspringen</dd>
+      <dt class="kb">Umschalt</dt><dd class="kb">Rutschen, abrollen</dd>
+      <dt class="kb">R</dt><dd class="kb">Neustart</dd>
+      <dt class="tc">Links ziehen</dt><dd class="tc">Laufen</dd>
+      <dt class="tc">Rechts ziehen</dt><dd class="tc">Zielen, loslassen schießt</dd>
+      <dt class="tc">Knöpfe</dt><dd class="tc">Springen und rutschen</dd>
+    </dl></details>
+  </div>
+</main>
+<section id="picker" aria-label="Level wählen" hidden>
+  <header><h1>Level wählen</h1><span id="golds"></span><button id="back">Zurück</button></header>
+  <nav id="cats" aria-label="Kategorien"></nav>
+  <div id="cat">
+    <h2 id="catName"></h2><p id="catInfo"></p><ul id="catTraits" aria-label="Merkmale"></ul>
+    <div id="cards" role="group" aria-labelledby="catName"></div>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

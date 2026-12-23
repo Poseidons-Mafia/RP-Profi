@@ -1,0 +1,71 @@
+// Leveldaten. s = Strecke nach vorn (ohne Kurven Welt: z = -s), x = seitlich, top = Höhe der Oberkante.
+// Neue Hindernisse: einfach eine Zeile ergänzen, Kollision und Grafik entstehen daraus.
+// Neues Level: eine Datei in js/levels/ und ein weiterer Aufruf von level(), dazu ein Vorschaubild (test/thumbs.js).
+// Was ein Level seiner Kategorie ausmacht, steht dort als traits (categories.js). Ein Sturz startet von vorn, darum lieber kurz halten.
+import { Course } from './course.js';
+import { SPAWN, spawn } from './spawn.js';
+import start from './levels/start.js';
+import sturzflug from './levels/sturzflug.js';
+import zickzack from './levels/zickzack.js';
+import kurven from './levels/kurven.js';
+import leuchtspur from './levels/leuchtspur.js';
+import sprungtuch from './levels/sprungtuch.js';
+import zug from './levels/zug.js';
+import ballons from './levels/ballons.js';
+import schienen from './levels/schienen.js';
+import aufwind from './levels/aufwind.js';
+
+export const levels = [];
+// Worauf man landen kann: Dächer, Türme, Leuchtplatten und alles mit floor: true
+export const isFloor = b => b.kind === 'roof' || (b.kind === 'pad' && !b.side) || b.kind === 'tuch' || b.floor || (b.kind === 'move' && b.max.y - b.min.y > 20);
+
+// d: id (Schlüssel der Bestzeit, nicht ändern), rev (nach einem Umbau hochzählen, dann gilt die alte Zeit nicht mehr), cat (siehe categories.js), name, info, sky (Tageszeit, siehe scene.js),
+//    goal (Mitte des Zielrings, dahinter darf nichts mehr stehen), hints ab Strecke s: [Tastatur, Touch], build
+export function level(d) {
+  const boxes = [], parts = [], course = new Course(boxes);
+  // s0, s1, x, w: Lage und Breite auf der Strecke, auch hinter Kurven
+  const add = (kind, x, top, s0, s1, w, h) => Object.assign(course.box(kind, x, top, s0, s1, w, h), { s0, s1, x, w });
+  d.build({
+    roof: (x, top, s0, s1, w = 10) => add('roof', x, top, s0, s1, w, 40 + top),
+    deck: (x, top, s0, s1, w = 8) => add('move', x, top, s0, s1, w, 40 + top),   // Turm mit rotem Rand
+    vault: (x, base, s, w, h = 1, l = 0.5) => add('move', x, base + h, s, s + l, w, h),
+    beam: (x, base, s, w, clear = 1.1, h = 3) => { add('move', x, base + clear + h, s, s + 0.5, w, h).see = true; }, // see: Kamera darf hindurch
+    wall: (x, top, s0, s1, h) => add('move', x, top, s0, s1, 0.6, h),
+    prop: (x, base, s, w, h, l) => add('prop', x, base + h, s, s + l, w, h),
+    pad: (x, top, s0, s1, w = 8) => add('pad', x, top, s0, s1, w, 0.6),
+    // Leuchtfläche an der Wand, senkrecht: side -1 = hängt links und schiebt nach rechts, 1 = umgekehrt. x = Vorderseite
+    plate: (x, top, s0, s1, h = 6, side = Math.sign(x)) => {
+      const { yaw } = course.place(s0), b = add('pad', x + side * 0.2, top, s0, s1, 0.4, h);
+      return Object.assign(b, { side, n: { x: -side * Math.cos(yaw), z: side * Math.sin(yaw) } });
+    },
+    add, boxes, course,
+    mech: m => { parts.push(m); return m; },   // besondere Mechanik, siehe js/mech/README.md
+    sling: o => course.sling(o),   // Schleuderwand neben der Strecke, siehe course.js
+    curve: o => course.curve(o),   // Wand an der Außenseite, liefert s am Bogenende; siehe course.js
+  });
+  // Davor schwebt immer die Spawnplattform, das erste Dach beginnt darum erst bei s = 1.5
+  const base = add('spawn', 0, boxes[0].max.y + SPAWN.up, SPAWN.s0, SPAWN.s1, SPAWN.w, 0.8);
+  Object.assign(base, { hidden: true, floor: true });   // gezeichnet wird sie in spawn.js
+  boxes.unshift(boxes.pop()); parts.push(spawn(base.max.y));
+  const start = { s: SPAWN.at, x: 0, y: base.max.y };
+  // Absturz: deutlich unter allem, was als Nächstes kommt. So wartet in hohen Leveln niemand auf den Boden
+  const floors = boxes.filter(isFloor);
+  const kill = s => {
+    const on = floors.filter(b => b.s1 > s - 3), near = on.filter((b, i) => !i || b.s0 < s + 40);
+    return Math.min(...(near.length ? near : floors.slice(-1)).map(b => b.max.y)) - 9;
+  };
+  levels.push({ ...d, boxes, parts, course, start, kill });
+  return levels.at(-1);
+}
+
+// Je eine Datei in js/levels/, in der Reihenfolge des Menüs (nach Kategorien, siehe categories.js)
+level(start);
+level(sturzflug);
+level(zickzack);
+level(leuchtspur);
+level(kurven);
+level(sprungtuch);
+level(zug);
+level(ballons);
+level(schienen);
+level(aufwind);
