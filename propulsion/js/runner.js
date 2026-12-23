@@ -26,7 +26,7 @@ const DOWN = new THREE.Vector3(0, -1, 0), qA = new THREE.Quaternion(), qB = new 
 const limb = (r1, r2, len) => new THREE.CylinderGeometry(r1, r2, len, 6).translate(0, -len / 2, 0);
 
 // Werte einer Pose; Winkel im Bogenmaß, positiv = nach vorn
-const REST = { y: 0.92, lean: 0, roll: 0, twist: 0, head: 0, tL: 0, tR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: 0.2, eR: 0.2, oL: 0.1, oR: 0.1, side: 0, wide: 0 };   // side: Körper quer zur Laufrichtung, wide: Beine gegrätscht
+const REST = { y: 0.92, lean: 0, roll: 0, twist: 0, head: 0, tL: 0, tR: 0, kL: 0, kR: 0, aL: 0, aR: 0, eL: 0.2, eR: 0.2, oL: 0.1, oR: 0.1, side: 0, wide: 0, tilt: 0 };   // side: Körper quer zur Laufrichtung, wide: Beine gegrätscht, tilt: ganze Figur nach vorn gekippt, um die Füße
 
 const mix = (a, b, w) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * w; return o; };
 
@@ -74,6 +74,7 @@ export class Runner {
     Object.assign(this.soft, { dip: 0, step: 0, jolt: 0 }); this.softV = {};
     this.lastY = null; this.wasGround = true; this.fall = 0;
     this.state = 'ground'; this.st = 0; this.spin = 0;
+    this.lay = 0;   // Schwerkraft gedreht: So weit liegt der Körper noch in der alten Lage
   }
 
   // Übergroßer Unterarm mit drei Energiezellen und gespreizter Hand
@@ -125,6 +126,12 @@ export class Runner {
         const w = Math.sin(this.time * 9), down = Math.atan2(-p.vel.y, sp + 1);
         return { ...o, y: 0.66 + 0.012 * w, side: -1.15, wide: 0.5, lean: -0.42, twist: 0.5, roll: down * 0.7, head: 0.25, tL: 0.75, tR: 0.7, kL: -1.35, kR: -1.3, aL: 0.25 + 0.12 * w, aR: 0, eL: 0.35, oL: 1.35 + 0.1 * w, oR: 0.9 };
       }
+      case 'ramp': {
+        // Schanze: aufrecht quer wie auf einem Brett, gerutscht in tiefer Hocke; immer senkrecht zum Hang
+        const w = Math.sin(this.time * 11), tilt = Math.atan2(-p.vel.y, sp + 1) * 0.85;
+        if (p.mech?.rampen?.tuck ?? true) return { ...o, tilt, y: 0.52 + 0.01 * w, wide: 0.18, lean: -0.95, head: 0.75, tL: 1.75, tR: 1.45, kL: -2.05, kR: -2, aL: -0.9 + 0.05 * w, aR: 0, eL: 0.5, oL: 0.5, oR: 0.5 };
+        return { ...o, tilt, y: 0.72 + 0.012 * w, side: -0.9, wide: 0.42, lean: -0.35, twist: 0.45, head: 0.2, tL: 0.65, tR: 0.6, kL: -1.15, kR: -1.1, aL: 0.25 + 0.12 * w, aR: 0, eL: 0.35, oL: 1.35 + 0.1 * w, oR: 0.9 };
+      }
       case 'air': {
         // Von einer Stufe herunter einfach weiterlaufen
         if (this.st < 0.07 && p.vel.y <= 0) break;
@@ -136,6 +143,11 @@ export class Runner {
       }
     }
     if (p.stun > 0) return { ...o, y: 0.55, lean: -0.8, tL: 1.4, tR: 1, kL: -2, kR: -1.8, aL: 0.8, aR: 0.8, eL: 0.4, eR: 0.4, head: 0.4 };
+    if (p.mech?.glide) {
+      // Auf Eis: leicht quer, tief in den Knien, der freie Arm hält die Balance
+      const w = Math.sin(this.time * 3.4);
+      return { ...o, y: 0.74 + 0.015 * w, side: -0.55, wide: 0.24, lean: -0.38, twist: 0.35, roll: 0.05 * w, head: 0.2, tL: 0.95, tR: 0.35, kL: -1.05, kR: -1.05, aL: -0.35 + 0.2 * w, eL: 0.3, oL: 1.15 + 0.12 * w, oR: 0.6 };
+    }
     const b = Math.sin(this.time * 2.2);
     const idle = { ...o, y: 0.91 + 0.008 * b, lean: -0.04 + 0.02 * b, tL: 0.06, tR: -0.04, kL: -0.1, kR: -0.06, aL: 0.05 * b, aR: 0.05 * b, oL: 0.14, oR: 0.14 };
     return mix(idle, this.run(o, s, c, k), smooth(0.2, 1.8, sp));
@@ -166,6 +178,8 @@ export class Runner {
     if (p.state === 'roll') { const f = Math.min(1, this.st / 0.42); this.spin = Math.PI * 2 * f * (1.4 - 0.4 * f); }
     else if (this.spin > 0 && (this.spin += dt * 16) >= Math.PI * 2) this.spin = 0;
 
+    this.lay *= Math.exp(-dt * 13);
+
     // Stufen hebt die Physik in einem Schritt, die Figur steigt weich hinterher
     const ground = p.grounded, dy = this.lastY === null ? 0 : pos.y - this.lastY;
     if (ground && this.wasGround && Math.abs(dy) < 0.5) soft.step -= dy;
@@ -182,8 +196,10 @@ export class Runner {
     this.root.rotation.y = this.turn.yaw + q.side;
     // In Kurven legt sich die Figur hinein
     const bank = Math.max(-0.2, Math.min(0.2, this.turnV.yaw * 0.035));
-    this.body.position.y = q.y - dip;
-    this.body.rotation.set(-this.spin, 0, q.roll + bank);
+    // tilt kippt in Laufrichtung, auch wenn die Figur quer steht
+    const up = q.y - dip, over = up * Math.sin(q.tilt), c = Math.cos(q.side), n = Math.sin(q.side);
+    this.body.position.set(n * over, up * Math.cos(q.tilt), -c * over);
+    this.body.rotation.set(-this.spin - c * q.tilt, 0, q.roll + bank - n * q.tilt + this.lay);
     // Zielrichtung aus Sicht der Figur: Schulter und Brust drehen sich mit, der Kopf schaut hin
     const w = this.follow;
     let gx = 0, gz = 0;

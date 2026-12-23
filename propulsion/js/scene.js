@@ -4,6 +4,7 @@ import { isFloor } from './level.js';
 import { onCurve, curveLength, rayCurve } from './course.js';
 import { RING } from './goal.js';
 import { GLOW } from './runner.js';
+import { toWorld } from './tilt.js';
 
 // Tageszeiten: low/rim/mid/top = Himmel vom Horizont bis oben, night 0..1 = beleuchtete Fenster und Sterne
 const SKIES = {
@@ -247,18 +248,20 @@ export function buildScene() {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const M4 = new THREE.Matrix4(), walls = [0, 1, 2].map(() => facade(0xffffff));
-  const buildCity = ({ boxes, course, goal }) => {
+  const buildCity = ({ boxes, course, goal, clear }) => {
     seed = 7;
-    const floors = [...boxes.filter(isFloor)], towers = [[], [], []];
+    const floors = boxes.filter(isFloor).map(b => ({ ...b, max: { ...b.max, y: b.top } })), towers = [[], [], []];
     // Neben Wänden und Leuchtflächen an der Seite soll kein Haus in die Bahn ragen
     for (const b of boxes) if (b.side || b.sling || (b.kind === 'move' && b.w < 1)) floors.push({ min: b.min, max: { ...b.max, y: floors.find(f => f.s1 > b.s0)?.max.y ?? floors.at(-1).max.y }, s1: -1 });
     // Auch Kurven und der Schlussflug bis hinter den Ring bleiben frei
-    const last = boxes.filter(isFloor).at(-1);
+    const last = floors.filter(b => b.s1 > 0).at(-1);
     for (let s = 0; s < goal.s + 14; s += 8) {
       if (s < last.s1 && !course.part(s).arc) continue;
       const p = course.place(s), y = floors.find(b => b.s1 > s)?.max.y ?? last.max.y;
       floors.push({ min: { x: p.x - 5, z: p.z - 5 }, max: { x: p.x + 5, y, z: p.z + 5 }, s1: -1 });
     }
+    // clear: [x0, x1], seitliche Grenzen eines Streifens, der über die ganze Strecke frei bleibt (für bewegte Teile zwischen den Dächern)
+    if (clear) floors.push({ min: { x: clear[0], z: -goal.s }, max: { x: clear[1], y: 0, z: 0 }, s1: -1 });
     const lo = k => Math.min(...floors.map(b => b.min[k])), hi = k => Math.max(...floors.map(b => b.max[k]));
     const DX = 17, DZ = 14, x0 = Math.floor((lo('x') - 125) / DX), x1 = Math.ceil((hi('x') + 125) / DX), z0 = Math.floor((lo('z') - 170) / DZ), z1 = Math.ceil((hi('z') + 90) / DZ);
     for (let gz = z1; gz >= z0; gz--) for (let gx = x0; gx <= x1; gx++) {
@@ -317,13 +320,20 @@ export function buildScene() {
   scene.add(ring);
   let burstT = 9;
 
+  // Figur und alles, was zu ihr gehört: Ihre Physik kennt nur unten = -y. Zieht die Schwerkraft zur Wand (tilt.js),
+  // wird diese Gruppe allein für das gezeichnete Bild gedreht
+  const actor = new THREE.Group();
+  scene.add(actor);
+  // Licht von links oben. An der linken Wand kommt es von rechts oben, sonst läge die Figur im Dunkeln; dim blendet dabei um
+  let bright = 1, sunX = -30, sunY = 36, dim = 1;
+
   // Staub
   const N = 40, dustPos = new Float32Array(N * 3).fill(-999), dust = [];
   const dg = new THREE.BufferGeometry();
   dg.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
   const pts = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xfff3e0, size: 0.16, transparent: true, opacity: 0.8 }));
   pts.frustumCulled = false;
-  scene.add(pts);
+  actor.add(pts);
   for (let i = 0; i < N; i++) dust.push({ life: 0, x: 0, y: 0, z: 0 });
   let di = 0;
 
@@ -335,7 +345,7 @@ export function buildScene() {
     const halo = new THREE.Mesh(rod, lit(0.5));
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 28), lit(1, { side: 2 }));
     const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), lit(1, { color: 0xeaffff }));
-    for (const o of [beam, halo, ring, ball]) { o.visible = false; o.frustumCulled = false; scene.add(o); }
+    for (const o of [beam, halo, ring, ball]) { o.visible = false; o.frustumCulled = false; actor.add(o); }
     return { beam, halo, ring, ball, t: 9, big: 1, len: 1 };
   });
   let wi = 0;
@@ -354,10 +364,10 @@ export function buildScene() {
   const core = new THREE.Mesh(rod, lit(1, { color: 0xd8fdff, depthTest: false }));
   sheen.renderOrder = 1; core.renderOrder = 2;
   for (const o of [laser, sheen, core]) o.frustumCulled = false;
-  scene.add(laser, sheen, core, mark);
+  actor.add(laser, sheen, core, mark);
   // Nachgeladen: Ring breitet sich von den Füßen aus
   const refill = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 32).rotateX(-Math.PI / 2), lit(1, { side: 2 }));
-  refill.frustumCulled = false; refill.visible = false; scene.add(refill);
+  refill.frustumCulled = false; refill.visible = false; actor.add(refill);
   let refillT = 9;
   // Flugrichtung in der Zeitlupe: schlankes helles Band mit weichem Schatten, läuft am Ziel spitz zu
   const INK = 0x14303b, PATH = 40;
@@ -366,7 +376,7 @@ export function buildScene() {
     for (let i = 1; i < PATH; i++) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setIndex(idx);
     const mesh = new THREE.Mesh(g, lit(1, { color, side: 2, vertexColors: true }));
-    mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = order + 3; scene.add(mesh);
+    mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = order + 3; actor.add(mesh);
     return { mesh, pos, col, strength, rim };
   });
   // Landepunkt: heller Kreis auf dem Dach
@@ -375,13 +385,13 @@ export function buildScene() {
     o.position.y = i * 0.01; o.renderOrder = i; o.frustumCulled = false; spot.add(o);
     return { o, strength };
   });
-  spot.visible = false; scene.add(spot);
+  spot.visible = false; actor.add(spot);
   const tan = new THREE.Vector3(), out = new THREE.Vector3();
   const sparkPos = new Float32Array(48 * 3).fill(-999), sparks = [...Array(48)].map(() => ({ life: 0, x: 0, y: 0, z: 0 }));
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
   const sp = new THREE.Points(sg, new THREE.PointsMaterial({ color: GLOW, size: 0.17, fog: false }));
-  sp.frustumCulled = false; scene.add(sp);
+  sp.frustumCulled = false; actor.add(sp);
   let si = 0;
   // Lichtstreifen neben den Schultern, mit Abstand zum Ziellaser: Länge und Deckkraft kommen aus dem Tempo
   const TRAIL = 16, trails = [-1, 1].map(side => {
@@ -394,7 +404,7 @@ export function buildScene() {
     g.setAttribute('color', new THREE.BufferAttribute(col, 4));
     g.setIndex(idx);
     const mesh = new THREE.Mesh(g, lit(0, { side: 2, vertexColors: true }));
-    mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
+    mesh.frustumCulled = false; mesh.visible = false; actor.add(mesh);
     return { side, mesh, pos };
   });
   const past = [];             // letzte Orte der Figur mit Blickrichtung und Alter
@@ -402,7 +412,18 @@ export function buildScene() {
   const stretch = (o, from, dir, r, len) => { o.position.copy(from); o.quaternion.setFromUnitVectors(DOWN, dir); o.scale.set(r, len, r); };
 
   return {
-    scene,
+    scene, actor,
+    lie(m) {
+      const o = toWorld(m, { x: 0, y: 0, z: 0 });
+      actor.position.set(o.x, o.y, o.z); actor.rotation.z = m?.k ? m.k * Math.PI / 2 : 0;
+    },
+    // Die Figur wechselt den Raum: Was gerade fliegt, bleibt in der Welt am selben Ort
+    tilt(point, dir) {
+      for (const q of past) q.copy(point(q));
+      for (const a of [dustPos, sparkPos]) for (let i = 0; i < a.length; i += 3) if (a[i + 1] > -900) { const q = point({ x: a[i], y: a[i + 1], z: a[i + 2] }); a.set([q.x, q.y, q.z], i); }
+      for (const q of sparks) Object.assign(q, dir(q));
+      for (const w of waves) w.t = 9;
+    },
     // Level aufbauen, das alte samt Speicher auf der Grafikkarte freigeben
     load(level) {
       const { boxes, goal, course } = level;
@@ -423,7 +444,7 @@ export function buildScene() {
       night.value = c.night;
       scene.fog.color.setHex(c.fog);
       hemi.color.setHex(c.hemi[0]); hemi.groundColor.setHex(c.hemi[1]); hemi.intensity = c.hemi[2];
-      sun.color.setHex(c.light[0]); sun.intensity = c.light[1];
+      sun.color.setHex(c.light[0]); sun.intensity = bright = c.light[1]; sunX = -30; sunY = 36; dim = 1;
       clouds.material.color.setHex(c.cloud);
       walls.forEach((m, i) => m.color.setHex(c.city[i]));
       past.length = 0;
@@ -467,7 +488,7 @@ export function buildScene() {
     // f: Ergebnis von Player.flight oder false, eye: Kamera, k: 0..1 Sichtbarkeit
     arc(f, eye, k) {
       for (const { mesh } of bands) mesh.visible = !!f;
-      spot.visible = !!f && f.land;
+      spot.visible = !!f && f.land && !f.turned;   // turned: landet unter anderer Schwerkraft, das zeigt die Mechanik
       if (!f) return;
       // Beginnt neben der Figur auf Brusthöhe und endet an den Füßen
       const at = (t, q) => { const p = f.at(t); return q.set(p.x, p.y + 1.1 * (1 - t / f.t) + 0.1, p.z); };
@@ -537,8 +558,12 @@ export function buildScene() {
         m.opacity += ((between ? 0.2 : 1) - m.opacity) * (1 - Math.exp(-dt * 12));
       }
       backdrop.position.set(p.x, 0, p.z);
+      const k = player.mech.side?.k ?? 0, x = k < 0 ? 36 : k > 0 ? -36 : -30, y = k ? 30 : 36;
+      dim += ((x === sunX ? 1 : 0) - dim) * (1 - Math.exp(-dt * 16));
+      if (dim < 0.15 && x !== sunX) { sunX = x; sunY = y; }
       sun.target.position.set(p.x, p.y, p.z - 8);
-      sun.position.set(p.x - 30, p.y + 36, p.z + 9);
+      sun.position.set(p.x + sunX, p.y + sunY, p.z + 9);
+      sun.intensity = bright * dim;
       hoop.rotation.z = time * 0.35;
       burstT += dt;
       const flare = Math.max(0, 1 - burstT / 0.6);
@@ -555,7 +580,7 @@ export function buildScene() {
       refillT += dt;
       const r = 1 - refillT / 0.35;
       refill.visible = r > 0;
-      if (r > 0) { refill.position.set(p.x, p.y + 0.06, p.z); refill.scale.setScalar(0.5 + (1 - r * r) * 1.1); refill.material.opacity = r; }
+      if (r > 0) { refill.position.copy(player.mech.side?.k ? player.pos : p); refill.position.y += 0.06; refill.scale.setScalar(0.5 + (1 - r * r) * 1.1); refill.material.opacity = r; }
       for (const w of waves) {
         w.t += dt;
         const a = Math.max(0, 1 - w.t / 0.16), b = Math.max(0, 1 - w.t / 0.42);

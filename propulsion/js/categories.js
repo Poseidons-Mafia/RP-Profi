@@ -44,6 +44,50 @@ export const categories = [
     'Luftröhren schieben dich schnell voran',
     'Wind nimmt dir nie Tempo nach vorn',
   ] },
+  { id: 'rampen', name: 'Rampen', info: 'Bergab Tempo sammeln, über die Lippe fliegen', traits: [
+    'Schrägen machen beim Rutschen immer schneller',
+    'Die weiße Spur ist die Falllinie: In ihr zieht es am stärksten',
+    'Orange Bahnen sind breit und sicher, schwarze steiler und schneller',
+    'Der Absprung an der Lippe entscheidet über die Weite',
+    'Sanft in die nächste Schräge landen behält alles Tempo',
+  ] },
+  { id: 'eis', name: 'Eisdächer', info: 'Kaum Halt: Schüsse lenken, nicht die Füße', traits: [
+    'Eis bremst nie, das Tempo bleibt',
+    'Mit den Füßen lenkst du kaum, mit Schüssen sofort',
+    'Vor der Kurve schießen, nicht in ihr',
+    'Trockene Stellen geben kurz Halt',
+    'Violettes Blitzeis macht dich noch schneller',
+  ] },
+  { id: 'katapulte', name: 'Katapulte', info: 'Zielen, abheben, weit fliegen', traits: [
+    'Das Katapult wirft wie ein riesiger Schuss: weg von deinem Arm',
+    'Kein Warten: Berühren spannt, einen Augenblick später fliegst du',
+    'Schuss genau im Abwurf gibt extra Weite',
+    'Mehrere Landeplätze: weit ist schneller, nah ist sicher',
+  ] },
+  { id: 'faesser', name: 'Sprengfässer', info: 'Der Abstand macht den Schub', traits: [
+    'Fass treffen: Die Explosion schleudert dich von ihm weg',
+    'Nah dran wirft weit, weit weg schubst nur',
+    'Ein Fass zündet die Fässer daneben',
+    'Treffer kosten keinen Schuss',
+  ] },
+  { id: 'einsturz', name: 'Einsturz', info: 'Hinter dir bricht alles weg', traits: [
+    'Jedes Dach bricht kurz nach der Berührung weg',
+    'Risse zeigen, wie lange es noch hält',
+    'Trümmer reißen Lücken und öffnen neue Wege',
+    'Stehen bleiben geht nicht, Tempo hält dich oben',
+  ] },
+  { id: 'baustelle', name: 'Baustelle', info: 'Kräne bewegen den Weg', traits: [
+    'Kräne schwenken Träger und Container im festen Takt',
+    'Bewegte Lasten tragen dich mit, ihr Tempo bleibt beim Absprung',
+    'Der Takt beginnt an der Lichtschranke: jeder Lauf ist gleich',
+    'Wer schneller ist, erwischt frühere Lasten und kürzere Wege',
+  ] },
+  { id: 'schwerkraft', name: 'Schwerkraftwechsel', info: 'An den Wänden weiterlaufen', traits: [
+    'Violette Felder ziehen dich an die Wand links oder rechts oder zurück auf den Boden, das Tempo bleibt',
+    'Geschossen wird immer nach unten: An der Wand trägt dich das hinauf',
+    'Zur Wand hin lenken heißt nach oben laufen, von ihr weg nach unten',
+    'Die Kamera dreht nie, und du siehst vorher, wo du aufkommst',
+  ] },
 ];
 export const SLOTS = 4;   // so viele Plätze zeigt jede Kategorie mindestens, leere als Platzhalter
 
