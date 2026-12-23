@@ -195,7 +195,7 @@ function toast(text, cls = '') {
 // Neue Medaille: groß im Bild, der nächste Lauf geht dabei schon los
 function award(i) {
   const text = document.createElement('span'), mint = i === MINT;
-  text.textContent = mint ? 'Mint! Geheime Medaille' : i === GOLD ? 'Gold! Level gemeistert' : MEDALS[i].name;
+  text.textContent = mint ? 'Mint-Medaille!' : i === GOLD ? 'Gold! Level gemeistert' : MEDALS[i].name;
   toast('', `award ${MEDALS[i].id}`);
   $('toast').append(medalIcon(i), text);
   toastT = mint ? 3.4 : 2.2;
