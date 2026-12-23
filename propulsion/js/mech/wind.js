@@ -1,6 +1,7 @@
 // Wind: Luftsäulen über Ventilatoren (fan) tragen nach oben, Röhren aus Luft (tube) schieben nach vorn,
 // Seitenwind aus Ventilatoren in Hauswänden (gust) drückt quer zur Strecke.
 // Nur für gerade Strecken, Welt z = -s. Der Wind nimmt nie Vorwärtstempo weg.
+import { Math } from '../math.js';
 import { CFG } from '../player.js';
 
 export const WIND = {
@@ -15,6 +16,7 @@ export const WIND = {
   side: 16, gust: 24,       // Seitenwind: Tempo, bis zu dem er mitnimmt, und Beschleunigung dorthin
 };
 const COLOR = 0xd4ff3a;
+const sq = v => v * v;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // fans: { s, x, y (Boden), r, top }, tubes: { r, path: [[s, x, y], ...] } mit wachsendem s,
@@ -32,7 +34,7 @@ export function wind({ fans = [], tubes = [], gusts = [] }) {
       return [a[k] + u * (m0 + u * (c2 + u * c3)), (m0 + u * (2 * c2 + 3 * u * c3)) / l];
     };
     const [x, dx] = mix(1), [y, dy] = mix(2);
-    return { x, y, dx, dy, r: r + WIND.flare * Math.max(0, 1 - (s - path[0][0]) / WIND.mouth) ** 2 };
+    return { x, y, dx, dy, r: r + WIND.flare * sq(Math.max(0, 1 - (s - path[0][0]) / WIND.mouth)) };
   };
   const zones = [
     ...fans.map(f => ({ ...f, kind: 'fan', float: 0, s0: f.s - f.r, s1: f.s + f.r })),

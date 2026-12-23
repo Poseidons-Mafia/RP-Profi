@@ -1,5 +1,6 @@
 // Start jedes Levels: eine schwebende Plattform mit Lichtschranke an der Vorderkante.
 // Bis man die Schranke durchquert, steht die Uhr und die Hand bleibt gesperrt.
+import { Math } from './math.js';
 export const SPAWN = { s0: -9, s1: 0, at: -5.5, w: 7, up: 1.2 };   // Länge, Startpunkt, Breite, Höhe über dem ersten Dach
 export const GATE = -0.35;   // Strecke der Lichtschranke; gilt über die ganze Breite, auch neben der Plattform
 

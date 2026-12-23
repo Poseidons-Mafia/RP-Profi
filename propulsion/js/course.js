@@ -1,11 +1,13 @@
 // Verlauf einer Strecke: Geraden und Kurven hintereinander. s läuft über Kurven hinweg weiter,
 // x bleibt seitlich in Laufrichtung (rechts positiv). Ohne Kurve gilt wie immer: Welt z = -s.
 // Blickrichtung yaw: vorn = (-sin, -cos), rechts = (cos, -sin); eine Rechtskurve verkleinert yaw.
+import { Math } from './math.js';
 
 const SIN = [0, 1, 0, -1];                    // Vierteldrehungen exakt, damit Dächer achsparallel bleiben
 const axes = q => { const i = ((q % 4) + 4) % 4, sin = SIN[i], cos = SIN[(i + 1) % 4]; return { f: { x: -sin, z: -cos }, r: { x: cos, z: -sin } }; };
 const axesAt = yaw => ({ f: { x: -Math.sin(yaw), z: -Math.cos(yaw) }, r: { x: Math.cos(yaw), z: -Math.sin(yaw) } });
 const wrap = (a, mid) => a - Math.round((a - mid) / (2 * Math.PI)) * 2 * Math.PI;
+const sq = v => v * v;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Course {
@@ -105,7 +107,7 @@ export class Course {
       glow: glow.map(([u0, u1]) => [u0 * len, u1 * len - 0.2, top - h + 0.3, top - 0.8]),
     };
     // at(s): Abstand der Innenfläche von der Mitte
-    const at = q => side * (x - r + Math.sqrt(r * r - Math.max(0, Math.min(q, s + r * Math.sin(angle)) - s) ** 2));
+    const at = q => side * (x - r + Math.sqrt(r * r - sq(Math.max(0, Math.min(q, s + r * Math.sin(angle)) - s))));
     const b = { kind: 'curve', curve: c, sling: side, s0: s - lead, s1: s + r * Math.sin(angle), at, ...bounds(c, top, h) };
     this.boxes.push(b);
     return b;
@@ -176,7 +178,7 @@ export function rayCurve(b, o, d, max, grow = 0) {
   const A = d.x * d.x + d.z * d.z;
   for (const face of [grow, -c.depth - grow]) {
     if (A > 1e-12) {
-      const B = ox * d.x + oz * d.z, D = B * B - A * (ox * ox + oz * oz - (c.r - face) ** 2);
+      const B = ox * d.x + oz * d.z, D = B * B - A * (ox * ox + oz * oz - sq(c.r - face));
       if (D > 0) { test((-B - Math.sqrt(D)) / A, face); test((-B + Math.sqrt(D)) / A, face); }
     }
     for (const { r } of [c.a0, c.a1]) {

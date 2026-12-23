@@ -1,4 +1,5 @@
 // Bewegungsphysik ohne Grafik, damit sie sich auch in Node testen lässt.
+import { Math } from './math.js';
 import { contact, onGlow, rayCurve } from './course.js';
 
 export const CFG = {
@@ -24,6 +25,7 @@ export const CFG = {
 };
 const NORMALS = [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sq = v => v * v, cube = v => v * v * v;
 const ease = t => t * t * (3 - 2 * t);
 
 export class Player {
@@ -255,7 +257,7 @@ export class Player {
     if (!b || this.carry <= 0 || (b.a === 'x' ? ux : uz) * b.sgn < 0.4) return;
     if (p.y < b.top) { if (v.y > 0) this.carryT = CFG.carryTime; return; }
     const c = b.a === 'x' ? 'z' : 'x';
-    v[b.a] = b.sgn * Math.max(Math.abs(v[b.a]), Math.sqrt(Math.max(0, this.carry ** 2 - v[c] ** 2)));
+    v[b.a] = b.sgn * Math.max(Math.abs(v[b.a]), Math.sqrt(Math.max(0, this.carry * this.carry - v[c] * v[c])));
     this.carry = this.carryT = 0; this.block = null;
   }
 
@@ -489,7 +491,7 @@ export class Player {
     } else {
       // Kurz losgelassen bremst kaum, danach umso kräftiger
       const ex = gx * CFG.run - v.x, ez = gz * CFG.run - v.z, d = Math.hypot(ex, ez);
-      const a = !moving ? CFG.brake * clamp(this.idle / CFG.lapse, 0, 1) ** 3 : forward < 0 ? CFG.back : CFG.accel;
+      const a = !moving ? CFG.brake * cube(clamp(this.idle / CFG.lapse, 0, 1)) : forward < 0 ? CFG.back : CFG.accel;
       const k = d > 1e-6 ? Math.min(1, a * dt / d) : 0;
       v.x += ex * k; v.z += ez * k;
     }
@@ -507,7 +509,7 @@ export class Player {
     v.y = Math.max(v.y - this.g * dt * (v.y > 0 && !inp.hold && this.jumping ? 1.7 : 1), -CFG.maxFall);
     if (moving) {
       const s = this.speed, along = v.x * ux + v.z * uz, lock = this.airLock > 0;
-      if (!lock && along > 0) this.turn(ux, uz, CFG.airTurn * Math.sqrt(1 - Math.min(1, along / s) ** 2) * dt);
+      if (!lock && along > 0) this.turn(ux, uz, CFG.airTurn * Math.sqrt(1 - sq(Math.min(1, along / s))) * dt);
       const add = along < CFG.run ? Math.min((along < 0 ? CFG.airBack : CFG.airAccel) * (lock ? 0.35 : 1) * dt, CFG.run - along) : 0;
       v.x += ux * add; v.z += uz * add;
       // Lenken dreht den Schwung, macht aber nicht schneller
@@ -607,7 +609,7 @@ export class Player {
     p.z = from.z + (to.z - from.z) * t;
     if (peak !== null) {
       // hoch und wieder runter; bleibt in der Mitte über der Kante
-      p.y = from.y + (peak - from.y) * (1 - (2 * t - 1) ** 4);
+      p.y = from.y + (peak - from.y) * (1 - sq(sq(2 * t - 1)));
     } else {
       p.y = from.y + (to.y - from.y) * ease(Math.min(1, t / 0.7));
     }

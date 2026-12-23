@@ -3,6 +3,7 @@
 // list: Schienen als Punkte [s, x, y] in Laufrichtung, y = Oberkante; dazwischen eine glatte Linie.
 // carts: Lorenzüge [Nummer der Schiene, s0, s1], die darauf stehen. Wer nicht ausweicht, wird zur Mitte hin darüber geschleudert.
 // ramps: Nummern der Schienen, die heil in einer Schanze enden, alle anderen sind am Ende abgerissen
+import { Math } from '../math.js';
 import { CFG } from '../player.js';
 import { spring } from '../ease.js';
 
