@@ -2,6 +2,7 @@
 // Hängt der Ballon unter einem, geht es nach oben, hängt er links, fliegt man nach rechts und umgekehrt.
 // Drei Formen: Heißluftballon (seine Hülle federt außerdem, wenn man darauf landet), Bündel aus Festballons
 // (platzen nacheinander, jeder schiebt nach) und Girlande (das Platzen läuft mit und trägt sie entlang, auch quer hinüber).
+import { Math } from '../math.js';
 import { CFG } from '../player.js';
 
 export const POP = {

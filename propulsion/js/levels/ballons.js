@@ -1,4 +1,5 @@
 // Ballonfest im Morgenlicht: Ballons hängen links und rechts, ihre Druckwelle wirft einen zur anderen Seite
+import { Math } from '../math.js';
 import { balloons } from '../mech/balloons.js';
 
 export default {

@@ -2,6 +2,7 @@
 // Neue Hindernisse: einfach eine Zeile ergänzen, Kollision und Grafik entstehen daraus.
 // Neues Level: eine Datei in js/levels/ und ein weiterer Aufruf von level(), dazu ein Vorschaubild (test/thumbs.js).
 // Was ein Level seiner Kategorie ausmacht, steht dort als traits (categories.js). Ein Sturz startet von vorn, darum lieber kurz halten.
+import { Math } from './math.js';
 import { Course } from './course.js';
 import { SPAWN, spawn } from './spawn.js';
 import start from './levels/start.js';

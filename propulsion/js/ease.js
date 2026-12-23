@@ -1,4 +1,5 @@
 // Weiche Bewegungen, die bei jeder Bildrate gleich aussehen.
+import { Math } from './math.js';
 
 // Kritisch gedämpfte Feder: zieht o[k] ohne Überschwingen zum Ziel, v[k] ist die Geschwindigkeit.
 // Anders als eine einfache Annäherung läuft sie auch weich an.

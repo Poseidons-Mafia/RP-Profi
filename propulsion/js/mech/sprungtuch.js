@@ -1,5 +1,6 @@
 // Sprungtücher: waagerechte Tücher werfen die Figur wieder hoch, schräge an der Seite lenken sie um die Ecke.
 // Wandtücher hängen längs an der Seite und federn quer hinüber. Nie kostet eine Berührung Tempo nach vorn. Alles gelb-violett Gestreifte federt.
+import { Math } from '../math.js';
 import { CFG } from '../player.js';
 
 export const TUCH = {

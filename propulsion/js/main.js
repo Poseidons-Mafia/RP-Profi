@@ -3,14 +3,17 @@ import { Player, CFG } from './player.js';
 import { Runner } from './runner.js';
 import { buildScene } from './scene.js';
 import { levels } from './level.js';
-import { reached, pullIn } from './goal.js';
+import { pullIn } from './goal.js';
 import { started } from './spawn.js';
+import { Run, STEP } from './run.js';
+import { SAVE, keyOf } from './save.js';
 import { input, touch, initInput } from './input.js';
 import { spring, chase } from './ease.js';
 import { buildDial } from './dial.js';
 import { contact, rayCurve } from './course.js';
 import { Ghost, Recorder, valid } from './ghost.js';
 import { buildPicker } from './picker.js';
+import { buildBoard } from './board.js';
 import { categories } from './categories.js';
 import { MEDALS, GOLD, MINT, times as limits, medalFor, nextMedal, medalIcon } from './medals.js';
 import * as sound from './sound.js';
@@ -19,10 +22,6 @@ const $ = id => document.getElementById(id);
 const canvas = $('view');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`.replace('.', ',');
-// Die Schlüssel behalten den alten Namen Dachlauf, sonst wären gespeicherte Zeiten weg
-const SAVE = 'dachlauf-best-v7';   // { Schlüssel: Sekunden }
-// Ist nur ein Level umgebaut, bekommt es ein neues rev. Seine alte Zeit und sein alter Geist zählen dann nicht mehr
-const keyOf = l => l.rev ? `${l.id}-${l.rev}` : l.id;
 const LAST = 'dachlauf-level-v1';
 let bests = {}, level = levels[0];
 try {
@@ -71,8 +70,8 @@ resize();
 // Spielzustand
 let mode = 'menu';           // menu | play | pause | goal (Flug in den Ring)
 const lasts = {};            // letzte Zeit je Level, seit die Seite offen ist
-let time = 0, pull = null, pullT = 0;
-let yaw = 0, yawTo = 0, yawFrom = 0, where = null, slowmo = 0, focusLeft = 1, holdT = 0, trace = null, shake = 0, dist = 5.4, punch = 0, punchTo = 0, aimH = CFG.height, hintNow = '', toastT = 0, stepPhase = 0;
+let pull = null, pullT = 0;
+let yaw = 0, slowmo = 0, focusLeft = 1, holdT = 0, trace = null, shake = 0, dist = 5.4, punch = 0, punchTo = 0, aimH = CFG.height, hintNow = '', toastT = 0, stepPhase = 0;
 const muzzle = new THREE.Vector3(), back = new THREE.Vector3();
 const cam = { inset: 0, pitch: 0.3, lean: 0, fov: 62 }, camV = {};
 let armX = 0, armY = 0;
@@ -101,18 +100,18 @@ const player = new Player(level.boxes, (e, d) => {
   if (e === 'roll' || e === 'slide') world.puff(player.pos, 8);
   if (e === 'hardland') { world.puff(player.pos, 14); shake = calm ? 0 : 0.25; }
 }, level.parts);
+const run = new Run(player);   // der laufende Versuch: Schritte, Uhr, Blickrichtung, Aufzeichnung für die Rangliste
 const prev = { ...player.pos }, shown = { ...player.pos };
 const focus = new THREE.Vector3(), eye = new THREE.Vector3(), aimed = new THREE.Vector3();   // aimed: Kameraziel im letzten Bild
 
 const EYE = 1.45;            // Blickhöhe der Kamera über den Füßen
 function restart(at = level.start) {
-  time = 0; pull = null;
+  pull = null;
   rec.reset(); ghost.reset(ghostRun(level.id));
-  const { course } = level, from = course.place(at.s, at.x);
-  player.reset(from.x, at.y, from.z); player.yaw = from.yaw;
+  run.reset(level, at);
   player.drawn = 0;
   Object.assign(prev, player.pos); Object.assign(shown, player.pos);
-  where = course.locate(player.pos); yaw = yawTo = yawFrom = course.heading(where.s); cam.inset = camV.inset = 0;
+  yaw = run.yaw; cam.inset = camV.inset = 0;
   cam.pitch = 0.3; camV.pitch = 0; punch = punchTo = 0; focusLeft = FOCUS; slowmo = 0; input.held = input.fire = false;
   focus.set(player.pos.x, player.pos.y + EYE, player.pos.z); aimed.copy(focus);
   aimH = CFG.height; runner.reset(player.yaw);
@@ -126,6 +125,14 @@ const picker = buildPicker($('picker'), levels, {
 });
 function openPicker() { $('menu').hidden = true; picker.show(level); }
 function closePicker() { picker.hide(); $('menu').hidden = false; $('choose').focus(); }
+// Weltrangliste, liegt genauso über dem Menü
+const board = buildBoard($('board'), levels, { fmt, onRank: showRank, onClose: closeBoard });
+function closeBoard() { board.hide(); $('menu').hidden = false; $('world').focus(); }
+function showRank(l) {
+  if (l !== level) return;
+  const r = board.rank(level);
+  $('hudWorld').textContent = r ? `Weltweit Platz ${r.rank} von ${r.total}` : !board.name && bests[level.id] ? 'Weltrangliste: Name im Menü eintragen' : '';
+}
 function showBest() {
   const t = bests[level.id];
   $('hudLast').textContent = lasts[level.id] ? fmt(lasts[level.id]) : '–';
@@ -141,6 +148,7 @@ function showBest() {
     return li;
   }));
   $('levelName').textContent = level.name;
+  showRank(level); board.peek(level);
   $('info').textContent = `${categories.find(c => c.id === level.cat).name}: ${level.info}`;
 }
 function pick(l) {
@@ -208,7 +216,7 @@ function pause() {
   sound.servoSpeed(0);
   mode = 'pause';
   if (document.pointerLockElement) document.exitPointerLock();
-  panel('Pause', `${level.name}, Zeit bisher ${fmt(time)}`, 'Weiter');
+  panel('Pause', `${level.name}, Zeit bisher ${fmt(run.time)}`, 'Weiter');
 }
 // Ziel erreicht: Die Uhr steht, der Ring zieht die Figur in seine Mitte, dann geht es sofort von vorn los
 function enterGoal() {
@@ -216,22 +224,23 @@ function enterGoal() {
   const { goal, course } = level;
   pull = pullIn({ ...goal, ...course.place(goal.s, goal.x) }, player.pos, player.vel); pullT = 0;
   player.path = null; player.stand(); player.state = 'air';
-  $('time').textContent = fmt(time); $('hint').classList.remove('on'); hintNow = '';
-  sound.servoSpeed(0); sound.play('goal'); world.burst(medalFor(level.id, time) === MINT ? MEDALS[MINT].color : undefined);
+  $('time').textContent = fmt(run.time); $('hint').classList.remove('on'); hintNow = '';
+  sound.servoSpeed(0); sound.play('goal'); world.burst(medalFor(level.id, run.time) === MINT ? MEDALS[MINT].color : undefined);
 }
 function finish() {
-  const old = bests[level.id], record = !old || time < old;
+  const { time } = run, old = bests[level.id], record = !old || time < old - 1e-6;
   lasts[level.id] = time;
   if (record) {
     bests[level.id] = time;
     try { localStorage.setItem(SAVE, JSON.stringify(Object.fromEntries(levels.filter(l => bests[l.id]).map(l => [keyOf(l), bests[l.id]])))); } catch { /* egal */ }
   }
   // Bestzeiten von früher haben keine Aufzeichnung, dann läuft vorerst der schnellste Lauf seitdem mit
-  const run = rec.run(time), rival = ghostRun(level.id);
-  if (run && (!rival || time < rival.time)) {
-    ghosts[level.id] = run;
-    try { localStorage.setItem(ghostKey(level.id), JSON.stringify(run)); } catch { /* egal */ }
+  const trail = rec.run(time), rival = ghostRun(level.id);
+  if (trail && (!rival || time < rival.time)) {
+    ghosts[level.id] = trail;
+    try { localStorage.setItem(ghostKey(level.id), JSON.stringify(trail)); } catch { /* egal */ }
   }
+  board.add(run.record());
   showBest();
   const medal = medalFor(level.id, time);
   if (medal > medalFor(level.id, old)) award(medal);
@@ -245,6 +254,7 @@ initInput(canvas, {
   onLockLost: pause,
   onKey(code) {
     if (code === 'KeyM') { $('mute').textContent = sound.toggleMute() ? 'Ton an' : 'Ton aus'; return true; }
+    if (code === 'Escape' && board.open) { closeBoard(); return true; }
     if (code === 'Escape' && picker.open) { closePicker(); return true; }
     if (code === 'Escape' || code === 'KeyP') { pause(); return true; }
     if (code === 'KeyR' && mode === 'goal') { finish(); return true; }
@@ -263,41 +273,19 @@ $('sens').addEventListener('input', () => {
 $('start').addEventListener('click', play);
 $('again').addEventListener('click', () => { restart(); play(); });
 $('choose').addEventListener('click', openPicker);
+$('world').addEventListener('click', () => { $('menu').hidden = true; board.show(level); });
 $('next').addEventListener('click', () => { pick(levels[levels.indexOf(level) + 1]); play(); });
 $('pause').addEventListener('click', pause);
 $('mute').addEventListener('click', () => { $('mute').textContent = sound.toggleMute() ? 'Ton an' : 'Ton aus'; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
-const STEP = 1 / 120, YAW_MAX = 4;   // rad/s, greift nur weit neben der Strecke
 function tick() {
-  // Die Blickrichtung hängt nur vom Ort auf der Strecke ab. Steuerung und Arm drehen mit ihr,
-  // dadurch steht der Arm in der Kurve still im Bild, solange die Maus still steht
-  where = level.course.locate(player.pos, where);
-  yawFrom = yawTo;
-  const dy = level.course.heading(where.s) - yawTo;
-  yaw = yawTo += Math.max(-YAW_MAX * STEP, Math.min(YAW_MAX * STEP, dy));
-  const f = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
-  const inp = {
-    x: f.x * input.my - f.z * input.mx,
-    z: f.z * input.my + f.x * input.mx,
-    jump: input.jump, hold: input.hold, slide: input.slide,
-  };
-  // Zielscheibe mit der Kamera drehen
-  inp.aim = { x: input.ax * -f.z + input.ay * -f.x, z: input.ax * f.x + input.ay * -f.z };
-  inp.fire = input.fire;
-  input.jump = input.fire = false;
   Object.assign(prev, player.pos);
-  player.step(STEP, inp);
-  if (started(player)) { time += STEP; rec.step(player, wallSide(), inp.aim); }   // die Uhr läuft ab der Lichtschranke
-
-  const p = player.pos;
-  const { s } = level.course.locate(p, where);
-  if (reached(level.goal, s)) { enterGoal(); return; }
-  if (p.y < level.kill(s)) {
-    sound.play('fall'); toast('Abgestürzt', 'bad');
-    restart();
-    return;
-  }
+  const end = run.step(input);
+  input.jump = input.fire = false;
+  if (started(player)) rec.step(player, wallSide(), run.aim);
+  if (end === 'goal') enterGoal();
+  if (end === 'fall') { sound.play('fall'); toast('Abgestürzt', 'bad'); restart(); }
 }
 
 // Strecke vom Kopf zur Kamera: erste Box, die im Weg steht
@@ -413,7 +401,7 @@ function frame(ms) {
     while (acc >= STEP && mode === 'play') { tick(); acc -= STEP; if (window.game.watch?.()) mode = 'freeze'; }
     const a = Math.min(1, acc / STEP);
     player.drawn = player.time - STEP * (1 - a);   // Zeitpunkt des gezeichneten Bilds, für bewegte Teile
-    yaw = yawFrom + (yawTo - yawFrom) * a;
+    yaw = run.yawFrom + (run.yaw - run.yawFrom) * a;
     for (const k of ['x', 'y', 'z']) shown[k] = prev[k] + (player.pos[k] - prev[k]) * a;
     // Auf schwachen Geräten Auflösung schrittweise senken
     frames++; slow += dt;
@@ -425,11 +413,11 @@ function frame(ms) {
       const h = Math.floor(runner.phase / Math.PI + 0.5);
       if (h !== stepPhase) { stepPhase = h; sound.play('step'); }
     }
-    const s = where.s;
+    const s = run.where.s;
     let text = '';
     for (const h of level.hints) if (s >= h.s) text = h.t[touch ? 1 : 0] ?? h.t[0];
     if (text !== hintNow) { hintNow = text; if (text) $('hint').textContent = text; $('hint').classList.toggle('on', !!text); }
-    $('time').textContent = fmt(time);
+    $('time').textContent = fmt(run.time);
     $('hud').classList.toggle('wait', !started(player));
     $('hud').classList.toggle('rookie', !Object.keys(bests).length);   // Erklärung nur bis zum ersten Ziel
     showCells();
@@ -465,7 +453,7 @@ function frame(ms) {
   moveCamera(dt, now);
   if (mode !== 'pause') {
     const on = mode !== 'menu' && started(player);
-    ghost.update(dt * (1 - 0.75 * slowmo), on ? time + (mode === 'goal' ? pullT : acc - STEP) : 0, shown, camera.position);
+    ghost.update(dt * (1 - 0.75 * slowmo), on ? run.time + (mode === 'goal' ? pullT : acc - STEP) : 0, shown, camera.position);
   }
   // Flugrichtung nur in der Zeitlupe, blendet mit ihr ein und aus
   if (mode !== 'pause') world.arc((mode === 'play' || mode === 'freeze') && slowmo > 0.03 && player.flight(trace.vel, shown), camera.position, slowmo);
@@ -488,4 +476,4 @@ window.game = {
     const a = runner.aR.getWorldPosition(new THREE.Vector3()), m = runner.muzzle.getWorldPosition(new THREE.Vector3()).sub(a);
     return [m.angleTo(new THREE.Vector3().copy(trace.point).sub(a)) * 57.3, input.ax, input.ay];
   },
-  ghost, watch: null, resume() { mode = 'play'; }, player, input, CFG, renderer, get mode() { return mode; }, get time() { return time; }, get yaw() { return yaw; }, set yaw(v) { yaw = yawTo = yawFrom = v; }, warp: restart, pick: id => pick(levels.find(l => l.id === id)) };
+  ghost, watch: null, resume() { mode = 'play'; }, player, input, CFG, renderer, get mode() { return mode; }, get time() { return run.time; }, get yaw() { return yaw; }, set yaw(v) { yaw = run.yaw = run.yawFrom = v; }, warp: restart, pick: id => pick(levels.find(l => l.id === id)) };

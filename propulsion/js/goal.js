@@ -1,5 +1,6 @@
 // Ziel: ein Ring in der Luft. Es zählt die ganze Ebene davor, in jeder Höhe und Breite,
 // deshalb kann niemand am Ziel vorbeifliegen. Danach zieht der Ring die Figur in seine Mitte.
+import { Math } from './math.js';
 export const RING = 3.4;   // Radius
 const CATCH = 3;           // so weit vor dem Ring greift er zu
 

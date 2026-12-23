@@ -18,6 +18,7 @@ export function initInput(canvas, { onKey, onLockLost, active }) {
   const clear = () => { keys.clear(); input.held = false; refresh(); };
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code !== 'Escape' && e.target.matches?.('input:not([type=range]), select')) return;   // hier wird getippt
     if (active() && (MOVE[e.code] || e.code === 'Space')) e.preventDefault();
     if (e.repeat) return;
     if (onKey(e.code)) { e.preventDefault(); return; }

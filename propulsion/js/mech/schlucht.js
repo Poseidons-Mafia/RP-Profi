@@ -1,5 +1,6 @@
 // Flipper-Schlucht, nur Bild und Klang: Um jede Leuchtfläche steht ein Neonbogen über der Bahn, ein Lichtlauf zieht
 // zum Ziel. Ein Treffer blitzt auf und klingelt, jeder weitere ohne Landung einen Ton höher. An der Physik ändert sich nichts.
+import { Math } from '../math.js';
 const NEON = 0xff5cc4, SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
 // plates: Leuchtflächen aus plate(). Zwei mit gleichem s0 teilen sich einen Bogen. Nur für gerade Strecken, Welt z = -s
