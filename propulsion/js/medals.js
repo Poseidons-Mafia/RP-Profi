@@ -22,6 +22,13 @@ export const times = {
   ballons: [31.6, 25.3, 21.5, 17.4],      // schnellster gefundener Lauf 15.69, üblich 22.5
   schienen: [37.2, 29.8, 25.9, 23.2],     // schnellster gefundener Lauf 21.97, üblich 26.5
   aufwind: [38.3, 30.7, 26.1, 20.9],      // schnellster gefundener Lauf 18.65, üblich 27.3
+  rampen: [33.8, 27.0, 23.7, 22.2],       // schnellster gefundener Lauf 21.47, üblich 24.1
+  eis: [30.8, 24.7, 21.2, 18.0],          // schnellster gefundener Lauf 16.66, üblich 22.0
+  katapulte: [26.8, 21.5, 18.6, 16.1],    // schnellster gefundener Lauf 15.08, üblich 19.1
+  faesser: [32.4, 25.9, 22.7, 20.8],      // schnellster gefundener Lauf 19.95, üblich 23.1
+  einsturz: [34.7, 27.8, 23.7, 19.2],     // schnellster gefundener Lauf 17.33, üblich 24.7
+  baustelle: [34.0, 27.2, 22.8, 16.8],    // schnellster gefundener Lauf 14.20, üblich 24.2
+  schwerkraft: [36.9, 29.6, 24.8, 18.6],  // schnellster gefundener Lauf 15.96, üblich 26.3
 };
 
 // Stufe für eine Zeit: Index in MEDALS, -1 = keine. Es zählt die Zeit, wie sie angezeigt wird, auf Hundertstel

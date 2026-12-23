@@ -15,13 +15,22 @@ import zug from './levels/zug.js';
 import ballons from './levels/ballons.js';
 import schienen from './levels/schienen.js';
 import aufwind from './levels/aufwind.js';
+import rampen from './levels/rampen.js';
+import eis from './levels/eis.js';
+import katapulte from './levels/katapulte.js';
+import faesser from './levels/faesser.js';
+import einsturz from './levels/einsturz.js';
+import baustelle from './levels/baustelle.js';
+import schwerkraft from './levels/schwerkraft.js';
 
 export const levels = [];
 // Worauf man landen kann: Dächer, Türme, Leuchtplatten und alles mit floor: true
 export const isFloor = b => b.kind === 'roof' || (b.kind === 'pad' && !b.side) || b.kind === 'tuch' || b.floor || (b.kind === 'move' && b.max.y - b.min.y > 20);
 
+// soft: true = Box ohne Kollision. Sie sagt nur Absturzgrenze, Stadt und Autopilot, wo eine Mechanik eigenen Boden hat
 // d: id (Schlüssel der Bestzeit, nicht ändern), rev (nach einem Umbau hochzählen, dann gilt die alte Zeit nicht mehr), cat (siehe categories.js), name, info, sky (Tageszeit, siehe scene.js),
-//    goal (Mitte des Zielrings, dahinter darf nichts mehr stehen), hints ab Strecke s: [Tastatur, Touch], build
+//    thumb (Stelle für das Vorschaubild: s, x, y), goal (Mitte des Zielrings, dahinter darf nichts mehr stehen), hints ab Strecke s: [Tastatur, Touch], build,
+//    freiwillig: pitch (Neigung der Kamera in der Luft, sonst 0.46), clear ([x0, x1]: Streifen ohne Häuser)
 export function level(d) {
   const boxes = [], parts = [], course = new Course(boxes);
   // s0, s1, x, w: Lage und Breite auf der Strecke, auch hinter Kurven
@@ -49,11 +58,12 @@ export function level(d) {
   Object.assign(base, { hidden: true, floor: true });   // gezeichnet wird sie in spawn.js
   boxes.unshift(boxes.pop()); parts.push(spawn(base.max.y));
   const start = { s: SPAWN.at, x: 0, y: base.max.y };
+  for (const b of boxes) b.top ??= b.max.y;   // Höhe zu Beginn, auch wenn eine Mechanik die Box später bewegt; Laufbahnen an der Wand (seite.js) bringen ihre eigene mit
   // Absturz: deutlich unter allem, was als Nächstes kommt. So wartet in hohen Leveln niemand auf den Boden
   const floors = boxes.filter(isFloor);
   const kill = s => {
     const on = floors.filter(b => b.s1 > s - 3), near = on.filter((b, i) => !i || b.s0 < s + 40);
-    return Math.min(...(near.length ? near : floors.slice(-1)).map(b => b.max.y)) - 9;
+    return Math.min(...(near.length ? near : floors.slice(-1)).map(b => b.top)) - 9;
   };
   levels.push({ ...d, boxes, parts, course, start, kill });
   return levels.at(-1);
@@ -70,3 +80,10 @@ level(zug);
 level(ballons);
 level(schienen);
 level(aufwind);
+level(rampen);
+level(eis);
+level(katapulte);
+level(faesser);
+level(einsturz);
+level(baustelle);
+level(schwerkraft);

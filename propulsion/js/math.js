@@ -43,5 +43,7 @@ function exp(x) {
 }
 const hypot = (x, y, z = 0) => M.sqrt(x * x + y * y + z * z);
 
-const math = Object.assign(Object.create(M), { sin, cos, atan2, exp, hypot });
+const tan = x => sin(x) / cos(x), asin = x => atan2(x, M.sqrt(1 - x * x)), acos = x => atan2(M.sqrt(1 - x * x), x);
+
+const math = Object.assign(Object.create(M), { sin, cos, tan, asin, acos, atan: x => atan2(x, 1), atan2, exp, hypot });
 export { math as Math };

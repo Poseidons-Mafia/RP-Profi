@@ -5,6 +5,8 @@ export const SPAWN = { s0: -9, s1: 0, at: -5.5, w: 7, up: 1.2 };   // Länge, St
 export const GATE = -0.35;   // Strecke der Lichtschranke; gilt über die ganze Breite, auch neben der Plattform
 
 export const started = p => !!p.mech.spawn?.open;
+// Sekunden seit der Lichtschranke, davor 0. Bewegte Teile richten sich danach, dann ist jeder Lauf gleich
+export const clock = (p, t = p.time) => (started(p) ? t - p.mech.spawn.at : 0);
 
 // top: Oberkante der Plattform. Die Strecke ist hier immer gerade, also Welt z = -s
 export function spawn(top) {

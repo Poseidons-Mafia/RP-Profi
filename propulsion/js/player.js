@@ -48,6 +48,8 @@ export class Player {
   reset(x, y, z) {
     this.time = 0;         // Sekunden seit dem Start, für bewegte Teile
     this.g = CFG.gravity;
+    this.grip = 1;         // Halt am Boden: 1 = Dach, darunter glatter; wirkt auf Lenken, Anlaufen und Bremsen
+    this.sway = 1;         // dasselbe für das Lenken in der Luft
     this.mech = {};        // Zustand der Mechaniken, nur einfache Werte
     Object.assign(this.pos, { x, y, z });
     Object.assign(this.vel, { x: 0, y: 0, z: 0 });
@@ -78,6 +80,7 @@ export class Player {
   ray(o, d, max) {
     let best = null;
     for (const b of this.boxes) {
+      if (b.soft) continue;
       if (b.curve) { best = rayCurve(b, o, d, best ? best.t : max) ?? best; continue; }
       let t0 = 0, t1 = best ? best.t : max, axis = null;
       for (const k of ['x', 'y', 'z']) {
@@ -99,7 +102,9 @@ export class Player {
   // Was würde ein Schuss jetzt bewirken? Dient dem Schuss selbst und der Vorschau.
   // p, h: gezeichnete Position und Größe für die Vorschau, sonst der Stand der Physik
   trace(aim, p = this.pos, h = this.h) {
-    const v = this.vel, d = Player.aimDir(aim.x, aim.z);
+    const v = this.vel;
+    let d = Player.aimDir(aim.x, aim.z);
+    for (const m of this.parts) d = m.aim?.(this, d) ?? d;   // Welt -> Raum der Figur, falls eine Mechanik sie dreht
     // Ausgangspunkt ist die rechte Schulter, damit Arm, Laser und Treffer auf einer Linie liegen
     const o = { x: p.x + Math.cos(this.yaw) * 0.24, y: p.y + h * 0.75, z: p.z - Math.sin(this.yaw) * 0.24 };
     let hit = this.ray(o, d, CFG.shotRange);
@@ -109,7 +114,9 @@ export class Player {
     const near = hit ? Math.max(0, 1 - hit.t / CFG.shotNear) : 0;
     const power = CFG.shot * (pad ? CFG.padBoost : 1 + CFG.nearBoost * near);
     const out = { x: v.x - d.x * power, y: Math.max(v.y, 0) * 0.4 - d.y * power, z: v.z - d.z * power };
-    const s = Math.hypot(out.x, out.z);
+    let own = false;
+    for (const m of this.parts) own = m.recoil?.(this, out, d, power) || own;   // eine Mechanik darf den Rückstoß umlenken, true: Höchsttempo selbst geregelt
+    const s = own ? 0 : Math.hypot(out.x, out.z);
     // Auch bei hohem Tempo soll ein Schuss noch spürbar schieben
     const base = Math.max(CFG.topSpeed, Math.hypot(v.x, v.z));
     if (s > base) { const k = Math.min(Math.max(CFG.maxSpeed, base), base + (s - base) * CFG.overPush) / s; out.x *= k; out.z *= k; }
@@ -120,7 +127,10 @@ export class Player {
   // land: kommt auf einer Oberkante auf (sonst Wand oder offenes Ende)
   flight(v, p = this.pos, max = 3) {
     for (const m of this.parts) if (m.flight) return m.flight(this, v, p, max);
-    const at = t => ({ x: p.x + v.x * t, y: p.y + 0.02 + v.y * t - this.g * t * t / 2, z: p.z + v.z * t });
+    // Was über maxSpeed liegt, verfliegt unterwegs: way = Weg nach t Sekunden, geteilt durch das Tempo am Anfang
+    const s = Math.hypot(v.x, v.z), over = s - CFG.maxSpeed, k = CFG.slingDrain;
+    const way = t => over > 0 ? (CFG.maxSpeed * t + over * (1 - Math.exp(-k * t)) / k) / s : t;
+    const at = t => ({ x: p.x + v.x * way(t), y: p.y + 0.02 + v.y * t - this.g * t * t / 2, z: p.z + v.z * way(t) });
     const pose = t => { for (const m of this.parts) m.pose?.(this, t); };   // bewegte Boxen fahren in der Vorschau mit
     const blocked = t => { const q = at(t); pose(t); return this.hit(q.x, q.y, q.z); };
     const n = 90;
@@ -170,7 +180,7 @@ export class Player {
   hitBox(x, y, z, h = this.h) {
     const r = CFG.radius, e = 1e-4;
     for (const b of this.boxes) {
-      if (b.curve) continue;
+      if (b.curve || b.soft) continue;   // soft: nur Auskunft, siehe level.js
       if (x + r > b.min.x + e && x - r < b.max.x - e &&
           z + r > b.min.z + e && z - r < b.max.z - e &&
           y + h > b.min.y + e && y < b.max.y - e) return b;
@@ -382,7 +392,7 @@ export class Player {
   // inp: { x, z (Wunschrichtung in Weltkoordinaten), jump (gerade gedrückt), hold, slide,
   //        fire (gerade geschossen), aim: { x, z } Zielscheibe in Weltkoordinaten }
   step(dt, inp) {
-    this.time += dt; this.g = CFG.gravity;
+    this.time += dt; this.g = CFG.gravity; this.grip = this.sway = 1;
     for (const m of this.parts) m.before?.(this, dt, inp);
     if (!this.parts.some(m => m.drive?.(this, dt, inp))) this.move(dt, inp);
     for (const m of this.parts) m.after?.(this, dt, inp);
@@ -453,7 +463,7 @@ export class Player {
   }
 
   stepGround(dt, inp, wx, wz, ux, uz, moving) {
-    const v = this.vel;
+    const v = this.vel, hold = this.grip;
     v.y = 0; this.noPull = null; this.lockT = this.lateJump = 0;
 
     if (this.state === 'ground' && inp.slide) {
@@ -475,24 +485,24 @@ export class Player {
     const steer = moving && s > 2 && forward > -0.2 * s;  // nach hinten ziehen bremst weiterhin
 
     if (this.state === 'slide' || this.state === 'roll') {
-      if (steer) this.turn(dx, dz, CFG.turn * 0.5 * dt);
+      if (steer) this.turn(dx, dz, CFG.turn * 0.5 * hold * dt);
       let ns = s;
-      if (!steer) ns = Math.max(0, s - (moving ? 12 : 5) * dt);
-      else if (s > CFG.run) ns = this.state === 'slide' ? Math.max(CFG.run, s - CFG.slideFriction * dt) : s;
+      if (!steer) ns = Math.max(0, s - (moving ? 12 : 5) * hold * dt);
+      else if (s > CFG.run) ns = this.state === 'slide' ? Math.max(CFG.run, s - CFG.slideFriction * hold * dt) : s;
       else ns = Math.min(CFG.run, s + CFG.slideAccel * dt);
       if (s > 0.01) { v.x *= ns / s; v.z *= ns / s; }
       if (moving && ns < CFG.crawl) { v.x = ux * CFG.crawl; v.z = uz * CFG.crawl; }
     } else if (steer) {
-      this.turn(dx, dz, CFG.turn * dt);
+      this.turn(dx, dz, CFG.turn * hold * dt);
       // Schwung über Lauftempo baut sich nur langsam ab
-      const want = l * Math.max(CFG.run, s - (s - CFG.run) * CFG.overrun * dt);
-      const ns = want > s ? Math.min(want, s + (s > 6 ? CFG.accelTop : CFG.accel) * dt) : Math.max(want, s - CFG.accel * dt);
+      const want = l * Math.max(CFG.run, s - (s - CFG.run) * CFG.overrun * hold * dt);
+      const ns = want > s ? Math.min(want, s + (s > 6 ? CFG.accelTop : CFG.accel) * hold * dt) : Math.max(want, s - CFG.accel * hold * dt);
       v.x *= ns / s; v.z *= ns / s;
     } else {
       // Kurz losgelassen bremst kaum, danach umso kräftiger
       const ex = gx * CFG.run - v.x, ez = gz * CFG.run - v.z, d = Math.hypot(ex, ez);
       const a = !moving ? CFG.brake * cube(clamp(this.idle / CFG.lapse, 0, 1)) : forward < 0 ? CFG.back : CFG.accel;
-      const k = d > 1e-6 ? Math.min(1, a * dt / d) : 0;
+      const k = d > 1e-6 ? Math.min(1, a * hold * dt / d) : 0;
       v.x += ex * k; v.z += ez * k;
     }
 
@@ -509,8 +519,8 @@ export class Player {
     v.y = Math.max(v.y - this.g * dt * (v.y > 0 && !inp.hold && this.jumping ? 1.7 : 1), -CFG.maxFall);
     if (moving) {
       const s = this.speed, along = v.x * ux + v.z * uz, lock = this.airLock > 0;
-      if (!lock && along > 0) this.turn(ux, uz, CFG.airTurn * Math.sqrt(1 - sq(Math.min(1, along / s))) * dt);
-      const add = along < CFG.run ? Math.min((along < 0 ? CFG.airBack : CFG.airAccel) * (lock ? 0.35 : 1) * dt, CFG.run - along) : 0;
+      if (!lock && along > 0) this.turn(ux, uz, CFG.airTurn * this.sway * Math.sqrt(1 - sq(Math.min(1, along / s))) * dt);
+      const add = along < CFG.run ? Math.min((along < 0 ? CFG.airBack : CFG.airAccel) * (lock ? 0.35 : 1) * this.sway * dt, CFG.run - along) : 0;
       v.x += ux * add; v.z += uz * add;
       // Lenken dreht den Schwung, macht aber nicht schneller
       const k = Math.max(s, CFG.run) / Math.max(this.speed, 1e-6);

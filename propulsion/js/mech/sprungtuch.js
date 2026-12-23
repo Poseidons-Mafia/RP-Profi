@@ -15,7 +15,7 @@ export const TUCH = {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const bounce = fall => clamp(TUCH.base + TUCH.keep * fall, TUCH.min, TUCH.max);
 // Weicher Verlauf von (a, Steigung va) nach (b, Steigung vb) in der Zeit T; liefert Wert und Steigung
-function curve(a, va, b, vb, T, t) {
+export function curve(a, va, b, vb, T, t) {
   const u = Math.min(1, t / T), u2 = u * u, u3 = u2 * u;
   return [
     a * (2 * u3 - 3 * u2 + 1) + T * va * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + T * vb * (u3 - u2),
