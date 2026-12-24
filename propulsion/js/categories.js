@@ -99,6 +99,12 @@ const kampagne = [
     'Breite Dächer verzeihen Fehler',
     'Wer Dächer auslässt, spart am meisten Zeit',
   ] },
+  { id: 'gruen', name: 'Grün', info: 'Jetzt helfen die Wände mit', traits: [
+    'Blaue Flächen werfen dich weiter und kosten keinen Schuss',
+    'An roten Wänden kannst du entlanglaufen',
+    'Links schießen heißt nach rechts fliegen',
+    'Eine Schlucht je Level geht ganz ohne Dach',
+  ] },
 ];
 export const categories = [
   ...kampagne.map(c => ({ ...c, folder: 'Kampagne' })),
