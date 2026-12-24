@@ -111,6 +111,12 @@ const kampagne = [
     'An der Lippe springen trägt am weitesten',
     'Blaue Flächen bringen dich über die Schlucht',
   ] },
+  { id: 'rot', name: 'Rot', info: 'Kein vorgegebener Weg, erfinde deinen eigenen', traits: [
+    'Ein offenes Viertel statt einer Strecke',
+    'Jedes Dach und jede Hauswand lässt sich benutzen',
+    'Dieselbe Stelle geht oben, unten, an der Wand oder quer',
+    'Über die Schluchten helfen freie Wände',
+  ] },
 ];
 export const categories = [
   ...kampagne.map(c => ({ ...c, folder: 'Kampagne' })),

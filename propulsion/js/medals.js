@@ -18,6 +18,8 @@ export const times = {
   gruen2: [31.3, 25.0, 21.0, 15.8],       // schnellster gefundener Lauf 13.52, üblich 22.3
   blau1: [27.6, 22.1, 18.9, 15.7],        // schnellster gefundener Lauf 14.27, üblich 19.7
   querfeldein: [29.8, 23.9, 20.2, 15.8],  // schnellster gefundener Lauf 13.89, üblich 21.3
+  rot1: [29.2, 23.4, 19.8, 15.5],         // schnellster gefundener Lauf 13.60, üblich 20.8
+  rot2: [30.3, 24.2, 20.5, 15.7],         // schnellster gefundener Lauf 13.71, üblich 21.6
   start: [21.5, 17.2, 14.6, 11.5],        // schnellster gefundener Lauf 10.13, üblich 15.3
   sturzflug: [30.1, 24.1, 20.4, 16.2],    // schnellster gefundener Lauf 14.43, üblich 21.4
   zickzack: [35.9, 28.8, 24.5, 19.8],     // schnellster gefundener Lauf 17.75, üblich 25.6
