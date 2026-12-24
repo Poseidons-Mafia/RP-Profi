@@ -123,6 +123,12 @@ const kampagne = [
     'Alles aus der Kampagne kommt zusammen',
     'Schwung mitnehmen zählt mehr als sicher landen',
   ] },
+  { id: 'obsidian', name: 'Obsidian', info: 'Schon das Ankommen ist die Herausforderung', traits: [
+    'Ein offenes Viertel mit kaum Platz zum Landen',
+    'Jeder Flug braucht ein Ziel, bevor du abspringst',
+    'Wände tragen dich öfter als Dächer',
+    'Ankommen zählt, die Zeit kommt danach',
+  ] },
 ];
 export const categories = [
   ...kampagne.map(c => ({ ...c, folder: 'Kampagne' })),
