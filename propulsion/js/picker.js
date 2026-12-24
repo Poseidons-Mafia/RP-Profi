@@ -24,6 +24,7 @@ export function buildPicker(root, levels, { best, fmt, onPick, onClose }) {
     (c.folder ? (folders[c.folder] ??= folder(c.folder)).list : tabs).append(b);
     return b;
   });
+  Object.values(folders)[0]?.open(true);   // die Kampagne ist immer zu sehen
   function card(l) {
     const b = el('button', 'card'), img = el('img', ''), time = best(l);
     img.src = `img/${l.id}.jpg`; img.alt = '';
