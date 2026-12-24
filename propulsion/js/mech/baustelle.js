@@ -113,8 +113,8 @@ export function kraene({ add }, cranes, scenery = {}) {
       const s = p.speed;
       if (s > TOP) { v.x *= TOP / s; v.z *= TOP / s; }
       if (m.ride >= 0) p.extra = Math.max(p.extra, p.speed - CFG.maxSpeed);   // verfliegt wie an der Schleuderwand
-      p.mech.belt = null;
       if (m.on >= 0) { const V = speed(m.on, t); p.mech.belt = { x: V.x, z: V.z }; }
+      else if (was >= 0) p.mech.belt = null;   // sonst gehört das Band einer anderen Mechanik
     },
     on(e, d, fx) {
       if (e === 'last') { fx.tone(147, 0, 0.3, 0.2); fx.tone(392, 0.01, 0.22, 0.07); fx.tone(620, 0.02, 0.12, 0.05); fx.hiss(420, 0.12, 0.3); }
