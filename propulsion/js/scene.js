@@ -2,7 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { isFloor } from './level.js';
 import { onCurve, curveLength, rayCurve } from './course.js';
-import { RING } from './goal.js';
+import { RING, CATCH } from './goal.js';
 import { GLOW } from './runner.js';
 import { toWorld } from './tilt.js';
 
@@ -316,7 +316,32 @@ export function buildScene() {
   const film = new THREE.Mesh(new THREE.CircleGeometry(RING, 48), new THREE.MeshBasicMaterial({ color: 0xffc22e, transparent: true, opacity: 0.3, side: 2, depthWrite: false, fog: false }));
   // Wellen laufen zur Mitte: Der Ring zieht an
   const pulls = [0, 1, 2].map(() => new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: 2, depthWrite: false, fog: false })));
-  ring.add(hoop, film, ...pulls);
+  // Sogfeld: Es zählt die ganze Ebene vor dem Ring, nicht nur seine Öffnung. Pfeile strömen darum von weit außen
+  // in den Ring, ohne harten Rand. Wo die Figur ankommt, leuchtet das Feld auf
+  const FIELD = 26, pull = { now: { value: 0 }, at: { value: new THREE.Vector2() }, near: { value: 0 }, flare: { value: 0 }, far: { value: 0 } };
+  const field = new THREE.Mesh(new THREE.RingGeometry(RING, FIELD, 64, 12), new THREE.ShaderMaterial({
+    uniforms: pull, transparent: true, depthWrite: false, side: 2,
+    vertexShader: `varying vec2 q;
+      void main() {
+        q = position.xy;
+        float k = (length(q) - ${RING.toFixed(1)}) / ${(FIELD - RING).toFixed(1)};   // Trichter: außen auf der Ebene, die auslöst, innen am Ring
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(q, ${CATCH.toFixed(1)} * sqrt(clamp(k, 0.0, 1.0)), 1.0);
+      }`,
+    fragmentShader: `varying vec2 q;
+      uniform float now, near, flare, far;
+      uniform vec2 at;
+      void main() {
+        float r = length(q), k = clamp((r - ${RING.toFixed(1)}) / ${(FIELD - RING).toFixed(1)}, 0.0, 1.0);
+        float a = abs(fract(atan(q.y, q.x) / 6.28318 * 12.0) - 0.5) * 2.0;   // 0: Mitte des Pfeils, 1: Rand
+        float f = fract(log(r) * 2.1 + now * 0.7 - a * 0.35), e = fwidth(log(r) * 2.1) + 0.02;
+        float arrow = smoothstep(0.0, e, f) * (1.0 - smoothstep(0.3, 0.3 + e, f)) * (1.0 - smoothstep(0.62, 0.72, a));
+        float hit = near * exp(-dot(q - at, q - at) / 30.0), edge = 1.0 - smoothstep(0.35, 1.0, k);
+        float alpha = edge * (0.2 * (1.0 - k) + 0.1 + 0.6 * arrow + hit * (0.25 + 0.3 * arrow) + flare * 0.4);
+        gl_FragColor = vec4(mix(vec3(1.0, 0.5, 0.02), vec3(1.0, 0.8, 0.25), clamp(arrow + hit * 0.3, 0.0, 1.0)), min(alpha, 0.9) * far);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  ring.add(field, hoop, film, ...pulls);
   scene.add(ring);
   let burstT = 9;
 
@@ -568,6 +593,10 @@ export function buildScene() {
       burstT += dt;
       const flare = Math.max(0, 1 - burstT / 0.6);
       film.material.opacity = 0.3 + flare * 0.6; hoop.scale.setScalar(1 + flare * 0.25);
+      pull.now.value = time; pull.flare.value = flare;
+      ring.worldToLocal(va.set(p.x, p.y + 0.9, p.z));
+      pull.at.value.set(va.x, va.y); pull.near.value = Math.min(1, Math.max(0, 1 - (va.z - CATCH) / 45));
+      pull.far.value = 1 - 0.4 * Math.min(1, Math.max(0, (va.z - 80) / 200));   // von Weitem ruhiger
       pulls.forEach((m, i) => { const u = (time * 0.6 + i / 3) % 1; m.scale.setScalar(RING * (1 - u)); m.material.opacity = Math.sin(u * Math.PI) * 0.8; });
       dust.forEach((d, i) => {
         if (d.life <= 0) return;
