@@ -14,6 +14,8 @@ export const BRONZE = 0, GOLD = 2, MINT = 3;
 export const times = {
   weiss1: [30.5, 24.4, 20.5, 15.1],       // schnellster gefundener Lauf 12.78, üblich 21.7
   weiss2: [33.1, 26.5, 22.1, 15.6],       // schnellster gefundener Lauf 12.80, üblich 23.6
+  gruen1: [29.0, 23.2, 19.6, 15.1],       // schnellster gefundener Lauf 13.20, üblich 20.6
+  gruen2: [31.3, 25.0, 21.0, 15.8],       // schnellster gefundener Lauf 13.52, üblich 22.3
   start: [21.5, 17.2, 14.6, 11.5],        // schnellster gefundener Lauf 10.13, üblich 15.3
   sturzflug: [30.1, 24.1, 20.4, 16.2],    // schnellster gefundener Lauf 14.43, üblich 21.4
   zickzack: [35.9, 28.8, 24.5, 19.8],     // schnellster gefundener Lauf 17.75, üblich 25.6
