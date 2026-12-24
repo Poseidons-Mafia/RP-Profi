@@ -1,7 +1,8 @@
 // Kategorien der Levelauswahl, in Reihenfolge. Jedes Level nennt seine in js/levels/ mit cat.
 // Speedrun: simples Konzept ohne Gimmick, das sich gut optimieren lässt. Jedes Gimmick hat eine eigene Kategorie.
 // traits: Merkmale, die der Spieler in der Auswahl liest und an die sich jedes neue Level der Kategorie hält.
-export const categories = [
+// Legacy: die Kategorien der ersten 17 Level. Sie liegen in der Auswahl zusammen unter "Legacy" und bekommen keine neuen Level.
+const legacy = [
   { id: 'speedrun', name: 'Speedrun', info: 'Simpel zu verstehen, endlos zu optimieren', traits: [
     'Kein Gimmick: nur Dächer, Wände und blaue Flächen',
     'Eine einfache Idee, sofort verstanden',
@@ -89,6 +90,10 @@ export const categories = [
     'Die Kamera dreht nie, und du siehst vorher, wo du aufkommst',
   ] },
 ];
-export const SLOTS = 4;   // so viele Plätze zeigt jede Kategorie mindestens, leere als Platzhalter
+// Neue Kategorien stehen vor Legacy, mit eigener id. folder: Name des Ordners, in dem eine Kategorie liegt
+export const categories = [
+  ...legacy.map(c => ({ ...c, folder: 'Legacy' })),
+];
+export const SLOTS = 4;   // so viele Plätze zeigt jede Kategorie außerhalb von Ordnern mindestens, leere als Platzhalter
 
 export const inCategory = (levels, cat) => levels.filter(l => l.cat === cat.id);

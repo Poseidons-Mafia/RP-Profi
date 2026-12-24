@@ -81,7 +81,7 @@ export function buildBoard(root, levels, { fmt, onRank, onClose }) {
   }
 
   $('select').append(...categories.map(c => {
-    const g = Object.assign(document.createElement('optgroup'), { label: c.name });
+    const g = Object.assign(document.createElement('optgroup'), { label: c.folder ? `${c.folder}: ${c.name}` : c.name });
     g.append(...inCategory(levels, c).map(l => new Option(l.name, l.id)));
     return g;
   }).filter(g => g.children.length));
