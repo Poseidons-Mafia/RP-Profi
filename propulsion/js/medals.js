@@ -17,7 +17,7 @@ export const times = {
   gruen1: [29.0, 23.2, 19.6, 15.1],       // schnellster gefundener Lauf 13.20, üblich 20.6
   gruen2: [31.3, 25.0, 21.0, 15.8],       // schnellster gefundener Lauf 13.52, üblich 22.3
   blau1: [27.6, 22.1, 18.9, 15.7],        // schnellster gefundener Lauf 14.27, üblich 19.7
-  blau2: [28.7, 23.0, 19.8, 16.8],        // schnellster gefundener Lauf 15.48, üblich 20.5
+  querfeldein: [29.8, 23.9, 20.2, 15.8],  // schnellster gefundener Lauf 13.89, üblich 21.3
   start: [21.5, 17.2, 14.6, 11.5],        // schnellster gefundener Lauf 10.13, üblich 15.3
   sturzflug: [30.1, 24.1, 20.4, 16.2],    // schnellster gefundener Lauf 14.43, üblich 21.4
   zickzack: [35.9, 28.8, 24.5, 19.8],     // schnellster gefundener Lauf 17.75, üblich 25.6
@@ -30,6 +30,7 @@ export const times = {
   aufwind: [38.3, 30.7, 26.1, 20.9],      // schnellster gefundener Lauf 18.65, üblich 27.3
   rampen: [33.8, 27.0, 23.7, 22.2],       // schnellster gefundener Lauf 21.47, üblich 24.1
   eis: [30.8, 24.7, 21.2, 18.0],          // schnellster gefundener Lauf 16.66, üblich 22.0
+  blau2: [28.7, 23.0, 19.8, 16.8],        // schnellster gefundener Lauf 15.48, üblich 20.5
   katapulte: [26.8, 21.5, 18.6, 16.1],    // schnellster gefundener Lauf 15.08, üblich 19.1
   faesser: [32.4, 25.9, 22.7, 20.8],      // schnellster gefundener Lauf 19.95, üblich 23.1
   einsturz: [34.7, 27.8, 23.7, 19.2],     // schnellster gefundener Lauf 17.33, üblich 24.7

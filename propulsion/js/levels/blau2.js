@@ -1,8 +1,9 @@
-// Blau 2: Rampen. Die erste ist breit und liegt direkt am Dach, danach geht es von Lippe zu Lippe bis in den Ring
+// Talfahrt, war kurz das zweite blaue Level der Kampagne und liegt jetzt in Legacy. Die ID bleibt, daran hängen die Zeiten.
+// Rampen: Die erste ist breit und liegt direkt am Dach, danach geht es von Lippe zu Lippe bis in den Ring
 import { bahn, rampen } from '../mech/rampen.js';
 
 export default {
-  id: 'blau2', cat: 'blau', name: 'Talfahrt', info: 'Rutschen, an der Lippe springen, weit fliegen',
+  id: 'blau2', cat: 'rampen', name: 'Talfahrt', info: 'Rutschen, an der Lippe springen, weit fliegen',
   sky: 'mittag', pitch: 0.55,
   thumb: { s: 27, x: 0, y: 63 },
   goal: { x: -2, y: 0 },   // s und y ergeben sich aus der letzten Rampe
