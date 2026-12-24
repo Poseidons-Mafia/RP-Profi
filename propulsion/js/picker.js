@@ -1,4 +1,4 @@
-// Levelauswahl: Kategorien, darin eine Karte je Level und Platzhalter für die freien Plätze
+// Levelauswahl: Kategorien, teils in aufklappbaren Ordnern, darin eine Karte je Level und Platzhalter für die freien Plätze
 import { categories, inCategory, SLOTS } from './categories.js';
 import { GOLD, medalFor, medalIcon } from './medals.js';
 
@@ -9,10 +9,19 @@ export function buildPicker(root, levels, { best, fmt, onPick, onClose }) {
   const tabs = root.querySelector('#cats'), grid = root.querySelector('#cards'), name = root.querySelector('#catName'), info = root.querySelector('#catInfo'), traits = root.querySelector('#catTraits');
   const total = root.querySelector('#golds');
   let current;
+  const folders = {};   // Name -> { head, list, open(ja) }
+  function folder(title) {
+    const head = el('button', 'folder', title), list = el('div', 'inside');
+    const open = on => { head.setAttribute('aria-expanded', on); list.hidden = !on; };
+    head.addEventListener('click', () => open(list.hidden));
+    list.setAttribute('role', 'group'); list.setAttribute('aria-label', title);
+    tabs.append(head, list); open(false);
+    return { list, open };
+  }
   const buttons = categories.map(c => {
     const b = el('button', '', c.name);
     b.addEventListener('click', () => show(c));
-    tabs.append(b);
+    (c.folder ? (folders[c.folder] ??= folder(c.folder)).list : tabs).append(b);
     return b;
   });
   function card(l) {
@@ -30,10 +39,11 @@ export function buildPicker(root, levels, { best, fmt, onPick, onClose }) {
   function show(c) {
     const list = inCategory(levels, c);
     categories.forEach((k, i) => buttons[i].setAttribute('aria-pressed', k === c));
+    if (c.folder) folders[c.folder].open(true);
     buttons[categories.indexOf(c)].scrollIntoView({ block: 'nearest', inline: 'center' });
     name.textContent = c.name; info.textContent = c.info;
     traits.replaceChildren(...c.traits.map(t => el('li', '', t)));
-    grid.replaceChildren(...list.map(card), ...Array.from({ length: Math.max(0, SLOTS - list.length) }, () => el('div', 'card soon', 'Kommt noch')));
+    grid.replaceChildren(...list.map(card), ...Array.from({ length: c.folder ? 0 : Math.max(0, SLOTS - list.length) }, () => el('div', 'card soon', 'Kommt noch')));
     grid.parentElement.scrollTop = 0;
   }
   root.querySelector('#back').addEventListener('click', onClose);
