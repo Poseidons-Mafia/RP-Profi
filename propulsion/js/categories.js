@@ -1,7 +1,7 @@
 // Kategorien der Levelauswahl, in Reihenfolge. Jedes Level nennt seine in js/levels/ mit cat.
 // Speedrun: simples Konzept ohne Gimmick, das sich gut optimieren lässt. Jedes Gimmick hat eine eigene Kategorie.
 // traits: Merkmale, die der Spieler in der Auswahl liest und an die sich jedes neue Level der Kategorie hält.
-// Legacy: die Kategorien der ersten 17 Level. Sie liegen in der Auswahl zusammen unter "Legacy" und bekommen keine neuen Level.
+// Legacy: die Kategorien der ersten 17 Level, in der Auswahl zusammen unter "Legacy". Dazu kommen nur Level, die aus der Kampagne geflogen sind.
 const legacy = [
   { id: 'speedrun', name: 'Speedrun', info: 'Simpel zu verstehen, endlos zu optimieren', traits: [
     'Kein Gimmick: nur Dächer, Wände und blaue Flächen',
