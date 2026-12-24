@@ -105,6 +105,12 @@ const kampagne = [
     'Links schießen heißt nach rechts fliegen',
     'Eine Schlucht je Level geht ganz ohne Dach',
   ] },
+  { id: 'blau', name: 'Blau', info: 'Schneller Boden, weite Flüge', traits: [
+    'Eis bremst nie, die Füße lenken dort kaum: früh quer schießen',
+    'Rampen machen beim Rutschen immer schneller',
+    'An der Lippe springen trägt am weitesten',
+    'Blaue Flächen bringen dich über die Schlucht',
+  ] },
 ];
 export const categories = [
   ...kampagne.map(c => ({ ...c, folder: 'Kampagne' })),
