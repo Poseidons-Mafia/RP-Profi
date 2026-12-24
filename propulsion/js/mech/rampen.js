@@ -207,8 +207,10 @@ export function rampen(list, add) {
       const h = Math.hypot(v.x, v.z), over = Math.max(0, h - CFG.maxSpeed), y0 = v.y, m = p.mech.rampen, vy = m.i >= 0 ? off(y0, p.vel.y) : y0;
       const way = t => (over ? (CFG.maxSpeed * t + over * (1 - Math.exp(-CFG.slingDrain * t)) / CFG.slingDrain) / h : t);
       const at = t => { const w = way(t), q = Math.max(0, t - (vy + CFG.maxFall) / CFG.gravity); return { x: o.x + v.x * w, y: o.y + 0.02 + vy * t - CFG.gravity * (t * t - q * q) / 2, z: o.z + v.z * w }; };
+      const pose = t => { for (const m of p.parts) m.pose?.(p, t); };   // bewegte Lasten fahren in der Vorschau mit
       const on = t => {
         const q = at(t), s = -q.z;
+        pose(t);
         for (const [i, r] of all.entries()) {
           if (i === m.i && t < RAMP.off || !holds(r, s, q.x, RAMP.side)) continue;
           const a = r.at(s, q.x);
@@ -221,8 +223,11 @@ export function rampen(list, add) {
         if (on(max * i / n) === null) continue;
         let a = max * (i - 1) / n, b = max * i / n;
         for (let k = 0; k < 7; k++) { const c = (a + b) / 2; if (on(c) !== null) b = c; else a = c; }
-        return { at, t: a, land: vy < CFG.gravity * a + 4 && Math.abs(at(a).y - on(b)) < 0.5 };
+        const land = vy < CFG.gravity * a + 4 && Math.abs(at(a).y - on(b)) < 0.5;
+        pose(0);
+        return { at, t: a, land };
       }
+      pose(0);
       return { at, t: max, land: false };
     },
 

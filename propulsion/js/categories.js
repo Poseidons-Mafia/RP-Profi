@@ -117,6 +117,12 @@ const kampagne = [
     'Dieselbe Stelle geht oben, unten, an der Wand oder quer',
     'Über die Schluchten helfen freie Wände',
   ] },
+  { id: 'schwarz', name: 'Schwarz', info: 'Nichts verzeiht, alles ist erlaubt', traits: [
+    'Ein offenes Viertel, enger und höher als bei Rot',
+    'Kleinere Dächer, weitere Sprünge',
+    'Alles aus der Kampagne kommt zusammen',
+    'Schwung mitnehmen zählt mehr als sicher landen',
+  ] },
 ];
 export const categories = [
   ...kampagne.map(c => ({ ...c, folder: 'Kampagne' })),

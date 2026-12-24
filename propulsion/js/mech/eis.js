@@ -144,7 +144,7 @@ export function eis({ roof }, { ice, dry = [], banden = [], posts = [], blitz = 
       // Wer schnell gleitet, läuft nicht: Die Beine stehen wie auf einem Band
       const k = m.on ? smooth(6, 10, p.speed) : 0;
       p.mech.glide = k > 0.5;
-      p.mech.belt = k ? { x: p.vel.x * k, z: p.vel.z * k } : null;
+      if (m.on || was) p.mech.belt = k ? { x: p.vel.x * k, z: p.vel.z * k } : null;   // sonst gehört das Band einer anderen Mechanik
     },
     // Der Laser endet an Banden und Pfosten, ein Schuss dagegen schiebt kräftig weg
     target(p, o, d, max) {
@@ -168,7 +168,7 @@ export function eis({ roof }, { ice, dry = [], banden = [], posts = [], blitz = 
     },
     // Vorschau wie sonst, nur endet sie an Banden und Pfosten
     flight(p, v, from, max) {
-      const f = Object.create(p, { parts: { value: [] } }).flight(v, from, max);
+      const f = Object.create(p, { parts: { value: p.parts.filter(m => m !== this) } }).flight(v, from, max);   // Rampen und Lasten rechnen mit
       for (let t = 0; t < f.t; t += 1 / 60) { const q = f.at(t); if (touch(q.x, q.y, -q.z)) return { at: f.at, t: Math.max(t, 0.02), land: false }; }
       return f;
     },

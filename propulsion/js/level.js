@@ -13,6 +13,8 @@ import blau1 from './levels/blau1.js';
 import querfeldein from './levels/querfeldein.js';
 import rot1 from './levels/rot1.js';
 import rot2 from './levels/rot2.js';
+import schwarz1 from './levels/schwarz1.js';
+import schwarz2 from './levels/schwarz2.js';
 import blau2 from './levels/blau2.js';
 import start from './levels/start.js';
 import sturzflug from './levels/sturzflug.js';
@@ -32,6 +34,8 @@ import einsturz from './levels/einsturz.js';
 import baustelle from './levels/baustelle.js';
 import schwerkraft from './levels/schwerkraft.js';
 
+// Alle Boxen haben von Anfang an dieselben Felder, sonst rechnet die Kollision bei gemischten Teilen fünfmal so lange
+const BLANK = { top: undefined, side: undefined, n: undefined, soft: undefined, floor: undefined, hidden: undefined, see: undefined, ice: undefined, x0: undefined, x1: undefined, curve: undefined };
 export const levels = [];
 // Worauf man landen kann: Dächer, Türme, Leuchtplatten und alles mit floor: true
 export const isFloor = b => b.kind === 'roof' || (b.kind === 'pad' && !b.side) || b.kind === 'tuch' || b.floor || (b.kind === 'move' && b.max.y - b.min.y > 20);
@@ -43,7 +47,7 @@ export const isFloor = b => b.kind === 'roof' || (b.kind === 'pad' && !b.side) |
 export function level(d) {
   const boxes = [], parts = [], course = new Course(boxes);
   // s0, s1, x, w: Lage und Breite auf der Strecke, auch hinter Kurven
-  const add = (kind, x, top, s0, s1, w, h) => Object.assign(course.box(kind, x, top, s0, s1, w, h), { s0, s1, x, w });
+  const add = (kind, x, top, s0, s1, w, h) => Object.assign(course.box(kind, x, top, s0, s1, w, h), { s0, s1, x, w, ...BLANK });
   d.build({
     roof: (x, top, s0, s1, w = 10) => add('roof', x, top, s0, s1, w, 40 + top),
     deck: (x, top, s0, s1, w = 8) => add('move', x, top, s0, s1, w, 40 + top),   // Turm mit rotem Rand
@@ -87,6 +91,8 @@ level(blau1);
 level(querfeldein);
 level(rot1);
 level(rot2);
+level(schwarz1);
+level(schwarz2);
 level(start);
 level(sturzflug);
 level(zickzack);

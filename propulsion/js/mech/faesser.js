@@ -21,7 +21,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // list: { s, x, y (Boden unter dem Fass) } steht; freiwillig: post: true = auf einem Schlot, hang: ±1 = hängt am Kran, der auf dieser Seite steht,
 // roll: [Weg zur Seite, Sekunden hin und her] = liegt und rollt quer. row: n mit line: u => [s, x, y] legt eine Kette auf Schlote
-export function faesser(course, list) {
+// raffinerie: false = nur die Fässer, ohne Hafen, Rohre, dunklen Belag und Worte in der Luft. So passen sie in jedes Viertel
+export function faesser(course, list, { raffinerie = true } = {}) {
   const all = [];
   const put = o => all.push({ ...o, ...course.place(o.s, o.x), id: all.length, mid: o.y + (o.roll ? R : H / 2) });
   for (const d of list) {
@@ -157,13 +158,13 @@ export function faesser(course, list) {
       if (n) fx.tone(330 * 2 ** ([0, 3, 7, 10, 12, 15, 19, 22, 24][Math.min(n, 8)] / 12), 0.02, 0.2, 0.1);
       fx.shake(0.12 + 0.3 * d.k); fx.punch((n ? 3 : 10) * d.k);
     },
-    build: art => picture(art, { all, at, reach, show, mark: () => marked, clear: () => { marked = -1; } }),
+    build: art => picture(art, { all, at, reach, show, raffinerie, mark: () => marked, clear: () => { marked = -1; } }),
   };
 }
 
 const RED = 0xe3170f, YELLOW = 0xffc414, HOT = 0xffd23c;
 
-function picture({ THREE, stage, own, unit, mats, solid, level, GLOW }, { all, at, reach, show, mark, clear }) {
+function picture({ THREE, stage, own, unit, mats, solid, level, GLOW }, { all, at, reach, show, mark, clear, raffinerie }) {
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Color(), B2 = new THREE.Color(), E = new THREE.Euler(), N = all.length;
   const lam = (color, o) => own(new THREE.MeshLambertMaterial({ color, ...o })), glow = (color, o) => own(new THREE.MeshBasicMaterial({ color, fog: false, ...o }));
   const add = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1, cast = false) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = cast; stage.add(o); return o; };
@@ -253,6 +254,8 @@ function picture({ THREE, stage, own, unit, mats, solid, level, GLOW }, { all, a
   for (const b of all) if (b.roll) { const w = b.roll[0] * 2 + 2.6; for (const j of [-1, 1]) solid(dark, b.x, b.mid - R + 0.05, b.z + j * 1.5, w, 0.1, 0.2, false); for (const i of [-1, 1]) solid(crane, b.x + i * w / 2, b.mid - R + 0.25, b.z, 0.3, 0.5, 3.2); }
 
   // --- Raffinerie neben der Strecke, nur Kulisse: Tanks, Kugeln, Rohre an den Dachkanten, Fackeln
+  const flames = [];
+  if (raffinerie) {
   const roofs = level.boxes.filter(b => b.kind === 'roof'), pipes = [lam(0xd8703c), lam(0x6f8f96), lam(0xe3c9a4)], tin = lam(0xcdb6ac), rust = lam(0x9b4f3c);
   const tank = own(new THREE.CylinderGeometry(1, 1, 1, 32)), lid = own(new THREE.SphereGeometry(1, 28, 8, 0, Math.PI * 2, 0, Math.PI / 2)), tube = own(new THREE.CylinderGeometry(1, 1, 1, 10)), lie = own(new THREE.CylinderGeometry(1, 1, 1, 10).rotateX(Math.PI / 2)), cross = own(new THREE.CylinderGeometry(1, 1, 1, 10).rotateZ(Math.PI / 2)), knee = own(new THREE.SphereGeometry(1, 10, 8));
   for (const b of roofs) {
@@ -279,7 +282,6 @@ function picture({ THREE, stage, own, unit, mats, solid, level, GLOW }, { all, a
   }
   // Hafenwasser tief unter der Strecke
   add(own(new THREE.PlaneGeometry(700, level.goal.s + 600).rotateX(-Math.PI / 2)), glow(0x5e3a52, { fog: true }), 0, -30, -level.goal.s / 2);
-  const flames = [];
   for (let i = 0, s = 24; s < level.goal.s + 70; i++, s += 31) for (const side of [-1, 1]) {
     const k = (i * 2 + (side > 0) + (i >> 1)) % 4, x = side * (edge(s, side) + 13), z = -s - (side > 0 ? 13 : 0), y = -5 + (i % 3) * 1.4;
     if (k < 2) {
@@ -292,6 +294,7 @@ function picture({ THREE, stage, own, unit, mats, solid, level, GLOW }, { all, a
       set(tube, dark, fx, top - 35, z, 0.7, 70, 0.7); for (let j = 0; j < 4; j++) set(tube, j % 2 ? mats.trim : red, fx, top - 1.6 - j * 3, z, 0.78, 3, 0.78);
       flames.push([fx, top, z, i]);
     }
+  }
   }
   flush();
   const lick = own(new THREE.SphereGeometry(1, 10, 10)), lp = lick.attributes.position;
@@ -407,7 +410,7 @@ function picture({ THREE, stage, own, unit, mats, solid, level, GLOW }, { all, a
     }
     for (const l of lights) { l.t += dt; l.o.visible = l.t < 0.4; l.o.material.opacity = 1 - l.t / 0.4; }
     sayT += dt;
-    say.visible = sayT < 0.75;
+    say.visible = raffinerie && sayT < 0.75;
     if (say.visible) { const u = Math.min(1, sayT / 0.09), k = 0.7 + 0.3 * u; say.position.set(px, py + 4.1 + sayT * 0.5, pz); say.scale.set(4.6 * k, 0.9 * k, 1); say.material.opacity = Math.min(1, (0.75 - sayT) * 5); }
   };
 }
