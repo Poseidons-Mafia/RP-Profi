@@ -5,6 +5,8 @@
 import { Math } from './math.js';
 import { Course } from './course.js';
 import { SPAWN, spawn } from './spawn.js';
+import weiss1 from './levels/weiss1.js';
+import weiss2 from './levels/weiss2.js';
 import start from './levels/start.js';
 import sturzflug from './levels/sturzflug.js';
 import zickzack from './levels/zickzack.js';
@@ -70,6 +72,8 @@ export function level(d) {
 }
 
 // Je eine Datei in js/levels/, in der Reihenfolge des Menüs (nach Kategorien, siehe categories.js)
+level(weiss1);
+level(weiss2);
 level(start);
 level(sturzflug);
 level(zickzack);

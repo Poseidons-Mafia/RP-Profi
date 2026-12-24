@@ -91,7 +91,17 @@ const legacy = [
   ] },
 ];
 // Neue Kategorien stehen vor Legacy, mit eigener id. folder: Name des Ordners, in dem eine Kategorie liegt
+// Kampagne: richtige Strecken nach Schwierigkeit, eine Farbe je Stufe, je zwei Level. Keine Hinweistexte (hints: []), alles ist frei wählbar.
+// Weiß, Grün, Blau, Rot, Schwarz; Mechaniken kommen nach und nach dazu, zuerst als kurzes, breites Stück in einer bekannten Strecke
+const kampagne = [
+  { id: 'weiss', name: 'Weiß', info: 'Schafft jeder, schnell sein ist die Kunst', traits: [
+    'Nur Laufen, Springen und Schießen',
+    'Breite Dächer verzeihen Fehler',
+    'Wer Dächer auslässt, spart am meisten Zeit',
+  ] },
+];
 export const categories = [
+  ...kampagne.map(c => ({ ...c, folder: 'Kampagne' })),
   ...legacy.map(c => ({ ...c, folder: 'Legacy' })),
 ];
 export const SLOTS = 4;   // so viele Plätze zeigt jede Kategorie außerhalb von Ordnern mindestens, leere als Platzhalter
