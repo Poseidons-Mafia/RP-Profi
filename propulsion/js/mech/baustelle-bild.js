@@ -8,7 +8,7 @@ const C = { yellow: 0xffb81c, amber: 0xd98e00, dark: 0x2b3138, slab: 0xd3d1cb, p
 const PAINT = [0xe8642a, 0x3c9a5f, 0xb93a4e, 0xefe6d2];   // Container; Blau bleibt den Planen
 const DEEP = -48, STOREY = 3.6, HOOK = 8.5, JIB = 21;       // so tief reichen Bauten und Masten, Höhe eines Stockwerks, Haken und Ausleger über der Last
 
-export function draw({ THREE, stage, own, unit }, { cranes, loads, decks, lid, planes }) {
+export function draw({ THREE, stage, own, unit }, { cranes, loads, decks = [], lid, planes = [] }) {
   const paint = own(new THREE.MeshLambertMaterial({ color: 0xffffff })), glow = own(new THREE.MeshBasicMaterial({ color: 0xffffff }));
   const V = (x, y, z) => new THREE.Vector3(x, y, z), tint = new THREE.Color(), AHEAD = V(0, 0, -1);
   // Sammelt Quader und zeichnet sie in einem Zug
@@ -72,7 +72,7 @@ export function draw({ THREE, stage, own, unit }, { cranes, loads, decks, lid, p
     }
   });
   // Hochhaus: Decke über dem offenen Stockwerk, Stützen nur an der Außenseite
-  {
+  if (lid) {
     const y = lid.max.y, side = Math.sign(lid.x), x = lid.x + side * (lid.w / 2 - 0.35), under = decks.find(d => d.s1 > lid.s0 && d.s0 < lid.s1).max.y, z = -(lid.s0 + lid.s1) / 2, l = lid.s1 - lid.s0;
     fest.box(lid.x, (lid.min.y + y) / 2, z, lid.w, y - lid.min.y, l, C.slab); top(lid, y);
     for (const k of [0.25, 0.75]) fein.box(lid.x, lid.min.y + 0.12, z, lid.w + 0.08, 0.16, l + 0.08, C.yellow);
