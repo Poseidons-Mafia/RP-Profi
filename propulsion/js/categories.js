@@ -19,7 +19,7 @@ const legacy = [
     'Tücher am Boden federn dich hoch, je tiefer der Fall, desto höher',
     'Wandtücher werfen dich quer zurück',
     'Tücher liegen versetzt: in der Luft hinüberschießen',
-    'Jedes Tuch lädt alle Schüsse',
+    'Jedes Tuch lädt deinen Schuss',
   ] },
   { id: 'zuege', name: 'Züge', info: 'Über fahrende Dächer springen', traits: [
     'Zugdächer tragen dich mit, ihr Tempo bleibt beim Absprung',
