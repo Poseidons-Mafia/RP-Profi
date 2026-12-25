@@ -19,7 +19,7 @@ export const CFG = {
   hardFall: 15, hardKeep: 0.92, overrun: 0.2,
   // Cyborg-Hand
   shot: 16.8, shotTilt: 1.26, shotNear: 6, nearBoost: 0.35, padBoost: 1.55, shotRange: 34,
-  cells: 3, reload: 2.2, shotGap: 0.14, // reload: Sekunden, bis ein Schuss nachgeladen ist
+  cells: 3, reload: 3, shotGap: 0.14, // reload: Sekunden, bis ein Schuss nachgeladen ist
   topSpeed: 21, overPush: 0.35, maxSpeed: 26, // über topSpeed wirkt der Schub nur noch zu diesem Anteil, bei maxSpeed ist Schluss
   shotKeep: 0.4, // so viel vom Steigen bleibt beim Schuss erhalten
   shotJump: 0.15, // so lange nach einem Schuss vom Boden zählt die Leertaste noch als Absprung
