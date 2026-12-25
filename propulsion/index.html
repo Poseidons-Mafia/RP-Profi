@@ -92,14 +92,14 @@ body.playing:not(.touch) #view{cursor:none}
 #hint.on{opacity:1}
 #ammo{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);text-align:center;font-weight:700}
 #cells{display:flex;gap:7px;justify-content:center}
-#cells i{width:46px;height:15px;border-radius:3px;border:2px solid #fff;background:rgb(20 48 59/.55);transform:skewX(-14deg)}
-#cells i.on{background:#35f0ff}
+#cells i{width:84px;height:24px;border-radius:4px;border:3px solid #fff;background:rgb(20 48 59/.55);transform:skewX(-14deg)}
+#cells i.on{background:#35f0ff}#cells i.load{background:linear-gradient(90deg,#ffc22e var(--p,0%),rgb(20 48 59/.55) var(--p,0%))}
 #ammo.empty #cells i{border-color:#ff8a78}
-#empty{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;background:var(--red);text-shadow:none;padding:5px 14px;border-radius:4px;visibility:hidden}
+#empty{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);width:max-content;background:var(--red);text-shadow:none;padding:5px 14px;border-radius:4px;visibility:hidden}
 #ammo.empty #empty{visibility:visible}
 #locked{display:none;width:max-content;background:var(--paper);color:var(--ink);text-shadow:none;padding:5px 14px;border-radius:4px}
 .wait.rookie #locked{display:block}.wait #cells,.wait #empty{display:none}
-#ammo.full #cells i{animation:full .4s}
+#cells i.new{animation:full .4s}
 #ammo.dry #cells{animation:dry .25s}
 @keyframes full{0%{background:#fff;box-shadow:0 0 0 5px rgb(255 255 255/.8)}}
 @keyframes dry{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
@@ -135,7 +135,7 @@ body.playing:not(.touch) #view{cursor:none}
   <div id="focus"></div>
   <div id="toast" role="status"></div>
   <div id="hint"></div>
-  <div id="ammo"><div id="empty">Leer: Boden oder Wand berühren</div><div id="locked">Zeit und Schüsse starten an der Lichtschranke</div><div id="cells" role="img" aria-label="Schüsse im Vorrat"><i></i><i></i><i></i></div></div>
+  <div id="ammo"><div id="empty">Leer, lädt auf</div><div id="locked">Zeit und Schüsse starten an der Lichtschranke</div><div id="cells" role="img" aria-label="Schüsse im Vorrat"><i></i><i></i><i></i></div></div>
 </div>
 <div id="stick"><i></i></div>
 <div id="pads"><button id="bSlide">Rutschen</button><button id="bJump">Springen</button></div>
@@ -159,7 +159,7 @@ body.playing:not(.touch) #view{cursor:none}
       <dt class="kb">Maus</dt><dd class="kb">Arm bewegen</dd>
       <dt class="kb">Klick</dt><dd class="kb">Schießen</dd>
       <dt class="kb">Rechtsklick</dt><dd class="kb">In der Luft halten für Zeitlupe</dd>
-      <dt>Nachladen</dt><dd>Boden oder Wand berühren</dd>
+      <dt>Nachladen</dt><dd>Von allein, ein Schuss nach dem anderen</dd>
       <dt class="kb">Leertaste</dt><dd class="kb">Springen, von Wänden abspringen</dd>
       <dt class="kb">Umschalt</dt><dd class="kb">Rutschen, abrollen</dd>
       <dt class="kb">R</dt><dd class="kb">Neustart</dd>

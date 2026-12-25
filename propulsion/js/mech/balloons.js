@@ -139,7 +139,6 @@ export function balloons(course, list, houses = []) {
         v.x += f.x * more; v.z += f.z * more;
         if (p.time - m.soft > 0.3) p.emit('boing', { id: b.id });
         m.soft = p.time;
-        if (p.cells < CFG.cells) { p.cells = CFG.cells; p.emit('reload'); }   // zählt wie Boden
       }
     },
     on(e, d, fx) {

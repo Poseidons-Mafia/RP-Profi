@@ -49,7 +49,6 @@ export function katapulte({ add }) {
     m.c = { t: 0, s, x: pos.x, y: pos.y, z: pos.z, vx: v.x, vz: v.z, shot: 0,
       // Dort lässt es los: in Fahrtrichtung etwas weiter, seitlich bleibt man auf dem Teller
       ex: clamp(pos.x + v.x * 0.05, b.min.x + r, b.max.x - r), ez: Math.min(pos.z + Math.min(0, v.z) * KATA.time * KATA.ride, b.max.z - r) };
-    if (p.cells < CFG.cells) { p.cells = CFG.cells; p.emit('reload'); }
     p.emit('spannen', { fall: -v.y });
   }
 

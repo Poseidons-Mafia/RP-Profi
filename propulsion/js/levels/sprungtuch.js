@@ -36,7 +36,7 @@ export default {
     this.hints = [
       { s: -9, t: ['Spring ins Tuch rechts: Es federt dich hoch'] },
       { s: 19, t: ['In der Luft nach rechts schießen: Der Rückstoß trägt dich nach links zum nächsten Tuch'] },
-      { s: 43, t: ['Und zurück: Jedes Tuch lädt deinen Schuss'] },
+      { s: 43, t: ['Und zurück aufs nächste Tuch'] },
       { s: 92, t: ['Hier trägt kein Tuch: Schieß links und rechts auf die blauen Flächen, das kostet nichts'] },
       { s: 176, t: ['Flieg ins schräge Tuch: Es wirft dich um die Ecke'] },
       { s: a + 4, t: ['Schieß dich ins Tuch an der Wand: Es federt dich zurück'] },

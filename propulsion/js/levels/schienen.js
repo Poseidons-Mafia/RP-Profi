@@ -36,7 +36,7 @@ export default {
     ], { carts: [[4, 272, 284], [5, 300, 312], [4, 328, 340]], ramps: [9] }));
   },
   hints: [
-    { s: -9, t: ['Lauf auf die goldene Schiene: Du gleitest von allein und lädst deinen Schuss'] },
+    { s: -9, t: ['Lauf auf die goldene Schiene: Du gleitest von allein'] },
     { s: 30, t: ['Gleich reißt sie ab: springen und rechts auf die blaue Fläche schießen, dann immer im Wechsel'] },
     { s: 78, t: [''] },
     { s: 118, t: ['Rote Lampen: abgerissen. Nach rechts springen und nach links schießen'] },

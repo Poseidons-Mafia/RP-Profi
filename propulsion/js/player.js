@@ -19,7 +19,7 @@ export const CFG = {
   hardFall: 15, hardKeep: 0.92, overrun: 0.2,
   // Cyborg-Hand
   shot: 18.9, shotTilt: 1.26, shotNear: 6, nearBoost: 0.35, padBoost: 1.55, shotRange: 34,
-  cells: 1, shotGap: 0.14,
+  cells: 3, reload: 1.5, shotGap: 0.14, // reload: Sekunden, bis ein Schuss nachgeladen ist
   topSpeed: 21, overPush: 0.35, maxSpeed: 26, // über topSpeed wirkt der Schub nur noch zu diesem Anteil, bei maxSpeed ist Schluss
   shotJump: 0.15, // so lange nach einem Schuss vom Boden zählt die Leertaste noch als Absprung
 };
@@ -65,7 +65,8 @@ export class Player {
     this.wallN = null; this.path = null;
     this.extra = 0;        // Tempo über maxSpeed, das eine Schleuderwand gegeben hat
     this.noPull = null;    // gekurvte Wand, die man gerade verlassen hat, zieht bis zur nächsten Berührung nicht wieder an
-    this.cells = CFG.cells; this.gap = 0; this.fireBuf = 0; this.lateJump = 0;
+    this.cells = CFG.cells; this.charge = 0; this.gap = 0;   // charge: so lange lädt der nächste Schuss schon
+    this.fireBuf = 0; this.lateJump = 0;
     this.jumping = false;
     for (const m of this.parts) m.reset?.(this);
   }
@@ -392,6 +393,9 @@ export class Player {
   // inp: { x, z (Wunschrichtung in Weltkoordinaten), jump (gerade gedrückt), hold, slide,
   //        fire (gerade geschossen), aim: { x, z } Zielscheibe in Weltkoordinaten }
   step(dt, inp) {
+    // Eine Regel fürs Nachladen: Alle reload Sekunden kommt ein Schuss dazu, egal wo man ist
+    if (this.cells >= CFG.cells) this.charge = 0;
+    else if ((this.charge += dt) >= CFG.reload) { this.charge -= CFG.reload; this.cells++; this.emit('reload'); }
     this.time += dt; this.g = CFG.gravity; this.grip = this.sway = 1;
     for (const m of this.parts) m.before?.(this, dt, inp);
     if (!this.parts.some(m => m.drive?.(this, dt, inp))) this.move(dt, inp);
@@ -414,8 +418,6 @@ export class Player {
 
     this.gap -= dt;
     if (inp.fire) this.fireBuf = 0.2; else this.fireBuf -= dt;
-    // Eine Regel fürs Nachladen: Wer Boden oder Wand berührt, hat sofort wieder alle Schüsse
-    if (this.cells < CFG.cells && this.touching && this.gap <= 0) { this.cells = CFG.cells; this.emit('reload'); }
 
     if (this.path) return this.followPath();
     if (this.fireBuf > 0 && this.gap <= 0) this.shoot(inp.aim);

@@ -81,8 +81,8 @@ export function wind({ fans = [], tubes = [], gusts = [] }) {
       if (i < 0) return;
       if (i !== was) p.emit('wind', zones[i].kind);
       if (p.grounded) {
-        // Am Boden: Der Ventilator hebt ab, sobald die Berührung nachgeladen hat. Röhren und Seitenwind greifen erst in der Luft
-        if (zones[i].kind !== 'fan' || p.cells < CFG.cells || !p.stand()) return;
+        // Am Boden: Der Ventilator hebt sofort ab. Röhren und Seitenwind greifen erst in der Luft
+        if (zones[i].kind !== 'fan' || !p.stand()) return;
         p.set('air'); p.coyote = 0; p.jumping = false; p.vel.y = Math.max(p.vel.y, 5);
       }
       if (p.state !== 'air') return;

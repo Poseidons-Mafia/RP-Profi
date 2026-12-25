@@ -99,7 +99,7 @@ const player = new Player(level.boxes, (e, d) => {
   // Schwerkraft gedreht: letzter Ort und Effekte ziehen in den neuen Raum um, der Körper dreht sich weich hinterher
   if (e === 'side') { Object.assign(prev, d.feet(prev)); world.tilt(d.point, d.dir); runner.lay = d.lay; }
   if (e === 'dry') { runner.sputter(); flash('dry'); }
-  if (e === 'reload') { world.reload(); flash('full'); }
+  if (e === 'reload') { world.reload(); showCells(); const c = $('cells').children[player.cells - 1]; c.classList.remove('new'); void c.offsetWidth; c.classList.add('new'); }
   if (e === 'land') world.puff(player.pos, 5);
   if (e === 'roll' || e === 'slide') world.puff(player.pos, 8);
   if (e === 'hardland') { world.puff(player.pos, 14); shake = calm ? 0 : 0.25; }
@@ -122,7 +122,7 @@ function upright(p) {
 let test = false;
 const admin = buildAdmin($('menu'), $('hud'), () => {
   if (mode !== 'goal') test = started(player) || admin.changed;   // vor der Lichtschranke zählt nur, was jetzt eingestellt ist
-  player.cells = CFG.cells;
+  player.cells = CFG.cells; player.charge = 0;
   admin.show(test);
 });
 function restart(at = level.start) {
@@ -185,18 +185,19 @@ function pick(l) {
   panel('Propulsion', LEAD, 'Loslaufen');
 }
 const LEAD = $('lead').textContent;
-// Vorrat unten in der Mitte: blitzt beim Nachladen und beim Klick ohne Schuss
+// Vorrat unten in der Mitte: Das nächste Feld füllt sich, bis der Schuss geladen ist. Wackelt beim Klick ohne Schuss
 function flash(cls) {
   const a = $('ammo');
-  a.classList.remove('full', 'dry'); void a.offsetWidth; a.classList.add(cls);
+  a.classList.remove(cls); void a.offsetWidth; a.classList.add(cls);
 }
 let cellsNow = -1;
 function showCells() {
   const all = $('cells').children;
+  $('cells').style.setProperty('--p', `${Math.min(100, player.charge / CFG.reload * 100)}%`);
   if (player.cells === cellsNow && all.length === CFG.cells) return;
   cellsNow = player.cells;
   if (all.length !== CFG.cells) $('cells').replaceChildren(...Array.from({ length: CFG.cells }, () => document.createElement('i')));
-  [...all].forEach((c, i) => c.classList.toggle('on', i < cellsNow));
+  [...all].forEach((c, i) => { c.classList.toggle('on', i < cellsNow); c.classList.toggle('load', i === cellsNow); if (i >= cellsNow) c.classList.remove('new'); });
   $('ammo').classList.toggle('empty', cellsNow === 0);
 }
 function toast(text, cls = '') {
