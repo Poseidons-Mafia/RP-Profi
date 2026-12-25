@@ -1,5 +1,6 @@
 // Low-Poly-Figur aus einfachen Formen, vollständig per Code animiert.
 import * as THREE from '../lib/three.module.min.js';
+import { CFG } from './player.js';
 import { spring, smooth } from './ease.js';
 
 const mat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
@@ -240,6 +241,6 @@ export class Runner {
     const open = 0.25 + hot * 0.45 + this.kick * 0.8;
     for (const f of this.fingers) f.rotation.z = open;
     this.palm.scale.setScalar(1 + hot * 0.35 + this.kick);
-    this.cellMats.forEach((m, i) => m.color.setHex(i < p.cells ? GLOW : 0x18242e));
+    this.cellMats.forEach((m, i) => m.color.setHex(i < p.cells * 3 / CFG.cells ? GLOW : 0x18242e));
   }
 }

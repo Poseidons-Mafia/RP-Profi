@@ -14,6 +14,7 @@ import { contact, rayCurve } from './course.js';
 import { Ghost, Recorder, valid } from './ghost.js';
 import { buildPicker } from './picker.js';
 import { buildBoard } from './board.js';
+import { buildAdmin } from './admin.js';
 import { categories } from './categories.js';
 import { MEDALS, GOLD, MINT, times as limits, medalFor, nextMedal, medalIcon } from './medals.js';
 import { toWorld, toOwn } from './tilt.js';
@@ -117,8 +118,16 @@ function upright(p) {
   c.y -= CFG.height / 2;
   return c;
 }
+// Admin-Menü (?admin): Mit verstellten Schüssen ist der Versuch ein Testlauf und wird nirgends gewertet
+let test = false;
+const admin = buildAdmin($('menu'), $('hud'), () => {
+  if (mode !== 'goal') test = started(player) || admin.changed;   // vor der Lichtschranke zählt nur, was jetzt eingestellt ist
+  player.cells = CFG.cells;
+  admin.show(test);
+});
 function restart(at = level.start) {
   pull = null;
+  test = !!admin?.changed; admin?.show(test);
   rec.reset(); ghost.reset(ghostRun(level.id));
   run.reset(level, at);
   player.drawn = 0;
@@ -183,9 +192,11 @@ function flash(cls) {
 }
 let cellsNow = -1;
 function showCells() {
-  if (player.cells === cellsNow) return;
+  const all = $('cells').children;
+  if (player.cells === cellsNow && all.length === CFG.cells) return;
   cellsNow = player.cells;
-  [...$('cells').children].forEach((c, i) => c.classList.toggle('on', i < cellsNow));
+  if (all.length !== CFG.cells) $('cells').replaceChildren(...Array.from({ length: CFG.cells }, () => document.createElement('i')));
+  [...all].forEach((c, i) => c.classList.toggle('on', i < cellsNow));
   $('ammo').classList.toggle('empty', cellsNow === 0);
 }
 function toast(text, cls = '') {
@@ -242,6 +253,12 @@ function enterGoal() {
 function finish() {
   const { time } = run, old = bests[level.id], record = !old || time < old - 1e-6;
   lasts[level.id] = time;
+  if (test) {
+    showBest();
+    toast(`Testlauf ${fmt(time)}${old ? `, ${fmt(Math.abs(time - old))} ${time < old ? 'schneller als die' : 'hinter der'} Bestzeit` : ''}`);
+    restart(); mode = 'play';
+    return;
+  }
   if (record) {
     bests[level.id] = time;
     try { localStorage.setItem(SAVE, JSON.stringify(Object.fromEntries(levels.filter(l => bests[l.id]).map(l => [keyOf(l), bests[l.id]])))); } catch { /* egal */ }
@@ -266,6 +283,7 @@ initInput(canvas, {
   onLockLost: pause,
   onKey(code) {
     if (code === 'KeyM') { $('mute').textContent = sound.toggleMute() ? 'Ton an' : 'Ton aus'; return true; }
+    if (!board.open && !picker.open && admin?.key(code)) return true;
     if (code === 'Escape' && board.open) { closeBoard(); return true; }
     if (code === 'Escape' && picker.open) { closePicker(); return true; }
     if (code === 'Escape' || code === 'KeyP') { pause(); return true; }
@@ -454,7 +472,7 @@ function frame(ms) {
     const held = input.held && holdT > HOLD;
     runner.update(dt * (1 - 0.75 * slowmo), player, shown, wallSide(), on ? trace.point : { x: shown.x + 0.5, y: shown.y + 0.5, z: shown.z - 0.9 }, held ? 1 : 0);
     runner.muzzle.getWorldPosition(muzzle);
-    world.aim(on && started(player) && !player.path && player.state !== 'roll', trace, muzzle, held, player.cells);
+    world.aim(on && started(player) && !player.path && player.state !== 'roll', trace, muzzle, held, player.cells * 3 / CFG.cells);
     const turn = Math.hypot(input.ax - armX, input.ay - armY) * CFG.shotTilt / Math.max(dt, 0.004);
     armX = input.ax; armY = input.ay;
     sound.servoSpeed(mode === 'play' ? turn : 0);
