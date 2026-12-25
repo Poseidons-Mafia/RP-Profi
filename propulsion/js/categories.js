@@ -124,9 +124,9 @@ const kampagne = [
     'Schwung mitnehmen zählt mehr als sicher landen',
   ] },
   { id: 'obsidian', name: 'Obsidian', info: 'Schon das Ankommen ist die Herausforderung', traits: [
-    'Ein offenes Viertel mit kaum Platz zum Landen',
-    'Jeder Flug braucht ein Ziel, bevor du abspringst',
-    'Wände tragen dich öfter als Dächer',
+    'Schwarze Häuserzeilen stehen quer im Weg, nur enge Gassen führen hindurch',
+    'Kein Blau: Jeder Schuss kommt aus deinem Vorrat',
+    'Kaum Platz zum Landen, Wände helfen weiter',
     'Ankommen zählt, die Zeit kommt danach',
   ] },
 ];
