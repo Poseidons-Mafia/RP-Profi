@@ -21,7 +21,10 @@ export const CFG = {
   shot: 18.9, shotTilt: 1.26, shotNear: 6, nearBoost: 0.35, padBoost: 1.55, shotRange: 34,
   cells: 3, reload: 1.5, shotGap: 0.14, // reload: Sekunden, bis ein Schuss nachgeladen ist
   topSpeed: 21, overPush: 0.35, maxSpeed: 26, // über topSpeed wirkt der Schub nur noch zu diesem Anteil, bei maxSpeed ist Schluss
+  shotKeep: 0.4, // so viel vom Steigen bleibt beim Schuss erhalten
   shotJump: 0.15, // so lange nach einem Schuss vom Boden zählt die Leertaste noch als Absprung
+  // Ablauf und Bild, für js/main.js: Tempo des ganzen Spiels, Sekunden Zeitlupe je Flug und ihr Tempo, Kameraabstand, Blickwinkel im Stand
+  time: 1, focus: 1.1, slow: 0.25, camDist: 1, camFov: 60,
 };
 const NORMALS = [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -114,7 +117,7 @@ export class Player {
     const pad = hit?.box.kind === 'pad' || (!!hit?.box.curve && onGlow(hit.box.curve, point));
     const near = hit ? Math.max(0, 1 - hit.t / CFG.shotNear) : 0;
     const power = CFG.shot * (pad ? CFG.padBoost : 1 + CFG.nearBoost * near);
-    const out = { x: v.x - d.x * power, y: Math.max(v.y, 0) * 0.4 - d.y * power, z: v.z - d.z * power };
+    const out = { x: v.x - d.x * power, y: Math.max(v.y, 0) * CFG.shotKeep - d.y * power, z: v.z - d.z * power };
     let own = false;
     for (const m of this.parts) own = m.recoil?.(this, out, d, power) || own;   // eine Mechanik darf den Rückstoß umlenken, true: Höchsttempo selbst geregelt
     const s = own ? 0 : Math.hypot(out.x, out.z);

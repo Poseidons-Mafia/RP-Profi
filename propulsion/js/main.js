@@ -78,7 +78,7 @@ const muzzle = new THREE.Vector3(), back = new THREE.Vector3();
 const cam = { inset: 0, aside: 0, pitch: 0.3, lean: 0, fov: 62 }, camV = {};
 let armX = 0, armY = 0;
 const HOLD = touch ? 0.1 : 0;  // Tippen soll am Handy keine Zeitlupe auslösen
-const FOCUS = 1.1;           // Sekunden Zeitlupe je Flug
+const flow = () => CFG.time * (1 - (1 - CFG.slow) * slowmo);   // so schnell läuft das Spiel gerade
 // Effekte, die eine Mechanik auslösen darf
 const fx = {
   ...sound.fx,
@@ -118,11 +118,11 @@ function upright(p) {
   c.y -= CFG.height / 2;
   return c;
 }
-// Admin-Menü (?admin): Mit verstellten Schüssen ist der Versuch ein Testlauf und wird nirgends gewertet
+// Admin-Menü (?admin): Mit verstellten Werten ist der Versuch ein Testlauf und wird nirgends gewertet
 let test = false;
 const admin = buildAdmin($('menu'), $('hud'), () => {
   if (mode !== 'goal') test = started(player) || admin.changed;   // vor der Lichtschranke zählt nur, was jetzt eingestellt ist
-  player.cells = CFG.cells; player.charge = 0;
+  player.cells = started(player) ? Math.min(player.cells, CFG.cells) : CFG.cells;
   admin.show(test);
 });
 function restart(at = level.start) {
@@ -133,7 +133,7 @@ function restart(at = level.start) {
   player.drawn = 0;
   Object.assign(prev, player.pos); Object.assign(shown, player.pos);
   yaw = run.yaw; cam.inset = camV.inset = cam.aside = camV.aside = 0;
-  cam.pitch = 0.3; camV.pitch = 0; punch = punchTo = 0; focusLeft = FOCUS; slowmo = 0; input.held = input.fire = false;
+  cam.pitch = 0.3; camV.pitch = 0; punch = punchTo = 0; focusLeft = CFG.focus; slowmo = 0; input.held = input.fire = false;
   const at0 = upright(player.pos); focus.set(at0.x, at0.y + EYE, at0.z); aimed.copy(focus);
   aimH = CFG.height; runner.reset(player.yaw);
   input.jump = false;
@@ -378,7 +378,7 @@ function moveCamera(dt, now) {
     aimed[k] = to;
   }
   dir.set(Math.sin(yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(yaw) * Math.cos(cam.pitch));
-  const reach = air ? 6.4 : 5.4;
+  const reach = (air ? 6.4 : 5.4) * CFG.camDist;
   spring(cam, camV, 'inset', curveInset(focus, dir, reach), 12, dt);
   // aside: Eine Mechanik rückt die Kamera seitlich, Meter nach rechts. Der Blickpunkt rückt mit, gedreht wird nie
   spring(cam, camV, 'aside', level.parts.reduce((a, m) => a + (m.aside?.(player) ?? 0), 0), 5, dt);
@@ -406,7 +406,7 @@ function moveCamera(dt, now) {
   spring(cam, camV, 'lean', player.state === 'wallrun' && !calm && !player.mech.side?.k ? side * 0.13 : 0, 14, dt);
   camera.rotateZ(-cam.lean);
   const portrait = camera.aspect < 0.8 ? 12 : 0;
-  const wantFov = portrait + (calm ? 64 : 60 + Math.max(0, Math.min(player.drive, CFG.maxSpeed) - 5) * 1.3 - slowmo * 7);
+  const wantFov = portrait + (calm ? CFG.camFov + 4 : CFG.camFov + Math.max(0, Math.min(player.drive, CFG.maxSpeed, 30) - 5) * 1.3 - slowmo * 7);
   spring(cam, camV, 'fov', wantFov, 8, dt);
   // Rückstoß weitet das Bild kurz, ohne zu springen
   punchTo *= Math.exp(-dt * 4);
@@ -430,9 +430,9 @@ function frame(ms) {
     holdT = input.held ? holdT + dt : 0;
     const airborne = !player.grounded && !player.path;
     const slow1 = started(player) && holdT > HOLD && airborne && focusLeft > 0 && (player.cells > 0 || trace?.pad);
-    if (slow1) focusLeft -= dt; else if (!airborne || player.state === 'rail' || player.state === 'ramp') focusLeft = Math.min(FOCUS, focusLeft + dt * 3);
+    if (slow1) focusLeft -= dt; else if (!airborne || player.state === 'rail' || player.state === 'ramp') focusLeft = Math.min(CFG.focus, focusLeft + dt * 3);
     slowmo += ((slow1 ? 1 : 0) - slowmo) * (1 - Math.exp(-dt * 16));
-    acc += dt * (1 - 0.75 * slowmo);
+    acc += dt * flow();
     while (acc >= STEP && mode === 'play') { tick(); acc -= STEP; if (window.game.watch?.()) mode = 'freeze'; }
     const a = Math.min(1, acc / STEP);
     player.drawn = player.time - STEP * (1 - a);   // Zeitpunkt des gezeichneten Bilds, für bewegte Teile
@@ -471,7 +471,7 @@ function frame(ms) {
     trace = player.trace({ x: ax, z: az }, shown, aimH);
     dial(on && player.state === 'air', upright(shown), ax, az, dt);
     const held = input.held && holdT > HOLD;
-    runner.update(dt * (1 - 0.75 * slowmo), player, shown, wallSide(), on ? trace.point : { x: shown.x + 0.5, y: shown.y + 0.5, z: shown.z - 0.9 }, held ? 1 : 0);
+    runner.update(dt * flow(), player, shown, wallSide(), on ? trace.point : { x: shown.x + 0.5, y: shown.y + 0.5, z: shown.z - 0.9 }, held ? 1 : 0);
     runner.muzzle.getWorldPosition(muzzle);
     world.aim(on && started(player) && !player.path && player.state !== 'roll', trace, muzzle, held, player.cells * 3 / CFG.cells);
     const turn = Math.hypot(input.ax - armX, input.ay - armY) * CFG.shotTilt / Math.max(dt, 0.004);
@@ -481,14 +481,14 @@ function frame(ms) {
     const pace = mode === 'play' ? Math.min(1, Math.max(0, player.drive - CFG.run - 0.5) / 8) : 0;
     if (!calm && mode !== 'freeze') {
       runner.torso.getWorldPosition(back); back.y += 0.36;
-      world.trail(dt * (1 - 0.75 * slowmo), back, runner.turn.yaw, pace);
+      world.trail(dt * flow(), back, runner.turn.yaw, pace);
     }
     $('focus').style.opacity = slowmo;
   }
   moveCamera(dt, now);
   if (mode !== 'pause') {
     const on = mode !== 'menu' && started(player);
-    ghost.update(dt * (1 - 0.75 * slowmo), on ? run.time + (mode === 'goal' ? pullT : acc - STEP) : 0, upright(shown), camera.position, player.mech.side);
+    ghost.update(dt * flow(), on ? run.time + (mode === 'goal' ? pullT : acc - STEP) : 0, upright(shown), camera.position, player.mech.side);
   }
   // Flugrichtung nur in der Zeitlupe, blendet mit ihr ein und aus
   if (mode !== 'pause') world.arc((mode === 'play' || mode === 'freeze') && slowmo > 0.03 && player.flight(trace.vel, shown), toOwn(player.mech.side, camera.position), slowmo);
