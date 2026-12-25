@@ -22,8 +22,8 @@ export const times = {
   rot2: [30.3, 24.2, 20.5, 15.7],         // schnellster gefundener Lauf 13.71, üblich 21.6
   schwarz1: [37.8, 30.3, 25.6, 19.8],     // schnellster gefundener Lauf 17.37, üblich 27.0
   schwarz2: [36.0, 28.8, 24.2, 18.2],     // schnellster gefundener Lauf 15.57, üblich 25.7
-  obsidian1: [36.9, 29.5, 25.1, 20.2],    // schnellster gefundener Lauf 18.07, üblich 26.3
-  obsidian2: [34.0, 27.2, 23.3, 19.3],    // schnellster gefundener Lauf 17.64, üblich 24.2
+  obsidian1: [35.1, 28.1, 24.2, 20.6],    // schnellster gefundener Lauf 19.08, üblich 25
+  obsidian2: [32.9, 26.4, 22.6, 18.8],    // schnellster gefundener Lauf 17.19, üblich 23.5
   start: [21.5, 17.2, 14.6, 11.5],        // schnellster gefundener Lauf 10.13, üblich 15.3
   sturzflug: [30.1, 24.1, 20.4, 16.2],    // schnellster gefundener Lauf 14.43, üblich 21.4
   zickzack: [35.9, 28.8, 24.5, 19.8],     // schnellster gefundener Lauf 17.75, üblich 25.6

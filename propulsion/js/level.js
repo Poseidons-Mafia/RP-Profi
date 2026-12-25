@@ -37,10 +37,10 @@ import baustelle from './levels/baustelle.js';
 import schwerkraft from './levels/schwerkraft.js';
 
 // Alle Boxen haben von Anfang an dieselben Felder, sonst rechnet die Kollision bei gemischten Teilen fünfmal so lange
-const BLANK = { top: undefined, side: undefined, n: undefined, soft: undefined, floor: undefined, hidden: undefined, see: undefined, ice: undefined, x0: undefined, x1: undefined, curve: undefined };
+const BLANK = { top: undefined, side: undefined, n: undefined, soft: undefined, floor: undefined, hoch: undefined, hidden: undefined, see: undefined, ice: undefined, x0: undefined, x1: undefined, curve: undefined };
 export const levels = [];
-// Worauf man landen kann: Dächer, Türme, Leuchtplatten und alles mit floor: true
-export const isFloor = b => b.kind === 'roof' || (b.kind === 'pad' && !b.side) || b.kind === 'tuch' || b.floor || (b.kind === 'move' && b.max.y - b.min.y > 20);
+// Worauf man landen kann: Dächer, Türme, Leuchtplatten und alles mit floor: true. hoch: true = Haus, auf dessen Dach niemand kommt
+export const isFloor = b => (b.kind === 'roof' && !b.hoch) || (b.kind === 'pad' && !b.side) || b.kind === 'tuch' || b.floor || (b.kind === 'move' && b.max.y - b.min.y > 20);
 
 // soft: true = Box ohne Kollision. Sie sagt nur Absturzgrenze, Stadt und Autopilot, wo eine Mechanik eigenen Boden hat
 // d: id (Schlüssel der Bestzeit, nicht ändern), rev (nach einem Umbau hochzählen, dann gilt die alte Zeit nicht mehr), cat (siehe categories.js), name, info, sky (Tageszeit, siehe scene.js),
