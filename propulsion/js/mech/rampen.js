@@ -118,7 +118,6 @@ export function rampen(list, add) {
       p.t += dt; p.gap -= dt; p.stun -= dt; p.airLock -= dt; p.lockT -= dt;
       if (inp.jump) p.buf = CFG.buffer; else p.buf -= dt;
       if (inp.fire) p.fireBuf = 0.2; else p.fireBuf -= dt;
-      if (p.cells < CFG.cells && p.gap <= 0) { p.cells = CFG.cells; p.emit('reload'); }
       let s = -p.pos.z, a = r.at(s, p.pos.x);
       const edge = r.s1 - s < RAMP.zone;
       if (p.fireBuf > 0 && p.gap <= 0) {

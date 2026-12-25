@@ -32,7 +32,6 @@ export function sprungtuch({ add, boxes, course }) {
     p.stand(); p.set('air'); p.t = 0;
     p.jumping = false; p.coyote = p.lateJump = p.carry = 0; p.block = null; p.noPull = null;
     p.mech.tuch = { c, last: { flip: !!c.flip, i: c.i } };
-    if (p.cells < CFG.cells) { p.cells = CFG.cells; p.emit('reload'); }
     p.emit(e, d);
   }
 
