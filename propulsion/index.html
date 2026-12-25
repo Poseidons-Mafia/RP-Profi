@@ -104,9 +104,12 @@ body.playing:not(.touch) #view{cursor:none}
 @keyframes full{0%{background:#fff;box-shadow:0 0 0 5px rgb(255 255 255/.8)}}
 @keyframes dry{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .touch #ammo{bottom:150px}
-#admin{pointer-events:auto;align-self:flex-start;margin-left:auto;width:300px;background:var(--paper);padding:20px;border-radius:6px}
-#admin h2{margin:0 0 8px;font-size:20px;line-height:1.3}#admin label{display:block;font-weight:700}#admin output{float:right;font-variant-numeric:tabular-nums}#admin input{display:block;width:100%;height:36px;margin:0;accent-color:var(--red)}
-#admin button{width:100%;margin:4px 0 12px;background:none;border:2px solid var(--ink);border-radius:4px;font-weight:700}#admin button:hover{background:var(--ink);color:var(--paper)}#admin p{margin:8px 0 0;font-size:14px;line-height:1.4}
+#admin{pointer-events:auto;align-self:flex-start;flex:none;margin-left:auto;width:340px;max-width:100%;max-height:calc(100vh - 48px);overflow:auto;background:var(--paper);padding:20px;border-radius:6px}
+#admin h2,#admin h3{margin:0 0 6px;font-size:20px;line-height:1.3}#admin h3{margin-top:14px;font-size:16px}#admin p{margin:8px 0 0;font-size:14px;line-height:1.4}
+#admin details{border-top:2px solid rgb(20 48 59/.2);margin-top:10px}#admin label{display:block;font-size:15px}#admin output{float:right;font-weight:700;font-variant-numeric:tabular-nums}#admin output.new{color:var(--red)}
+#admin input{display:block;width:100%;height:30px;margin:0 0 4px;accent-color:var(--red)}#admin [data-k] button{min-height:0;margin:-4px 0 8px;padding:0;background:none;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#admin textarea{width:100%;font:inherit;font-size:14px;color:inherit;background:#fff;border:2px solid var(--ink);border-radius:4px;padding:8px;resize:vertical;user-select:text;-webkit-user-select:text}
+#adminCopy,#adminReset{width:100%;margin-top:6px;background:none;border:2px solid var(--ink);border-radius:4px;font-weight:700}#adminCopy,#adminCopy:hover,#adminReset:hover{background:var(--ink);color:var(--paper)}
 #adminNow{position:absolute;left:20px;bottom:24px;font-weight:700;font-variant-numeric:tabular-nums}
 #pads{display:none}
 .touch.playing #pads{display:block}
