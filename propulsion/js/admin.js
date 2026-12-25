@@ -2,7 +2,7 @@
 // und das Spiel läuft mit den Werten aus CFG. Steht neben dem Menü und der Pause, die Tasten 1 bis 4 gehen auch im Lauf.
 import { CFG } from './player.js';
 
-const SAVE = 'propulsion-admin-v1', BASE = { cells: CFG.cells, power: 100 }, SHOT = CFG.shot;
+const SAVE = 'propulsion-admin-v1', BASE = { cells: CFG.cells, power: 180 }, SHOT = 10.5;   // SHOT: Rückstoß bei 100 %
 const FIELDS = {
   cells: { label: 'Anzahl', min: 1, max: 10, step: 1, text: v => `${v}`, keys: ['Digit1', 'Digit2'] },
   power: { label: 'Stärke', min: 25, max: 200, step: 5, text: v => `${v} %`, keys: ['Digit3', 'Digit4'] },

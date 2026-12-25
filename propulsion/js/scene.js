@@ -375,7 +375,7 @@ export function buildScene() {
   });
   let wi = 0;
   const laser = new THREE.Mesh(rod, lit(0.4)), mark = new THREE.Group();
-  // Der Lichtfleck der Hand: drei Segmente = drei Schüsse
+  // Der Lichtfleck der Hand: drei Segmente, zusammen der ganze Vorrat
   const segs = [0, 1, 2].map(i => {
     const m = new THREE.Mesh(new THREE.RingGeometry(0.66, 1, 8, 1, Math.PI / 2 + i * Math.PI * 2 / 3 + 0.14, Math.PI * 2 / 3 - 0.28), lit(1, { side: 2 }));
     m.frustumCulled = false; mark.add(m);
