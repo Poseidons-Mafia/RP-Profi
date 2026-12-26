@@ -62,8 +62,9 @@ button.card:hover{box-shadow:0 0 0 3px var(--ink)}.card[aria-current]{box-shadow
 #board form p{margin:0 0 10px;font-size:15px;line-height:1.4}#nickState{font-weight:700}#nickState:empty{display:none}
 #boardBack{flex:none;background:none;border:2px solid var(--ink);border-radius:4px;padding:0 18px;font-weight:700}#boardBack:hover{background:var(--ink);color:var(--paper)}
 #ranks{overflow:auto;padding:3px 5px 5px 3px}#boardLevel{margin-left:10px}#boardState{margin:14px 0 10px;font-weight:700}
-#ranks ol{list-style:none;margin:0;padding:0;font-size:18px;font-variant-numeric:tabular-nums}#ranks li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:8px 14px;border-top:1px solid rgb(20 48 59/.16)}
+#ranks ol{list-style:none;margin:0;padding:0;font-size:18px;font-variant-numeric:tabular-nums}#ranks li{display:grid;grid-template-columns:52px minmax(0,1fr) auto 118px;align-items:center;gap:8px;min-height:52px;padding:4px 14px;border-top:1px solid rgb(20 48 59/.16)}
 #ranks li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ranks li.me{background:var(--ink);color:var(--paper);border-radius:4px}#ranks time{font-weight:700}
+#ranks li button{background:none;border:2px solid #0b7a3c;color:#0b6a35;border-radius:4px;padding:0 10px;font-size:15px;font-weight:700}#ranks li button:hover,#ranks li [aria-pressed=true]{background:#0b7a3c;color:#fff}
 
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;color:#fff;text-shadow:0 1px 3px rgb(20 48 59/.75)}
 .playing #hud{opacity:1}
@@ -132,7 +133,7 @@ body.playing:not(.touch) #view{cursor:none}
 <div id="hud">
   <div id="time">0:00,00</div>
   <dl id="times"><dt>Letzte</dt><dd id="hudLast"></dd><dt>Beste</dt><dd id="hudBest"></dd></dl>
-  <div id="medalNow"><span id="hudMedal"></span><span id="hudNext"></span><span id="hudWorld"></span></div>
+  <div id="medalNow"><span id="hudMedal"></span><span id="hudNext"></span><span id="hudWorld"></span><span id="hudRival"></span></div>
   <div id="mint"></div>
   <button id="pause">Pause</button>
   <div id="focus"></div>
