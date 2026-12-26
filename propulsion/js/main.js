@@ -24,7 +24,7 @@ import * as sound from './sound.js';
 const $ = id => document.getElementById(id);
 const canvas = $('view');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`.replace('.', ',');
+const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`.replace('.', ',');
 const LAST = 'dachlauf-level-v1';
 let bests = {}, level = levels[0];
 try {
