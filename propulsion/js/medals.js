@@ -44,10 +44,10 @@ export const times = {
   schwerkraft: [36.9, 29.6, 24.8, 18.6],  // schnellster gefundener Lauf 15.96, üblich 26.3
 };
 
-// Stufe für eine Zeit: Index in MEDALS, -1 = keine. Es zählt die Zeit, wie sie angezeigt wird, auf Hundertstel
+// Stufe für eine Zeit: Index in MEDALS, -1 = keine. Es zählt die Zeit, wie sie angezeigt wird, auf Tausendstel
 export function medalFor(id, time) {
   if (!time || !times[id]) return -1;
-  const t = Math.round(time * 100) / 100;
+  const t = Math.round(time * 1000) / 1000;
   return times[id].findLastIndex(limit => t <= limit);
 }
 // Nächstes Ziel, das man zeigen darf; nach Gold kommt nichts mehr

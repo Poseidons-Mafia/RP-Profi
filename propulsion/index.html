@@ -122,7 +122,7 @@ body.playing:not(.touch) #view{cursor:none}
 #stick.on{opacity:.85}
 #stick i{position:absolute;inset:27px;border-radius:50%;background:var(--paper)}
 @media(max-width:760px){#menu{padding:16px}#card{margin-block:auto 0;padding:20px;width:100%}dl{margin-top:12px;font-size:14px;gap:2px 14px}p{margin-bottom:12px}#times{left:16px}#picker header{gap:12px}#picker h1{font-size:23px}#golds{font-size:16px}#back{padding:0 12px}#hint{top:72px}#toast{top:max(24%,132px)}}
-@media(max-width:480px){#medalNow{top:14px;left:136px;gap:0;font-size:14px;line-height:24px}#medalNow span:not(.medal){gap:5px}#medalNow .medal{font-size:14px}#toast.mint{font-size:36px}#time{top:62px;font-size:48px}#hint{top:126px}#toast{top:max(24%,226px)}}
+@media(max-width:480px){#medalNow{top:14px;left:146px;gap:0;font-size:14px;line-height:24px}#medalNow span:not(.medal){gap:5px}#medalNow .medal{font-size:14px}#toast.mint{font-size:36px}#time{top:62px;font-size:48px}#hint{top:126px}#toast{top:max(24%,226px)}}
 @media(max-width:760px){#picker{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"top" "cats" "cat";gap:12px;padding:16px}#cats,.inside{flex-direction:row}#cats{overflow:auto hidden;margin-inline:-16px;padding-inline:16px}#catTraits{grid-template-columns:1fr}#cards{gap:12px}.card img{height:auto;aspect-ratio:16/9}.card time{grid-area:auto;grid-column:1/-1;padding:0 14px}.soon{min-height:120px}}
 @media(max-height:480px){#card{padding:16px 20px}h1{font-size:32px}dl{margin-top:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#ammo.dry #cells,#toast.award .medal,#toast.mint .medal{animation:none}}
@@ -131,7 +131,7 @@ body.playing:not(.touch) #view{cursor:none}
 <body>
 <canvas id="view" aria-label="Spielansicht"></canvas>
 <div id="hud">
-  <div id="time">0:00,00</div>
+  <div id="time">0:00,000</div>
   <dl id="times"><dt>Letzte</dt><dd id="hudLast"></dd><dt>Beste</dt><dd id="hudBest"></dd></dl>
   <div id="medalNow"><span id="hudMedal"></span><span id="hudNext"></span><span id="hudWorld"></span><span id="hudRival"></span></div>
   <div id="mint"></div>
