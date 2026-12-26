@@ -11,7 +11,8 @@ import { input, touch, initInput } from './input.js';
 import { spring, chase } from './ease.js';
 import { buildDial } from './dial.js';
 import { contact, rayCurve } from './course.js';
-import { Ghost, Recorder, valid } from './ghost.js';
+import { Ghost } from './ghost.js';
+import { Recorder, valid, wallSide } from './trail.js';
 import { buildPicker } from './picker.js';
 import { buildBoard } from './board.js';
 import { buildAdmin } from './admin.js';
@@ -47,7 +48,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 700);
 const runner = new Runner();
 world.actor.add(runner.root);
 const dial = buildDial(world.scene);
-const ghost = new Ghost(world.scene), rec = new Recorder();
+const ghost = new Ghost(world.scene), rival = new Ghost(world.scene, 0x12b85c, 0x0a7a3a), rec = new Recorder();
 // Schnellster aufgezeichneter Lauf je Level, bei Bedarf geladen. Der Schlüssel hängt an SAVE:
 // Zählt dort die Version hoch, weil die Strecken anders sind, verschwinden auch die Geister
 const ghosts = {}, ghostKey = id => `${SAVE}-geist-${keyOf(levels.find(l => l.id === id))}`;
@@ -128,7 +129,7 @@ const admin = buildAdmin($('menu'), $('hud'), () => {
 function restart(at = level.start) {
   pull = null;
   test = !!admin?.changed; admin?.show(test);
-  rec.reset(); ghost.reset(ghostRun(level.id));
+  rec.reset(); ghost.reset(ghostRun(level.id)); rival.reset(board.rival(level));
   run.reset(level, at);
   player.drawn = 0;
   Object.assign(prev, player.pos); Object.assign(shown, player.pos);
@@ -147,7 +148,13 @@ const picker = buildPicker($('picker'), levels, {
 function openPicker() { $('menu').hidden = true; picker.show(level); }
 function closePicker() { picker.hide(); $('menu').hidden = false; $('choose').focus(); }
 // Weltrangliste, liegt genauso über dem Menü
-const board = buildBoard($('board'), levels, { fmt, onRank: showRank, onClose: closeBoard });
+const board = buildBoard($('board'), levels, {
+  fmt, onRank: showRank, onClose: closeBoard, trail: l => ghostRun(l.id),
+  // Geist aus der Rangliste gewählt: gleich gegen ihn antreten. Abgewählt: Er verschwindet sofort
+  onRival(l) {
+    if (board.rival(l)) { board.hide(); pick(l); play(); } else if (l === level) { rival.reset(null); showBest(); }
+  },
+});
 function closeBoard() { board.hide(); $('menu').hidden = false; $('world').focus(); }
 function showRank(l) {
   if (l !== level) return;
@@ -169,6 +176,8 @@ function showBest() {
     return li;
   }));
   $('levelName').textContent = level.name;
+  const foe = board.rival(level);
+  $('hudRival').textContent = foe ? `Geist: ${foe.name} ${fmt(foe.time)}` : '';
   showRank(level); board.peek(level);
   $('info').textContent = `${categories.find(c => c.id === level.cat).name}: ${level.info}`;
 }
@@ -265,8 +274,8 @@ function finish() {
     try { localStorage.setItem(SAVE, JSON.stringify(Object.fromEntries(levels.filter(l => bests[l.id]).map(l => [keyOf(l), bests[l.id]])))); } catch { /* egal */ }
   }
   // Bestzeiten von früher haben keine Aufzeichnung, dann läuft vorerst der schnellste Lauf seitdem mit
-  const trail = rec.run(time), rival = ghostRun(level.id);
-  if (trail && (!rival || time < rival.time)) {
+  const trail = rec.run(time), own = ghostRun(level.id);
+  if (trail && (!own || time < own.time)) {
     ghosts[level.id] = trail;
     try { localStorage.setItem(ghostKey(level.id), JSON.stringify(trail)); } catch { /* egal */ }
   }
@@ -314,7 +323,7 @@ function tick() {
   Object.assign(prev, player.pos);
   const end = run.step(input);
   input.jump = input.fire = false;
-  if (started(player)) rec.step(player, wallSide(), run.aim);
+  if (started(player)) rec.step(player, wallSide(player), run.aim);
   if (end === 'goal') enterGoal();
   if (end === 'fall') { sound.play('fall'); toast('Abgestürzt', 'bad'); restart(); }
 }
@@ -402,7 +411,7 @@ function moveCamera(dt, now) {
   }
   camera.lookAt(eye);
   runner.root.visible = dist > 1;
-  const side = wallSide();
+  const side = wallSide(player);
   spring(cam, camV, 'lean', player.state === 'wallrun' && !calm && !player.mech.side?.k ? side * 0.13 : 0, 14, dt);
   camera.rotateZ(-cam.lean);
   const portrait = camera.aspect < 0.8 ? 12 : 0;
@@ -412,11 +421,6 @@ function moveCamera(dt, now) {
   punchTo *= Math.exp(-dt * 4);
   punch += (punchTo - punch) * (1 - Math.exp(-dt * 40));
   camera.fov = cam.fov + punch; camera.updateProjectionMatrix();
-}
-// +1: Wand rechts von der Laufrichtung, -1: links
-function wallSide() {
-  const n = player.wallN, v = player.vel;
-  return player.state === 'wallrun' && n ? Math.sign(n.x * v.z - n.z * v.x) || 1 : 0;
 }
 
 let last = performance.now(), acc = 0, slow = 0, frames = 0;
@@ -471,7 +475,7 @@ function frame(ms) {
     trace = player.trace({ x: ax, z: az }, shown, aimH);
     dial(on && player.state === 'air', upright(shown), ax, az, dt);
     const held = input.held && holdT > HOLD;
-    runner.update(dt * flow(), player, shown, wallSide(), on ? trace.point : { x: shown.x + 0.5, y: shown.y + 0.5, z: shown.z - 0.9 }, held ? 1 : 0);
+    runner.update(dt * flow(), player, shown, wallSide(player), on ? trace.point : { x: shown.x + 0.5, y: shown.y + 0.5, z: shown.z - 0.9 }, held ? 1 : 0);
     runner.muzzle.getWorldPosition(muzzle);
     world.aim(on && started(player) && !player.path && player.state !== 'roll', trace, muzzle, held, player.cells * 3 / CFG.cells);
     const turn = Math.hypot(input.ax - armX, input.ay - armY) * CFG.shotTilt / Math.max(dt, 0.004);
@@ -488,7 +492,8 @@ function frame(ms) {
   moveCamera(dt, now);
   if (mode !== 'pause') {
     const on = mode !== 'menu' && started(player);
-    ghost.update(dt * flow(), on ? run.time + (mode === 'goal' ? pullT : acc - STEP) : 0, upright(shown), camera.position, player.mech.side);
+    const t = on ? run.time + (mode === 'goal' ? pullT : acc - STEP) : 0;
+    for (const g of [ghost, rival]) g.update(dt * flow(), t, upright(shown), camera.position, player.mech.side);
   }
   // Flugrichtung nur in der Zeitlupe, blendet mit ihr ein und aus
   if (mode !== 'pause') world.arc((mode === 'play' || mode === 'freeze') && slowmo > 0.03 && player.flight(trace.vel, shown), toOwn(player.mech.side, camera.position), slowmo);
@@ -513,4 +518,4 @@ window.game = {
     const a = runner.aR.getWorldPosition(new THREE.Vector3()), m = runner.muzzle.getWorldPosition(new THREE.Vector3()).sub(a);
     return [m.angleTo(new THREE.Vector3().copy(trace.point).sub(a)) * 57.3, input.ax, input.ay];
   },
-  ghost, watch: null, resume() { mode = 'play'; }, player, input, CFG, renderer, get mode() { return mode; }, get time() { return run.time; }, get yaw() { return yaw; }, set yaw(v) { yaw = run.yaw = run.yawFrom = v; }, warp: restart, pick: id => pick(levels.find(l => l.id === id)) };
+  ghost, rival, watch: null, resume() { mode = 'play'; }, player, input, CFG, renderer, get mode() { return mode; }, get time() { return run.time; }, get yaw() { return yaw; }, set yaw(v) { yaw = run.yaw = run.yawFrom = v; }, warp: restart, pick: id => pick(levels.find(l => l.id === id)) };

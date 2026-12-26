@@ -6,6 +6,7 @@ import { levels } from './level.js';
 import { reached } from './goal.js';
 import { started } from './spawn.js';
 import { boardKey } from './save.js';
+import { Recorder, fits, wallSide } from './trail.js';
 
 export const STEP = 1 / 120;
 const YAW_MAX = 4;             // rad/s, greift nur weit neben der Strecke
@@ -58,16 +59,19 @@ export class Run {
   record() { return this.steps > MAX ? null : { level: boardKey(this.level), clock: this.clock, tape: [...this.tape, this.since + 1, 0, 0, 0, 0, 0] }; }
 }
 
+const find = key => levels.find(l => boardKey(l) === key);
+
 // Spielt eine Aufzeichnung nach. Liefert die Schritte der Uhr bis ins Ziel, oder null, wenn der Lauf so nicht ins Ziel kommt.
 // Der angegebenen Zeit glaubt niemand: Es zählt nur, was die Physik ergibt
-export function replay(key, tape) {
-  const level = levels.find(l => boardKey(l) === key);
+// rec: Recorder, der dabei den Geist aufzeichnet
+export function replay(key, tape, rec) {
+  const level = find(key);
   if (!level || !Array.isArray(tape) || !tape.length || tape.length % N || tape.length > MAX * N) return null;
   for (let i = 0; i < tape.length; i++) {
     const v = tape[i], k = i % N;
     if (!Number.isInteger(v) || (k === 0 ? v < 0 || v > MAX : k === 1 ? v < 0 || v > 15 : v < -UNIT || v > UNIT)) return null;
   }
-  const run = new Run(new Player(level.boxes, () => {}, level.parts));
+  const run = new Run(new Player(level.boxes, e => { if (rec && e === 'shot') rec.shot = true; }, level.parts));
   run.reset(level);
   // Ein Eintrag gilt ab seinem Schritt bis zum nächsten, der letzte sagt nur, wie lange der vorige noch gilt
   let raw = null;
@@ -77,9 +81,14 @@ export function replay(key, tape) {
     for (let n = raw ? wait : 0; n > 0; n--) {
       if (run.steps >= MAX) return null;
       const end = run.step(raw);
+      if (rec && started(run.player)) rec.step(run.player, wallSide(run.player), run.aim);
       if (end) return end === 'goal' ? run.clock : null;
     }
     raw = { mx: mx / UNIT, my: my / UNIT, ax: ax / UNIT, ay: ay / UNIT, jump: keys & JUMP, hold: keys & HOLD, slide: keys & SLIDE, fire: keys & FIRE };
   }
   return null;
 }
+
+// Für den Server: Er zeichnet Geister beim Nachspielen auf und nimmt für alte Rekorde die Aufzeichnung aus dem Browser
+export { Recorder };
+export const ghostFits = (key, steps, data) => { const level = find(key); return !!level && fits(level, steps, data); };

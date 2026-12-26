@@ -3,10 +3,11 @@
 // Ist er nicht erreichbar, bleibt der Lauf im Browser liegen und wird beim nächsten Mal nachgereicht. Das Spiel wartet nie darauf.
 import { SAVE, boardKey } from './save.js';
 import { STEP } from './run.js';
+import { valid } from './trail.js';
 import { categories, inCategory } from './categories.js';
 
 const HOST = 'https://vbvaebvhhfseilbkrspz.supabase.co', KEY = 'sb_publishable_q669m4Uabn2WTrpaLvLEJQ_cVTI_zua';   // öffentlich, darf nur lesen
-const NAME = 'propulsion-name', SENT = `${SAVE}-gesendet`, WAIT = `${SAVE}-lauf-`;
+const NAME = 'propulsion-name', SENT = `${SAVE}-gesendet`, WAIT = `${SAVE}-lauf-`, GHOST = `${SAVE}-geist-da`;
 const read = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) ?? or; } catch { return or; } };
 const write = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { /* egal */ } };
 
@@ -17,20 +18,25 @@ async function call(path, body) {
   return v;
 }
 
-// fmt: Sekunden -> Text. onRank(level): Der eigene Platz in einem Level ist neu bekannt. onClose: Ansicht verlassen
-export function buildBoard(root, levels, { fmt, onRank, onClose }) {
+// fmt: Sekunden -> Text. onRank(level): Der eigene Platz in einem Level ist neu bekannt. onClose: Ansicht verlassen.
+// onRival(level): Geist eines anderen gewählt oder abgewählt. trail(level): eigener Geist aus diesem Browser oder null
+export function buildBoard(root, levels, { fmt, onRank, onClose, onRival, trail }) {
   const $ = q => root.querySelector(q), byKey = new Map(levels.map(l => [boardKey(l), l]));
   let name = read(NAME, ''), shown = levels[0], busy = false;
   const ranks = {};                    // Schlüssel -> { rank, total }, für die Anzeige im Spiel
   const waiting = new Map();           // Läufe, die noch nicht angekommen sind; auch im Speicher, falls man die Seite schließt
   for (const k of byKey.keys()) { const r = read(WAIT + k, null); if (r?.clock > 0) waiting.set(k, r); }
+  const rivals = {};                   // Schlüssel -> gewählter Geist { name, time, data }, bis die Seite neu lädt
   const mine = () => name.toLowerCase();
   const sent = () => read(SENT, {})[mine()] ?? {};   // schnellste bekannte Zeiten dieses Namens
   function learn(key, board) {
     if (board.me) { const all = read(SENT, {}); (all[mine()] ??= {})[key] = board.me.steps; write(SENT, all); }
+    if (board.me?.ghost) markGhost(key, board.me.steps);
     ranks[key] = board.me && { rank: board.me.rank, total: board.total };
     onRank(byKey.get(key));
   }
+  // Für welche eigenen Zeiten der Server schon einen Geist hat
+  function markGhost(key, steps) { const all = read(GHOST, {}); (all[mine()] ??= {})[key] = steps; write(GHOST, all); }
   const drop = key => { waiting.delete(key); write(WAIT + key, null); };
 
   async function flush() {
@@ -53,10 +59,48 @@ export function buildBoard(root, levels, { fmt, onRank, onClose }) {
     busy = false;
   }
 
+  // Rekorde von früher: Der Server kennt nur die Zeit, der Geist liegt noch in diesem Browser. Einmal nachreichen
+  async function handIn() {
+    if (!name) return;
+    for (const [key, level] of byKey) {
+      const as = name, steps = sent()[key], own = trail(level);
+      if (!steps || !own || Math.round(own.time / STEP) !== steps || read(GHOST, {})[mine()]?.[key] === steps) continue;
+      try {
+        await call('/functions/v1/rangliste', { name: as, level: key, steps, ghost: own.data });
+      } catch (e) {
+        if (e.code !== 'invalid') return;   // nicht erreichbar: beim nächsten Start noch einmal
+      }
+      if (as !== name) return;
+      markGhost(key, steps);
+    }
+  }
+
+  // Gegen den Geist eines Eintrags antreten, oder ihn wieder abwählen
+  async function choose(q, button) {
+    const level = shown, key = boardKey(level);
+    if (rivals[key]?.name === q.name) { delete rivals[key]; button.textContent = 'Geist jagen'; button.setAttribute('aria-pressed', false); onRival(level); return; }
+    button.disabled = true; button.textContent = 'Lädt …';
+    try {
+      const g = await call('/rest/v1/rpc/ghost', { p_level: key, p_name: q.name }), run = g && { name: g.name, time: g.steps * STEP, data: g.data };
+      if (!valid(run)) throw new Error('kein Geist');
+      if (root.hidden || shown !== level) return;   // inzwischen woanders
+      rivals[key] = run;
+      onRival(level);
+    } catch {
+      if (shown === level) $('#boardState').textContent = 'Der Geist lässt sich gerade nicht laden. Versuch es gleich noch einmal.';
+    } finally { button.disabled = false; button.textContent = 'Geist jagen'; }
+  }
+
   const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const row = q => {
     const li = el('li', name && q.name.toLowerCase() === mine() ? 'me' : '');
     li.append(el('b', '', `${q.rank}.`), el('span', '', q.name), el('time', '', fmt(q.steps * STEP)));
+    if (q.ghost && !li.className) {
+      const on = rivals[boardKey(shown)]?.name === q.name, b = el('button', '', on ? 'Geist aus' : 'Geist jagen');
+      b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${b.textContent}: ${q.name}`);
+      b.addEventListener('click', () => choose(q, b));
+      li.append(b);
+    }
     return li;
   };
   function draw(board) {
@@ -100,7 +144,7 @@ export function buildBoard(root, levels, { fmt, onRank, onClose }) {
     await flush();
     open(shown);
   });
-  flush();
+  flush().then(handIn);
 
   return {
     get open() { return !root.hidden; },
@@ -108,6 +152,7 @@ export function buildBoard(root, levels, { fmt, onRank, onClose }) {
     get pending() { return waiting.size > 0; },
     show(level) { root.hidden = false; $('#nickState').textContent = ''; open(level); (name ? $('#boardBack') : $('#nick')).focus({ preventScroll: true }); },
     hide() { root.hidden = true; },
+    rival: level => rivals[boardKey(level)] ?? null,
     rank: level => ranks[boardKey(level)],
     // Eigenen Platz im Hintergrund holen, falls er noch nicht bekannt ist
     peek(level) { if (name && !(boardKey(level) in ranks)) load(level).catch(() => {}); },
