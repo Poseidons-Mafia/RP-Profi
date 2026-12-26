@@ -6,7 +6,8 @@ import { levels } from './level.js';
 import { pullIn } from './goal.js';
 import { started } from './spawn.js';
 import { Run, STEP } from './run.js';
-import { SAVE, keyOf } from './save.js';
+import { SAVE, keyOf, boardKey, replayKey } from './save.js';
+import { Film, buildFilmBar, playable } from './film.js';
 import { input, touch, initInput } from './input.js';
 import { spring, chase } from './ease.js';
 import { buildDial } from './dial.js';
@@ -60,6 +61,25 @@ function ghostRun(id) {
   return ghosts[id];
 }
 
+// Eingaben für Replays: letzter Lauf ins Ziel, seit die Seite offen ist, und der schnellste mit Aufzeichnung in diesem Browser
+const TAPE_MAX = 200_000;    // Zeichen; der Speicher im Browser ist knapp
+const tapes = {}, lastTapes = {};
+function tapeOf(l) {
+  if (!(l.id in tapes)) {
+    tapes[l.id] = null;
+    try { const v = JSON.parse(localStorage.getItem(replayKey(l))); if (v?.clock > 0 && v.level === boardKey(l) && Array.isArray(v.tape)) tapes[l.id] = v; } catch { /* egal */ }
+  }
+  return tapes[l.id];
+}
+function keepTape(l, record) {
+  if (!record) return;
+  lastTapes[l.id] = record;
+  if (tapeOf(l)?.clock <= record.clock) return;
+  tapes[l.id] = record;
+  const text = JSON.stringify(record);
+  try { if (text.length <= TAPE_MAX) localStorage.setItem(replayKey(l), text); else localStorage.removeItem(replayKey(l)); } catch { /* voll: bleibt bis zum Neuladen */ }
+}
+
 let ratio = Math.min(devicePixelRatio, 2);
 function resize() {
   renderer.setPixelRatio(ratio);
@@ -74,12 +94,14 @@ resize();
 let mode = 'menu';           // menu | play | pause | goal (Flug in den Ring)
 const lasts = {};            // letzte Zeit je Level, seit die Seite offen ist
 let pull = null, pullT = 0;
+let film = null, skip = false;   // laufendes Replay; skip: es spult gerade, ohne Bild und Ton
+const pad = () => film?.pad ?? input;   // wer die Figur steuert
 let yaw = 0, slowmo = 0, focusLeft = 1, holdT = 0, trace = null, shake = 0, dist = 5.4, punch = 0, punchTo = 0, aimH = CFG.height, hintNow = '', toastT = 0, stepPhase = 0;
 const muzzle = new THREE.Vector3(), back = new THREE.Vector3();
 const cam = { inset: 0, aside: 0, pitch: 0.3, lean: 0, fov: 62 }, camV = {};
 let armX = 0, armY = 0;
 const HOLD = touch ? 0.1 : 0;  // Tippen soll am Handy keine Zeitlupe auslösen
-const flow = () => CFG.time * (1 - (1 - CFG.slow) * slowmo);   // so schnell läuft das Spiel gerade
+const flow = () => film ? film.speed : CFG.time * (1 - (1 - CFG.slow) * slowmo);   // so schnell läuft das Spiel gerade
 // Effekte, die eine Mechanik auslösen darf
 const fx = {
   ...sound.fx,
@@ -88,6 +110,7 @@ const fx = {
   punch: k => { if (!calm) punchTo += k; },   // weitet das Bild kurz
 };
 const player = new Player(level.boxes, (e, d) => {
+  if (skip) { if (e === 'side') turnOver(d); return; }
   sound.play(e, d);
   for (const m of level.parts) m.on?.(e, d, fx);
   if (e === 'shot') {
@@ -97,14 +120,15 @@ const player = new Player(level.boxes, (e, d) => {
     if (!calm) { shake = d.pad ? 0.26 : 0.16; punchTo += d.pad ? 14 : 9; }
   }
   if (e === 'fling' && !calm) punchTo += 8;
-  // Schwerkraft gedreht: letzter Ort und Effekte ziehen in den neuen Raum um, der Körper dreht sich weich hinterher
-  if (e === 'side') { Object.assign(prev, d.feet(prev)); world.tilt(d.point, d.dir); runner.lay = d.lay; }
+  if (e === 'side') turnOver(d);
   if (e === 'dry') { runner.sputter(); flash('dry'); }
   if (e === 'reload') { world.reload(); showCells(); const c = $('cells').children[player.cells - 1]; c.classList.remove('new'); void c.offsetWidth; c.classList.add('new'); }
   if (e === 'land') world.puff(player.pos, 5);
   if (e === 'roll' || e === 'slide') world.puff(player.pos, 8);
   if (e === 'hardland') { world.puff(player.pos, 14); shake = calm ? 0 : 0.25; }
 }, level.parts);
+// Schwerkraft gedreht: letzter Ort und Effekte ziehen in den neuen Raum um, der Körper dreht sich weich hinterher
+function turnOver(d) { Object.assign(prev, d.feet(prev)); world.tilt(d.point, d.dir); runner.lay = d.lay; }
 const run = new Run(player);   // der laufende Versuch: Schritte, Uhr, Blickrichtung, Aufzeichnung für die Rangliste
 const prev = { ...player.pos }, shown = { ...player.pos };
 const focus = new THREE.Vector3(), eye = new THREE.Vector3(), aimed = new THREE.Vector3();   // aimed: Kameraziel im letzten Bild
@@ -128,16 +152,21 @@ const admin = buildAdmin($('menu'), $('hud'), () => {
 });
 function restart(at = level.start) {
   pull = null;
-  test = !!admin?.changed; admin?.show(test);
-  rec.reset(); ghost.reset(ghostRun(level.id)); rival.reset(board.rival(level));
+  test = !film && !!admin?.changed; admin?.show(test);
+  rec.reset(); ghost.reset(film ? null : ghostRun(level.id)); rival.reset(film ? null : board.rival(level));   // im Replay ist die Figur allein
   run.reset(level, at);
   player.drawn = 0;
   Object.assign(prev, player.pos); Object.assign(shown, player.pos);
-  yaw = run.yaw; cam.inset = camV.inset = cam.aside = camV.aside = 0;
+  cam.inset = camV.inset = cam.aside = camV.aside = 0;
   cam.pitch = 0.3; camV.pitch = 0; punch = punchTo = 0; focusLeft = CFG.focus; slowmo = 0; input.held = input.fire = false;
-  const at0 = upright(player.pos); focus.set(at0.x, at0.y + EYE, at0.z); aimed.copy(focus);
-  aimH = CFG.height; runner.reset(player.yaw);
+  aimH = CFG.height; settle();
   input.jump = false;
+}
+// Kamera und Figur sofort dorthin, wo der Lauf jetzt steht
+function settle() {
+  yaw = run.yaw;
+  const at = upright(player.pos); focus.set(at.x, at.y + EYE, at.z); aimed.copy(focus);
+  runner.reset(player.yaw);
 }
 // Levelauswahl: liegt über Menü oder Pause, der laufende Versuch endet erst mit der Wahl
 const picker = buildPicker($('picker'), levels, {
@@ -150,12 +179,60 @@ function closePicker() { picker.hide(); $('menu').hidden = false; $('choose').fo
 // Weltrangliste, liegt genauso über dem Menü
 const board = buildBoard($('board'), levels, {
   fmt, onRank: showRank, onClose: closeBoard, trail: l => ghostRun(l.id),
+  onReplay(l, r, name) { return watch(l, r, name, () => { $('menu').hidden = true; board.show(l); }); },
   // Geist aus der Rangliste gewählt: gleich gegen ihn antreten. Abgewählt: Er verschwindet sofort
   onRival(l) {
     if (board.rival(l)) { board.hide(); pick(l); play(); } else if (l === level) { rival.reset(null); showBest(); }
   },
 });
 function closeBoard() { board.hide(); $('menu').hidden = false; $('world').focus(); }
+// Replay ansehen. back: wohin es danach geht. Liefert false, wenn die Aufzeichnung nicht mehr zum Spiel passt.
+// Ein Replay ändert keine Bestzeit, keine Medaille und schickt nichts an die Weltrangliste: finish() hört vorher auf
+let afterFilm = null;
+const bar = buildFilmBar($('film'), {
+  fmt, close: endFilm,
+  hold() { if (mode === 'freeze') { film.want = 0; film.hold = false; } else film.hold = !film.hold; },
+  seek(n) { film.want = Math.round(n); },
+});
+function watch(l, record, who, back) {
+  if (!playable(record)) return false;
+  sound.unlock();
+  board.hide();
+  if (l !== level) pick(l);
+  film = new Film(record, who); afterFilm = back;
+  restart();
+  mode = 'play'; $('menu').hidden = true;
+  $('toast').className = ''; $('hint').classList.remove('on'); hintNow = '';
+  document.body.classList.add('playing', 'filming');
+  if (document.pointerLockElement) document.exitPointerLock();
+  bar.show(film, level);
+  return true;
+}
+function endFilm() {
+  film = null; bar.show(null);
+  document.body.classList.remove('filming');
+  sound.servoSpeed(0);
+  pick(level);
+  afterFilm();
+}
+// Vor- und zurückspulen: rechnet den Lauf bis zum Schritt n nach. Zurück geht nur von vorn
+function wind(n) {
+  if (n < run.steps || mode !== 'play') { film.rewind(); restart(); mode = 'play'; }
+  skip = true;
+  while (run.steps < n && mode === 'play') tick();
+  skip = false;
+  acc = 0; Object.assign(prev, player.pos); Object.assign(shown, player.pos);
+  settle();
+}
+function showFilms() {
+  const best = tapeOf(level), last = lastTapes[level.id];
+  $('filmBest').hidden = !best; $('filmLast').hidden = !last || last === best;
+  if (best) $('filmBest').textContent = `Replay: schnellster Lauf ${fmt(best.clock * STEP)}`;
+  if (last) $('filmLast').textContent = `Replay: letzter Lauf ${fmt(last.clock * STEP)}`;
+}
+function watchOwn(record, who) {
+  if (!watch(level, record, who, () => $('start').focus())) $('lead').textContent = admin?.changed ? 'Mit geänderten Werten im Admin-Menü lässt sich das Replay nicht abspielen. Setz sie erst auf Standard.' : 'Dieses Replay stammt aus einer älteren Version des Spiels und lässt sich nicht mehr abspielen.';
+}
 function showRank(l) {
   if (l !== level) return;
   const r = board.rank(level);
@@ -228,6 +305,7 @@ function panel(title, lead, button) {
   $('again').hidden = mode !== 'pause';
   $('next').hidden = mode !== 'pause' || level === levels.at(-1);
   $('chosen').hidden = mode !== 'menu';
+  showFilms();
   $('menu').hidden = false; document.body.classList.remove('playing');
 }
 function play() {
@@ -244,6 +322,7 @@ function play() {
   }
 }
 function pause() {
+  if (film) { film.hold = true; return; }
   if (mode === 'goal') finish();   // im Flug in den Ring zählt der Lauf schon
   if (mode !== 'play') return;
   sound.servoSpeed(0);
@@ -261,6 +340,7 @@ function enterGoal() {
   sound.servoSpeed(0); sound.play('goal'); world.burst(medalFor(level.id, run.time) === MINT ? MEDALS[MINT].color : undefined);
 }
 function finish() {
+  if (film) { mode = 'freeze'; return; }   // Replay zu Ende, das letzte Bild bleibt stehen
   const { time } = run, old = bests[level.id], record = !old || time < old - 1e-6;
   lasts[level.id] = time;
   if (test) {
@@ -279,7 +359,9 @@ function finish() {
     ghosts[level.id] = trail;
     try { localStorage.setItem(ghostKey(level.id), JSON.stringify(trail)); } catch { /* egal */ }
   }
-  board.add(run.record());
+  const tape = run.record();
+  board.add(tape);
+  keepTape(level, tape);
   showBest();
   const medal = medalFor(level.id, time);
   if (medal > medalFor(level.id, old)) award(medal);
@@ -289,10 +371,11 @@ function finish() {
 }
 
 initInput(canvas, {
-  active: () => mode === 'play' || mode === 'goal',   // im Ziel gedrückte Tasten gelten gleich für den nächsten Lauf
-  onLockLost: pause,
+  active: () => !film && (mode === 'play' || mode === 'goal'),   // im Ziel gedrückte Tasten gelten gleich für den nächsten Lauf
+  onLockLost() { if (!film) pause(); },
   onKey(code) {
     if (code === 'KeyM') { $('mute').textContent = sound.toggleMute() ? 'Ton an' : 'Ton aus'; return true; }
+    if (film) return bar.key(code);
     if (!board.open && !picker.open && admin?.key(code)) return true;
     if (code === 'Escape' && board.open) { closeBoard(); return true; }
     if (code === 'Escape' && picker.open) { closePicker(); return true; }
@@ -314,6 +397,8 @@ $('start').addEventListener('click', play);
 $('again').addEventListener('click', () => { restart(); play(); });
 $('choose').addEventListener('click', openPicker);
 $('world').addEventListener('click', () => { $('menu').hidden = true; board.show(level); });
+$('filmBest').addEventListener('click', () => watchOwn(tapeOf(level), 'dein schnellster Lauf'));
+$('filmLast').addEventListener('click', () => watchOwn(lastTapes[level.id], 'dein letzter Lauf'));
 $('next').addEventListener('click', () => { pick(levels[levels.indexOf(level) + 1]); play(); });
 $('pause').addEventListener('click', pause);
 $('mute').addEventListener('click', () => { $('mute').textContent = sound.toggleMute() ? 'Ton an' : 'Ton aus'; });
@@ -321,7 +406,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 
 function tick() {
   Object.assign(prev, player.pos);
-  const end = run.step(input);
+  const end = run.step(film ? film.next() : input);
   input.jump = input.fire = false;
   if (started(player)) rec.step(player, wallSide(player), run.aim);
   if (end === 'goal') enterGoal();
@@ -429,9 +514,10 @@ function frame(ms) {
   const raw = (ms - last) / 1000, dt = Math.min(Math.max(raw, 0), 0.1);
   last = ms;
   const now = ms / 1000;
+  if (film && film.want !== null) { wind(film.want); film.want = null; }
   if (mode === 'play') {
     // Halten in der Luft: Zeitlupe, solange der Fokus reicht
-    holdT = input.held ? holdT + dt : 0;
+    holdT = pad().held ? holdT + dt : 0;
     const airborne = !player.grounded && !player.path;
     const slow1 = started(player) && holdT > HOLD && airborne && focusLeft > 0 && (player.cells > 0 || trace?.pad);
     if (slow1) focusLeft -= dt; else if (!airborne || player.state === 'rail' || player.state === 'ramp') focusLeft = Math.min(CFG.focus, focusLeft + dt * 3);
@@ -454,7 +540,7 @@ function frame(ms) {
     }
     const s = run.where.s;
     let text = '';
-    for (const h of level.hints) if (s >= h.s) text = h.t[touch ? 1 : 0] ?? h.t[0];
+    if (!film) for (const h of level.hints) if (s >= h.s) text = h.t[touch ? 1 : 0] ?? h.t[0];
     if (text !== hintNow) { hintNow = text; if (text) $('hint').textContent = text; $('hint').classList.toggle('on', !!text); }
     $('time').textContent = fmt(run.time);
     $('hud').classList.toggle('wait', !started(player));
@@ -463,7 +549,7 @@ function frame(ms) {
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
   }
   if (mode === 'goal') {
-    pullT += dt; slowmo *= Math.exp(-dt * 16);
+    pullT += film ? dt * film.speed : dt; slowmo *= Math.exp(-dt * 16);
     Object.assign(player.pos, pull.at(pullT)); Object.assign(shown, player.pos);
     if (pullT >= pull.dur) finish();
   }
@@ -471,15 +557,15 @@ function frame(ms) {
     const on = mode === 'play' || mode === 'freeze';
     const c = Math.cos(yaw), n = Math.sin(yaw);
     aimH += (player.h - aimH) * (1 - Math.exp(-dt * 20));
-    const ax = input.ax * c + input.ay * n, az = -input.ax * n + input.ay * c;
+    const arm = pad(), ax = arm.ax * c + arm.ay * n, az = -arm.ax * n + arm.ay * c;
     trace = player.trace({ x: ax, z: az }, shown, aimH);
     dial(on && player.state === 'air', upright(shown), ax, az, dt);
-    const held = input.held && holdT > HOLD;
+    const held = arm.held && holdT > HOLD;
     runner.update(dt * flow(), player, shown, wallSide(player), on ? trace.point : { x: shown.x + 0.5, y: shown.y + 0.5, z: shown.z - 0.9 }, held ? 1 : 0);
     runner.muzzle.getWorldPosition(muzzle);
     world.aim(on && started(player) && !player.path && player.state !== 'roll', trace, muzzle, held, player.cells * 3 / CFG.cells);
-    const turn = Math.hypot(input.ax - armX, input.ay - armY) * CFG.shotTilt / Math.max(dt, 0.004);
-    armX = input.ax; armY = input.ay;
+    const turn = Math.hypot(arm.ax - armX, arm.ay - armY) * CFG.shotTilt / Math.max(dt, 0.004);
+    armX = arm.ax; armY = arm.ay;
     sound.servoSpeed(mode === 'play' ? turn : 0);
     // Tempo spürbar machen: Lichtstreifen, sobald man schneller ist als normales Laufen
     const pace = mode === 'play' ? Math.min(1, Math.max(0, player.drive - CFG.run - 0.5) / 8) : 0;
@@ -489,6 +575,7 @@ function frame(ms) {
     }
     $('focus').style.opacity = slowmo;
   }
+  if (film) bar.update(run.steps, mode === 'freeze');
   moveCamera(dt, now);
   if (mode !== 'pause') {
     const on = mode !== 'menu' && started(player);
@@ -518,4 +605,4 @@ window.game = {
     const a = runner.aR.getWorldPosition(new THREE.Vector3()), m = runner.muzzle.getWorldPosition(new THREE.Vector3()).sub(a);
     return [m.angleTo(new THREE.Vector3().copy(trace.point).sub(a)) * 57.3, input.ax, input.ay];
   },
-  ghost, rival, watch: null, resume() { mode = 'play'; }, player, input, CFG, renderer, get mode() { return mode; }, get time() { return run.time; }, get yaw() { return yaw; }, set yaw(v) { yaw = run.yaw = run.yawFrom = v; }, warp: restart, pick: id => pick(levels.find(l => l.id === id)) };
+  ghost, rival, run, get film() { return film; }, watch: null, resume() { mode = 'play'; }, player, input, CFG, renderer, get mode() { return mode; }, get time() { return run.time; }, get yaw() { return yaw; }, set yaw(v) { yaw = run.yaw = run.yawFrom = v; }, warp: restart, pick: id => pick(levels.find(l => l.id === id)) };

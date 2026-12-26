@@ -89,6 +89,14 @@ export function replay(key, tape, rec) {
   return null;
 }
 
+// Eingaben einer geprüften Aufzeichnung, eine je Physikschritt, für die Wiedergabe im Spiel (film.js)
+export function* cue(tape) {
+  for (let i = 0; i + N < tape.length; i += N) {
+    const [keys, mx, my, ax, ay] = tape.slice(i + 1, i + N);
+    for (let n = tape[i + N]; n > 0; n--) yield { mx: mx / UNIT, my: my / UNIT, ax: ax / UNIT, ay: ay / UNIT, jump: !!(keys & JUMP), hold: !!(keys & HOLD), slide: !!(keys & SLIDE), fire: !!(keys & FIRE) };
+  }
+}
+
 // Für den Server: Er zeichnet Geister beim Nachspielen auf und nimmt für alte Rekorde die Aufzeichnung aus dem Browser
 export { Recorder };
 export const ghostFits = (key, steps, data) => { const level = find(key); return !!level && fits(level, steps, data); };

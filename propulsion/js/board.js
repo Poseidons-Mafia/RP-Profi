@@ -19,8 +19,9 @@ async function call(path, body) {
 }
 
 // fmt: Sekunden -> Text. onRank(level): Der eigene Platz in einem Level ist neu bekannt. onClose: Ansicht verlassen.
+// onReplay(level, { level, clock, tape }, Name): Replay abspielen, liefert false, wenn es nicht mehr zum Spiel passt.
 // onRival(level): Geist eines anderen gewählt oder abgewählt. trail(level): eigener Geist aus diesem Browser oder null
-export function buildBoard(root, levels, { fmt, onRank, onClose, onRival, trail }) {
+export function buildBoard(root, levels, { fmt, onRank, onClose, onRival, onReplay, trail }) {
   const $ = q => root.querySelector(q), byKey = new Map(levels.map(l => [boardKey(l), l]));
   let name = read(NAME, ''), shown = levels[0], busy = false;
   const ranks = {};                    // Schlüssel -> { rank, total }, für die Anzeige im Spiel
@@ -91,12 +92,33 @@ export function buildBoard(root, levels, { fmt, onRank, onClose, onRival, trail 
     } finally { button.disabled = false; button.textContent = 'Geist jagen'; }
   }
 
+  // Den Lauf eines Eintrags ansehen
+  async function watch(q, button) {
+    const level = shown, key = boardKey(level);
+    let text = 'Das Replay lässt sich gerade nicht laden. Versuch es gleich noch einmal.';
+    button.disabled = true; button.textContent = 'Lädt …';
+    try {
+      const r = await call('/rest/v1/rpc/replay', { p_level: key, p_name: q.name });
+      if (root.hidden || shown !== level) return;   // inzwischen woanders
+      if (!r) throw new Error('kein Replay');
+      if (onReplay(level, { level: key, clock: r.steps, tape: r.data }, r.name)) return;
+      text = 'Dieses Replay passt nicht zu den aktuellen Spielwerten und lässt sich nicht abspielen.';
+    } catch { /* Meldung steht schon in text */ } finally { button.disabled = false; button.textContent = 'Replay'; }
+    if (shown === level) $('#boardState').textContent = text;
+  }
+
   const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
   const row = q => {
     const li = el('li', name && q.name.toLowerCase() === mine() ? 'me' : '');
     li.append(el('b', '', `${q.rank}.`), el('span', '', q.name), el('time', '', fmt(q.steps * STEP)));
+    if (q.replay) {
+      const b = el('button', 'replay', 'Replay');
+      b.setAttribute('aria-label', `Replay ansehen: ${q.name}`);
+      b.addEventListener('click', () => watch(q, b));
+      li.append(b);
+    }
     if (q.ghost && !li.className) {
-      const on = rivals[boardKey(shown)]?.name === q.name, b = el('button', '', on ? 'Geist aus' : 'Geist jagen');
+      const on = rivals[boardKey(shown)]?.name === q.name, b = el('button', 'hunt', on ? 'Geist aus' : 'Geist jagen');
       b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${b.textContent}: ${q.name}`);
       b.addEventListener('click', () => choose(q, b));
       li.append(b);
