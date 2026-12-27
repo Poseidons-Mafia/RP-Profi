@@ -93,7 +93,7 @@ export function zuege({ add, beam }, lines, signals = []) {
 
 const PAINT = { yellow: 0xffc20e, gold: 0xe09a00, dark: 0x2b323a, walk: 0x474f57, under: 0x1c2126, iron: 0x4d5a5c, stone: 0xa9b0a2 };
 
-function draw({ THREE, stage, own, unit, mats, solid }, lines, signals, run) {
+function draw({ THREE, stage, own, unit, mats, solid, spent }, lines, signals, run) {
   const paint = own(new THREE.MeshLambertMaterial({ color: 0xffffff })), glow = own(new THREE.MeshBasicMaterial({ color: 0xffffff }));
   const hole = own(new THREE.MeshBasicMaterial({ color: 0x0b0e12 }));
   const q = new THREE.Quaternion(), M = new THREE.Matrix4(), C = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
@@ -158,6 +158,7 @@ function draw({ THREE, stage, own, unit, mats, solid }, lines, signals, run) {
         rings.setMatrixAt(k, M.compose(new THREE.Vector3(-l.ad * (AD / 2 + 0.07), -l.h / 2, z), q.identity(), new THREE.Vector3(o, o, o)));
       }
       rings.frustumCulled = false; g.add(rings);
+      spent(l.box.blau, [li, rings], own(new THREE.MeshBasicMaterial({ color: 0x4a4a4a, side: 2 })));
     }
     // Welt: Anfang der Linie, Blick in Fahrtrichtung
     const from = l.across ? { x: l.d > 0 ? l.x0 : l.x1, z: -(l.s0 + l.s1) / 2 } : { x: l.x, z: -l.s0 };

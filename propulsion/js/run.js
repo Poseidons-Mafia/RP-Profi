@@ -64,7 +64,18 @@ const find = key => levels.find(l => boardKey(l) === key);
 // Spielt eine Aufzeichnung nach. Liefert die Schritte der Uhr bis ins Ziel, oder null, wenn der Lauf so nicht ins Ziel kommt.
 // Der angegebenen Zeit glaubt niemand: Es zählt nur, was die Physik ergibt
 // rec: Recorder, der dabei den Geist aufzeichnet
+// Läufe von vor dem 2026-12-27 folgen noch den alten Regeln für blaue Flächen (Player.old). Sie zählen weiter: für gespeicherte
+// Replays und für Zeiten aus einer Seite, die beim Update noch offen war
 export function replay(key, tape, rec) {
+  const now = play(key, tape, rec, false);
+  if (now !== null) return now;
+  rec?.reset();
+  return play(key, tape, rec, true);
+}
+// Nach welchen Regeln ergibt der Lauf seine Zeit? false = heutige, true = alte, null = gar nicht mehr
+export const rulesOf = run => [false, true].find(old => play(run.level, run.tape, null, old) === run.clock) ?? null;
+
+function play(key, tape, rec, old) {
   const level = find(key);
   if (!level || !Array.isArray(tape) || !tape.length || tape.length % N || tape.length > MAX * N) return null;
   for (let i = 0; i < tape.length; i++) {
@@ -72,6 +83,7 @@ export function replay(key, tape, rec) {
     if (!Number.isInteger(v) || (k === 0 ? v < 0 || v > MAX : k === 1 ? v < 0 || v > 15 : v < -UNIT || v > UNIT)) return null;
   }
   const run = new Run(new Player(level.boxes, e => { if (rec && e === 'shot') rec.shot = true; }, level.parts));
+  run.player.old = old;
   run.reset(level);
   // Ein Eintrag gilt ab seinem Schritt bis zum nächsten, der letzte sagt nur, wie lange der vorige noch gilt
   let raw = null;

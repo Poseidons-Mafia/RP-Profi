@@ -12,7 +12,7 @@ export function schlucht(plates) {
     reset() { chain = 0; },
     on(e, d, fx) {
       if (e === 'land' || e === 'roll' || e === 'go') chain = 0;
-      if (e !== 'shot' || !d?.hit?.box.side) return;
+      if (e !== 'shot' || !d?.pad || !d.hit?.box.side) return;
       fx.tone(523 * 2 ** (SCALE[Math.min(chain++, SCALE.length - 1)] / 12), 0.02, 0.35, 0.11);
       hits.push(d.hit.box);
     },

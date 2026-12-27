@@ -153,11 +153,11 @@ function bounds(c, top, h) {
   return { min, max };
 }
 
-// Trifft der Strahl (Ergebnis von rayCurve, Punkt p) eine Leuchtfläche der gekurvten Wand?
-export function onGlow(c, p) {
-  if (!c.glow?.length) return false;
+// Welche Leuchtfläche der gekurvten Wand trifft der Strahl (Ergebnis von rayCurve, Punkt p)? -1 = keine, auch nicht von hinten
+export function glowAt(c, p) {
+  if (!c.glow?.length) return -1;
   const k = contact(c, p.x, p.z);
-  return !!k && k.d > -c.depth / 2 && c.glow.some(([u0, u1, y0, y1]) => k.u > u0 && k.u < u1 && p.y > y0 && p.y < y1);
+  return k && k.d > -c.depth / 2 ? c.glow.findIndex(([u0, u1, y0, y1]) => k.u > u0 && k.u < u1 && p.y > y0 && p.y < y1) : -1;
 }
 
 // Strahl gegen die gekurvte Wand b; grow macht sie ringsum dicker (für die Kamera)

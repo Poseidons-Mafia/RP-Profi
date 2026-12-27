@@ -34,7 +34,7 @@ export default {
     { s: 38, t: ['Umschalt halten: unter der Tafel durchrutschen', 'Rutschen halten: unter der Tafel durch'] },
     { s: 48, t: ['Springen und nach links auf die blaue Fläche schießen: Du fliegst nach rechts'] },
     { s: 78, t: ['Jetzt andersherum: nach rechts schießen, nach links fliegen'] },
-    { s: 106, t: ['Blaue Flächen gibt es auch am Boden. Schüsse darauf kosten nichts'] },
+    { s: 106, t: ['Blaue Flächen gibt es auch am Boden. Jede wirkt nur einmal, und nur mit einem Schuss im Vorrat'] },
     { s: 151, t: ['Immer die nächste blaue Wand treffen: links, rechts, links, rechts'] },
     { s: 190, t: ['Rechtsklick halten: Zeitlupe, und du siehst, wohin du fliegst', 'Beim Zielen läuft die Zeit langsamer'] },
     { s: 224, t: [''] },   // freie Sicht auf den Ring

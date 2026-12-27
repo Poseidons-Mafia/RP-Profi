@@ -27,7 +27,7 @@ export function seite({ add, boxes }, w, y, fields) {
   const at = k => ({ k, w, y }), sets = {};
   const turned = (b, k) => {
     const a = toOwn(at(k), b.min), c = toOwn(at(k), b.max), min = { x: Math.min(a.x, c.x), y: Math.min(a.y, c.y), z: b.min.z }, max = { x: Math.max(a.x, c.x), y: Math.max(a.y, c.y), z: b.max.z };
-    return { ...b, min, max, x: (min.x + max.x) / 2, w: max.x - min.x };
+    return { ...b, face: b.face && dirOwn(at(k), b.face), min, max, x: (min.x + max.x) / 2, w: max.x - min.x };
   };
   const set = k => (k ? sets[k] ??= boxes.map(b => turned(b, k)) : boxes);
   // Laufbahn an der Wand k von Höhe lo bis hi, deep: so weit liegt sie hinter der Wandebene. Gezeichnet wird sie hier.
@@ -148,7 +148,7 @@ export function seite({ add, boxes }, w, y, fields) {
 
 const VIOLET = 0x9b30ff, LILA = 0xe2b8ff;
 
-function picture({ THREE, stage, mats, solid, own, unit, level }, { w: W, y: Y, fields, tracks, way, at }) {
+function picture({ THREE, stage, mats, solid, own, unit, level, spent }, { w: W, y: Y, fields, tracks, way, at }) {
   const basic = (color, extra) => own(new THREE.MeshBasicMaterial({ color, fog: false, ...extra }));
   const put = (geo, m, x, y, z, w = 1, h = 1, d = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(w, h, d); stage.add(o); return o; };
   const violet = basic(VIOLET, { fog: true }), pale = basic(LILA), M4 = new THREE.Matrix4();
@@ -157,12 +157,13 @@ function picture({ THREE, stage, mats, solid, own, unit, level }, { w: W, y: Y, 
   const wall = color => { const m = own(mats.roof.clone()); m.color.setHex(color); m.onBeforeCompile = mats.roof.onBeforeCompile; return m; };
   const body = wall(0x6f938c), tower = [wall(0x8fb0a4), wall(0x5d8583)], floor = own(new THREE.MeshLambertMaterial({ color: 0xc4e2d2, emissive: 0x3c5c50 }));
   const mark = own(new THREE.RingGeometry(0.8, 0.98, 4, 1, Math.PI / 4).rotateY(Math.PI / 2)), white = basic(0xd8fdff, { side: 2 }), dash = [];
-  tracks.forEach(({ kind, wall: k, lo, hi, s0, s1, top }, i) => {
+  tracks.forEach(({ blau, kind, wall: k, lo, hi, s0, s1, top }, i) => {
     const x = k * (W - top), mid = (lo + hi) / 2, z = -(s0 + s1) / 2, h = hi - lo, d = s1 - s0;   // x: Fläche, auf der man läuft
     if (kind === 'pad') {
       solid(mats.steel, x + k * 0.35, mid, z, 0.5, h, d, false);
-      solid(mats.pad, x + k * 0.09, mid, z, 0.16, h - 0.3, d - 0.3, false);
-      for (let j = 0; j < 3; j++) put(mark, white, x - k * 0.03, mid, z).scale.setScalar(1 + j * 1.1);
+      const face = solid(mats.pad, x + k * 0.09, mid, z, 0.16, h - 0.3, d - 0.3, false);
+      const marks = [0, 1, 2].map(j => { const o = put(mark, white, x - k * 0.03, mid, z); o.scale.setScalar(1 + j * 1.1); return o; });
+      spent(blau, [face, ...marks]);
       solid(mats.steel, x + k * 9, mid, z, 17, 1, 1, false);
       return;
     }

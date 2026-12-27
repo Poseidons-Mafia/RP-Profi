@@ -37,7 +37,7 @@ import baustelle from './levels/baustelle.js';
 import schwerkraft from './levels/schwerkraft.js';
 
 // Alle Boxen haben von Anfang an dieselben Felder, sonst rechnet die Kollision bei gemischten Teilen fünfmal so lange
-const BLANK = { top: undefined, side: undefined, n: undefined, soft: undefined, floor: undefined, hoch: undefined, hidden: undefined, see: undefined, ice: undefined, x0: undefined, x1: undefined, curve: undefined };
+const BLANK = { top: undefined, side: undefined, n: undefined, soft: undefined, floor: undefined, hoch: undefined, hidden: undefined, see: undefined, ice: undefined, x0: undefined, x1: undefined, curve: undefined, blau: undefined, face: undefined };
 export const levels = [];
 // Worauf man landen kann: Dächer, Türme, Leuchtplatten und alles mit floor: true. hoch: true = Haus, auf dessen Dach niemand kommt
 export const isFloor = b => (b.kind === 'roof' && !b.hoch) || (b.kind === 'pad' && !b.side) || b.kind === 'tuch' || b.floor || (b.kind === 'move' && b.max.y - b.min.y > 20);
@@ -74,6 +74,11 @@ export function level(d) {
   boxes.unshift(boxes.pop()); parts.push(spawn(base.max.y));
   const start = { s: SPAWN.at, x: 0, y: base.max.y };
   for (const b of boxes) b.top ??= b.max.y;   // Höhe zu Beginn, auch wenn eine Mechanik die Box später bewegt; Laufbahnen an der Wand (seite.js) bringen ihre eigene mit
+  // Blaue Flächen: blau = Nummer, unter der p.mech.blau sich Treffer merkt, face = Richtung der leuchtenden Seite
+  boxes.forEach((b, i) => {
+    if (b.kind === 'pad') { b.blau = i; b.face = b.side ? { x: b.n.x, y: 0, z: b.n.z } : b.wall ? { x: -b.wall, y: 0, z: 0 } : { x: 0, y: 1, z: 0 }; }
+    else if (b.curve) b.blau = i;
+  });
   // Absturz: deutlich unter allem, was als Nächstes kommt. So wartet in hohen Leveln niemand auf den Boden
   const floors = boxes.filter(isFloor);
   const kill = s => {

@@ -154,6 +154,7 @@ function restart(at = level.start) {
   pull = null;
   test = !film && !!admin?.changed; admin?.show(test);
   rec.reset(); ghost.reset(film ? null : ghostRun(level.id)); rival.reset(film ? null : board.rival(level));   // im Replay ist die Figur allein
+  player.old = !!film?.old;
   run.reset(level, at);
   player.drawn = 0;
   Object.assign(prev, player.pos); Object.assign(shown, player.pos);
