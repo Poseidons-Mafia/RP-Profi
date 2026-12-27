@@ -163,19 +163,24 @@ export function buildScene() {
     o.castShadow = cast; o.receiveShadow = true;
     o.matrixAutoUpdate = false; o.updateMatrix();
     stage.add(o);
+    return o;
   };
   const padMark = new THREE.RingGeometry(0.8, 0.98, 4, 1, Math.PI / 4), arrow = new THREE.MeshBasicMaterial({ color: 0xffe3c2, side: 2 });
   let screens = [], bends = [], live = [], slings = [];   // slings: Schleuderwände, die vor der Kamera durchsichtig werden
   // Tafeln, unter denen man durchrutscht; Formen, die beim Levelwechsel weg müssen; bewegte Teile
   // Für Mechaniken: own merkt sich Geometrien und Materialien, die mit dem Level verschwinden
   const own = o => { bends.push(o); return o; };
+  // Verbrauchte blaue Flächen sind grau. key: ihre Nummer in player.mech.blau, off: Material danach, sonst nach dem bisherigen gewählt
+  const padOff = new THREE.MeshBasicMaterial({ color: 0x5d6770 }), ringOff = new THREE.MeshBasicMaterial({ color: 0x89939b, side: 2 });
+  let blues = [];
+  const spent = (key, meshes, off) => { blues.push({ key: `${key}`, used: false, list: meshes.map(o => [o, o.material, off ?? (o.material === mats.pad ? padOff : ringOff)]) }); };
   const buildCourse = boxes => { for (const b of boxes) {
     if (b.hidden) continue;   // zeichnet die Mechanik selbst
     if (b.curve) {
       const o = new THREE.Mesh(curveWall(b), mats.move);
       o.castShadow = o.receiveShadow = true;
-      const glow = b.curve.glow.flatMap(([u0, u1, y0, y1]) => [new THREE.Mesh(curveWall(b, [y0, y1, 0.04, u0, u1]), padRing), new THREE.Mesh(curveWall(b, [y0 + 0.15, y1 - 0.15, 0.06, u0 + 0.15, u1 - 0.15]), mats.pad), new THREE.Mesh(curveMarks(b, [u0, u1, y0, y1]), padRing)]);
-      const parts = [...glow, o, new THREE.Mesh(curveWall(b, [b.max.y - 0.5, b.max.y, 0.02]), mats.trim), new THREE.Mesh(curveArrows(b), arrow)];
+      const patches = b.curve.glow.map(([u0, u1, y0, y1]) => [new THREE.Mesh(curveWall(b, [y0, y1, 0.04, u0, u1]), padRing), new THREE.Mesh(curveWall(b, [y0 + 0.15, y1 - 0.15, 0.06, u0 + 0.15, u1 - 0.15]), mats.pad), new THREE.Mesh(curveMarks(b, [u0, u1, y0, y1]), padRing)]);
+      const parts = [...patches.flat(), o, new THREE.Mesh(curveWall(b, [b.max.y - 0.5, b.max.y, 0.02]), mats.trim), new THREE.Mesh(curveArrows(b), arrow)];
       bends.push(...parts.map(p => p.geometry)); stage.add(...parts);
       if (b.sling) {
         // Eigene Materialien, damit nur diese eine Wand verblasst. Zuerst gezeichnet, sonst verdeckt sie Laser und Effekte
@@ -184,8 +189,10 @@ export function buildScene() {
           if (!mine.has(p.material)) mine.set(p.material, Object.assign(p.material.clone(), { transparent: true }));
           p.material = mine.get(p.material); p.renderOrder = -0.5;
         }
+        for (const m of [padOff, ringOff]) mine.set(m, Object.assign(m.clone(), { transparent: true }));
+        patches.forEach((ms, i) => { spent(`${b.blau}.${i}`, ms.slice(0, 1), mine.get(ringOff)); spent(`${b.blau}.${i}`, ms.slice(1, 2), mine.get(padOff)); spent(`${b.blau}.${i}`, ms.slice(2), mine.get(ringOff)); });
         slings.push({ b, ms: [...mine.values()], fade: 1 });
-      }
+      } else patches.forEach((ms, i) => spent(`${b.blau}.${i}`, ms));
       continue;
     }
     const w = b.max.x - b.min.x, h = b.max.y - b.min.y, d = b.max.z - b.min.z;
@@ -193,33 +200,35 @@ export function buildScene() {
     if (b.side) {
       // Leuchtfläche an der Wand: gleiche Farbe und Zeichen wie die Platten am Boden, heller Rahmen steht etwas vor
       const alongX = !!Math.round(b.n.z), len = alongX ? w : d, turn = Math.atan2(b.n.x, b.n.z);
-      const box = (m, off, dy, l, hh, t) => solid(m, x + b.n.x * off, y + dy, z + b.n.z * off, alongX ? l : t, hh, alongX ? t : l, m === mats.steel);
+      const lit = [], box = (m, off, dy, l, hh, t) => solid(m, x + b.n.x * off, y + dy, z + b.n.z * off, alongX ? l : t, hh, alongX ? t : l, m === mats.steel);
       box(mats.steel, -0.04, 0, len, h, 0.32);
-      box(mats.pad, 0.15, 0, len - 0.3, h - 0.3, 0.1);
+      lit.push(box(mats.pad, 0.15, 0, len - 0.3, h - 0.3, 0.1));
       for (const k of [-1, 1]) {
-        box(padRing, 0.2, k * (h / 2 - 0.08), len, 0.16, 0.28);
+        lit.push(box(padRing, 0.2, k * (h / 2 - 0.08), len, 0.16, 0.28));
         const e = k * (len / 2 - 0.08);
-        solid(padRing, x + b.n.x * 0.2 + (alongX ? e : 0), y, z + b.n.z * 0.2 + (alongX ? 0 : e), alongX ? 0.16 : 0.28, h, alongX ? 0.28 : 0.16, false);
+        lit.push(solid(padRing, x + b.n.x * 0.2 + (alongX ? e : 0), y, z + b.n.z * 0.2 + (alongX ? 0 : e), alongX ? 0.16 : 0.28, h, alongX ? 0.28 : 0.16, false));
       }
       const n = Math.max(1, Math.round(len / h)), r = Math.min(h, len / n) * 0.42;
       for (let i = 0; i < n; i++) for (const q of [0.35, 0.68, 1]) {
         const o = new THREE.Mesh(padMark, padRing), e = len * ((i + 0.5) / n - 0.5);
         o.rotation.y = turn; o.scale.setScalar(r * q);
         o.position.set(x + b.n.x * 0.22 + (alongX ? e : 0), y, z + b.n.z * 0.22 + (alongX ? 0 : e));
-        stage.add(o);
+        stage.add(o); lit.push(o);
       }
+      spent(b.blau, lit);
       continue;
     }
     if (b.kind === 'pad') {
       // Verstärkerplatte: schwebt, leuchtet, pulsiert
       solid(mats.steel, x, y - 0.1, z, w, h - 0.2, d);
-      solid(mats.pad, x, b.max.y - 0.09, z, w - 0.3, 0.16, d - 0.3, false);
+      const lit = [solid(mats.pad, x, b.max.y - 0.09, z, w - 0.3, 0.16, d - 0.3, false)];
       for (let i = 0; i < 3; i++) {
         const o = new THREE.Mesh(padMark, padRing);
         o.rotation.x = -Math.PI / 2; o.position.set(x, b.max.y + 0.03, z);
         o.scale.setScalar(1 + i * 1.1);
-        stage.add(o);
+        stage.add(o); lit.push(o);
       }
+      spent(b.blau, lit);
       continue;
     }
     if (b.kind === 'move' && h > 20) {
@@ -457,9 +466,9 @@ export function buildScene() {
       for (const { m } of screens) m.dispose();
       for (const w of slings) for (const m of w.ms) m.dispose();
       for (const g of bends) g.dispose();
-      stage = new THREE.Group(); screens = []; bends = []; slings = [];
+      stage = new THREE.Group(); screens = []; bends = []; slings = []; blues = [];
       buildCourse(boxes); buildCity(level);
-      live = level.parts.map(m => m.build?.({ THREE, stage, mats, solid, own, unit, GLOW, level })).filter(Boolean);
+      live = level.parts.map(m => m.build?.({ THREE, stage, mats, solid, own, unit, GLOW, level, spent })).filter(Boolean);
       scene.add(stage);
       const gate = course.place(goal.s, goal.x), c = SKIES[level.sky] ?? level.sky;
       ring.position.set(gate.x, goal.y, gate.z); ring.rotation.y = gate.yaw;
@@ -605,6 +614,7 @@ export function buildScene() {
         dustPos[i * 3] += d.x * dt; dustPos[i * 3 + 1] += Math.max(d.y, 0) * dt; dustPos[i * 3 + 2] += d.z * dt;
       });
       dg.attributes.position.needsUpdate = true;
+      for (const q of blues) if (q.used !== !!player.mech.blau[q.key]) { q.used = !q.used; for (const [o, on, off] of q.list) o.material = q.used ? off : on; }
       padRing.opacity = 0.65 + 0.35 * Math.sin(time * 5);
       refillT += dt;
       const r = 1 - refillT / 0.35;

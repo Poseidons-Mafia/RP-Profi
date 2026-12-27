@@ -1,6 +1,6 @@
 // Bewegungsphysik ohne Grafik, damit sie sich auch in Node testen lässt.
 import { Math } from './math.js';
-import { contact, onGlow, rayCurve } from './course.js';
+import { contact, glowAt, rayCurve } from './course.js';
 
 export const CFG = {
   radius: 0.35, height: 1.75, crouch: 0.85,
@@ -36,6 +36,7 @@ export class Player {
   constructor(boxes, onEvent = () => {}, parts = []) {
     this.boxes = boxes; this.parts = parts;
     this.emit = onEvent;
+    this.old = false;      // true: Regeln bis zum 2026-12-27, für Läufe von damals (run.js): Blau wirkt immer, auch leer, mehrfach und von hinten
     this.pos = { x: 0, y: 0, z: 0 };
     this.vel = { x: 0, y: 0, z: 0 };
     this.reset(0, 0, 0);
@@ -53,7 +54,7 @@ export class Player {
     this.g = CFG.gravity;
     this.grip = 1;         // Halt am Boden: 1 = Dach, darunter glatter; wirkt auf Lenken, Anlaufen und Bremsen
     this.sway = 1;         // dasselbe für das Lenken in der Luft
-    this.mech = {};        // Zustand der Mechaniken, nur einfache Werte
+    this.mech = { blau: {} };   // Zustand der Mechaniken, nur einfache Werte; blau: verbrauchte Leuchtflächen
     Object.assign(this.pos, { x, y, z });
     Object.assign(this.vel, { x: 0, y: 0, z: 0 });
     this.state = 'ground';
@@ -114,7 +115,7 @@ export class Player {
     let hit = this.ray(o, d, CFG.shotRange);
     for (const m of this.parts) hit = m.target?.(this, o, d, hit?.t ?? CFG.shotRange) ?? hit;
     const l = hit ? hit.t : 9, point = { x: o.x + d.x * l, y: o.y + d.y * l, z: o.z + d.z * l };
-    const pad = hit?.box.kind === 'pad' || (!!hit?.box.curve && onGlow(hit.box.curve, point));
+    const blue = hit ? this.blue(hit, point) : null, pad = blue !== null && (this.old || !!hit.vel || (this.cells >= 1 && !this.mech.blau[blue]));
     const near = hit ? Math.max(0, 1 - hit.t / CFG.shotNear) : 0;
     const power = CFG.shot * (pad ? CFG.padBoost : 1 + CFG.nearBoost * near);
     const out = { x: v.x - d.x * power, y: Math.max(v.y, 0) * CFG.shotKeep - d.y * power, z: v.z - d.z * power };
@@ -124,7 +125,16 @@ export class Player {
     // Auch bei hohem Tempo soll ein Schuss noch spürbar schieben
     const base = Math.max(CFG.topSpeed, Math.hypot(v.x, v.z));
     if (s > base) { const k = Math.min(Math.max(CFG.maxSpeed, base), base + (s - base) * CFG.overPush) / s; out.x *= k; out.z *= k; }
-    return { o, d, hit, point, pad, power, vel: hit?.vel ?? out };
+    return { o, d, hit, point, pad, blue, power, vel: hit?.vel ?? out };
+  }
+
+  // Nummer der blauen Fläche, die ein Treffer erwischt, sonst null. Nur ihre leuchtende Seite zählt.
+  // Ballons und Fässer (mit eigenem vel) sind auch kostenlose Ziele, verschwinden aber von selbst
+  blue({ box: b, n, vel }, point) {
+    if (b.curve) { const i = glowAt(b.curve, point); return i < 0 ? null : `${b.blau}.${i}`; }
+    if (b.kind !== 'pad') return null;
+    const f = b.face;
+    return vel || this.old || (f ? n.x * f.x + n.y * f.y + n.z * f.z > 0.5 : n.y > 0.5) ? `${b.blau}` : null;
   }
 
   // Flugbahn der Füße ab p mit Tempo v, ohne Lenken: Dauer bis zum ersten Hindernis.
@@ -153,10 +163,10 @@ export class Player {
   shoot(aim) {
     this.fireBuf = 0;
     const s = this.trace(aim), v = this.vel;
-    // Leuchtplatten kosten nichts, gehen also auch ohne Schuss im Vorrat
+    // Eine blaue Fläche kostet nichts, wirkt aber nur einmal je Versuch und nur mit mindestens einem Schuss im Vorrat (trace)
     if (this.cells < 1 && !s.pad) { this.emit('dry'); return; }
     this.gap = CFG.shotGap;
-    if (!s.pad) this.cells--;
+    if (!s.pad) this.cells--; else if (!s.hit.vel) this.mech.blau[s.blue] = 1;
     v.x = s.vel.x; v.z = s.vel.z;
     // Unter einem Hindernis wirkt nur der Schub nach vorn
     if (this.stand()) {

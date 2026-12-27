@@ -1,15 +1,16 @@
 // Replay: spielt die aufgezeichneten Eingaben eines Laufs (Run.record) im Spiel noch einmal ab. Weil die Physik bei gleichen
 // Eingaben immer gleich rechnet, ist das derselbe Lauf, Schritt für Schritt. Hier: Eingaben je Schritt und die Bedienleiste.
-import { STEP, cue, replay } from './run.js';
+import { STEP, cue, rulesOf } from './run.js';
 
 const RATES = [0.25, 0.5, 1, 2];
 
-// run: { level, clock, tape }. Ergibt die Aufzeichnung mit der heutigen Physik nicht genau ihre Zeit, ist sie nicht mehr abspielbar
-export const playable = run => !!run && replay(run.level, run.tape) === run.clock;
+// run: { level, clock, tape }. Ergibt die Aufzeichnung mit der Physik nicht genau ihre Zeit, ist sie nicht mehr abspielbar
+export const playable = run => !!run && rulesOf(run) !== null;
 
 export class Film {
   constructor(run, who) {
     this.run = run; this.who = who;
+    this.old = rulesOf(run) === true;   // Lauf nach den alten Regeln für blaue Flächen
     this.total = 0;   // Schritte bis ins Ziel, mit dem Anlauf vor der Lichtschranke
     for (const _ of cue(run.tape)) this.total++;
     this.rate = 1; this.hold = false; this.want = null;   // want: dorthin spulen
